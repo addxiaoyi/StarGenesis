@@ -98,6 +98,17 @@ The later frozen P5 artifact `79b6418712a451baebb3b768915fb8686056b1918cbe96b38d
 
 These remain shared-host results. Other Minecraft services were retained; short-lived organization-signer validation overlapped Folia reserve20, and P9 Maven verification overlapped Paper reserve20. The archive records this additional activity explicitly. The two tuned runs had no full GC. Their numerical outcomes do not certify the subsequent P8/P10 or P9 recovery artifacts, target hardware, isolation or long-term leak freedom. Paper/Folia tick metrics retain the different definitions above. Isolated acceptance remains deferred as requested.
 
+The frozen P9 recovery artifact `7fb11563d7a38cb42828380fd362d2249968b6c4a39611a31f5f01035b37cec8` subsequently completed its four sequential 1,800-second profiles. The [P9 recovery archive](evidence/p11/recovery-build-shared-20261125.json) preserves the two default failures and two tuned passes, independent recomputation and portable audits. Each run has 119 regular samples, 30 heap samples, four clients, 3,600 queries, 720 advances and 72,000 simulated ticks; all server JVMs exited normally, and all owned worker processes have exited.
+
+| Frozen P9 profile | TPS P50 | Tick gate value | RSS maximum | Sampled heap maximum | GC heap peak (rounded) | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper default | 20 | 1.2 ms | 1,044.8 MiB | 483.9 MiB | 484 MiB | Heap gate fails |
+| Folia default | 20 | 0.53 ms | 973.6 MiB | 481.9 MiB | 506 MiB | Heap gate fails |
+| Paper reserve20 | 20 | 1.5 ms | 1,021.1 MiB | 432.7 MiB | 434 MiB | Periodic gate and supplemental heap check pass |
+| Folia reserve20 | 20 | 0.56 ms | 988.9 MiB | 433.0 MiB | 439 MiB | Periodic gate and supplemental heap check pass |
+
+Only the heap gate fails in the default profiles; the original outcomes remain unchanged. None of the four measured workloads recorded a full GC. Unrelated Minecraft services, development Maven/signing JVMs, the before/after ledger JFR diagnostics and relay-ingress runtime checks overlapped this queue. The [supplemental activity and process review](evidence/p11/recovery-build-shared-20261125/completion-review.json) records these overlaps. This shared-host evidence applies only to the P9 artifact above; it does not certify the later ledger or ingress builds, isolation, target hardware or leak freedom.
+
 `scripts/audit_benchmark_evidence.py` independently recomputes the current harness's summaries and fixed numeric/coverage limits using Python's standard library. It checks sample ordering, recorded outcomes, the four clients' cleanup events, normal exit and the original full workload. It reads only the explicitly supplied files, so it can audit an archived run on another machine without using absolute paths embedded in its JSON or checking unrelated local PIDs.
 
 ```sh
@@ -145,4 +156,4 @@ These weights are JFR sampling estimates, not exact allocated bytes or retained 
 
 The archive preserves build/signing logs, source files, JAR hashes and entry differences, JFR settings/launchers, measured allocation CSVs, server/GC logs and independent audits. Original recordings and full JFR JSON remain local. The initial diagnostic analyzer incorrectly expected 120 advances; its failure and correction to the actual 150-advance workload are retained. The benchmark and recorded workload were unchanged. The archived `audit-allocation-csv.py` accepts explicit `--csv`, `--analysis`, `--result` and new `--output` paths and independently recomputes the allocation totals without JFR or the original host. It also rejects a deliberately altered aggregate.
 
-The optimized Java 21 JAR now has a separate four-profile 30-minute queue in `.work/p11-ledger-names-sequence-20261125.json`, waiting for the frozen P9 queue to finish and archive. The queue uses frozen script copies, runs Paper/Folia default and reserve20 sequentially, and will write `docs/evidence/p11/ledger-name-build-shared-20261125.json`. At this update it has not started measuring; older JAR results do not certify this artifact.
+The optimized Java 21 JAR has a separate four-profile 30-minute queue in `.work/p11-ledger-names-sequence-20261125.json`. It verified the completed P9 archive and worker exit, then started Paper default at 16:02 UTC. The queue uses frozen script copies, runs Paper/Folia default and reserve20 sequentially, and will write `docs/evidence/p11/ledger-name-build-shared-20261125.json`. At this update it has no completed profile; check the state file and live process identity before acting. The newer relay-ingress build `deb6b69295102eec15e9dbbab5ed19948133bd7e6a9ceabe2d8fe48594b583e8` is outside this queue and has no performance result.

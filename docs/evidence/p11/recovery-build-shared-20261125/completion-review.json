@@ -1,0 +1,84 @@
+{
+  "reviewed_at": "2026-11-25T16:04:39.968429+00:00",
+  "plugin_sha256": "7fb11563d7a38cb42828380fd362d2249968b6c4a39611a31f5f01035b37cec8",
+  "sequence_worker_confirmed_exited": 2001246,
+  "portable_audits_consistent": true,
+  "profile_processes": [
+    {
+      "profile": "paper-default",
+      "owned_pids_confirmed_exited": [
+        2001249,
+        2001290
+      ],
+      "server_exit_code": 0,
+      "startup_concurrent_java_processes": 16
+    },
+    {
+      "profile": "folia-default",
+      "owned_pids_confirmed_exited": [
+        2042239,
+        2042271
+      ],
+      "server_exit_code": 0,
+      "startup_concurrent_java_processes": 16
+    },
+    {
+      "profile": "paper-reserve20",
+      "owned_pids_confirmed_exited": [
+        2175212,
+        2175269
+      ],
+      "server_exit_code": 0,
+      "startup_concurrent_java_processes": 19
+    },
+    {
+      "profile": "folia-reserve20",
+      "owned_pids_confirmed_exited": [
+        2262160,
+        2262206
+      ],
+      "server_exit_code": 0,
+      "startup_concurrent_java_processes": 17
+    }
+  ],
+  "scope": "Supplemental post-run process and shared-host activity review. Original results, logs and recorded outcomes are unchanged. This is not an exhaustive host activity timeline.",
+  "shared_host_activity": [
+    {
+      "activity": "Unrelated Minecraft services remained running throughout; raw results include startup JVM snapshots and concurrent process observations."
+    },
+    {
+      "activity": "Development Maven, test and organization-signing JVMs overlapped the queue. Both ledger-optimization and relay-ingress Java 21/25 verification ran on the same host; these were not isolated benchmarks.",
+      "evidence": [
+        "docs/evidence/p11/ledger-name-allocation-20261125.json",
+        "docs/evidence/p8/relay-ingress-20261125.json"
+      ]
+    },
+    {
+      "activity": "Paper five-minute before ledger-allocation JFR diagnostic overlapped the P9 queue.",
+      "benchmark_started_at": "2026-11-25T15:25:32.583Z",
+      "measured_duration_seconds": 300,
+      "server_exited_at": "2026-11-25T15:30:33.290Z",
+      "source": "docs/evidence/p11/ledger-name-allocation-20261125/before.json",
+      "source_sha256": "d591cf9f1654ef2d5832ca45dffe42efbd761c7113f8b1da9641fde8566d6eb7"
+    },
+    {
+      "activity": "Paper five-minute after ledger-allocation JFR diagnostic overlapped the P9 queue.",
+      "benchmark_started_at": "2026-11-25T15:35:24.350Z",
+      "measured_duration_seconds": 300,
+      "server_exited_at": "2026-11-25T15:40:25.289Z",
+      "source": "docs/evidence/p11/ledger-name-allocation-20261125/after.json",
+      "source_sha256": "5eff7e13ad39411b3ab6e54035c33c88757fd44895d183fd46b9a0e114753023"
+    },
+    {
+      "activity": "Relay-ingress Paper/Folia cluster runtime checks used two Minecraft backends, Velocity and a local etcd cluster during P9 Folia reserve20.",
+      "started_at": "2026-11-25T15:52:33.162938+00:00",
+      "finished_at": "2026-11-25T16:00:53.949323+00:00",
+      "source": ".work/p8-relay-ingress-runtime-sequence-20261125.json",
+      "source_sha256": "aaaf0ccce034363b49ce9058236666da986222589f467fb35f7ff0112571c545"
+    },
+    {
+      "activity": "The relay-ingress P4 Paper regression started after the arena runtime checks and overlapped the end of P9 Folia reserve20. Later P4/P6 regressions overlapped the subsequent frozen ledger-optimization queue.",
+      "source": ".work/relay-ingress-regression-sequence-20261125.json"
+    }
+  ]
+}
