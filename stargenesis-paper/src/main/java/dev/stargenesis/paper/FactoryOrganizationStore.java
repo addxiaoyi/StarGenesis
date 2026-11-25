@@ -12,13 +12,16 @@ import java.util.Optional;
 
 /** Atomically stores the small server-owned factory roster. */
 final class FactoryOrganizationStore {
+    private final Path dataDirectory;
     private final Path checkpointPath;
 
     FactoryOrganizationStore(Path dataDirectory) {
-        checkpointPath = dataDirectory.resolve("factory-organization-v1.checkpoint");
+        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
+        checkpointPath = this.dataDirectory.resolve("factory-organization-v1.checkpoint");
     }
 
     Optional<FactoryOrganization> load() throws IOException {
+        if (!FactoryStoragePaths.checkDirectories(dataDirectory, false, false)) return Optional.empty();
         Optional<byte[]> encoded = BoundedFileReader.readIfPresent(checkpointPath, 44,
                 FactoryOrganizationCodec.MAX_ENCODED_BYTES, "Organization checkpoint file");
         if (encoded.isEmpty()) return Optional.empty();
@@ -36,7 +39,8 @@ final class FactoryOrganizationStore {
         } catch (IllegalArgumentException failure) {
             throw new IOException("Organization checkpoint failed validation before save", failure);
         }
-        Files.createDirectories(checkpointPath.getParent());
+        FactoryStoragePaths.checkDirectories(dataDirectory, false, true);
+        FactoryStoragePaths.requireReplaceableRecord(checkpointPath);
         Path temporary = Files.createTempFile(checkpointPath.getParent(), "factory-organization-v1-", ".tmp");
         try {
             try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,

@@ -26,14 +26,17 @@ final class FactoryRelayTransactionStore {
     private static final int VERSION = 1;
     private static final int DIGEST_BYTES = 32;
     private static final int MAX_BYTES = FactoryCheckpointCodec.MAX_ENCODED_BYTES + 8192;
+    private final Path dataDirectory;
     private final Path path;
 
     FactoryRelayTransactionStore(Path dataDirectory) {
-        path = dataDirectory.resolve("factory-relay").resolve("transaction-v1.checkpoint");
+        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
+        path = this.dataDirectory.resolve("factory-relay").resolve("transaction-v1.checkpoint");
     }
 
     void prepare(FactoryCheckpoint before, FactoryCheckpoint after,
                  UUID requestId, String requestDigest, String response) throws IOException {
+        FactoryStoragePaths.checkDirectories(dataDirectory, true, false);
         if (!BoundedFileReader.isAbsent(path))
             throw new IOException("A factory relay transaction still requires recovery");
         FactoryRelayReceiptStore.Receipt receipt = new FactoryRelayReceiptStore.Receipt(
@@ -55,7 +58,7 @@ final class FactoryRelayTransactionStore {
         bytes.write(digest(payload));
         byte[] encoded = bytes.toByteArray();
         if (encoded.length > MAX_BYTES) throw new IOException("Factory relay transaction exceeds its size limit");
-        Files.createDirectories(path.getParent());
+        FactoryStoragePaths.checkDirectories(dataDirectory, true, true);
         Path temporary = Files.createTempFile(path.getParent(), "factory-transaction-", ".tmp");
         try {
             try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,
@@ -72,6 +75,7 @@ final class FactoryRelayTransactionStore {
 
     Optional<FactoryCheckpoint> recover(FactoryCheckpointStore factory,
                                         FactoryRelayReceiptStore receipts) throws IOException {
+        if (!FactoryStoragePaths.checkDirectories(dataDirectory, true, false)) return Optional.empty();
         Optional<byte[]> encoded = BoundedFileReader.readIfPresent(path, 64, MAX_BYTES,
                 "Factory relay transaction file");
         if (encoded.isEmpty()) return Optional.empty();

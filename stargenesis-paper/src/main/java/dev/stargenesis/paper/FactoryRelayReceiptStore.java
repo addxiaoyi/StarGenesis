@@ -31,6 +31,7 @@ final class FactoryRelayReceiptStore {
     private static final int VERSION = 1;
     private static final int DIGEST_BYTES = 32;
     private static final int MAX_ENCODED_BYTES = 18 * 1024 * 1024;
+    private final Path dataDirectory;
     private final Path checkpointPath;
     private final FactoryCheckpointStore.AtomicFileReplacer fileReplacer;
     private Map<UUID, Receipt> receipts;
@@ -42,7 +43,8 @@ final class FactoryRelayReceiptStore {
 
     FactoryRelayReceiptStore(Path dataDirectory, FactoryCheckpointStore.AtomicFileReplacer fileReplacer)
             throws IOException {
-        Path directory = dataDirectory.resolve("factory-relay").toAbsolutePath().normalize();
+        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
+        Path directory = this.dataDirectory.resolve("factory-relay");
         checkpointPath = directory.resolve("inbox-v1.checkpoint");
         this.fileReplacer = java.util.Objects.requireNonNull(fileReplacer, "fileReplacer");
         receipts = load();
@@ -92,6 +94,7 @@ final class FactoryRelayReceiptStore {
     }
 
     private Map<UUID, Receipt> load() throws IOException {
+        if (!FactoryStoragePaths.checkDirectories(dataDirectory, true, false)) return Map.of();
         Optional<byte[]> encoded = BoundedFileReader.readIfPresent(checkpointPath, 44,
                 MAX_ENCODED_BYTES, "Factory relay receipt checkpoint");
         if (encoded.isEmpty()) return Map.of();
@@ -109,7 +112,8 @@ final class FactoryRelayReceiptStore {
         } catch (IllegalArgumentException failure) {
             throw new IOException("Factory relay receipt checkpoint failed validation before save", failure);
         }
-        Files.createDirectories(checkpointPath.getParent());
+        FactoryStoragePaths.checkDirectories(dataDirectory, true, true);
+        FactoryStoragePaths.requireReplaceableRecord(checkpointPath);
         Path temporary = Files.createTempFile(checkpointPath.getParent(), "factory-relay-inbox-v1-", ".tmp");
         try {
             try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,

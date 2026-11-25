@@ -15,6 +15,7 @@ import java.util.Optional;
 
 /** Bounded server checkpoint storage that only exposes complete atomic replacements. */
 final class FactoryCheckpointStore {
+    private final Path dataDirectory;
     private final Path checkpointPath;
     private final FileSizeReader fileSizeReader;
     private final AtomicFileReplacer fileReplacer;
@@ -32,12 +33,14 @@ final class FactoryCheckpointStore {
     }
 
     FactoryCheckpointStore(Path dataDirectory, FileSizeReader fileSizeReader, AtomicFileReplacer fileReplacer) {
-        checkpointPath = dataDirectory.resolve("factory-v1.checkpoint");
+        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
+        checkpointPath = this.dataDirectory.resolve("factory-v1.checkpoint");
         this.fileSizeReader = java.util.Objects.requireNonNull(fileSizeReader, "fileSizeReader");
         this.fileReplacer = java.util.Objects.requireNonNull(fileReplacer, "fileReplacer");
     }
 
     Optional<FactoryCheckpoint> load() throws IOException {
+        if (!FactoryStoragePaths.checkDirectories(dataDirectory, false, false)) return Optional.empty();
         Optional<byte[]> encoded = BoundedFileReader.readIfPresent(checkpointPath, 8,
                 FactoryCheckpointCodec.MAX_ENCODED_BYTES, "Factory checkpoint file", fileSizeReader::size);
         if (encoded.isEmpty()) return Optional.empty();
@@ -55,7 +58,8 @@ final class FactoryCheckpointStore {
         } catch (IllegalArgumentException failure) {
             throw new IOException("Factory checkpoint failed validation before save", failure);
         }
-        Files.createDirectories(checkpointPath.getParent());
+        FactoryStoragePaths.checkDirectories(dataDirectory, false, true);
+        FactoryStoragePaths.requireReplaceableRecord(checkpointPath);
         Path temporary = Files.createTempFile(checkpointPath.getParent(), "factory-v1-", ".tmp");
         try {
             try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,

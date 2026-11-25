@@ -1,5 +1,5 @@
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
-import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, statfsSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, statfsSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
@@ -20,7 +20,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'protocol-tasks', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'protocol-tasks', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -63,6 +63,7 @@ function parseArguments(arguments_) {
     detach: values.has('detach'),
     factoryOnly: values.has('factory-only'),
     factoryAdmission: values.has('factory-admission'),
+    factoryPathChecks: values.has('factory-path-checks'),
     arenaOnly: values.has('arena-only'),
     arenaAuthority: values.has('arena-authority'),
     arenaCluster: values.has('arena-cluster'),
@@ -729,7 +730,10 @@ async function testFactoryRelay(source, target) {
   const memberTwo = await connectBot('SgFactoryTwo', 'localhost')
   const outsider = await connectBot('SgFactoryGuest', 'localhost')
   const members = [source, target, memberOne, memberTwo].map(bot => offlinePlayerUuid(bot.username))
-  await commandReply(target, `/genesis factory create ${members.join(' ')}`, '四人虚拟工厂已创建并保存')
+  if (options.factoryPathChecks) {
+    await testFactoryRosterPaths(target, members)
+    await commandReply(target, '/genesis factory create', '四人虚拟工厂已创建并保存')
+  } else await commandReply(target, `/genesis factory create ${members.join(' ')}`, '四人虚拟工厂已创建并保存')
   result.checks.four_client_factory_created = true
   const outbox = join(options.directory, 'hub_a', 'plugins', 'StarGenesis', 'factory-relay', 'outbox')
   const checkpoint = join(options.directory, 'hub_b', 'plugins', 'StarGenesis', 'factory-v1.checkpoint')
@@ -739,6 +743,7 @@ async function testFactoryRelay(source, target) {
   const beforeUnauthorized = sha256(checkpoint)
   await factoryRelayCommand(outsider, 'advance 0 1', '玩家不属于此服务器的工厂四人名册', outbox)
   result.checks.non_member_rejected_without_mutation = sha256(checkpoint) === beforeUnauthorized
+  if (options.factoryPathChecks) await testFactoryStoragePaths(source, target, outbox, checkpoint)
   if (options.factoryAdmission) await testFactoryAdmission(source, target, outbox, checkpoint)
   else await factoryRelayCommand(source, 'station queue factory:frame 1 1', '生产任务已排入', outbox)
   await factoryRelayCommand(memberOne, 'advance 0 2', '当前 tick 2', outbox)
@@ -757,6 +762,118 @@ async function testFactoryRelay(source, target) {
   result.checks.remote_backend_has_no_factory_ledger = !existsSync(join(options.directory, 'hub_a',
     'plugins', 'StarGenesis', 'factory-v1.checkpoint'))
   if (options.factoryStateFaults) await testFactoryStateFaults(source, target, memberOne, outbox, checkpoint)
+}
+
+function factoryPathCheck(name, passed) {
+  result.checks[name] = passed
+  if (!passed) throw new Error(`Factory path check failed: ${name}`)
+}
+
+function factoryPathSnapshot(label, paths) {
+  const directory = join(options.directory, 'factory-path-snapshots')
+  mkdirSync(directory, { recursive: true })
+  const records = {}
+  for (const [name, path] of Object.entries(paths)) {
+    const filename = `${label}-${name}.checkpoint`
+    copyFileSync(path, join(directory, filename))
+    records[name] = { file: `factory-path-snapshots/${filename}`, sha256: sha256(path) }
+  }
+  result.factory_path_snapshots ??= {}
+  result.factory_path_snapshots[label] = records
+}
+
+async function withFactoryPathLink(path, dangling, operation) {
+  const saved = `${path}.path-check-saved`
+  renameSync(path, saved)
+  try {
+    symlinkSync(dangling ? `${basename(path)}.path-check-missing` : basename(saved), path)
+    await operation(saved)
+    if (!lstatSync(path).isSymbolicLink()) throw new Error('Factory operation replaced a path link')
+  } finally {
+    unlinkSync(path)
+    renameSync(saved, path)
+  }
+}
+
+async function testFactoryRosterPaths(target, members) {
+  if (process.platform === 'win32') throw new Error('Factory path checks require POSIX symlinks')
+  const path = join(options.directory, 'hub_b', 'plugins', 'StarGenesis', 'factory-organization-v1.checkpoint')
+  await commandReply(target, '/genesis factory org create path_team', '组织 path_team 已创建')
+  const before = sha256(path), member = members.find(id => id !== offlinePlayerUuid(target.username))
+  factoryPathSnapshot('roster-before', { roster: path })
+  for (const dangling of [false, true]) {
+    await withFactoryPathLink(path, dangling, async saved => {
+      await commandReply(target, `/genesis factory org add ${member}`, '等待持久化恢复')
+      factoryPathCheck(`factory_roster_${dangling ? 'dangling' : 'readable'}_link_preserved`, sha256(saved) === before)
+    })
+  }
+  for (const id of members.filter(id => id !== offlinePlayerUuid(target.username))) {
+    await sleep(300)
+    await commandReply(target, `/genesis factory org add ${id}`, '加入组织 path_team')
+  }
+  factoryPathSnapshot('roster-repaired', { roster: path })
+  factoryPathCheck('factory_roster_repair_accepts_original_members', true)
+}
+
+async function testFactoryStoragePaths(source, target, outbox, checkpoint) {
+  const data = dirname(checkpoint), relay = join(data, 'factory-relay')
+  const receipt = join(relay, 'inbox-v1.checkpoint'), transaction = join(relay, 'transaction-v1.checkpoint')
+  const before = sha256(checkpoint), receiptBefore = sha256(receipt)
+  factoryPathSnapshot('paths-before', { factory: checkpoint, receipts: receipt })
+  for (const dangling of [false, true]) {
+    const suffix = dangling ? 'dangling' : 'readable'
+    await withFactoryPathLink(checkpoint, dangling, async saved => {
+      await sleep(300)
+      await commandReply(target, '/genesis factory advance 0 1', '等待持久化恢复')
+      factoryPathCheck(`factory_checkpoint_${suffix}_link_preserved`, sha256(saved) === before
+        && sha256(receipt) === receiptBefore && !existsSync(transaction))
+    })
+    await withFactoryPathLink(relay, dangling, async saved => {
+      await sleep(300)
+      await commandReply(target, '/genesis factory advance 0 1', '等待持久化恢复')
+      factoryPathCheck(`factory_relay_${suffix}_link_preserved`, sha256(checkpoint) === before
+        && sha256(join(saved, 'inbox-v1.checkpoint')) === receiptBefore
+        && !existsSync(join(saved, 'transaction-v1.checkpoint')))
+    })
+  }
+  result.factory_path_requests = []
+  for (const dangling of [false, true]) {
+    const suffix = dangling ? 'dangling' : 'readable', originalReceipt = sha256(receipt)
+    let request
+    const replies = [], listener = message => replies.push(String(message))
+    source.on('messagestr', listener)
+    try {
+      await withFactoryPathLink(receipt, dangling, async saved => {
+        const start = result.servers.hub_b.output.length
+        const queued = await commandReply(source, '/genesis factory remote hub_b status', '跨服工厂请求已持久排队')
+        const id = queued.match(/requestId=([0-9a-f-]{36})/)?.[1]
+        if (!id) throw new Error('Missing receipt fault request identity')
+        const path = join(outbox, `${id}.bin`), packet = readFileSync(path)
+        request = { request_id: id, path, packet, packet_sha256: sha256(path) }
+        await waitFor(() => (result.servers.hub_b.output.slice(start)
+          .match(/Relayed factory operation requires retry or recovery:/g) ?? []).length >= 2,
+        20_000, 'two linked receipt retry failures')
+        factoryPathCheck(`factory_receipt_${suffix}_link_retains_retry`, sha256(saved) === originalReceipt
+          && sha256(checkpoint) === before && existsSync(transaction)
+          && existsSync(path) && readFileSync(path).equals(packet)
+          && !replies.some(message => message.includes('虚拟工厂 factory-main')))
+        factoryPathSnapshot(`receipt-${suffix}-failed`, { factory: checkpoint, receipts: saved, transaction })
+      })
+      await waitForMessage(source, message => message.includes('虚拟工厂 factory-main'), 'linked receipt repair acknowledgement')
+      factoryPathCheck(`factory_receipt_${suffix}_repair_commits_once`, !existsSync(request.path)
+        && !existsSync(transaction) && sha256(checkpoint) === before)
+      factoryPathSnapshot(`receipt-${suffix}-repaired`, { factory: checkpoint, receipts: receipt })
+      const completed = sha256(receipt)
+      const ack = waitForMessage(source, message => message.includes('虚拟工厂 factory-main'), 'linked receipt replay')
+      writeFileSync(request.path, request.packet)
+      await ack
+      factoryPathCheck(`factory_receipt_${suffix}_replay_preserves_state`, !existsSync(request.path)
+        && sha256(receipt) === completed && sha256(checkpoint) === before)
+      result.factory_path_requests.push({ request_id: request.request_id, dangling,
+        packet_base64: request.packet.toString('base64'), packet_sha256: request.packet_sha256,
+        receipt_before: originalReceipt, receipt_after: completed })
+    } finally { source.removeListener('messagestr', listener) }
+  }
 }
 
 async function testFactoryAdmission(source, target, outbox, checkpoint) {
