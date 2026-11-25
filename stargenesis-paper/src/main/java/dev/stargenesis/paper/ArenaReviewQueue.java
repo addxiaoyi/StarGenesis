@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
@@ -19,6 +20,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -42,6 +44,8 @@ final class ArenaReviewQueue {
     private static final int MAX_DECISION_BYTES = 2_048;
     private static final int MAX_FILE_BYTES = DesignCodec.MAX_DOCUMENT_BYTES + 512;
 
+    private final Path dataDirectory;
+    private final Path reviewDirectory;
     private final Path pendingDirectory;
     private final Path decisionDirectory;
     private final DesignCodec codec;
@@ -54,9 +58,10 @@ final class ArenaReviewQueue {
 
     ArenaReviewQueue(Path dataDirectory, DesignCodec codec, PublishedDesignStore releases,
                      ArenaReviewTrustFileStore reviewerTrust) {
-        Path root = dataDirectory.resolve("arena-reviews").toAbsolutePath().normalize();
-        pendingDirectory = root.resolve("pending");
-        decisionDirectory = root.resolve("decisions");
+        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
+        reviewDirectory = this.dataDirectory.resolve("arena-reviews");
+        pendingDirectory = reviewDirectory.resolve("pending");
+        decisionDirectory = reviewDirectory.resolve("decisions");
         this.codec = codec;
         this.releases = releases;
         this.reviewerTrust = reviewerTrust;
@@ -74,6 +79,8 @@ final class ArenaReviewQueue {
     }
 
     private ArenaRuleset submit(ArenaRuleset candidate, UUID submitter, String keyFingerprint) throws IOException {
+        checkDirectories(pendingDirectory, false);
+        checkDirectories(decisionDirectory, false);
         releases.validateSubmission(candidate, submitter);
         String json = codec.write(candidate);
         Path target = pendingPath(candidate.metadata().hash());
@@ -175,7 +182,7 @@ final class ArenaReviewQueue {
         writeDecision(hash, new Decision(true, submission.submitter(), reviewer, System.currentTimeMillis(),
                 "", submission.keyFingerprint(), proof.fingerprint(), proof.publicKey(), proof.signature()));
         ArenaRuleset published = (ArenaRuleset) releases.publish(submission.ruleset(), submission.submitter());
-        Files.deleteIfExists(target);
+        removePending(target);
         return published;
     }
 
@@ -187,7 +194,7 @@ final class ArenaReviewQueue {
         if (previous != null) {
             if (!previous.approved() && previous.reviewer().equals(reviewer) && previous.reason().equals(reason)
                     && previous.reviewerSignature().length == 0) {
-                Files.deleteIfExists(target);
+                removePending(target);
                 return;
             }
             throw new IOException("This arena candidate already has a review decision");
@@ -205,7 +212,7 @@ final class ArenaReviewQueue {
                 if (previous.reviewerSignature().length != 0)
                     requireSameDecisionSignature(hash, reviewer, ArenaReviewSignature.Outcome.REJECT, reason,
                             signatureBase64, previous);
-                Files.deleteIfExists(target);
+                removePending(target);
                 return;
             }
             throw new IOException("This arena candidate already has a review decision");
@@ -214,7 +221,7 @@ final class ArenaReviewQueue {
         Submission submission = readSubmission(target);
         writeDecision(hash, new Decision(false, submission.submitter(), reviewer, System.currentTimeMillis(),
                 reason, submission.keyFingerprint(), proof.fingerprint(), proof.publicKey(), proof.signature()));
-        Files.deleteIfExists(target);
+        removePending(target);
     }
 
     /** Replays only an existing signed approval; unlike approve, this cannot create a decision. */
@@ -232,6 +239,7 @@ final class ArenaReviewQueue {
     }
 
     private ArenaRuleset recoverApproval(String hash, Decision previous) throws IOException {
+        checkDirectories(pendingDirectory, false);
         ArenaRuleset published = releases.findArenaByHash(hash).orElse(null);
         if (published == null) {
             Submission submission = readSubmission(pendingPath(hash));
@@ -240,7 +248,7 @@ final class ArenaReviewQueue {
                 throw new IOException("Pending arena provenance conflicts with its approval");
             published = (ArenaRuleset) releases.publish(submission.ruleset(), submission.submitter());
         }
-        Files.deleteIfExists(pendingPath(hash));
+        removePending(pendingPath(hash));
         return published;
     }
 
@@ -294,6 +302,8 @@ final class ArenaReviewQueue {
     }
 
     private Submission readSubmission(Path path) throws IOException {
+        if (!checkDirectories(pendingDirectory, false))
+            throw new IOException("Arena review submission is missing");
         byte[] encoded = BoundedFileReader.readIfPresent(path, 64, MAX_FILE_BYTES, "Arena review submission")
                 .orElseThrow(() -> new IOException("Arena review submission is missing"));
         byte[] payload = verifyChecksum(encoded);
@@ -359,6 +369,7 @@ final class ArenaReviewQueue {
     }
 
     private Decision readDecisionIfPresent(String hash) throws IOException {
+        if (!checkDirectories(decisionDirectory, false)) return null;
         Path path = decisionPath(hash);
         Optional<byte[]> record = BoundedFileReader.readIfPresent(path, 64, MAX_DECISION_BYTES, "Arena review decision");
         if (record.isEmpty()) return null;
@@ -421,27 +432,45 @@ final class ArenaReviewQueue {
             throw new IOException("Arena review queue is full");
     }
 
-    private static List<Path> listFiles(Path directory, int maximum, String suffix) throws IOException {
-        if (BoundedFileReader.isAbsent(directory)) return List.of();
-        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Arena review directory is not a regular directory");
+    private List<Path> listFiles(Path directory, int maximum, String suffix) throws IOException {
+        if (!checkDirectories(directory, false)) return List.of();
         List<Path> paths;
         try (Stream<Path> files = Files.list(directory)) {
             paths = files.filter(path -> path.getFileName().toString().endsWith(suffix))
                     .limit((long) maximum + 1).sorted(Comparator.comparing(Path::toString)).toList();
+        } catch (UncheckedIOException failure) {
+            throw failure.getCause();
         }
         if (paths.size() > maximum) throw new IOException("Arena review directory exceeds its finite file limit");
         return paths;
     }
 
-    private static void writeAtomically(Path target, byte[] encoded) throws IOException {
-        Files.createDirectories(target.getParent());
-        if (!Files.isDirectory(target.getParent(), LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Arena review directory is not a regular directory");
+    private boolean checkDirectories(Path leaf, boolean create) throws IOException {
+        for (Path directory : List.of(dataDirectory, reviewDirectory, leaf)) {
+            if (BoundedFileReader.isAbsent(directory)) {
+                if (!create) return false;
+                Files.createDirectories(directory);
+            }
+            if (!Files.readAttributes(directory, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isDirectory())
+                throw new IOException("Arena review directory is not a regular directory");
+        }
+        return true;
+    }
+
+    private void removePending(Path path) throws IOException {
+        if (!checkDirectories(pendingDirectory, false) || BoundedFileReader.isAbsent(path)) return;
+        if (!Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isRegularFile())
+            throw new IOException("Arena review submission is not a regular file");
+        Files.deleteIfExists(path);
+    }
+
+    private void writeAtomically(Path target, byte[] encoded) throws IOException {
+        checkDirectories(target.getParent(), true);
+        if (!BoundedFileReader.isAbsent(target)) throw new IOException("Arena review record already exists");
         Path temporary = Files.createTempFile(target.getParent(), "arena-review-", ".tmp");
         try {
             try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,
-                    StandardOpenOption.TRUNCATE_EXISTING)) {
+                    StandardOpenOption.TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)) {
                 ByteBuffer buffer = ByteBuffer.wrap(encoded);
                 while (buffer.hasRemaining()) channel.write(buffer);
                 channel.force(true);
