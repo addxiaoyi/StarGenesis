@@ -1,0 +1,168 @@
+{
+  "phase": "P8 bounded local and relayed room admission",
+  "created_at": "2026-11-25T15:09:32.380725+00:00",
+  "base_commit": "b1c7483f728a87854cbc3aa48541fa12cf56a525",
+  "artifacts": {
+    "21": {
+      "java": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+      "counts": {
+        "tests": 452,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "1173b8e10591520e3493a561e5b072a970532817e7b0b831063ed3c90d759d94",
+      "reproduced_frozen_artifact": true,
+      "signing_exit_code": 0
+    },
+    "25": {
+      "java": "/opt/java/zulu25/bin/java",
+      "counts": {
+        "tests": 452,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "c09edb77d066b12905c70a3bbebf7b6633f8b3ca21ab2dbcf44812b55bbec055",
+      "reproduced_frozen_artifact": true,
+      "signing_exit_code": 0
+    }
+  },
+  "local_runtime": {
+    "paper": {
+      "passed": true,
+      "checks": 50,
+      "result": "local_runtime/paper/result.json",
+      "owned_pids_confirmed_exited": [
+        2135546,
+        2137790,
+        2138558,
+        2142648
+      ]
+    },
+    "folia": {
+      "passed": true,
+      "checks": 50,
+      "result": "local_runtime/folia/result.json",
+      "owned_pids_confirmed_exited": [
+        2142394,
+        2145535,
+        2146268,
+        2149290
+      ]
+    }
+  },
+  "cluster_runtime": {
+    "paper": {
+      "passed": true,
+      "checks": 20,
+      "result": "cluster_runtime/paper/result.json",
+      "owned_pids_confirmed_exited": [
+        2182735,
+        2189478,
+        2185076,
+        2183784,
+        2182411,
+        2182412,
+        2182413
+      ]
+    },
+    "folia": {
+      "passed": true,
+      "checks": 20,
+      "result": "cluster_runtime/folia/result.json",
+      "owned_pids_confirmed_exited": [
+        2191997,
+        2197519,
+        2192999,
+        2192440,
+        2191874,
+        2191875,
+        2191876
+      ]
+    }
+  },
+  "source_files": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRequestGate.java": "c819cb5347a2cedf873f28c94ec43e2370907cf9ccbace0529d5dbd4b13f1a9a",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaMatchService.java": "6faa01d91f8d4df2835ac8226059cfbd2b54edc5377c47893eca6a61afa8e1a5",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRulesetMenu.java": "a783721e7319b594d2779d08f8a49c691a1377ca670b5839728951e51ceb1a2f",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRequestGateTest.java": "d140a3ed78495abfe00704cb3067ace5a50993a097098877e7c661605be31053",
+    "scripts/arena_match_recovery_smoke.mjs": "6336cb95765bc0533eb2ae7202ba808444bc7bda04d90c3144ff49f0a75f61ac",
+    "scripts/fixtures/arena-input/ArenaInputFixture.java": "7eef304c6f65f80bfcbcbd70e8f85435d19152bac90fa21cfb3cc90ecf9e84fa",
+    "scripts/fixtures/arena-input/plugin.yml": "cd89e67064ffff088b9387dc27d07a4ce5695c667beb9676c7a435c69af56926",
+    "scripts/protocol_proxy_smoke.mjs": "b80699cd60bcb0641faa03531d6e2694f9a02248e4b46d24f11e552467b094b0",
+    "scripts/arena_cluster_runtime.mjs": "55b0b407143f1cac9e9764e7016de361c281ad421502a5d5e771059ccadf7531",
+    "scripts/arena_cluster_faults.py": "1ca7335e25b7429e258c611f6ffd75889dc14d9a535bea4487f911d021ebc050"
+  },
+  "scope": [
+    "Shared local host; five offline clients are not human or complete anti-cheat acceptance.",
+    "Admission stress uses a console-only trusted diagnostic plugin calling the production room service before the next global tick; normal Minecraft chat throttling is unchanged.",
+    "Cluster regressions use actual mutual TLS etcd members, Velocity and two backends with synthetic clients.",
+    "No performance conclusion, real economic settlement, release, GitHub push or remote CI claim."
+  ],
+  "limits": {
+    "burst": 8,
+    "refill_millis": 250,
+    "pending_per_actor": 4,
+    "total_pending": 256,
+    "retained_actors": 4096,
+    "idle_millis": 60000,
+    "queue_lifetime_millis": 30000,
+    "persistence": "In memory on the hosting backend; reset on restart/takeover."
+  },
+  "node_regression": {
+    "passed": 49,
+    "failed": 0,
+    "log": "build/node-tests.log"
+  },
+  "signing_per_jdk": {
+    "passed": 28,
+    "failed": 0,
+    "design_interoperability": 10,
+    "organization_mtls": 18
+  },
+  "files": {
+    "ARENA_RULESETS.md": "df81775beb2334046c9acccfb2714247dfe9037dba12df19c414cd29d9bab504",
+    "build/java21-signing.log": "179264d15903595a20a71e69bdf88b9af4f517405773bcc34243664f94ddaad1",
+    "build/java21-verify.log": "3a158d170cb239319515be7108ddf6a6f27d78e38afd36154db16dda3199ae47",
+    "build/java21.json": "4eebf74e6adc23979e3170669edbb3836bad1fdbd63c34149fd7b4575b21353a",
+    "build/java25-signing.log": "0c7c8d8f31b4b0bad0f08523d1d39c81a556d5890e2dd70a648d17e3e9ee34ff",
+    "build/java25-verify.log": "a7b0329c04b34af51a5d8e9ad6b801ffced7d51aa4d90c52208110f22b3b1dd1",
+    "build/java25.json": "7fa3c66211b1b475805eee4c88db8ca5a669082f1b0b6e959e0576d14ffd05b7",
+    "build/node-tests.log": "c41a85228265d6bee9e517b1fcc81c5cc6aae64c68a1690e18af2ea1720b684b",
+    "cluster-sequence.json": "b7b666133bc24894cc811ee60253b2c034e82f5e1bf246b9afbc2746ccbcb98a",
+    "cluster-sequence.py": "e9996915666bef227aed795cf2926998172b089e75c96303387067e8d7b155eb",
+    "cluster_runtime/folia/logs/hub_a-1795619161691-1.log": "6fcc410a31b5bbc26baca0cddfb82cef91d273782305b486972faa45d1de3bc9",
+    "cluster_runtime/folia/logs/hub_b-1795619161691-1.log": "f09faaf9146074374b8df8ee78fd369d3c635b15c9e0f26f4bdce6f8cc2fb1b5",
+    "cluster_runtime/folia/logs/hub_b-1795619161691-2.log": "2b02c10bb14ed1da39ef732695d3a28da2703fa9a9c8c555894c7a845c4a2d60",
+    "cluster_runtime/folia/logs/m0.log": "16cdc88c8af6bce0135a08b0ec69dda11c16c48a3b3c30a7ca7ff03815258d58",
+    "cluster_runtime/folia/logs/m1.log": "bac29e993686d211dce286d734fc4b562ec113afccda1bfb086516c8bdd61096",
+    "cluster_runtime/folia/logs/m2.log": "3a06d8e53697ebd7107b589afe21c4d7121a19f836a0cbafb3907588f599c8b4",
+    "cluster_runtime/folia/logs/velocity-1795619161691-1.log": "eb98e69a1bcb793ce0130f90739198e7f91b0e2f7b97454f90ef6e8b603f6a9c",
+    "cluster_runtime/folia/result.json": "b74b0656113f9447f80b54b2795ddcadbe8d367cbf8ec49106064c252421df3e",
+    "cluster_runtime/paper/logs/hub_a-1795618960795-1.log": "6a12d5fa8879113875f78e8ccd4591f6cdf8456c1121f02f9eb019f623ea99aa",
+    "cluster_runtime/paper/logs/hub_b-1795618960795-1.log": "1f2d0badd822972a75b8d9aa1100298bb089e96df565eeaeb2c4d66fb87c16cc",
+    "cluster_runtime/paper/logs/hub_b-1795618960795-2.log": "6211e325748b36c727720ae5f0d58bb5bd5841acd666bf5b3a92920d66fa14b9",
+    "cluster_runtime/paper/logs/m0.log": "b3445a49b1df86e96993b2bbcc6e0cb683347befbb1c3315db23334de5140a96",
+    "cluster_runtime/paper/logs/m1.log": "55b4700349ddc233745beb58b273a1a37117adc4f7194fb2194d9f326abc6c4c",
+    "cluster_runtime/paper/logs/m2.log": "f85ce288152b161c21b4729f960384184894755e0d16b63f438cff78fbdc93d1",
+    "cluster_runtime/paper/logs/velocity-1795618960795-1.log": "0075e557d848fb9172b6a4d97c4dce6468f132ad4c3d514820e2149e93c0977f",
+    "cluster_runtime/paper/result.json": "3b977ccb641bc5d4bd762db1ae2edbe0d01b9ac10341dee1eea7c2c58ae931da",
+    "local_runtime/folia/logs/commands.log": "0f4caef121b888f338dfc374ed7d787b4e8f1da0639caf664c063aeaa88a9de8",
+    "local_runtime/folia/logs/server.log": "9d7bcd475773d49f474fd59c24c52f520b519498e14f9c74af81ff51ca77230e",
+    "local_runtime/folia/result.json": "ad5ef0701a30d31b101983cf792d6c09520964ca4eea26d08664846477a75ecf",
+    "local_runtime/paper/logs/commands.log": "79351dcfdc171ec89f0fd14af5bcfb2430a23e768935866ee8a0153712510351",
+    "local_runtime/paper/logs/server.log": "2fb72eee512e2a6f245349356504720b6388494357655a996b393a23fb3ee195",
+    "local_runtime/paper/result.json": "8c975c41fb9a215b6f2669d56defdb51be78f5abf77e840dbb8503ef4d13179a",
+    "source/scripts/arena_cluster_faults.py": "1ca7335e25b7429e258c611f6ffd75889dc14d9a535bea4487f911d021ebc050",
+    "source/scripts/arena_cluster_runtime.mjs": "55b0b407143f1cac9e9764e7016de361c281ad421502a5d5e771059ccadf7531",
+    "source/scripts/arena_match_recovery_smoke.mjs": "6336cb95765bc0533eb2ae7202ba808444bc7bda04d90c3144ff49f0a75f61ac",
+    "source/scripts/fixtures/arena-input/ArenaInputFixture.java": "7eef304c6f65f80bfcbcbd70e8f85435d19152bac90fa21cfb3cc90ecf9e84fa",
+    "source/scripts/fixtures/arena-input/plugin.yml": "cd89e67064ffff088b9387dc27d07a4ce5695c667beb9676c7a435c69af56926",
+    "source/scripts/protocol_proxy_smoke.mjs": "b80699cd60bcb0641faa03531d6e2694f9a02248e4b46d24f11e552467b094b0",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaMatchService.java": "6faa01d91f8d4df2835ac8226059cfbd2b54edc5377c47893eca6a61afa8e1a5",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRequestGate.java": "c819cb5347a2cedf873f28c94ec43e2370907cf9ccbace0529d5dbd4b13f1a9a",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRulesetMenu.java": "a783721e7319b594d2779d08f8a49c691a1377ca670b5839728951e51ceb1a2f",
+    "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRequestGateTest.java": "d140a3ed78495abfe00704cb3067ace5a50993a097098877e7c661605be31053"
+  }
+}

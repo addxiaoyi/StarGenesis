@@ -1,0 +1,523 @@
+{
+  "phase": "P8 room commit boundaries and input authorization",
+  "kind": "paper",
+  "lifecycle": "completed",
+  "passed": true,
+  "started_at": "2026-11-25T14:54:34.432Z",
+  "checks": {
+    "incomplete_roster_cannot_start": true,
+    "uuid_seats_and_published_release_persist": true,
+    "occupied_seat_rejected": true,
+    "non_host_start_rejected": true,
+    "non_host_kick_rejected": true,
+    "failed_start_preserves_lobby": true,
+    "retry_starts_room": true,
+    "admission_four_queued_queries_complete": true,
+    "admission_local_action_rejected_before_queue": true,
+    "admission_peer_uses_same_actor_quota_and_remains_retryable": true,
+    "admission_other_player_can_query": true,
+    "admission_invalid_room_returns_error": true,
+    "admission_rejected_actions_do_not_touch_checkpoint": true,
+    "admission_completed_queries_release_capacity": true,
+    "spectator_action_rejected": true,
+    "non_host_stop_rejected": true,
+    "roster_locked_after_start": true,
+    "future_tick_rejected": true,
+    "negative_tick_rejected": true,
+    "unknown_action_rejected": true,
+    "outside_map_action_rejected": true,
+    "pending_action_write_failure_preserves_state": true,
+    "failed_pending_action_not_visible_in_memory": true,
+    "same_action_retry_does_not_rewrite": true,
+    "locked_action_cannot_change": true,
+    "third_pending_failure_preserves_first_two": true,
+    "all_clients_online_at_crash_1": true,
+    "partial_turn_survives_process_crash": true,
+    "partial_action_retry_after_restart_is_idempotent": true,
+    "full_turn_write_failure_preserves_three_actions": true,
+    "failed_full_turn_not_visible_in_memory": true,
+    "full_turn_retry_advances_exactly_once": true,
+    "old_tick_replay_rejected_after_commit": true,
+    "all_clients_online_at_crash_2": true,
+    "committed_turn_survives_process_crash": true,
+    "old_tick_replay_rejected_after_restart": true,
+    "spectator_view_is_read_only": true,
+    "repeated_timeout_failure_preserves_checkpoint": true,
+    "repeated_timeout_failure_preserves_memory": true,
+    "late_action_rejected_during_failed_timeout": true,
+    "all_clients_online_at_crash_3": true,
+    "timeout_failure_and_partial_action_survive_crash": true,
+    "pending_move_retry_after_timeout_crash_is_idempotent": true,
+    "recovered_pending_move_applied_once": true,
+    "completed_move_cannot_replay": true,
+    "failed_delete_keeps_room": true,
+    "delete_retry_removes_room_file": true,
+    "delete_retry_removes_room_from_memory": true,
+    "real_settlement_disabled": true,
+    "expected_lifecycles_completed": true
+  },
+  "lifecycles": [
+    {
+      "pid": 2135546,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "clients": {
+        "SgMatchHost": {
+          "events": [
+            {
+              "event": "error",
+              "name": "Error",
+              "code": "ECONNRESET",
+              "message": "read ECONNRESET",
+              "syscall": "read",
+              "path": null
+            },
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchRed": {
+          "events": [
+            {
+              "event": "error",
+              "name": "Error",
+              "code": "ECONNRESET",
+              "message": "read ECONNRESET",
+              "syscall": "read",
+              "path": null
+            },
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchBlue": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchPeer": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchWatch": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 2137790,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "clients": {
+        "SgMatchHost": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchRed": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchBlue": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchPeer": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchWatch": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 2138558,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "clients": {
+        "SgMatchHost": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchRed": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchBlue": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchPeer": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchWatch": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 2142648,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {
+        "SgMatchHost": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchRed": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchBlue": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchPeer": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchWatch": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "plugin_sha256": "1173b8e10591520e3493a561e5b072a970532817e7b0b831063ed3c90d759d94",
+  "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "script_sha256": "6336cb95765bc0533eb2ae7202ba808444bc7bda04d90c3144ff49f0a75f61ac",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "players": [
+    "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+    "63541ed5-8be6-39c2-ae59-07023475bc6b",
+    "27032958-15a3-3d89-9de7-91d5abe6aae8",
+    "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+    "186068bd-a7fe-3d8a-bde1-511b437941f1"
+  ],
+  "checkpoints": {
+    "lobby": {
+      "file_sha256": "b72f06c30e83df9f4b21bff0981ef8d3b5266ee0b71c799dffd5ac0865ab7d07",
+      "format": 2,
+      "revision": 4,
+      "started": false,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {},
+      "tick": 0,
+      "stateHash": "b6556a61aadb521f18e0f52c79e677a54a080f8ca69fd681cf9f8c2d1280a0da",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "started": {
+      "file_sha256": "9725a449a2ffb5ff4cecfee93b9d883c897b7de8f62691b8031902940c456c20",
+      "format": 2,
+      "revision": 5,
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {},
+      "tick": 0,
+      "stateHash": "b6556a61aadb521f18e0f52c79e677a54a080f8ca69fd681cf9f8c2d1280a0da",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "before_partial_crash": {
+      "file_sha256": "1495972efe50a61023c2c0f92d17b236e7d85cac22ac7b4223f7be9e910f93e2",
+      "format": 2,
+      "revision": 7,
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {
+        "red:1": 0,
+        "red:2": 0
+      },
+      "tick": 0,
+      "stateHash": "b6556a61aadb521f18e0f52c79e677a54a080f8ca69fd681cf9f8c2d1280a0da",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "committed_turn": {
+      "file_sha256": "b274c93774294121862c37891e65c63a73d73116c972ed0d185266b890c24767",
+      "format": 2,
+      "revision": 9,
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {},
+      "tick": 1,
+      "stateHash": "411aa15ea636af78599af5d10d08a2e40a498b21985ee0c777332c2b539cbb12",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "before_timeout_fault": {
+      "file_sha256": "2f126adac57ca45893b9f7205190a33525571db5061a85bf6083985b93aa4470",
+      "format": 2,
+      "revision": 10,
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {
+        "red:1": 2
+      },
+      "tick": 1,
+      "stateHash": "411aa15ea636af78599af5d10d08a2e40a498b21985ee0c777332c2b539cbb12",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "recovered_after_timeout_fault": {
+      "file_sha256": "3bd7f824b7a9399c7a67be3ca4d4008d761d969f6013888a40c7490031d8920f",
+      "format": 2,
+      "revision": 13,
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {},
+      "tick": 2,
+      "stateHash": "37b631ea2b0c938f88b6376eda3cd42989a9df86af575651cfeeffed6bc6cfab",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          1,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    }
+  },
+  "scope": "Five offline Minecraft clients on a shared local host. Real commands create and mutate a room using the bundled published ruleset. POSIX directory write denial covers pending actions, complete turns, repeated timeout commits and deletion. Three SIGKILLs target only the owned JVM. No human, machine power-loss, isolated-performance, cross-server or complete anti-cheat acceptance. Admission checks use a console-only trusted diagnostic plugin to call the production service before the next scheduler tick; this bypasses Minecraft chat throttling without changing it.",
+  "admission_fixture": {
+    "jar_sha256": "0845b2967ad9a0eec8ad1d7c3257b56730adca244e71e3cc192814caf22f01ea",
+    "sources": {
+      "ArenaInputFixture.java": "7eef304c6f65f80bfcbcbd70e8f85435d19152bac90fa21cfb3cc90ecf9e84fa",
+      "plugin.yml": "cd89e67064ffff088b9387dc27d07a4ce5695c667beb9676c7a435c69af56926"
+    }
+  },
+  "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+  "room_id": "d3f5d697-7ad1-454e-aa77-76c8173e9a10",
+  "timeout_write_failures": 3,
+  "completed_at": "2026-11-25T14:56:07.274Z",
+  "server_log_sha256": "2fb72eee512e2a6f245349356504720b6388494357655a996b393a23fb3ee195",
+  "command_log_sha256": "79351dcfdc171ec89f0fd14af5bcfb2430a23e768935866ee8a0153712510351"
+}

@@ -43,6 +43,7 @@ jobs:
           PY
       - run: python scripts/check_boundaries.py
       - run: python -m unittest discover -s scripts -p test_audit_benchmark_evidence.py -v
+      - run: python -m unittest discover -s scripts -p test_audit_arena_endurance.py -v
       - run: sh mvnw -B -ntp clean verify
       - name: Verify signing tools and packaged validator
         env:

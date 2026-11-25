@@ -271,8 +271,19 @@ class Probe:
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr, text=True, bufsize=1)
         self.selector = selectors.DefaultSelector()
         self.selector.register(self.child.stdout, selectors.EVENT_READ)
-        if self.read() != 'READY':
-            raise RuntimeError('Probe did not initialize')
+        try:
+            if self.read() != 'READY':
+                raise RuntimeError('Probe did not initialize')
+        except BaseException:
+            if self.child.poll() is None:
+                self.child.kill()
+            self.child.wait(timeout=5)
+            self.selector.close()
+            self.child.stdin.close()
+            self.child.stdout.close()
+            self.log.close()
+            self.stderr.close()
+            raise
 
     def read(self):
         if not self.selector.select(12):
@@ -299,6 +310,8 @@ class Probe:
             self.command('CLOSE')
             self.child.wait(timeout=10)
         self.selector.close()
+        self.child.stdin.close()
+        self.child.stdout.close()
         self.log.close()
         self.stderr.close()
         return {'pid': self.child.pid, 'exit_code': self.child.returncode}

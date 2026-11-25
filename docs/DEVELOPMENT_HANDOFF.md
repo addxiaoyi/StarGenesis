@@ -4,11 +4,15 @@
 
 ## 当前继续开发状态
 
+P8 已补齐房间请求入口限流：同一 UUID 的本地、观战和受信 peer 请求共享突发 8 次、每 250 ms 补 1 次的额度；每人最多 4 个、全服务最多 256 个未完成请求。被拒绝的动作不进入房间调度或存储；peer 拒绝保持原 outbox 可重试，期限仍为 30 秒。配额有界且仅存于当前承载节点内存，不构成完整反作弊。Java 21/25 各 452 项全仓测试、Node 49 项、每 JDK 28 项签名互操作/mTLS 检查通过；两端各 50 项本地提交/崩溃/限流及各 20 项集群接管回归通过，测试 JVM 均已退出。详见 [input-admission-20261125.json](evidence/p8/input-admission-20261125.json)。
+
+当前 Java 21 构件 `.work/p8-input-java21.jar` SHA-256 为 `1173b8e10591520e3493a561e5b072a970532817e7b0b831063ed3c90d759d94`，Java 25 构件 `.work/p8-input-java25.jar` 为 `c09edb77d066b12905c70a3bbebf7b6633f8b3ca21ab2dbcf44812b55bbec055`。两套 JDK 从当前源码重新构建均复现原哈希，target 保留 Java 21 版；此构件没有性能验收结果。
+
 P8 现已实现默认关闭的 etcd 房间复制与自动接管：完整规则依赖随房间提交，事务同时比较租约/令牌/所有权与房间版本，结果不明立即暂停并重新恢复。`remote auto` 跟随当前服务器，持久请求不延长原 30 秒期限。默认双向 TLS，集群网络 IO 在有界专用线程；已有本地房间和不同 manifest 均拒绝隐式迁移。配置和信任边界见 [ARENA_CLUSTER.md](ARENA_CLUSTER.md)。
 
-当前 Java 21 构件 `.work/p8-cluster-v2-java21.jar` SHA-256 为 `276636543e2edfdecfba0aa2b956e43b615c44b90eeec398d821c42b77e4c793`，Java 25 构件 `.work/p8-cluster-v2-java25.jar` 为 `45fde4728abcfb9036e916270ba2300cbbb347f6b31d74e292ed892417b0a126`。target 保留 Java 21 版。两套 JDK 各 446 项全仓测试通过；Node 49 项、每 JDK 28 项签名互操作/mTLS 检查通过；真实 mTLS/三节点 etcd 存储故障各 16 项、Paper/Folia 实服接管各 20 项通过。旧模式回归 Paper 静态 32 项、Folia 独立 26 项通过。已完成测试的 JVM 和 etcd 进程均退出，证据与源码归档见 [cluster-takeover-20261125.json](evidence/p8/cluster-takeover-20261125.json)。尚无这个构件的性能结论。
+前一批集群 Java 21 构件 `.work/p8-cluster-v2-java21.jar` SHA-256 为 `276636543e2edfdecfba0aa2b956e43b615c44b90eeec398d821c42b77e4c793`，Java 25 构件 `.work/p8-cluster-v2-java25.jar` 为 `45fde4728abcfb9036e916270ba2300cbbb347f6b31d74e292ed892417b0a126`。两套 JDK 各 446 项全仓测试通过；Node 49 项、每 JDK 28 项签名互操作/mTLS 检查通过；真实 mTLS/三节点 etcd 存储故障各 16 项、Paper/Folia 实服接管各 20 项通过。旧模式回归 Paper 静态 32 项、Folia 独立 26 项通过。已完成测试的 JVM 和 etcd 进程均退出，证据与源码归档见 [cluster-takeover-20261125.json](evidence/p8/cluster-takeover-20261125.json)。尚无这个构件的性能结论。
 
-60 次重复接管耐久测试已另启动：`.work/p8-cluster-endurance-20261125.json`，使用上述冻结 Java 21 构件、三个 mTLS etcd 节点和两个存储 probe，交替测试网络分区、提交响应丢失和自有 probe JVM 崩溃。不要重复启动或改写该构件；读取状态后用 `/proc` 核对进程。运行中不计作耐久验收。CI 已加入固定 SHA-256 的 etcd 3.7.4 下载与三节点 mTLS 故障检查，但未推送或运行远端 CI。
+前一次 60 轮接管测试 `.work/p8-cluster-endurance-20261125.json` 停在 50 轮，worker、probe 和 etcd 的 PID 均已确认不存在；原文件无终止记录，中断原因不明，不计通过。已保留观察记录 `.work/p8-cluster-endurance-interruption-20261125.json`，并用原冻结 `276636...` 构件从头重跑到新路径 `.work/p8-cluster-endurance-rerun-20261125.json`。新 worker PID 2166958，以独立会话运行；继续前读取状态并用 `/proc` 核对，不要重复启动、替换冻结 JAR 或修改正在运行的脚本。新脚本保留逐轮检查点，SIGTERM/SIGINT 会记录失败并清理自有进程；已实际验证 SIGTERM 后两个 probe 和三个 etcd 全部退出。便携复核工具为 `scripts/audit_arena_endurance.py`，10 项回归通过，只有完整 60 轮和复核通过后才能更新耐久结论。CI 已加入复核器测试及固定 SHA-256 的 etcd 3.7.4 检查，未推送或运行远端 CI。
 
 此前 P9 已补齐只读 provider 复核入口与不可变复核记录：`/genesis settlement reconcile <saga-uuid> <revision> <extension-id>` 使用独立 OP 权限、当前 revision、固定 provider ID 和精确扩展授权。复核只查询回执并推进本地恢复游标，不执行转账或补偿。审计逐条校验、每页最多保留 20 条完整记录，页外损坏也拒绝读取；审计先写入后再保存游标；UNKNOWN、服务撤销或重新注册、身份变化、损坏审计与写入失败均有验证。`reviews <saga-uuid> [page]` 可查询操作员和前后状态。Java 21/25 `clean verify` 各 436 项，Paper/Folia 各 25 项实服检查及四次正常启停通过，见 [operator-reconciliation-bounded-20261125.json](evidence/p9/operator-reconciliation-bounded-20261125.json)。两个测试 provider 和离线玩家不构成真实经济或真人验收。
 
@@ -18,7 +22,7 @@ P8 现已实现默认关闭的 etcd 房间复制与自动接管：完整规则�
 
 前一批 `ac0058...` 构件的队列已全部完成：Paper/Folia SDK 各 117 项、各 17 次正常启停；普通代理各 26 项，统一房间模式各 32 项；测试 JVM 均已退出。证据已归档到 [extension-lifecycle-20261125.json](evidence/p10/extension-lifecycle-20261125.json) 与 [network-authority-20261125.json](evidence/p8/network-authority-20261125.json)。这些结果验证了跨后端单一入场、网关拒绝本地房间、错误角色配置保留存档、动态服务失效、崩溃/过期/写入失败恢复；仍不构成自动复制接管或真人验收。
 
-冻结 P9 `7fb115...` 构件已另启动四组串行本机 30 分钟长测（Paper/Folia 默认与 reserve20），冻结输入为 `.work/p9-recovery-v3-java21.jar`。队列状态 `.work/p11-recovery-sequence-20261125.json`，worker PID 见该文件并用 `/proc` 确认；不要重复启动、替换冻结 JAR 或修改运行中的 benchmark 脚本。完成后自动归档到 `docs/evidence/p11/recovery-build-shared-20261125.json` 并运行便携审计。该批 Paper 默认组已完成，仅 heap 峰值 483.9 MiB 超过 480 MiB，119 常规/30 堆样本完整且正常退出；后续三组仍运行。完成后核对原始结果、默认失败和 GC 补充观测后更新阶段状态。
+冻结 P9 `7fb115...` 构件已另启动四组串行本机 30 分钟长测（Paper/Folia 默认与 reserve20），冻结输入为 `.work/p9-recovery-v3-java21.jar`。队列状态 `.work/p11-recovery-sequence-20261125.json`，worker PID 见该文件并用 `/proc` 确认；不要重复启动、替换冻结 JAR 或修改运行中的 benchmark 脚本。完成后自动归档到 `docs/evidence/p11/recovery-build-shared-20261125.json` 并运行便携审计。该批 Paper/Folia 默认组均已完成，分别仅 heap 峰值 483.9/481.9 MiB 超过 480 MiB；各 119 常规/30 堆样本完整且正常退出。后续两组显式 reserve20 仍在串行队列中。完成后核对原始结果、默认失败和 GC 补充观测后更新阶段状态。
 
 ## 历史开发记录
 
@@ -56,7 +60,7 @@ P10 独立组织签名服务已实现：TLS 1.3 双向证书验证、按指纹�
 | P5 生态 | 8×8 空间生态、物质/能量守恒、复合反应、v4 迁移、共享组；100,000 步恢复测试、当前步数防重及两端各 50 项保存故障/崩溃检查通过 | 真人协作、共享组长期故障与机器断电验收 |
 | P6 工厂 | 四人名册、订单竞价交付、生产工位、唯一账本、远程成员命令；72,000 tick 恢复与两端代理各 22 项提交边界故障检查通过 | 真人四人体验、断电及更长时间故障验证 |
 | P7 竞技规则 | schema-2 地图、胜利条件、预算、ACL、不可变发布、Ed25519 审核、历史查询、显式恢复；Paper/Folia 已签名批准恢复各 19 项通过 | 真人审核、内容策略与身份核验 |
-| P8 多人竞技 | 固定规则、UUID 席位、锁步、观战、检查点和 peer 命令；新增 etcd 多数派复制与自动接管，双 JDK 各 16 项存储故障、Paper/Folia 各 20 项实服接管通过，60 次重复接管测试运行中 | 真人体验、完整反作弊、更长时间及机器级故障测试 |
+| P8 多人竞技 | 固定规则、UUID 席位、锁步、观战、检查点和 peer 命令；新增 etcd 多数派复制与自动接管，双 JDK 各 16 项存储故障、Paper/Folia 各 20 项实服接管通过；新增共享请求额度，两端各 50 项本地限流/保存检查通过；60 轮耐久重跑中 | 真人体验、完整反作弊、更长时间及机器级故障测试 |
 | P9 结算 | 有界 saga、精确回执 bridge、只读 provider 复核、操作员审计及两端各 25 项实服故障/恢复检查 | 稳定上游依赖、生产 adapter、业务授权、真实 provider 处置和经济故障验收；真实结算关闭 |
 | P10 交换与扩展 | Ed25519 `.sgdesign`、作者信任表、签名归档、mTLS 组织签名服务、离线加密工具；精确授权 SDK 两端各 117 项验证通过 | 组织身份/密钥保管验收、第三方发布者及真人验收；扩展默认关闭 |
 | P11 工程与发布 | Java 21/25 构建、性能采样脚本、CI、SBOM 与发布流程；冻结 P5 构件 Paper/Folia reserve20 均通过本机 30 分钟门，默认超限观测保留 | 隔离主机与目标硬件验收、Folia 默认堆门、正式发布及真人留存数据 |

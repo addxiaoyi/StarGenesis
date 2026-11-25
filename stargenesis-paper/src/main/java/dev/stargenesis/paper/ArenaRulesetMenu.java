@@ -275,7 +275,7 @@ final class ArenaRulesetMenu implements Listener {
         }
     }
 
-    void listMatches(Player player, int page) { matches.listRooms(page, reply(player)); }
+    void listMatches(Player player, int page) { matches.listRooms(player.getUniqueId(), page, reply(player)); }
 
     void joinMatch(Player player, UUID roomId, String slot) {
         matches.join(roomId, player.getUniqueId(), slot, reply(player));
@@ -291,7 +291,7 @@ final class ArenaRulesetMenu implements Listener {
 
     void matchStatus(Player player, UUID roomId) { matches.status(roomId, player.getUniqueId(), reply(player)); }
 
-    void spectateMatch(Player player, UUID roomId) { matches.spectate(roomId, reply(player)); }
+    void spectateMatch(Player player, UUID roomId) { matches.spectate(roomId, player.getUniqueId(), reply(player)); }
 
     void stopMatch(Player player, UUID roomId) { matches.stop(roomId, player.getUniqueId(), reply(player)); }
 

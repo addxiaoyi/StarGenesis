@@ -85,3 +85,26 @@ python3 scripts/arena_cluster_faults.py \
 实际 Paper/Folia、Velocity 和离线客户端验收复用 `scripts/protocol_proxy_smoke.mjs`，增加 `--arena-only --arena-cluster --etcd /path/to/etcd`。该模式使用真实双向 TLS etcd 集群；结果分别记录插件 SHA-256、服务器/代理版本、故障和进程退出状态。自动客户端、共享主机测试、实际组织密钥配置和真人竞技体验是不同验收范围。
 
 当前验证进度及证据以 [PHASE_STATUS.md](PHASE_STATUS.md) 为准；运行中或失败的检查不计作通过。
+
+重复接管可运行 `scripts/arena_cluster_endurance.py`，使用相同的 `--etcd`、`--java`、
+`--plugin-jar`、`--directory`、`--result` 参数和 `--rounds 60`。该脚本始终启用双向 TLS，
+依次注入网络分区、提交响应丢失和自有 probe JVM 崩溃。每轮记录接管前的待提交动作检查点、
+完成回合后的检查点、所有权变化和耗时。SIGTERM/SIGINT 会把结果标为失败并清理自有进程；
+SIGKILL 或整机中断仍可能留下 `running` 文件，须核对其中 PID，不能据文件状态认定进程还活着。
+中断后保留原证据，在新的目录和结果路径从头运行，不拼接两次运行冒充连续 60 轮。
+
+完成后可在没有服务器或私钥的设备上复核结果：
+
+```bash
+python3 scripts/audit_arena_endurance.py \
+  --result /path/to/endurance.json \
+  --expected-plugin-sha256 已核对的插件SHA256 \
+  --output /path/to/new-audit.json
+```
+
+复核默认要求至少 60 轮，逐轮核对检查点校验和、待提交动作、tick/revision 连续性、固定规则/名册、
+故障计划以及进程退出记录。它验证已记录的证据，不重新运行模拟或证明整机故障、真人及性能验收。
+
+2026-11-25 首次长测在 50/60 轮后中断，原因未能确定，全部相关 PID 已确认退出。保留的原始结果与
+新增 SIGTERM 清理验证见 [endurance-interruption-20261125.json](evidence/p8/endurance-interruption-20261125.json)。
+后者确认脚本记录失败且两个 probe、三个 etcd 均退出；这两次记录均不作为成功的 60 轮验收。

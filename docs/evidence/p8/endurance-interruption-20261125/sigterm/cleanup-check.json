@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "signal": "SIGTERM",
+  "worker_exit_code": 1,
+  "owned_pids_confirmed_exited": [
+    2189254,
+    2189502,
+    2189544,
+    2189351,
+    2189352,
+    2189353
+  ],
+  "result": ".work/p8-endurance-sigterm-20261125.json",
+  "checked_at": "2026-11-25T15:07:15.527017+00:00",
+  "verification_correction": "Initial checker expected etcd exit 0 and asserted. Cluster.close intentionally sends SIGTERM; this etcd build returns -15, as in previous recorded store and runtime tests. The worker correctly saved failed/SIGTERM and all five children exited. Raw failure result retained."
+}

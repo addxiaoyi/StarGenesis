@@ -18,12 +18,13 @@ const { values: args } = parseArgs({ options: {
   'server-jar': { type: 'string' }, 'plugin-jar': { type: 'string' },
   'runtime-directory': { type: 'string' }, directory: { type: 'string' },
   result: { type: 'string' }, eula: { type: 'string' },
+  'admission-checks': { type: 'boolean', default: false },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/arena_match_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
-    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR]')
+    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--admission-checks]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
@@ -213,6 +214,32 @@ try {
   mkdirSync(data, { recursive: true })
   writeBenchmarkResult(resultPath, result)
   copyFileSync(pluginJar, join(directory, 'plugins', 'StarGenesis.jar'))
+  if (args['admission-checks']) {
+    const sources = fileURLToPath(new URL('./fixtures/arena-input/', import.meta.url))
+    const classes = join(directory, 'input-fixture-classes')
+    mkdirSync(classes)
+    const libraries = []
+    function jars(path) {
+      for (const entry of readdirSync(path, { withFileTypes: true })) {
+        const child = join(path, entry.name)
+        if (entry.isDirectory()) jars(child)
+        else if (entry.name.endsWith('.jar')) libraries.push(child)
+      }
+    }
+    jars(join(runtime, 'libraries'))
+    const compile = spawnSync(join(dirname(java), 'javac'), ['--release', '21', '-proc:none', '-cp',
+      [pluginJar, ...libraries].join(process.platform === 'win32' ? ';' : ':'), '-d', classes,
+      join(sources, 'ArenaInputFixture.java')], { encoding: 'utf8' })
+    assert.equal(compile.status, 0, compile.stderr)
+    copyFileSync(join(sources, 'plugin.yml'), join(classes, 'plugin.yml'))
+    const fixture = join(directory, 'plugins', 'SgArenaInputFixture.jar')
+    const archive = spawnSync(join(dirname(java), 'jar'), ['--create', '--file', fixture, '-C', classes, '.'], { encoding: 'utf8' })
+    assert.equal(archive.status, 0, archive.stderr)
+    result.admission_fixture = { jar_sha256: fileHash(fixture), sources: Object.fromEntries(
+      ['ArenaInputFixture.java', 'plugin.yml'].map(name => [name, fileHash(join(sources, name))])) }
+    result.scope += ' Admission checks use a console-only trusted diagnostic plugin to call the production service '
+      + 'before the next scheduler tick; this bypasses Minecraft chat throttling without changing it.'
+  }
   copyFileSync(resolve(args.eula), join(directory, 'eula.txt'))
   for (const name of ['cache', 'libraries', 'versions']) cpSync(join(runtime, name), join(directory, name), { recursive: true })
   mkdirSync(join(directory, 'config'))
@@ -244,6 +271,22 @@ try {
   finally { restoreWrites() }
   await command(0, `ready ${roomId}`, '竞技对局开始')
   check('retry_starts_room', checkpoint('started', 0, []).started)
+  if (args['admission-checks']) {
+    const before = fileHash(roomPath), start = output.length
+    server.stdin.write(`arenainputfixture ${roomId} ${players[0]} ${players[4]} 0\n`)
+    await until(() => (output.slice(start).match(/SGINPUT [a-z-]+(?:-\d)? \|/g) ?? []).length === 8,
+      'production admission checks')
+    const responses = output.slice(start)
+    check('admission_four_queued_queries_complete', [0, 1, 2, 3].every(index =>
+      responses.includes(`SGINPUT accepted-${index} | 你的座位 red:1`)))
+    check('admission_local_action_rejected_before_queue', responses.includes('SGINPUT blocked-local-action | 竞技请求过于频繁或队列繁忙'))
+    check('admission_peer_uses_same_actor_quota_and_remains_retryable', responses.includes('SGINPUT blocked-peer-action | RETRY'))
+    check('admission_other_player_can_query', responses.includes('SGINPUT other-player | 你的座位 未入座'))
+    check('admission_invalid_room_returns_error', responses.includes('SGINPUT invalid-room | 竞技操作未完成：找不到该竞技房间'))
+    check('admission_rejected_actions_do_not_touch_checkpoint', fileHash(roomPath) === before)
+    await command(0, `match ${roomId}`, '你的待提交动作 无')
+    check('admission_completed_queries_release_capacity')
+  }
   await unchangedCommand('spectator_action_rejected', 4, `act ${roomId} 0 wait`, 'Spectators cannot submit match actions')
   await unchangedCommand('non_host_stop_rejected', 1, `stop ${roomId}`, 'Only the match host can do this')
   await unchangedCommand('roster_locked_after_start', 4, `join ${roomId} red:1`, 'The roster is locked after the match starts')

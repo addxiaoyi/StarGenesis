@@ -30,6 +30,7 @@ final class ArenaMatchService {
     private final ArenaRoomStore store;
     private final ArenaNetworkPolicy networkPolicy;
     private final ArenaClusterStore cluster;
+    private final ArenaRequestGate requests = new ArenaRequestGate();
     private final java.util.concurrent.ThreadPoolExecutor clusterWorker;
     private final java.util.concurrent.atomic.AtomicBoolean maintenanceQueued = new java.util.concurrent.atomic.AtomicBoolean();
     private long lastClusterWarning;
@@ -85,7 +86,7 @@ final class ArenaMatchService {
     }
 
     void createRoom(UUID host, DesignDependency reference, Consumer<String> reply) {
-        execute(reply, () -> {
+        execute(host, reply, () -> {
             requireNoActiveRoom(host);
             ArenaRuleset published = releases.findExact(reference)
                     .filter(ArenaRuleset.class::isInstance).map(ArenaRuleset.class::cast)
@@ -105,7 +106,7 @@ final class ArenaMatchService {
     }
 
     void join(UUID roomId, UUID player, String slot, Consumer<String> reply) {
-        execute(reply, () -> joinNow(roomId, player, slot));
+        execute(player, reply, () -> joinNow(roomId, player, slot));
     }
 
     private String joinNow(UUID roomId, UUID player, String slot) throws IOException {
@@ -118,7 +119,7 @@ final class ArenaMatchService {
     }
 
     void leave(UUID roomId, UUID player, Consumer<String> reply) {
-        execute(reply, () -> leaveNow(roomId, player));
+        execute(player, reply, () -> leaveNow(roomId, player));
     }
 
     private String leaveNow(UUID roomId, UUID player) throws IOException {
@@ -136,7 +137,7 @@ final class ArenaMatchService {
     }
 
     void kick(UUID roomId, UUID host, UUID target, Consumer<String> reply) {
-        execute(reply, () -> kickNow(roomId, host, target));
+        execute(host, reply, () -> kickNow(roomId, host, target));
     }
 
     private String kickNow(UUID roomId, UUID host, UUID target) throws IOException {
@@ -147,7 +148,7 @@ final class ArenaMatchService {
     }
 
     void startRoom(UUID roomId, UUID host, Consumer<String> reply) {
-        execute(reply, () -> startRoomNow(roomId, host));
+        execute(host, reply, () -> startRoomNow(roomId, host));
     }
 
     private String startRoomNow(UUID roomId, UUID host) throws IOException {
@@ -161,7 +162,7 @@ final class ArenaMatchService {
     }
 
     void act(UUID roomId, UUID player, long expectedTick, Action action, Consumer<String> reply) {
-        execute(reply, () -> actNow(roomId, player, expectedTick, action));
+        execute(player, reply, () -> actNow(roomId, player, expectedTick, action));
     }
 
     private String actNow(UUID roomId, UUID player, long expectedTick, Action action) throws IOException {
@@ -175,15 +176,15 @@ final class ArenaMatchService {
     }
 
     void status(UUID roomId, UUID actor, Consumer<String> reply) {
-        execute(reply, () -> formatFor(requireRoom(roomId), actor));
+        execute(actor, reply, () -> formatFor(requireRoom(roomId), actor));
     }
 
-    void spectate(UUID roomId, Consumer<String> reply) {
-        execute(reply, () -> formatSpectator(requireRoom(roomId)));
+    void spectate(UUID roomId, UUID actor, Consumer<String> reply) {
+        execute(actor, reply, () -> formatSpectator(requireRoom(roomId)));
     }
 
-    void listRooms(int page, Consumer<String> reply) {
-        execute(reply, () -> listRoomsNow(page));
+    void listRooms(UUID actor, int page, Consumer<String> reply) {
+        execute(actor, reply, () -> listRoomsNow(page));
     }
 
     private String listRoomsNow(int page) throws IOException {
@@ -201,7 +202,7 @@ final class ArenaMatchService {
     }
 
     void stop(UUID roomId, UUID host, Consumer<String> reply) {
-        execute(reply, () -> stopNow(roomId, host));
+        execute(host, reply, () -> stopNow(roomId, host));
     }
 
     private String stopNow(UUID roomId, UUID host) throws IOException {
@@ -215,6 +216,7 @@ final class ArenaMatchService {
 
     void closeAll() {
         closing = true;
+        requests.close();
         if (clusterWorker != null) {
             networkPolicy.updateCluster("", false);
             clusterWorker.getQueue().clear();
@@ -340,7 +342,7 @@ final class ArenaMatchService {
     }
 
     void executeRelayed(UUID actor, ArenaRelayCommand command, long expiresAtMillis, Consumer<String> reply) {
-        execute(reply, () -> {
+        execute(actor, reply, () -> {
             if (System.currentTimeMillis() >= expiresAtMillis)
                 return "远程竞技请求已过期；请查询房间当前状态。";
             if (command.verb().equals("rooms")) return listRoomsNow(command.page());
@@ -360,53 +362,60 @@ final class ArenaMatchService {
         }, true);
     }
 
-    private void execute(Consumer<String> reply, Operation operation) {
-        execute(reply, operation, false);
+    private void execute(UUID actor, Consumer<String> reply, Operation operation) {
+        execute(actor, reply, operation, false);
     }
 
-    private void execute(Consumer<String> reply, Operation operation, boolean relayed) {
+    private void execute(UUID actor, Consumer<String> reply, Operation operation, boolean relayed) {
+        ArenaRequestGate.Permit permit = requests.tryAcquire(actor);
+        if (permit == null) {
+            reply.accept(relayed ? null : "竞技请求过于频繁或队列繁忙，请稍后重试。");
+            return;
+        }
         long enqueued = System.nanoTime();
         Runnable work = () -> {
-            if (cluster != null && System.nanoTime() - enqueued >= 30_000_000_000L) {
-                callback(() -> reply.accept("竞技请求在队列中已过期，请查询房间状态后重试。"));
-                return;
-            }
-            String message;
-            if (cluster != null && !closing && restoreError == null) {
-                try { refreshCluster(); }
-                catch (IOException failure) { clusterUnavailable(failure); }
-            }
-            if (closing) {
-                message = "竞技房间服务正在关闭。";
-            } else if (!restored) {
-                message = relayed ? null : "竞技房间仍在恢复，请稍后重试。";
-            } else if (restoreError != null) {
-                message = "竞技房间未能恢复：" + restoreError;
-            } else if (relayed && cluster != null && !networkPolicy.hostsRooms()) {
-                message = null;
-            } else {
-                try {
-                    networkPolicy.requireHosting();
-                    message = operation.run();
-                } catch (IOException failure) {
-                    plugin.getLogger().warning("Arena room state was not committed: " + failure.getMessage());
-                    if (cluster != null) clusterUnavailable(failure);
-                    message = relayed ? null : cluster != null
-                            ? "竞技集群提交结果待复核；恢复后请先查询房间状态。"
-                            : "竞技房间未保存，旧状态仍有效：" + failure.getMessage();
-                } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
-                    message = "竞技操作未完成：" + failure.getMessage();
+            try (permit) {
+                if (System.nanoTime() - enqueued >= 30_000_000_000L) {
+                    callback(() -> reply.accept("竞技请求在队列中已过期，请查询房间状态后重试。"));
+                    return;
                 }
+                String message;
+                if (cluster != null && !closing && restoreError == null) {
+                    try { refreshCluster(); }
+                    catch (IOException failure) { clusterUnavailable(failure); }
+                }
+                if (closing) {
+                    message = "竞技房间服务正在关闭。";
+                } else if (!restored) {
+                    message = relayed ? null : "竞技房间仍在恢复，请稍后重试。";
+                } else if (restoreError != null) {
+                    message = "竞技房间未能恢复：" + restoreError;
+                } else if (relayed && cluster != null && !networkPolicy.hostsRooms()) {
+                    message = null;
+                } else {
+                    try {
+                        networkPolicy.requireHosting();
+                        message = operation.run();
+                    } catch (IOException failure) {
+                        plugin.getLogger().warning("Arena room state was not committed: " + failure.getMessage());
+                        if (cluster != null) clusterUnavailable(failure);
+                        message = relayed ? null : cluster != null
+                                ? "竞技集群提交结果待复核；恢复后请先查询房间状态。"
+                                : "竞技房间未保存，旧状态仍有效：" + failure.getMessage();
+                    } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+                        message = "竞技操作未完成：" + failure.getMessage();
+                    }
+                }
+                if (cluster == null) reply.accept(message);
+                else { String completed = message; callback(() -> reply.accept(completed)); }
             }
-            if (cluster == null) reply.accept(message);
-            else { String completed = message; callback(() -> reply.accept(completed)); }
         };
-        if (clusterWorker == null) plugin.getServer().getGlobalRegionScheduler().execute(plugin, work);
-        else {
-            try { clusterWorker.execute(work); }
-            catch (java.util.concurrent.RejectedExecutionException failure) {
-                callback(() -> reply.accept(relayed ? null : "竞技请求队列繁忙，请稍后重试。"));
-            }
+        try {
+            if (clusterWorker == null) plugin.getServer().getGlobalRegionScheduler().execute(plugin, work);
+            else clusterWorker.execute(work);
+        } catch (java.util.concurrent.RejectedExecutionException | org.bukkit.plugin.IllegalPluginAccessException failure) {
+            permit.close();
+            reply.accept(relayed ? null : "竞技请求队列繁忙或服务正在关闭，请稍后重试。");
         }
     }
 

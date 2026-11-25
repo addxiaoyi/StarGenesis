@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import signal
 import struct
 import subprocess
 import time
@@ -88,8 +89,16 @@ def main():
         temporary.replace(result_path)
 
     cluster, probes = None, []
+    previous_handlers = {}
+
+    def interrupted(signum, _frame):
+        result['interrupted_by'] = signal.Signals(signum).name
+        raise InterruptedError('Endurance worker received ' + result['interrupted_by'])
+
     save()
     try:
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            previous_handlers[signum] = signal.signal(signum, interrupted)
         report = next(Path('stargenesis-paper/target/surefire-reports').glob('TEST-*.xml'))
         properties = {item.attrib['name']: item.attrib['value'] for item in ET.parse(report).findall('.//property')}
         dependencies = [path for path in properties['java.class.path'].split(os.pathsep) if path.endswith('.jar')]
@@ -119,10 +128,13 @@ def main():
         for actor, slot in zip(actors, ['red:1', 'red:2', 'blue:1', 'blue:2']):
             active.command(f'JOIN {room} {actor} {slot}')
         active.command(f'START {room} {actors[0]}')
-        baseline = checkpoint(base64.b64decode(active.command('SNAPSHOT ' + room)))
+        result['baseline_checkpoint'] = active.command('SNAPSHOT ' + room)
+        baseline = checkpoint(base64.b64decode(result['baseline_checkpoint']))
         for index in range(args.rounds):
             old_name = active.name
             record = {'index': index, 'started_at': time.time(), 'old_owner': active.name, 'new_owner': standby.name}
+            result['current_round'] = record
+            save()
             active.command(f'ACT {room} {actors[0]} {index} WAIT')
             submitted = 1
             crash = index % 10 == 9
@@ -136,6 +148,7 @@ def main():
             committed = cluster.get(key)
             frozen = room_checkpoint(committed)
             before = checkpoint(frozen)
+            record['pending_checkpoint'] = base64.b64encode(frozen).decode('ascii')
             assert before['tick'] == index and before['revision'] == 5 + index * 4 + submitted
             assert len(before['pending']) == submitted
             if crash:
@@ -144,6 +157,7 @@ def main():
             else:
                 cluster.control({'action': 'partition', 'server': active.name})
                 active.command('GUARD', error=True)
+            save()
             wait_owner(standby, standby.name)
             record['takeover_seconds'] = time.time() - record['started_at']
             assert base64.b64decode(standby.command('SNAPSHOT ' + room)) == frozen
@@ -165,11 +179,14 @@ def main():
                 assert after[field] == baseline[field], field
             assert base64.b64decode(active.command('SNAPSHOT ' + room)) == completed
             record.update({'passed': True, 'tick': after['tick'], 'revision': after['revision'],
+                           'completed_checkpoint': base64.b64encode(completed).decode('ascii'),
                            'checkpoint_sha256': hashlib.sha256(completed).hexdigest(), 'finished_at': time.time()})
             result['rounds'].append(record)
+            result['current_round'] = None
             save()
         active.command('DELETE ' + room)
         assert cluster.get(key) is None
+        result['room_deleted'] = True
         result['passed'] = True
         result['lifecycle'] = 'completed'
     except BaseException as failure:
@@ -177,6 +194,9 @@ def main():
         result['error'] = ''.join(traceback.format_exception(failure))
         result['lifecycle'] = 'failed'
     finally:
+        # A second termination request must not interrupt owned-process cleanup and lose the result.
+        for signum in previous_handlers:
+            signal.signal(signum, signal.SIG_IGN)
         result['probes'] = []
         for probe in probes:
             try: result['probes'].append(probe.close())
@@ -186,9 +206,17 @@ def main():
                 result['passed'] = False
         if cluster:
             result['faults'] = cluster.history
-            result['members'] = cluster.close()
+            try:
+                result['members'] = cluster.close()
+            except Exception as failure:
+                result['cleanup_error'] = repr(failure)
+                result['passed'] = False
+        if not result['passed']:
+            result['lifecycle'] = 'failed'
         result['finished_at'] = time.time()
         save()
+        for signum, handler in previous_handlers.items():
+            signal.signal(signum, handler)
         print(json.dumps({'passed': result['passed'], 'rounds': len(result['rounds']), 'error': result.get('error')}))
     return 0 if result['passed'] else 1
 
