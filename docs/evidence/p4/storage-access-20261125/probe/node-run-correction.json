@@ -1,0 +1,12 @@
+{
+  "recorded_at": "2026-11-25T18:44:21.554685+00:00",
+  "initial_command": "node --test scripts/*.test.mjs",
+  "initial_result": {
+    "tests": 77,
+    "passed": 75,
+    "failed": 2
+  },
+  "initial_log": "initial-combined-node-tests.log",
+  "problem": "An accidental broad Node run overlapped clean verify while reading the mutable target plugin JAR. The killed-process test recorded ENOENT for that JAR; the concurrent signing-queue test also failed its accepted-status assertion. This run is retained and is not accepted as matrix evidence.",
+  "correction": "The 49 standalone Node tests were run separately and passed. Signing interoperability/mTLS checks run after each JDK build in the sequential verification runner; their exact logs and outcomes are recorded separately."
+}
