@@ -19,6 +19,7 @@ public final class ArenaInputFixture extends JavaPlugin {
     private final Map<UUID, List<Runnable>> ingressHeld = new HashMap<>();
     private final Map<UUID, List<AutoCloseable>> submissionHeld = new HashMap<>();
     private final Map<UUID, List<AutoCloseable>> factoryHeld = new HashMap<>();
+    private final Map<UUID, List<AutoCloseable>> ecologyHeld = new HashMap<>();
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof ConsoleCommandSender)) return false;
@@ -28,6 +29,10 @@ public final class ArenaInputFixture extends JavaPlugin {
         if (command.getName().equals("factoryinputquota")) {
             if (args.length == 3 && args[0].equals("flood")) return factoryFlood(sender, args);
             return quota(sender, args, "factoryService", "SGFACTORY QUOTA ", factoryHeld);
+        }
+        if (command.getName().equals("ecologyinputquota")) {
+            if (args.length == 3 && args[0].equals("flood")) return ecologyFlood(sender, args);
+            return quota(sender, args, "sharedEcology", "SGECOLOGY QUOTA ", ecologyHeld);
         }
         if (args.length != 4) return false;
         UUID room = UUID.fromString(args[0]), actor = UUID.fromString(args[1]), other = UUID.fromString(args[2]);
@@ -267,7 +272,47 @@ public final class ArenaInputFixture extends JavaPlugin {
         return true;
     }
 
+    private boolean ecologyFlood(CommandSender sender, String[] args) {
+        UUID actor = UUID.fromString(args[1]), other = UUID.fromString(args[2]);
+        getServer().getGlobalRegionScheduler().execute(this, () -> {
+            try {
+                Object genesis = getServer().getPluginManager().getPlugin("StarGenesis");
+                Object service = field(genesis, "sharedEcology"), gate = field(service, "requests");
+                if (actor.equals(other) || (int) field(gate, "pending") != 0)
+                    throw new IllegalStateException("Ecology flood requires idle queue and two actors");
+                Method local = method(service.getClass(), "execute", UUID.class, String[].class, Consumer.class);
+                Method menu = method(service.getClass(), "inspect", UUID.class, Consumer.class, Consumer.class);
+                var completed = new java.util.concurrent.atomic.AtomicInteger();
+                var rejected = new java.util.concurrent.atomic.AtomicInteger();
+                Consumer<String> reply = value -> {
+                    if (value.contains("队列繁忙")) rejected.incrementAndGet();
+                    else completed.incrementAndGet();
+                };
+                for (int i = 0; i < 2_000; i++) {
+                    if (i % 2 == 0) local.invoke(service, actor, new String[] {"list"}, reply);
+                    else menu.invoke(service, actor, (Consumer<Object>) view -> completed.incrementAndGet(), reply);
+                }
+                int first = (int) field(gate, "pending");
+                local.invoke(service, other, new String[] {"list"}, reply);
+                sender.sendMessage("SGECOLOGY flood | firstPending " + first + " | totalPending " + field(gate, "pending")
+                        + " | rejected " + rejected.get() + " | completed " + completed.get());
+                getServer().getGlobalRegionScheduler().runDelayed(this, task -> {
+                    try { sender.sendMessage("SGECOLOGY drained | pending " + field(gate, "pending")
+                            + " | completed " + completed.get()); }
+                    catch (Exception failure) { sender.sendMessage("SGINPUT ERROR " + failure); }
+                }, 3);
+            } catch (Exception failure) {
+                sender.sendMessage("SGINPUT ERROR " + failure);
+                getLogger().log(java.util.logging.Level.SEVERE, "Ecology input fixture failed", failure);
+            }
+        });
+        return true;
+    }
+
     @Override public void onDisable() {
+        for (List<AutoCloseable> permits : ecologyHeld.values())
+            for (AutoCloseable permit : permits) try { permit.close(); } catch (Exception ignored) { }
+        ecologyHeld.clear();
         for (List<AutoCloseable> permits : factoryHeld.values())
             for (AutoCloseable permit : permits) try { permit.close(); } catch (Exception ignored) { }
         factoryHeld.clear();

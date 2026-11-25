@@ -178,6 +178,12 @@ final class SharedEcologyMenu implements Listener {
                     .filter(group -> group.id().equals(selectedGroupId)).findFirst().orElse(null);
             if (selected == null) openGroups(player, view, groupListPage);
             else openGroup(player, view, selected, groupListPage, 0);
+        }), message -> onPlayer(player, () -> {
+            if (expected != null) {
+                if (!isOpen(player, expected)) return;
+                expected.busy = false;
+            }
+            player.sendMessage(Component.text(message));
         }));
     }
 

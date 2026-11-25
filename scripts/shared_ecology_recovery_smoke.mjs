@@ -6,11 +6,11 @@ import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync,
   readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import net from 'node:net'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { captureBenchmarkServerIo, cleanupBenchmarkResources, monitorBenchmarkBot,
-  waitForBenchmarkBot, writeBenchmarkResult } from './server_benchmark.mjs'
+  waitForBenchmarkBot, writeBenchmarkResult, libraryJars } from './server_benchmark.mjs'
 import { offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
 
 const { values: args } = parseArgs({ options: {
@@ -18,13 +18,14 @@ const { values: args } = parseArgs({ options: {
   'server-jar': { type: 'string' }, 'plugin-jar': { type: 'string' },
   'runtime-directory': { type: 'string' }, directory: { type: 'string' },
   result: { type: 'string' }, eula: { type: 'string' },
+  'input-admission': { type: 'boolean' },
   'fault-seconds': { type: 'string', default: '180' },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/shared_ecology_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
-    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--fault-seconds 180]')
+    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--fault-seconds 180] [--input-admission]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
@@ -172,6 +173,50 @@ async function clickStep(index, expected) {
   await until(() => bot.currentWindow && bot.currentWindow !== previous
     && bot.messages.slice(start).some(message => message.includes(expected)), 'menu step and refresh')
 }
+
+async function inputAdmission() {
+  async function control(verb, identities = players[0]) {
+    const start = output.length
+    appendFileSync(commandLog, `console > ecologyinputquota ${verb} ${identities}\n`)
+    server.stdin.write(`ecologyinputquota ${verb} ${identities}\n`)
+    const marker = verb === 'flood' ? 'SGECOLOGY flood |' : `SGECOLOGY QUOTA ${identities} |`
+    await until(() => output.slice(start).includes(marker), `ecology quota ${verb}`)
+    return output.slice(start)
+  }
+  await sleep(2_100)
+  const before = fileHash(groupPath), window = bots[0].currentWindow
+  const flooded = await control('flood', `${players[0]} ${players[1]}`)
+  check('ecology_mixed_entries_bounded_before_scheduling',
+    flooded.includes('firstPending 4 | totalPending 5 | rejected 1996 | completed 0'))
+  await until(() => output.includes('SGECOLOGY drained | pending 0 | completed 5'), 'ecology admission drain')
+  check('ecology_other_actor_progress_and_permits_released', fileHash(groupPath) === before)
+  await sleep(1_200)
+  assert.ok((await control('hold')).includes('HOLD 4'))
+  try {
+    await unchangedCommand('ecology_local_command_rejected_without_mutation', 0,
+      `step ${groupId} 0`, '共享生态请求过于频繁或队列繁忙')
+    await command(0, 'menu', '共享生态请求过于频繁或队列繁忙')
+    check('ecology_menu_open_reports_backpressure', bots[0].currentWindow === window && fileHash(groupPath) === before)
+    await status(1, 0)
+    check('ecology_other_member_query_during_overload')
+    // The rejected mutation also tries to refresh its menu while the quota is still full.
+    // Both clicks must get a reply from that same menu, proving its busy flag was released.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const start = bots[0].messages.length
+      appendFileSync(commandLog, 'SgEcoOwner > Inventory slot 24 with held quota\n')
+      await bots[0].clickWindow(24, 0, 0)
+      await until(() => bots[0].messages.slice(start)
+        .filter(message => message.includes('共享生态请求过于频繁或队列繁忙')).length >= 2,
+      'rejected ecology mutation and refresh')
+      assert.equal(bots[0].currentWindow, window)
+    }
+    check('ecology_busy_menu_unlocked_after_rejected_refresh', fileHash(groupPath) === before)
+  } finally { assert.ok((await control('release')).includes('RELEASE 4')) }
+  result.input_admission = { actor_id: players[0], other_actor_id: players[1], attempts: 2000,
+    first_actor_pending: 4, total_pending_with_other_actor: 5, rejected: 1996, completed_after_drain: 5,
+    checkpoint_before: before, checkpoint_after_rejections: fileHash(groupPath), rejected_clicks: 2 }
+}
+
 async function startServer() {
   output = ''; bots = []; closing = false
   const run = { pid: null, ready: false, exit_code: null, signal: null, clients: {} }
@@ -235,6 +280,22 @@ try {
   copyFileSync(pluginJar, join(directory, 'plugins', 'StarGenesis.jar'))
   copyFileSync(resolve(args.eula), join(directory, 'eula.txt'))
   for (const name of ['cache', 'libraries', 'versions']) cpSync(join(runtime, name), join(directory, name), { recursive: true })
+  if (args['input-admission']) {
+    const sources = resolve('scripts/fixtures/arena-input'), classes = join(directory, 'input-fixture-classes')
+    mkdirSync(classes)
+    const compile = spawnSync(join(dirname(java), 'javac'), ['--release', '21', '-proc:none', '-cp',
+      [pluginJar, ...libraryJars(join(runtime, 'libraries'))].join(delimiter), '-d', classes,
+      join(sources, 'ArenaInputFixture.java')], { encoding: 'utf8' })
+    assert.equal(compile.status, 0, compile.stderr)
+    copyFileSync(join(sources, 'plugin.yml'), join(classes, 'plugin.yml'))
+    const fixture = join(directory, 'plugins', 'SgArenaInputFixture.jar')
+    const archive = spawnSync(join(dirname(java), 'jar'), ['--create', '--file', fixture, '-C', classes, '.'], { encoding: 'utf8' })
+    assert.equal(archive.status, 0, archive.stderr)
+    result.admission_fixture = { jar_sha256: fileHash(fixture), sources: Object.fromEntries(
+      ['ArenaInputFixture.java', 'plugin.yml'].map(name => [name, fileHash(join(sources, name))])) }
+    result.scope += ' Console-only trusted admission diagnostics mix command/menu calls and hold production actor quotas; '
+      + 'real client commands and Inventory clicks verify rejection and continued interaction. Not a network flood.'
+  }
   mkdirSync(join(directory, 'config'))
   copyFileSync(join(runtime, 'config', 'paper-global.yml'), join(directory, 'config', 'paper-global.yml'))
   const socket = net.createServer()
@@ -271,7 +332,9 @@ try {
   await unchangedCommand('future_tick_rejected', 0, `step ${groupId} 1`, '当前步数为 0')
   await openGroup(0)
   await openGroup(1)
+  if (args['input-admission']) await inputAdmission()
   await clickStep(0, '第 1 步')
+  if (args['input-admission']) check('ecology_same_menu_commits_after_quota_release')
   const first = await checkpoint('first_menu_step', 1)
   await clickStep(1, '当前步数为 1')
   check('stale_member_menu_does_not_advance', fileHash(groupPath) === first.file_sha256)

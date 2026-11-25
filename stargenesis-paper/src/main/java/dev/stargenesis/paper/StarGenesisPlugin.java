@@ -965,6 +965,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         statuses = List.of();
         if (protocolNetwork != null) protocolNetwork.stop();
         if (factoryService != null) factoryService.close();
+        if (sharedEcology != null) sharedEcology.close();
         protocolNetwork = null;
         factoryCommandRelay = null;
         if (capabilityRegistry != null) {
