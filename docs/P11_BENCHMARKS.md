@@ -85,6 +85,37 @@ JS
 
 Matching the recorded failure is a successful evidence check; it does not turn that run into a pass. The accompanying audit also independently recomputed the nearest-rank statistics and checked continuous client participation, workload completion, normal exit and disabled settlement.
 
+## Portable offline audit
+
+The later frozen P5 artifact `79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2` completed all four sequential 1,800-second profiles. The [complete P5 baseline archive](evidence/p11/p5-baseline-shared-20261125.json) contains raw results, server/GC logs, independent recomputation, portable audits and heap plots. Every run has 119 regular samples, 30 heap samples, the complete four-client workload and normal server shutdown.
+
+| Frozen P5 profile | TPS P50 | Tick gate value | RSS maximum | Sampled heap maximum | GC heap peak (rounded) | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper default | 20 | 1.2 ms | 1,010.3 MiB | 479.9 MiB | 485 MiB | Periodic gate passes; supplemental GC observation exceeds 480 MiB |
+| Folia default | 20 | 0.51 ms | 980.5 MiB | 483.2 MiB | 484 MiB | Heap gate fails |
+| Paper reserve20 | 20 | 1.3 ms | 1,025.0 MiB | 424.0 MiB | 434 MiB | Periodic gate and supplemental heap check pass |
+| Folia reserve20 | 20 | 0.75 ms | 1,010.6 MiB | 429.0 MiB | 438 MiB | Periodic gate and supplemental heap check pass |
+
+These remain shared-host results. Other Minecraft services were retained; short-lived organization-signer validation overlapped Folia reserve20, and P9 Maven verification overlapped Paper reserve20. The archive records this additional activity explicitly. The two tuned runs had no full GC. Their numerical outcomes do not certify the subsequent P8/P10 or P9 recovery artifacts, target hardware, isolation or long-term leak freedom. Paper/Folia tick metrics retain the different definitions above. Isolated acceptance remains deferred as requested.
+
+`scripts/audit_benchmark_evidence.py` independently recomputes the current harness's summaries and fixed numeric/coverage limits using Python's standard library. It checks sample ordering, recorded outcomes, the four clients' cleanup events, normal exit and the original full workload. It reads only the explicitly supplied files, so it can audit an archived run on another machine without using absolute paths embedded in its JSON or checking unrelated local PIDs.
+
+```sh
+python3 scripts/audit_benchmark_evidence.py \
+  --result docs/evidence/p11/linux-shared-g1-reserve20-20261125/folia.json \
+  --gc-log docs/evidence/p11/linux-shared-g1-reserve20-20261125/folia-gc.log \
+  --expected-plugin-sha256 488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f \
+  --output folia-offline-audit.json
+```
+
+Select the actual archived GC filename; `--gc-log` is optional. `--expected-result-sha256` can additionally pin the raw JSON against an independently retained manifest. The output path must be new. Exit code 0 means the supplied evidence is internally consistent, including when its recorded performance outcome is a failure. It does not certify hardware isolation, a live process state or authentic provenance by itself.
+
+The report separately exposes `recorded_run_passed`, `full_workload_sample_gate_passed` and `all_observed_heap_at_most_480_mib`. The last field includes GC heap summaries during the measured interval; it is null when no GC log was supplied. A passing periodic sample gate can coexist with a GC observation above 480 MiB. A supplied GC log with no matching measured-window summaries fails the audit instead of silently claiming a clean heap. Rounded GC values remain supplementary observations, not replacements for periodic samples or a changed threshold.
+
+The [offline audit evidence](evidence/p11/offline-auditor-20261125.json) records eight passing tests and six consistent historical/current run reviews, preserving the default-profile failures and the distinction between periodic heap samples and GC peaks. Its newer P5 runs use frozen JAR `79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2`; they do not certify the later P8/P10 plugin build.
+
+Run its regression checks with `python3 -m unittest discover -s scripts -p test_audit_benchmark_evidence.py -v`. The tests include recorded failures, tampered limits/summaries, missing samples, wrong artifact pins, client failures and GC events outside the measurement window. The CI and release verification jobs include these checks.
+
 ## Explicit G1 memory tuning
 
 `--g1-reserve-percent 20` sets `-XX:G1ReservePercent=20` for a recorded tuning run. The default omits this flag and retains the JVM default. Allowed explicit values are 10..50. `--gc-log` writes JVM GC events to `benchmark-gc.log` in the new server directory. Neither option changes `-Xmx512M`, workload, duration, sampling or any performance threshold. Keep default failures and tuned results separately; a tuned pass does not retroactively pass the default profile. JVM arguments and the explicit reserve percentage are recorded in every result.

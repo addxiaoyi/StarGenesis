@@ -1,0 +1,107 @@
+TAP version 13
+# Subtest: mTLS author signing returns a Java-verified artifact only with a durable receipt
+ok 1 - mTLS author signing returns a Java-verified artifact only with a durable receipt
+  ---
+  duration_ms: 494.747893
+  type: 'test'
+  ...
+# Subtest: review signatures bind the validated candidate and exact Unicode reason
+ok 2 - review signatures bind the validated candidate and exact Unicode reason
+  ---
+  duration_ms: 257.202128
+  type: 'test'
+  ...
+# Subtest: no certificate fails TLS and a CA-issued but ungranted client gets no key access
+ok 3 - no certificate fails TLS and a CA-issued but ungranted client gets no key access
+  ---
+  duration_ms: 17.345788
+  type: 'test'
+  ...
+# Subtest: author identity, design namespace and kind grants are enforced after schema validation
+not ok 4 - author identity, design namespace and kind grants are enforced after schema validation
+  ---
+  duration_ms: 150.072693
+  type: 'test'
+  location: '/home/add/stargenesis/scripts/organization_signer.test.mjs:146:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Design validation failed: New document hash must be empty; existing documents must be verified
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    seal (file:///home/add/stargenesis/scripts/organization_signer.test.mjs:112:10)
+    TestContext.<anonymous> (file:///home/add/stargenesis/scripts/organization_signer.test.mjs:149:6)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: self approval, changed signing pins and invalid design hashes produce no signature
+ok 5 - self approval, changed signing pins and invalid design hashes produce no signature
+  ---
+  duration_ms: 418.095629
+  type: 'test'
+  ...
+# Subtest: concurrent retries share one receipt and conflicting reuse of its ID is refused
+ok 6 - concurrent retries share one receipt and conflicting reuse of its ID is refused
+  ---
+  duration_ms: 542.234843
+  type: 'test'
+  ...
+# Subtest: capacity preserves replay records and never evicts a signature receipt
+ok 7 - capacity preserves replay records and never evicts a signature receipt
+  ---
+  duration_ms: 544.396878
+  type: 'test'
+  ...
+# Subtest: an unwritable audit directory withholds signatures and repaired storage can retry
+ok 8 - an unwritable audit directory withholds signatures and repaired storage can retry
+  ---
+  duration_ms: 1099.626299
+  type: 'test'
+  ...
+# Subtest: restart replays exact receipts and corruption blocks startup
+ok 9 - restart replays exact receipts and corruption blocks startup
+  ---
+  duration_ms: 605.255956
+  type: 'test'
+  ...
+# Subtest: client revocation and key rotation take effect at a controlled restart
+ok 10 - client revocation and key rotation take effect at a controlled restart
+  ---
+  duration_ms: 1179.463611
+  type: 'test'
+  ...
+# Subtest: bounded requests, fixed endpoints and client rate limits reject excess input
+ok 11 - bounded requests, fixed endpoints and client rate limits reject excess input
+  ---
+  duration_ms: 53.871237
+  type: 'test'
+  ...
+# Subtest: a second service cannot concurrently use the same audit ledger
+ok 12 - a second service cannot concurrently use the same audit ledger
+  ---
+  duration_ms: 671.818737
+  type: 'test'
+  ...
+# Subtest: a killed owned process retains its lock and its durable receipt can be explicitly recovered
+ok 13 - a killed owned process retains its lock and its durable receipt can be explicitly recovered
+  ---
+  duration_ms: 682.845242
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 12
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6972.471789

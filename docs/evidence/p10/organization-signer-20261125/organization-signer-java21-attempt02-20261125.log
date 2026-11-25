@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: mTLS author signing returns a Java-verified artifact only with a durable receipt
+ok 1 - mTLS author signing returns a Java-verified artifact only with a durable receipt
+  ---
+  duration_ms: 1374.442321
+  type: 'test'
+  ...
+# Subtest: review signatures bind the validated candidate and exact Unicode reason
+ok 2 - review signatures bind the validated candidate and exact Unicode reason
+  ---
+  duration_ms: 232.130802
+  type: 'test'
+  ...
+# Subtest: no certificate fails TLS and a CA-issued but ungranted client gets no key access
+ok 3 - no certificate fails TLS and a CA-issued but ungranted client gets no key access
+  ---
+  duration_ms: 17.578082
+  type: 'test'
+  ...
+# Subtest: author identity, design namespace and kind grants are enforced after schema validation
+ok 4 - author identity, design namespace and kind grants are enforced after schema validation
+  ---
+  duration_ms: 1434.922621
+  type: 'test'
+  ...
+# Subtest: self approval, changed signing pins and invalid design hashes produce no signature
+ok 5 - self approval, changed signing pins and invalid design hashes produce no signature
+  ---
+  duration_ms: 719.958681
+  type: 'test'
+  ...
+# Subtest: concurrent retries share one receipt and conflicting reuse of its ID is refused
+ok 6 - concurrent retries share one receipt and conflicting reuse of its ID is refused
+  ---
+  duration_ms: 1463.286882
+  type: 'test'
+  ...
+# Subtest: capacity preserves replay records and never evicts a signature receipt
+ok 7 - capacity preserves replay records and never evicts a signature receipt
+  ---
+  duration_ms: 446.652367
+  type: 'test'
+  ...
+# Subtest: an unwritable audit directory withholds signatures and repaired storage can retry
+ok 8 - an unwritable audit directory withholds signatures and repaired storage can retry
+  ---
+  duration_ms: 948.071343
+  type: 'test'
+  ...
+# Subtest: restart replays exact receipts and corruption blocks startup
+ok 9 - restart replays exact receipts and corruption blocks startup
+  ---
+  duration_ms: 486.32613
+  type: 'test'
+  ...
+# Subtest: client revocation and key rotation take effect at a controlled restart
+ok 10 - client revocation and key rotation take effect at a controlled restart
+  ---
+  duration_ms: 970.948501
+  type: 'test'
+  ...
+# Subtest: bounded requests, fixed endpoints and client rate limits reject excess input
+ok 11 - bounded requests, fixed endpoints and client rate limits reject excess input
+  ---
+  duration_ms: 41.914086
+  type: 'test'
+  ...
+# Subtest: a second service cannot concurrently use the same audit ledger
+ok 12 - a second service cannot concurrently use the same audit ledger
+  ---
+  duration_ms: 499.84415
+  type: 'test'
+  ...
+# Subtest: a killed owned process retains its lock and its durable receipt can be explicitly recovered
+ok 13 - a killed owned process retains its lock and its durable receipt can be explicitly recovered
+  ---
+  duration_ms: 516.573995
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9388.10618

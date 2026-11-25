@@ -1,0 +1,182 @@
+{
+  "date": "2026-11-25",
+  "recorded_at": "2026-11-25T13:02:11.960314+00:00",
+  "phase": "P10",
+  "scope": "Local real TLS 1.3 certificate authentication, packaged Java schema/hash/artifact validation and organization signing audit recovery with synthetic identities.",
+  "passed": true,
+  "node_version": "v22.22.2",
+  "runs": [
+    {
+      "jdk": 21,
+      "java": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+      "java_version": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+      "validator_sha256": "ac0058c845c2c9531a94062abc8422fa269d4dd035a9d370f2eb4136f725a974",
+      "counts": {
+        "tests": 18,
+        "pass": 18,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "docs/evidence/p10/organization-signer-20261125/organization-signer-java21-20261125.log",
+      "command": [
+        "node",
+        "--test",
+        "scripts/organization_signer.test.mjs"
+      ],
+      "env": {
+        "SGDESIGN_JAVA": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "SGDESIGN_VALIDATOR_JAR": ".work/p8-authority-java21.jar"
+      }
+    },
+    {
+      "jdk": 25,
+      "java": "/opt/java/zulu25/bin/java",
+      "java_version": "openjdk version \"25.0.2\" 2026-01-20 LTS\nOpenJDK Runtime Environment Zulu25.32+21-CA (build 25.0.2+10-LTS)\nOpenJDK 64-Bit Server VM Zulu25.32+21-CA (build 25.0.2+10-LTS, mixed mode, sharing)",
+      "validator_sha256": "78091879ca3048c99125251ca18388105180e2b2104192942807c2c85f643256",
+      "counts": {
+        "tests": 18,
+        "pass": 18,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "docs/evidence/p10/organization-signer-20261125/organization-signer-java25-20261125.log",
+      "command": [
+        "node",
+        "--test",
+        "scripts/organization_signer.test.mjs"
+      ],
+      "env": {
+        "SGDESIGN_JAVA": "/opt/java/zulu25/bin/java",
+        "SGDESIGN_VALIDATOR_JAR": ".work/p8-authority-java25.jar"
+      }
+    }
+  ],
+  "node_regression_tests": 49,
+  "initial_attempt": "Retained attempt01 failed one scope-test fixture because it replaced the design hash with zeroes instead of clearing it before seal. Production validation correctly rejected that input. After fixing the fixture, attempt02 passed 13 tests; attempt03 passed 17 after scope revocation and fsync hardening. Final suites pass 18 each including external audit anchor verification.",
+  "covered": [
+    "Certificate allowlist and signing identity separation",
+    "Java-validated author artifacts and exact multilingual reviewer proofs",
+    "Scope revocation on existing retries",
+    "Idempotent concurrent requests and conflicting request IDs",
+    "Receipt capacity and bounded signing queue",
+    "POSIX unwritable directory and injected post-publication directory fsync failure",
+    "Restart, corruption and independently anchored audit backup truncation detection",
+    "Controlled client revocation and key rotation",
+    "Validator JAR pinning",
+    "Exclusive instance lock and release-style bundle SIGKILL recovery"
+  ],
+  "limits": [
+    "Only synthetic local identities; no organizational production deployment, independent publisher or human identity/custody acceptance.",
+    "SIGKILL is process-crash evidence, not machine power loss.",
+    "No HSM or automatic signer failover. Audit rollback detection requires independent anchors; local checksums do not authenticate a privileged operator.",
+    "Java plugin sources and artifact remain the earlier 420-test build. This signer evidence is not new-plugin runtime or P11 acceptance.",
+    "Short-lived Java validator processes ran on the shared local host while the separately frozen P5 Folia reserve20 benchmark was active.",
+    "CI workflows were edited locally; no remote CI or release publication is claimed."
+  ],
+  "source_hashes": {
+    "scripts/organization_signer.mjs": "2840bb2ae73bcb975a45cb5d6de09e06a7a8046d2b40f8c24dae9a26da47f9fc",
+    "scripts/organization_signer.test.mjs": "c39162f271efda4aee0a32f83942a1f3fbef35d34a1c536a543f625573fd78df",
+    "scripts/organization_signer.example.json": "56f7e64dcea19685bacc683999734f23180015d5b1d3850e4da57c7ae92422aa",
+    "scripts/design_exchange.mjs": "495fb28603282e465c6dfe7dec50895d4026bfe418830897f2e2615be8714f25",
+    "scripts/arena_review_sign.mjs": "7c196e4c09c9d9cb81a0c99a219db84e8701fd08048d168163bbf593fa2eff71",
+    "docs/ORGANIZATION_SIGNER.md": "d0094ef8f03f485cb7ce3079f4f82c65715982ce6529baa54c7a2fa91c56b1d2",
+    ".github/workflows/verify.yml": "83817e44a17a659d1387fed35a230b3a869239a746f65973f1b594e04cd42e4c",
+    ".github/workflows/release.yml": "c5ab09953ec31658e1d46b4d82a260418ce1d4eb28a7a19b49897a865214ec4e"
+  },
+  "files": [
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/organization-signer-attempt01.mjs",
+      "sha256": "3ca77ba631e5abc82378f798444eb8753360671ef9516f765bc5877d870e1243",
+      "bytes": 23294
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/organization-signer-attempt01.test.mjs",
+      "sha256": "e63254ddedd6a7f6752780ce7157ce80d38067b039ade4efc676f207b8c42d4f",
+      "bytes": 17605
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/organization-signer-java21-20261125.log",
+      "sha256": "83297bd0653da68bb550c30a58d5926cf23843cfcaf20a2b1da59aa81529c5f2",
+      "bytes": 4205
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/organization-signer-java21-attempt01-20261125.log",
+      "sha256": "5a7a28e1d89cdddbaea096d6d8b673836df3a504c7cbc093d7500846a95c2a98",
+      "bytes": 3821
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/organization-signer-java21-attempt02-20261125.log",
+      "sha256": "be2326ef068686a0517fe1c5f9909e925251a75de28af4a9b08b70315085e22c",
+      "bytes": 3050
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/organization-signer-java21-attempt03-20261125.log",
+      "sha256": "7690981450ec80620baec35f519d28a1e27c33fd85119ae1eddfd35c32e5c49c",
+      "bytes": 3970
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/organization-signer-java25-20261125.log",
+      "sha256": "74f51e3e5f7b45834f2ac3c5f768dc6b29ecdb0e6aab20a7d687f2393ff277af",
+      "bytes": 4206
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/organization-signer-node-regression-20261125.log",
+      "sha256": "2b295f4727bc1829bd8adf98a748c0bf31ba7671bebe75384ddf098da2e4905c",
+      "bytes": 10422
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/p8-authority-java21-verify-20261125.json",
+      "sha256": "dee05758cc7975cac97efaec600aa47b3d49356cc4338ff609143c602f3d8ba2",
+      "bytes": 265
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/p8-authority-java25-verify-20261125.json",
+      "sha256": "1736f3a0146032bd8113f6bb6b9d12300937d0bfeb37f450397e79b3b8e45c60",
+      "bytes": 265
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/sources/.github/workflows/release.yml",
+      "sha256": "c5ab09953ec31658e1d46b4d82a260418ce1d4eb28a7a19b49897a865214ec4e",
+      "bytes": 3797
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/sources/.github/workflows/verify.yml",
+      "sha256": "83817e44a17a659d1387fed35a230b3a869239a746f65973f1b594e04cd42e4c",
+      "bytes": 2748
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/sources/docs/ORGANIZATION_SIGNER.md",
+      "sha256": "d0094ef8f03f485cb7ce3079f4f82c65715982ce6529baa54c7a2fa91c56b1d2",
+      "bytes": 12340
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/sources/scripts/arena_review_sign.mjs",
+      "sha256": "7c196e4c09c9d9cb81a0c99a219db84e8701fd08048d168163bbf593fa2eff71",
+      "bytes": 6529
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/sources/scripts/design_exchange.mjs",
+      "sha256": "495fb28603282e465c6dfe7dec50895d4026bfe418830897f2e2615be8714f25",
+      "bytes": 12036
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/sources/scripts/organization_signer.example.json",
+      "sha256": "56f7e64dcea19685bacc683999734f23180015d5b1d3850e4da57c7ae92422aa",
+      "bytes": 1734
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/sources/scripts/organization_signer.mjs",
+      "sha256": "2840bb2ae73bcb975a45cb5d6de09e06a7a8046d2b40f8c24dae9a26da47f9fc",
+      "bytes": 26847
+    },
+    {
+      "path": "docs/evidence/p10/organization-signer-20261125/sources/scripts/organization_signer.test.mjs",
+      "sha256": "c39162f271efda4aee0a32f83942a1f3fbef35d34a1c536a543f625573fd78df",
+      "bytes": 22565
+    }
+  ]
+}

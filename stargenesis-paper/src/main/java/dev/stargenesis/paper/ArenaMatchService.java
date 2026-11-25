@@ -28,16 +28,18 @@ final class ArenaMatchService {
     private final JavaPlugin plugin;
     private final PublishedDesignStore releases;
     private final ArenaRoomStore store;
+    private final ArenaNetworkPolicy networkPolicy;
     private final Map<UUID, ArenaRoom> rooms = new HashMap<>();
     private volatile String restoreError;
     private volatile boolean restored;
     private volatile boolean closing;
     private java.util.function.BiConsumer<UUID, String> remoteNotifications = (player, message) -> { };
 
-    ArenaMatchService(JavaPlugin plugin, PublishedDesignStore releases) {
+    ArenaMatchService(JavaPlugin plugin, PublishedDesignStore releases, ArenaNetworkPolicy networkPolicy) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.releases = Objects.requireNonNull(releases, "releases");
         store = new ArenaRoomStore(Path.of(plugin.getDataFolder().getPath()));
+        this.networkPolicy = Objects.requireNonNull(networkPolicy);
     }
 
     void start() {
@@ -186,7 +188,9 @@ final class ArenaMatchService {
     private List<PendingRoom> readPendingRooms() {
         try {
             List<PendingRoom> pending = new ArrayList<>();
-            for (ArenaRoom.Data data : store.loadAll()) {
+            List<ArenaRoom.Data> saved = store.loadAll();
+            networkPolicy.requireStoredRoomsAllowed(saved.size());
+            for (ArenaRoom.Data data : saved) {
                 ArenaRuleset ruleset = releases.findExact(data.release())
                         .filter(ArenaRuleset.class::isInstance).map(ArenaRuleset.class::cast)
                         .orElseThrow(() -> new IOException("Published arena release is missing: " + data.release().id()));
@@ -231,7 +235,7 @@ final class ArenaMatchService {
     }
 
     private void expireTurns() {
-        if (closing || !restored || restoreError != null) return;
+        if (closing || !restored || restoreError != null || !networkPolicy.hostsRooms()) return;
         long now = System.nanoTime();
         for (ArenaRoom room : List.copyOf(rooms.values())) {
             if (!room.due(now)) continue;
@@ -304,6 +308,7 @@ final class ArenaMatchService {
                 message = "竞技房间未能恢复：" + restoreError;
             } else {
                 try {
+                    networkPolicy.requireHosting();
                     message = operation.run();
                 } catch (IOException failure) {
                     plugin.getLogger().warning("Arena room state was not committed: " + failure.getMessage());

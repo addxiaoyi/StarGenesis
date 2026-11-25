@@ -1,0 +1,535 @@
+{
+  "date": "2026-11-25",
+  "phase": "P9 read-only operator reconciliation",
+  "passed": true,
+  "builds": [
+    {
+      "jdk": "21",
+      "tests": {
+        "tests": 436,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "7fb11563d7a38cb42828380fd362d2249968b6c4a39611a31f5f01035b37cec8",
+      "plugin_jar": "/home/add/stargenesis/.work/p9-recovery-v3-java21.jar"
+    },
+    {
+      "jdk": "25",
+      "tests": {
+        "tests": 436,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "498be3064e287062b737181bd7913269a60041ed0de343ecccb161dee53bc3b6",
+      "plugin_jar": "/home/add/stargenesis/.work/p9-recovery-v3-java25.jar"
+    }
+  ],
+  "runtime": [
+    {
+      "kind": "paper",
+      "passed": true,
+      "checks": 25,
+      "lifecycles": [
+        {
+          "profile": "granted",
+          "pid": 1976866,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "profile": "no-grant",
+          "pid": 1979014,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "profile": "wrong-hash",
+          "pid": 1980245,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "profile": "restarted",
+          "pid": 1980986,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "all_owned_jvms_exited": true,
+      "provider_sha256": "f23ae1555cfb35eaec0577413550a61d0a1b5c068ae7b30cb1c5390a8d38a8cd",
+      "offline_player_uuid": "bacf6b54-e382-3d50-bf5e-a8148ddbbc7e",
+      "command": [
+        "node",
+        "scripts/settlement_recovery_smoke.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/p9-recovery-v3-java21.jar",
+        "--sdk-jar",
+        "/home/add/stargenesis/.work/p9-recovery-v3-sdk-java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/p9-recovery-paper-03-20261125",
+        "--result",
+        "/home/add/stargenesis/.work/p9-recovery-paper-03-20261125.json",
+        "--eula",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper/eula.txt"
+      ],
+      "result": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/result.json"
+    },
+    {
+      "kind": "folia",
+      "passed": true,
+      "checks": 25,
+      "lifecycles": [
+        {
+          "profile": "granted",
+          "pid": 1976867,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "profile": "no-grant",
+          "pid": 1978970,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "profile": "wrong-hash",
+          "pid": 1979971,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "profile": "restarted",
+          "pid": 1980703,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "all_owned_jvms_exited": true,
+      "provider_sha256": "f23ae1555cfb35eaec0577413550a61d0a1b5c068ae7b30cb1c5390a8d38a8cd",
+      "offline_player_uuid": "bacf6b54-e382-3d50-bf5e-a8148ddbbc7e",
+      "command": [
+        "node",
+        "scripts/settlement_recovery_smoke.mjs",
+        "--kind",
+        "folia",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/p9-recovery-v3-java21.jar",
+        "--sdk-jar",
+        "/home/add/stargenesis/.work/p9-recovery-v3-sdk-java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia",
+        "--directory",
+        "/home/add/stargenesis/.work/p9-recovery-folia-03-20261125",
+        "--result",
+        "/home/add/stargenesis/.work/p9-recovery-folia-03-20261125.json",
+        "--eula",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia/eula.txt"
+      ],
+      "result": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/result.json"
+    }
+  ],
+  "new_unit_tests": 16,
+  "initial_targeted_tests": 38,
+  "test_notes": [
+    "The first targeted invocation did not start Maven because mvnw is not executable; using sh mvnw passed 38 targeted tests.",
+    "The first P9 runtime worker was stopped while waiting, before launching any server, to add a service-registration generation guard. Both actual runtime runs passed their first execution.",
+    "This final build additionally streams audit validation and retains at most 20 full decisions per requested page. A corrupt record beyond that page still blocks reads and reconciliation. The earlier 435-test, 25-check runs remain archived separately."
+  ],
+  "limits": [
+    "Synthetic receipt-only provider and offline player; not a released StarCore adapter or human acceptance.",
+    "Real settlement, transfer/compensation entry points and provider business authorization remain disabled.",
+    "Local single-owner journal; no multi-server coordination or physical power-loss acceptance.",
+    "A recovery decision precedes the cursor write and does not by itself prove that write committed.",
+    "No P11 performance acceptance for this artifact. Isolated host acceptance is deferred by user instruction."
+  ],
+  "predecessor_evidence": "docs/evidence/p9/operator-reconciliation-20261125.json",
+  "files": [
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/archive-script.py",
+      "sha256": "bda90da59c4ccebcbda546ff57d01fc6031c54557576fb32218e5b4102376275",
+      "bytes": 5747
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/fixture-source/MANIFEST.MF",
+      "sha256": "d05e74fefa839172bf1ace743da687d2a2a7ba0c862a4a5b349aa50ac77a6a0a",
+      "bytes": 62
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/fixture-source/SettlementFixture.java",
+      "sha256": "3fa445fd45a09e0f22ed28c281a9ca47d34e38069f6c8e36219539bcb10bb6b9",
+      "bytes": 5677
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/fixture-source/plugin.yml",
+      "sha256": "289d924fe720cfaae68279ea07cbd56022b5df09111c8bf8b83e02fa81c15a4b",
+      "bytes": 258
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/fixture-build.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/launch.log",
+      "sha256": "831c4d6dd3047b56e0287f7dc51cd30d4d23036fc56feb8f4272347ec35c7349",
+      "bytes": 315
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/result.json",
+      "sha256": "b7679402d660b638fc6f891c9558925b90c2705662252777256db65ddbdb87b2",
+      "bytes": 4611
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/server.log",
+      "sha256": "05aaba1c953a92bc5f854b4e502eb09aeec602ff15dfb802e21e30306643590b",
+      "bytes": 56104
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-recovery/0c32f6d4-ca2b-4f59-aea3-0735ffb6fa10.review",
+      "sha256": "f73cb8c0768c49526dddc30a3d2f92150b53d981acb69a01a72f677b7669dc26",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-recovery/1d508f47-471f-477e-8de2-433cacd3825f.review",
+      "sha256": "509e79de62165920d579aa43c897acd5c0585d90060fc67603b3e48e1497fbef",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-recovery/42ae9eb3-6162-4f70-8736-c2dd0107d5a7.review",
+      "sha256": "ceff70abab3139d20611be38e2a7ad555bfce122ee8bd0ccee94c2215178fda3",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-recovery/848cb60d-fc96-45fd-b492-c60b8bef3d13.review",
+      "sha256": "ef0db8a100abd8f4408eb9c30413bcde960234a1d8c3aa249ac3a15ea11762c0",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-recovery/9e274f54-87b4-46e8-a741-f56c2c76dd3c.review",
+      "sha256": "0261b5afa468bf7543544658d678ccc856e9e0e9169aae98bbea55b4f57b2f65",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-recovery/c4bec09e-20c2-43ef-abbd-698a8f4fa86a.review",
+      "sha256": "5fb1cea3dc5390d70241d93fb51a8707e2955a7f418283ef1ef2dab5335bdb9b",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-recovery/d20d3a40-c56d-432f-8cf2-331c517050a4.review",
+      "sha256": "bce64a39e1902f28a2dadc0b53c39d86669360fdb98939fff27b466b7a20c708",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-recovery/daaa4a58-0af1-42e4-81ab-988edce6d028.review",
+      "sha256": "ee81684d7dba6227a0c4fd6600d9d0d96a51a8e7eab67aae697f21dfc291b2c9",
+      "bytes": 604
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-recovery/df7bcc04-6551-4d14-abc3-22a24d7a6d9b.review",
+      "sha256": "6efaf5775a713647551d3651f5fc8b34f0338b99a2cf9cb2477201be62f1b710",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-sagas/00000000-0000-0000-0000-000000000001.saga",
+      "sha256": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-sagas/00000000-0000-0000-0000-000000000002.saga",
+      "sha256": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-sagas/00000000-0000-0000-0000-000000000003.saga",
+      "sha256": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-sagas/00000000-0000-0000-0000-000000000004.saga",
+      "sha256": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-sagas/00000000-0000-0000-0000-000000000005.saga",
+      "sha256": "213f0d66c2401efb5523f80f2fe4e2a92ba893e461d1b78d4dfd877ea4a8c0c5",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-sagas/00000000-0000-0000-0000-000000000006.saga",
+      "sha256": "774e570861cb28fba498fa7e7eefb48f36f25565d6383e90a1bc4ca1bec2ccd6",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-sagas/00000000-0000-0000-0000-000000000007.saga",
+      "sha256": "7c977c48857891f4bcdb451288001eda35701c9c153d106a71913d74d78453ff",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/folia/settlement-sagas/00000000-0000-0000-0000-000000000008.saga",
+      "sha256": "ab3c5dc86f3dc18d19b3e25acc2ba6eb75c56ca5dd71ead90b26815d9eec2621",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-final-node-20261125.log",
+      "sha256": "b9ce86e82537c81adb9a4ccdbffb7fed031a1be539e2ad92055371246122a26f",
+      "bytes": 10425
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-final-signing-java21-20261125.log",
+      "sha256": "cb8e4810e98dd9bcd55b886d575940f102c387cf31982fc401e2ae94d7b7d5b7",
+      "bytes": 6753
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-final-signing-java25-20261125.log",
+      "sha256": "edb487b8687c244e5485360b9e24c35122f19ea0032207878cf5dde67b9b3d4c",
+      "bytes": 6755
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-java21-verify-03-20261125.json",
+      "sha256": "066d8cbe807ce3a431fa673dad77b11c58bdedd26fba6ef96e93c69421247844",
+      "bytes": 267
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-java21-verify-03-20261125.log",
+      "sha256": "ce4868e65f2da339a5b10bd5ce2319e9f6725500234423da127bd1a18b1f3ca5",
+      "bytes": 27998
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-java25-verify-03-20261125.json",
+      "sha256": "2e817042bc29eb368be2d0c4f7dcd1d477aaf9f264b428fd40c256e68bac0854",
+      "bytes": 267
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-java25-verify-03-20261125.log",
+      "sha256": "76017129383edadcfcf986f1119bb2277d7e1890e48789bef9eec1d7591bf023",
+      "bytes": 27510
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-runtime-sequence-20261125.json",
+      "sha256": "29d31075927cc665602686be94c3738ae03ece1ea6ead7091c8021720cedd7e6",
+      "bytes": 220
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-runtime3-sequence-20261125.json",
+      "sha256": "9886212e4127211c7956fcedb138110dafe71f9b2a21025138741900da7666f6",
+      "bytes": 2239
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-targeted-02-20261125.log",
+      "sha256": "c0282cc1b4c99d27f7f7743f0d85e606fb47c07910d263c44cb28f75ba763043",
+      "bytes": 10035
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/p9-recovery-targeted-20261125.log",
+      "sha256": "66649f64d6f171661d825d36fb9cb52d2c3ec5822ebf9e7484b1eb02dcd7eb01",
+      "bytes": 37
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/fixture-build.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/launch.log",
+      "sha256": "c22fbec8f57700daf6bd56d71412e28ec6a85eb507211ab607ebc672ceaff4ac",
+      "bytes": 315
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/result.json",
+      "sha256": "d52c7c46a8a3e93e3bd1a1d33a09e21453776e72fe0879d9d5c0394f2dfbe564",
+      "bytes": 4612
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/server.log",
+      "sha256": "33c051d352ccbe116903f465a6ed9ed64fb96a37efcab11bb7a7ca6b6c77c838",
+      "bytes": 54741
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-recovery/2ce5aada-4424-4f09-b7ff-230568e771f5.review",
+      "sha256": "3ffd4ef36629f27a5b9fe35b121f9446a5ef7d11a9ec31f04c95e138ece07b46",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-recovery/8201b8cd-cdd4-4aef-850f-498f6c2c74ca.review",
+      "sha256": "98944a8ec899c658a50e8a904a97cebcd01484976e22f2cc0b00fbefb6871253",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-recovery/997ae2e6-2107-41ff-bc72-eac59e284b1f.review",
+      "sha256": "c49eeec9b3e72ca8fc27338e9fab5c1da13564ee4769a63b2a6d3c59514f8d16",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-recovery/9ad815f5-3d4c-46ac-aa89-68ede30cde2f.review",
+      "sha256": "7e6abae98c354925cfec2f8b0cdf50176484c51706a477a4ca4807d80621e648",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-recovery/b68dfa73-eb8d-42df-aa35-989dc31847a6.review",
+      "sha256": "eb51cb2a49d2058794f4b635e35c9952b1262534e2520c8f5aed77472a9355d2",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-recovery/cab012ae-4d13-411c-8844-81bceea167d3.review",
+      "sha256": "7813c79da98ace049ad5aa076b663f62a0f5d215f7e72443284a6f8a8b14fc94",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-recovery/d9463dcd-caa3-4d61-a4c4-697ea1f98590.review",
+      "sha256": "39845ff8a444e496f7d5b5f54f36dd6c353610fa7a5d5e2d6b4294c1a4d48235",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-recovery/e9f361d2-e563-433a-a1aa-24353feb860e.review",
+      "sha256": "d9ed791978d1a54c903c4df9591471f0416a7b244b2544751bceca1776be0e7d",
+      "bytes": 604
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-recovery/f4ae412a-814e-43f9-b64b-7625c16459d8.review",
+      "sha256": "c3e76179c6e0219b06fa31ac601262d258b02b21d41195cb7273524cf2aca5f7",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-sagas/00000000-0000-0000-0000-000000000001.saga",
+      "sha256": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-sagas/00000000-0000-0000-0000-000000000002.saga",
+      "sha256": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-sagas/00000000-0000-0000-0000-000000000003.saga",
+      "sha256": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-sagas/00000000-0000-0000-0000-000000000004.saga",
+      "sha256": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-sagas/00000000-0000-0000-0000-000000000005.saga",
+      "sha256": "213f0d66c2401efb5523f80f2fe4e2a92ba893e461d1b78d4dfd877ea4a8c0c5",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-sagas/00000000-0000-0000-0000-000000000006.saga",
+      "sha256": "774e570861cb28fba498fa7e7eefb48f36f25565d6383e90a1bc4ca1bec2ccd6",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-sagas/00000000-0000-0000-0000-000000000007.saga",
+      "sha256": "7c977c48857891f4bcdb451288001eda35701c9c153d106a71913d74d78453ff",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/paper/settlement-sagas/00000000-0000-0000-0000-000000000008.saga",
+      "sha256": "ab3c5dc86f3dc18d19b3e25acc2ba6eb75c56ca5dd71ead90b26815d9eec2621",
+      "bytes": 180
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/scripts/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/scripts/settlement_recovery_smoke.mjs",
+      "sha256": "63dad80c1b6b23619f9bb7eabcaee56b39fa09d6c8943946bcfb5791c433d6ac",
+      "bytes": 16157
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-integrations/src/main/java/dev/stargenesis/integrations/SettlementGateway.java",
+      "sha256": "0966d76602f9558299a3e5975d185f8a13416a0409908df77b65c5caaeb61dcb",
+      "bytes": 1239
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-integrations/src/main/java/dev/stargenesis/integrations/SettlementObserver.java",
+      "sha256": "3620be5bc02503e8236c1bdd988a66be2a6bfd95d02ea7b50a74cbf7babf53a4",
+      "bytes": 580
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-integrations/src/main/java/dev/stargenesis/integrations/SettlementReconciler.java",
+      "sha256": "e8ad0c9badfd228dddfb25b6ac4de870bacf21a0dbfd622f95fb7055beb302a2",
+      "bytes": 3868
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-integrations/src/main/java/dev/stargenesis/integrations/SettlementRecoveryExtension.java",
+      "sha256": "e66222afccf13805225f8eb958ff7fc52b5039be131230edb14bbcc1fe9cdcf9",
+      "bytes": 543
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-integrations/src/main/java/dev/stargenesis/integrations/SettlementSagaCoordinator.java",
+      "sha256": "dfeed89612300175e2f92943547c597a62b5c6c4c9aed268c4141c4e9812baf7",
+      "bytes": 7707
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-integrations/src/test/java/dev/stargenesis/integrations/SettlementReconcilerTest.java",
+      "sha256": "2eec4f6750e437f30009e65c885ed83f413d7f1453d27d575a676aee9dd2c6b6",
+      "bytes": 9152
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/SettlementJournalCommands.java",
+      "sha256": "da5a9cdf839388dca6291fd2a16f61459cad8db6f26454c27b7a3cf0d340fdf0",
+      "bytes": 8278
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/SettlementRecoveryAuditStore.java",
+      "sha256": "c398c980b0cfd544f85fac7cf8c018bcb822201e6eefb6703735180a338cf2a9",
+      "bytes": 9495
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/SettlementRecoveryCommands.java",
+      "sha256": "39eddce62369b58fffab70be73cc0608a576f3a5e4fbe02f67cf202b3c084f68",
+      "bytes": 5199
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/SettlementSagaFileStore.java",
+      "sha256": "2fa6936de7f0cab751b896026894d4b7c36b6e308ec4d66300f8f1247438c159",
+      "bytes": 15219
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java",
+      "sha256": "748a2901dd0075879ac07c99cc42db4cdd735a88644b8ac0b047fb84b5c9162d",
+      "bytes": 66817
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-paper/src/main/resources/plugin.yml",
+      "sha256": "907414abf9b02404fe1a4bb62aa920a0696773cb51de59e0c037a498cf5152d2",
+      "bytes": 2123
+    },
+    {
+      "path": "docs/evidence/p9/operator-reconciliation-bounded-20261125/source/stargenesis-paper/src/test/java/dev/stargenesis/paper/SettlementRecoveryCommandsTest.java",
+      "sha256": "4bcc320e467a9de502a973f4916ba9a7ab6ad92d98fd34e18bd492f2df035a2a",
+      "bytes": 16096
+    }
+  ],
+  "node_regression_tests": 49,
+  "signing_tests_per_jdk": {
+    "design_exchange_interop": 10,
+    "organization_signer_mutual_tls": 18
+  }
+}

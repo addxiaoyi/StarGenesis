@@ -42,11 +42,12 @@ jobs:
           print(f'Verified release tag {tag}')
           PY
       - run: python scripts/check_boundaries.py
+      - run: python -m unittest discover -s scripts -p test_audit_benchmark_evidence.py -v
       - run: sh mvnw -B -ntp clean verify
       - name: Verify signing tools and packaged validator
         env:
           SGDESIGN_VALIDATOR_JAR: stargenesis-paper/target/stargenesis-paper-${{ env.PROJECT_VERSION }}.jar
-        run: node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs scripts/design_exchange_interop.test.mjs
+        run: node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs
       - name: Generate aggregate CycloneDX SBOM
         if: matrix.java == '21'
         run: sh mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DskipTests
@@ -57,9 +58,9 @@ jobs:
           cp "stargenesis-paper/target/stargenesis-paper-${PROJECT_VERSION}.jar" dist/StarGenesis.jar
           cp "stargenesis-integrations/target/stargenesis-integrations-${PROJECT_VERSION}.jar" dist/StarGenesis-Integrations-SDK.jar
           cp target/bom.json target/bom.xml dist/
-          cp scripts/design_exchange.mjs scripts/arena_review_sign.mjs dist/
-          cp docs/DESIGN_EXCHANGE.md dist/
-          (cd dist && sha256sum StarGenesis.jar StarGenesis-Integrations-SDK.jar design_exchange.mjs arena_review_sign.mjs DESIGN_EXCHANGE.md bom.json bom.xml > SHA256SUMS.txt)
+          cp scripts/design_exchange.mjs scripts/arena_review_sign.mjs scripts/organization_signer.mjs scripts/organization_signer.example.json dist/
+          cp docs/DESIGN_EXCHANGE.md docs/EXTENSION_SDK.md docs/ORGANIZATION_SIGNER.md docs/TRANSACTION_SAGAS.md dist/
+          (cd dist && sha256sum StarGenesis.jar StarGenesis-Integrations-SDK.jar design_exchange.mjs arena_review_sign.mjs organization_signer.mjs organization_signer.example.json DESIGN_EXCHANGE.md EXTENSION_SDK.md ORGANIZATION_SIGNER.md TRANSACTION_SAGAS.md bom.json bom.xml > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         if: matrix.java == '21'
         with:

@@ -6,7 +6,7 @@
 
 原创 Minecraft 创作与确定性模拟插件。长期目标是让玩家组合结构、有限行为图、通信协议、组织和规则创作新玩法。当前为 **4.0.0-SNAPSHOT / P0 基础验收通过，P1-P11 开发中**。已有确定性网格实验室、玩家蓝图与行为图入口、有界通信核心、守恒生态实验室及跨玩家共享生态组命令和 Inventory、四人虚拟工厂命令入口，经过审核的竞技规则发布、共享多人房间、Ed25519 签名设计交换和 P9 有界 saga 合约与持久日志；真人 Paper/Folia 玩家体验、真实经济适配、反作弊和 P11 发布验收仍在开发。
 
-实际阶段状态见 [docs/PHASE_STATUS.md](docs/PHASE_STATUS.md)，产品/线程/资源契约见 [docs/PRODUCT_CONTRACT.md](docs/PRODUCT_CONTRACT.md)，规则集编辑和发布约束见 [docs/ARENA_RULESETS.md](docs/ARENA_RULESETS.md)，签名设计交换与 P10 限制见 [docs/DESIGN_EXCHANGE.md](docs/DESIGN_EXCHANGE.md)，P9 交易 saga 边界见 [docs/TRANSACTION_SAGAS.md](docs/TRANSACTION_SAGAS.md)，GitHub 发布构建与来源证明见 [docs/RELEASING.md](docs/RELEASING.md)。
+实际阶段状态见 [docs/PHASE_STATUS.md](docs/PHASE_STATUS.md)，产品/线程/资源契约见 [docs/PRODUCT_CONTRACT.md](docs/PRODUCT_CONTRACT.md)，规则集编辑和发布约束见 [docs/ARENA_RULESETS.md](docs/ARENA_RULESETS.md)，签名设计交换见 [docs/DESIGN_EXCHANGE.md](docs/DESIGN_EXCHANGE.md)，独立 mTLS 组织签名服务见 [docs/ORGANIZATION_SIGNER.md](docs/ORGANIZATION_SIGNER.md)，P9 交易 saga 边界见 [docs/TRANSACTION_SAGAS.md](docs/TRANSACTION_SAGAS.md)，GitHub 发布构建与来源证明见 [docs/RELEASING.md](docs/RELEASING.md)。
 
 ## 构建
 
@@ -21,7 +21,7 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 
 ## 安装与操作
 
-复制插件 JAR 到 Paper 1.21.11 的 plugins，启动服务器。首次生成 config.yml；插件启动时校验预算、配置版本和五份内置设计文档。未知配置或 `integrations.allow-real-settlement: true` 会拒绝启动。实验室星屑仅存在于模拟检查点，不会进入真实背包或货币系统；模拟按玩家操作执行，没有后台模拟线程。
+复制插件 JAR 到 Paper 1.21.11 的 plugins，启动服务器。首次生成 config.yml；插件启动时校验预算、配置版本和五份内置设计文档。不受支持的配置版本、非法预算或 `integrations.allow-real-settlement: true` 会拒绝启动。实验室星屑仅存在于模拟检查点，不会进入真实背包或货币系统；模拟按玩家操作执行，没有后台模拟线程。
 
 | 命令 | 权限 | 默认 |
 |---|---|---|
@@ -77,6 +77,8 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 | `/genesis arena remote <server-id> <command...>` | stargenesis.arena | 所有人，须启用受信 peer；席位/房主操作要求当前 revision |
 | `/genesis settlement list [page]` | stargenesis.settlement.review | OP |
 | `/genesis settlement inspect <saga-uuid>` | stargenesis.settlement.review | OP |
+| `/genesis settlement reviews <saga-uuid> [page]` | stargenesis.settlement.review | OP |
+| `/genesis settlement reconcile <saga-uuid> <revision> <extension-id>` | stargenesis.settlement.reconcile | OP |
 | `/genesis design keys` | stargenesis.design.admin | OP |
 | `/genesis design trust <author-uuid> <base64-ed25519-key>` | stargenesis.design.admin | OP |
 | `/genesis design revoke <author-uuid>` | stargenesis.design.admin | OP |
@@ -89,7 +91,7 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 | `/genesis debug capabilities` | stargenesis.debug | OP |
 | `/genesis debug budgets` | stargenesis.debug | OP |
 
-实验室在 Minecraft Inventory 中展示局部网格。点击方向、采集、存入或等待按钮推进一个逻辑步。玩家检查点使用 Paper PersistentDataContainer 保存；`reset` 会替换该玩家的实验状态。
+实验室在 Minecraft Inventory 中展示局部网格。点击方向、采集、存入或等待按钮推进一个逻辑步。玩家检查点使用独立原子文件保存，旧 Paper PersistentDataContainer 数据仅在首次迁移时读取；`reset` 会替换该玩家的实验状态。恢复与故障语义见 [个人状态存储](docs/PLAYER_STATE_STORAGE.md)。
 
 蓝图编辑器提供模块放置、移动、旋转、删除、连接、断开、撤销、预算预览及签名保存，编辑草稿和撤销历史保存在玩家检查点。`/genesis program` 打开行为图编辑器，玩家从有限 typed IR 操作目录选择节点，连接类型匹配的输入，轮换传感器、方向和比较模板，撤销、编译预览并签名保存。编辑草稿和撤销历史保存在玩家检查点。保存的程序可通过 `/genesis program run` 在私人实验室对当前玩家快照使用有界解释器运行，调试跟踪显示节点结果，动作进入同一确定性网格步。
 
@@ -132,6 +134,6 @@ python scripts/server_smoke.py --server-jar /path/folia.jar --plugin-jar stargen
 
 ## 工程结构与后续开发
 
-五个有实现模块：api（稳定契约）、design（格式/安全校验/Ed25519 签名交换/迁移）、sim（确定性网格、封闭生态、四人虚拟工厂、质量平衡反应网络、守恒账本、outbox、检查点与回放）、integrations（能力发现及 P9 settlement saga 契约）、paper（插件宿主和签名发布者信任管理）。网格、生态和工厂核心分别见 [docs/GRID_ENGINE.md](docs/GRID_ENGINE.md)、[docs/ECOLOGY_ENGINE.md](docs/ECOLOGY_ENGINE.md) 和 [docs/FACTORY_ENGINE.md](docs/FACTORY_ENGINE.md)。质量平衡反应网络已接入生态逻辑步、营养摄取、守恒物质统计、状态哈希和 v4 检查点；玩家配方工坊支持每侧最多 16 个物质槽的复合反应，生态已有确定性 8×8 栖息地、局部摄取/分解、供给驱动移动和格内密度反馈。跨玩家生态组已有命令、持久名册、共享 Inventory、状态查询和共同步进；Paper/Folia 三离线客户端流程各验证 28 项组管理与权限检查、正常重启恢复和个人 v4 PDC 两次正常重启恢复，证据见 `docs/evidence/p5/shared-ecology-paper.json` 与 `shared-ecology-folia.json`。真人协作体验和长时间/异常保存耐久性仍未完成。四人工厂有 Paper/Folia 命令入口、模拟订单竞价、虚拟交付、开厂前持久组织名册、组织 Inventory 管理界面、质量平衡生产配方、每成员持久工位、单服务器原子检查点及经受信 peer 转发的成员命令；Paper/Folia 离线 Mineflayer 客户端验证菜单权限、成员增删、冻结状态及确认保存后的进程终止恢复。72,000 tick 仿真与八次检查点恢复保持状态哈希和质量账本一致。Paper/Folia 双后端与 Velocity 3.5.1-615 的离线代理流程各 11 项检查通过；真人四人体验、机器断电和提交前后故障验证仍未完成。JSON Schema 和签名哈希示例在 design 模块资源目录；SHA-256 为完整性校验，不是作者数字签名。
+五个有实现模块：api（稳定契约）、design（格式/安全校验/Ed25519 签名交换/迁移）、sim（确定性网格、封闭生态、四人虚拟工厂、质量平衡反应网络、守恒账本、outbox、检查点与回放）、integrations（能力发现及 P9 settlement saga 契约）、paper（插件宿主和签名发布者信任管理）。网格、生态和工厂核心分别见 [docs/GRID_ENGINE.md](docs/GRID_ENGINE.md)、[docs/ECOLOGY_ENGINE.md](docs/ECOLOGY_ENGINE.md) 和 [docs/FACTORY_ENGINE.md](docs/FACTORY_ENGINE.md)。质量平衡反应网络已接入生态逻辑步、营养摄取、守恒物质统计、状态哈希和 v4 检查点；玩家配方工坊支持每侧最多 16 个物质槽的复合反应，生态已有确定性 8×8 栖息地、局部摄取/分解、供给驱动移动和格内密度反馈。跨玩家生态组已有命令、持久名册、共享 Inventory、状态查询和共同步进；Paper/Folia 三离线客户端流程各验证 28 项组管理与权限检查、正常重启恢复和个人 v4 PDC 两次正常重启恢复，证据见 `docs/evidence/p5/shared-ecology-paper.json` 与 `shared-ecology-folia.json`。共享生态保存故障、旧步数防重与进程崩溃恢复现已在 Paper/Folia 各通过 50 项检查，见 [P5 提交恢复证据](docs/evidence/p5/commit-recovery-20261125.json)；真人协作、长期故障及机器断电验收仍待做。四人工厂有 Paper/Folia 命令入口、模拟订单竞价、虚拟交付、开厂前持久组织名册、组织 Inventory 管理界面、质量平衡生产配方、每成员持久工位、单服务器原子检查点及经受信 peer 转发的成员命令；Paper/Folia 离线 Mineflayer 客户端验证菜单权限、成员增删、冻结状态及确认保存后的进程终止恢复。72,000 tick 仿真与八次检查点恢复保持状态哈希和质量账本一致。Paper/Folia 双后端与 Velocity 3.5.1-615 的离线代理流程各 11 项检查通过；提交边界故障与进程崩溃恢复现已在 Paper/Folia 各通过 22 项检查，见 [P6 提交恢复证据](docs/evidence/p6/commit-boundaries-20261125.json)；真人四人体验、机器断电和更长时间故障验证仍待做。JSON Schema 和签名哈希示例在 design 模块资源目录；SHA-256 为完整性校验，不是作者数字签名。
 
 每次变更执行正式 verify，新增公共接口须有合同测试。阶段门、缺口和实际证据持续记入 docs；后续实现不得把模拟数量兑付真实物品，不得用 Mock 冒充实机验收。

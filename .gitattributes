@@ -12,3 +12,7 @@ mvnw text eol=lf
 docs/evidence/**/*.log -text -diff
 docs/evidence/**/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 docs/evidence/**/*.xml -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Keep plotting output byte-exact; Matplotlib emits spaces inside SVG paths.
+docs/evidence/**/*.svg -text whitespace=-blank-at-eol
+# JAR manifest main sections end with a blank line; preserve fixture hashes.
+**/MANIFEST.MF -text whitespace=-blank-at-eof

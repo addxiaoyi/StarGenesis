@@ -127,7 +127,7 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
         return directory.resolve(id + ".saga");
     }
 
-    private static void validateNext(SettlementCheckpoint previous, SettlementCheckpoint next) throws IOException {
+    static void validateNext(SettlementCheckpoint previous, SettlementCheckpoint next) throws IOException {
         if (!previous.plan().equals(next.plan()) || next.revision() != previous.revision() + 1)
             throw new IOException("Settlement saga identity or revision changed unexpectedly");
         int prior = previous.cursor();
@@ -166,7 +166,7 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
         }
     }
 
-    private static byte[] encode(SettlementCheckpoint checkpoint) {
+    static byte[] encode(SettlementCheckpoint checkpoint) {
         try {
             ByteArrayOutputStream bodyBytes = new ByteArrayOutputStream();
             try (DataOutputStream output = new DataOutputStream(bodyBytes)) {
@@ -200,7 +200,7 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
         }
     }
 
-    private static SettlementCheckpoint decode(byte[] encoded) throws IOException {
+    static SettlementCheckpoint decode(byte[] encoded) throws IOException {
         if (encoded.length < 64 || encoded.length > MAX_FILE_BYTES)
             throw new IOException("Settlement saga checkpoint size is outside its bounds");
         int bodyLength = encoded.length - CHECKSUM_BYTES;

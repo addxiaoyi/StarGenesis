@@ -1,0 +1,432 @@
+{
+  "scope": "Sequential 30-minute runs on the shared local host. Independent Python recomputation from the raw samples; no isolated-hardware or human acceptance.",
+  "plugin_sha256": "79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2",
+  "profiles": [
+    {
+      "kind": "paper",
+      "profile": "default",
+      "recorded_passed": true,
+      "audit_passed": true,
+      "all_observed_heap_at_most_480_mib": false,
+      "checks": {
+        "metric_sample_coverage": true,
+        "heap_sample_coverage": true,
+        "median_tps": true,
+        "tick_duration_p95_ms": true,
+        "available_memory_mib": true,
+        "rss_mib": true,
+        "heap_used_mib": true,
+        "duration_1800_seconds": true,
+        "normal_server_exit": true,
+        "cleanup_succeeded": true,
+        "full_factory_workload": true,
+        "owned_jvm_exited": true
+      },
+      "statistics": {
+        "tps": {
+          "count": 119,
+          "min": 19.61,
+          "mean": 19.99504201680672,
+          "p50": 20.0,
+          "p95": 20.0,
+          "max": 20.0
+        },
+        "tick": {
+          "count": 119,
+          "min": 0.3,
+          "mean": 0.9310924369747899,
+          "p50": 1.0,
+          "p95": 1.2,
+          "max": 2.5
+        },
+        "available": {
+          "count": 119,
+          "min": 26033.5546875,
+          "mean": 29011.86032694328,
+          "p50": 28869.47265625,
+          "p95": 31128.5234375,
+          "max": 31193.59765625
+        },
+        "rss": {
+          "count": 119,
+          "min": 989.83984375,
+          "mean": 1009.0976890756302,
+          "p50": 1010.26171875,
+          "p95": 1010.33203125,
+          "max": 1010.33203125
+        },
+        "heap": {
+          "count": 30,
+          "min": 278.046875,
+          "mean": 394.77900390625,
+          "p50": 390.650390625,
+          "p95": 475.1875,
+          "max": 479.9208984375
+        }
+      },
+      "measured_duration_seconds": 1800,
+      "plugin_sha256": "79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2",
+      "jvm_arguments": [
+        "-Xms128M",
+        "-Xmx512M",
+        "-XX:ActiveProcessorCount=4",
+        "-XX:+UseG1GC",
+        "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+        "-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--nogui"
+      ],
+      "workload": {
+        "connected_clients": 4,
+        "status_commands": 3600,
+        "advance_commands": 720,
+        "simulated_ticks": 72000,
+        "total_client_commands": 4329
+      },
+      "gc_summary": {
+        "scope": "Measured workload only. HotSpot pre/post collection MiB values are rounded supplemental observations; the gate uses periodic jcmd heap samples.",
+        "collection_count": 98,
+        "full_collection_count": 0,
+        "maximum_before_collection_mib_rounded": 485,
+        "pre_collection_peak_at_most_480_mib": false,
+        "after_collection_mib_rounded": {
+          "count": 98,
+          "min": 258,
+          "mean": 263.55102040816325,
+          "p50": 260,
+          "p95": 281,
+          "max": 295
+        },
+        "young_or_full_pause_ms": {
+          "count": 98,
+          "min": 1.056,
+          "mean": 2.2505510204081633,
+          "p50": 1.653,
+          "p95": 4.238,
+          "max": 8.05
+        }
+      },
+      "sample_file": "paper-default.json"
+    },
+    {
+      "kind": "folia",
+      "profile": "default",
+      "recorded_passed": false,
+      "audit_passed": false,
+      "all_observed_heap_at_most_480_mib": false,
+      "checks": {
+        "metric_sample_coverage": true,
+        "heap_sample_coverage": true,
+        "median_tps": true,
+        "tick_duration_p95_ms": true,
+        "available_memory_mib": true,
+        "rss_mib": true,
+        "heap_used_mib": false,
+        "duration_1800_seconds": true,
+        "normal_server_exit": true,
+        "cleanup_succeeded": true,
+        "full_factory_workload": true,
+        "owned_jvm_exited": true
+      },
+      "statistics": {
+        "tps": {
+          "count": 119,
+          "min": 20.0,
+          "mean": 20.0,
+          "p50": 20.0,
+          "p95": 20.0,
+          "max": 20.0
+        },
+        "tick": {
+          "count": 119,
+          "min": 0.23,
+          "mean": 0.38126050420168067,
+          "p50": 0.38,
+          "p95": 0.51,
+          "max": 1.03
+        },
+        "available": {
+          "count": 119,
+          "min": 22848.546875,
+          "mean": 28390.898470325632,
+          "p50": 27787.4453125,
+          "p95": 31236.73828125,
+          "max": 31391.89453125
+        },
+        "rss": {
+          "count": 119,
+          "min": 960.93359375,
+          "mean": 978.6309414390756,
+          "p50": 980.08984375,
+          "p95": 980.46875,
+          "max": 980.46875
+        },
+        "heap": {
+          "count": 30,
+          "min": 259.5205078125,
+          "mean": 373.21917317708335,
+          "p50": 373.8857421875,
+          "p95": 465.6943359375,
+          "max": 483.1875
+        }
+      },
+      "measured_duration_seconds": 1800,
+      "plugin_sha256": "79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2",
+      "jvm_arguments": [
+        "-Xms128M",
+        "-Xmx512M",
+        "-XX:ActiveProcessorCount=4",
+        "-XX:+UseG1GC",
+        "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+        "-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--nogui"
+      ],
+      "workload": {
+        "connected_clients": 4,
+        "status_commands": 3600,
+        "advance_commands": 720,
+        "simulated_ticks": 72000,
+        "total_client_commands": 4329
+      },
+      "gc_summary": {
+        "scope": "Measured workload only. HotSpot pre/post collection MiB values are rounded supplemental observations; the gate uses periodic jcmd heap samples.",
+        "collection_count": 89,
+        "full_collection_count": 0,
+        "maximum_before_collection_mib_rounded": 484,
+        "pre_collection_peak_at_most_480_mib": false,
+        "after_collection_mib_rounded": {
+          "count": 89,
+          "min": 256,
+          "mean": 263.76404494382024,
+          "p50": 258,
+          "p95": 295,
+          "max": 336
+        },
+        "young_or_full_pause_ms": {
+          "count": 89,
+          "min": 1.018,
+          "mean": 1.8960112359550563,
+          "p50": 1.405,
+          "p95": 3.308,
+          "max": 7.763
+        }
+      },
+      "sample_file": "folia-default.json"
+    },
+    {
+      "kind": "folia",
+      "profile": "reserve20",
+      "recorded_passed": true,
+      "audit_passed": true,
+      "all_observed_heap_at_most_480_mib": true,
+      "checks": {
+        "metric_sample_coverage": true,
+        "heap_sample_coverage": true,
+        "median_tps": true,
+        "tick_duration_p95_ms": true,
+        "available_memory_mib": true,
+        "rss_mib": true,
+        "heap_used_mib": true,
+        "duration_1800_seconds": true,
+        "normal_server_exit": true,
+        "cleanup_succeeded": true,
+        "full_factory_workload": true,
+        "owned_jvm_exited": true
+      },
+      "statistics": {
+        "tps": {
+          "count": 119,
+          "min": 20.0,
+          "mean": 20.0,
+          "p50": 20.0,
+          "p95": 20.0,
+          "max": 20.0
+        },
+        "tick": {
+          "count": 119,
+          "min": 0.32,
+          "mean": 0.5142016806722689,
+          "p50": 0.47,
+          "p95": 0.75,
+          "max": 1.89
+        },
+        "available": {
+          "count": 119,
+          "min": 22531.56640625,
+          "mean": 27592.70076155462,
+          "p50": 27962.609375,
+          "p95": 30299.4765625,
+          "max": 31925.12109375
+        },
+        "rss": {
+          "count": 119,
+          "min": 986.56640625,
+          "mean": 1008.1707261029412,
+          "p50": 1010.390625,
+          "p95": 1010.59375,
+          "max": 1010.6015625
+        },
+        "heap": {
+          "count": 30,
+          "min": 265.1015625,
+          "mean": 350.72239583333334,
+          "p50": 353.0419921875,
+          "p95": 427.05078125,
+          "max": 429.0087890625
+        }
+      },
+      "measured_duration_seconds": 1800,
+      "plugin_sha256": "79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2",
+      "jvm_arguments": [
+        "-Xms128M",
+        "-Xmx512M",
+        "-XX:ActiveProcessorCount=4",
+        "-XX:+UseG1GC",
+        "-XX:G1ReservePercent=20",
+        "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+        "-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--nogui"
+      ],
+      "workload": {
+        "connected_clients": 4,
+        "status_commands": 3600,
+        "advance_commands": 720,
+        "simulated_ticks": 72000,
+        "total_client_commands": 4329
+      },
+      "gc_summary": {
+        "scope": "Measured workload only. HotSpot pre/post collection MiB values are rounded supplemental observations; the gate uses periodic jcmd heap samples.",
+        "collection_count": 116,
+        "full_collection_count": 0,
+        "maximum_before_collection_mib_rounded": 438,
+        "pre_collection_peak_at_most_480_mib": true,
+        "after_collection_mib_rounded": {
+          "count": 116,
+          "min": 256,
+          "mean": 262.3448275862069,
+          "p50": 257,
+          "p95": 280,
+          "max": 367
+        },
+        "young_or_full_pause_ms": {
+          "count": 116,
+          "min": 1.036,
+          "mean": 1.9276551724137931,
+          "p50": 1.577,
+          "p95": 3.613,
+          "max": 7.282
+        }
+      },
+      "sample_file": "folia-reserve20.json"
+    },
+    {
+      "kind": "paper",
+      "profile": "reserve20",
+      "recorded_passed": true,
+      "audit_passed": true,
+      "all_observed_heap_at_most_480_mib": true,
+      "checks": {
+        "metric_sample_coverage": true,
+        "heap_sample_coverage": true,
+        "median_tps": true,
+        "tick_duration_p95_ms": true,
+        "available_memory_mib": true,
+        "rss_mib": true,
+        "heap_used_mib": true,
+        "duration_1800_seconds": true,
+        "normal_server_exit": true,
+        "cleanup_succeeded": true,
+        "full_factory_workload": true,
+        "owned_jvm_exited": true
+      },
+      "statistics": {
+        "tps": {
+          "count": 119,
+          "min": 17.24,
+          "mean": 19.96075630252101,
+          "p50": 20.0,
+          "p95": 20.0,
+          "max": 20.0
+        },
+        "tick": {
+          "count": 119,
+          "min": 0.4,
+          "mean": 0.9285714285714286,
+          "p50": 0.9,
+          "p95": 1.3,
+          "max": 1.8
+        },
+        "available": {
+          "count": 119,
+          "min": 26825.078125,
+          "mean": 31403.419413077732,
+          "p50": 31694.515625,
+          "p95": 32879.21484375,
+          "max": 32920.0
+        },
+        "rss": {
+          "count": 119,
+          "min": 993.0390625,
+          "mean": 1022.2911961659664,
+          "p50": 1024.5390625,
+          "p95": 1025.0,
+          "max": 1025.01171875
+        },
+        "heap": {
+          "count": 30,
+          "min": 276.646484375,
+          "mean": 353.28427734375,
+          "p50": 346.3701171875,
+          "p95": 423.384765625,
+          "max": 424.0390625
+        }
+      },
+      "measured_duration_seconds": 1800,
+      "plugin_sha256": "79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2",
+      "jvm_arguments": [
+        "-Xms128M",
+        "-Xmx512M",
+        "-XX:ActiveProcessorCount=4",
+        "-XX:+UseG1GC",
+        "-XX:G1ReservePercent=20",
+        "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+        "-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--nogui"
+      ],
+      "workload": {
+        "connected_clients": 4,
+        "status_commands": 3600,
+        "advance_commands": 720,
+        "simulated_ticks": 72000,
+        "total_client_commands": 4329
+      },
+      "gc_summary": {
+        "scope": "Measured workload only. HotSpot pre/post collection MiB values are rounded supplemental observations; the gate uses periodic jcmd heap samples.",
+        "collection_count": 121,
+        "full_collection_count": 0,
+        "maximum_before_collection_mib_rounded": 434,
+        "pre_collection_peak_at_most_480_mib": true,
+        "after_collection_mib_rounded": {
+          "count": 121,
+          "min": 259,
+          "mean": 264.35537190082647,
+          "p50": 261,
+          "p95": 280,
+          "max": 302
+        },
+        "young_or_full_pause_ms": {
+          "count": 121,
+          "min": 1.103,
+          "mean": 2.070099173553719,
+          "p50": 1.608,
+          "p95": 3.745,
+          "max": 11.084
+        }
+      },
+      "sample_file": "paper-reserve20.json"
+    }
+  ]
+}

@@ -19,7 +19,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'arena-only', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'arena-only', 'arena-authority', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -62,6 +62,7 @@ function parseArguments(arguments_) {
     detach: values.has('detach'),
     factoryOnly: values.has('factory-only'),
     arenaOnly: values.has('arena-only'),
+    arenaAuthority: values.has('arena-authority'),
     reuseDirectory: values.has('reuse-directory'),
     playerStateFaults: values.has('player-state-faults'),
     factoryStateFaults: values.has('factory-state-faults')
@@ -223,6 +224,8 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.arenaOnly)
     pluginConfig = replaceExactlyOnce(pluginConfig, 'arena-relay:\n  enabled: false',
       'arena-relay:\n  enabled: true', 'arena-relay')
+  if (options.arenaAuthority)
+    pluginConfig = replaceExactlyOnce(pluginConfig, "  authority-server: ''", "  authority-server: 'hub_b'", 'arena authority')
   writeFileSync(join(pluginData, 'config.yml'), pluginConfig)
   writeFileSync(join(directory, 'eula.txt'), 'eula=true\n')
   writeFileSync(join(directory, 'server.properties'), [
@@ -679,6 +682,8 @@ async function testPlayerStateFaults(source, target, serverADirectory, serverBDi
 }
 
 async function main() {
+  if (options.arenaAuthority && !options.arenaOnly) throw new Error('--arena-authority requires --arena-only')
+  result.arena_authority = options.arenaAuthority ? 'hub_b' : null
   if (options.arenaOnly && (options.factoryOnly || options.playerStateFaults || options.factoryStateFaults
       || options.reuseDirectory || process.platform === 'win32' || process.getuid?.() === 0))
     throw new Error('--arena-only requires a separate non-root POSIX run')
@@ -882,8 +887,9 @@ try {
       && result.intentional_restarts[0].signal === 'SIGKILL'))
     && (!options.factoryStateFaults || (result.intentional_restarts.length === 2
       && result.intentional_restarts[0].signal === 'SIGKILL' && result.intentional_restarts[1].exit_code === 0))
-    && (!options.arenaOnly || (result.intentional_restarts.length === 2
+    && (!options.arenaOnly || (result.intentional_restarts.length === (options.arenaAuthority ? 4 : 2)
       && result.intentional_restarts[0].signal === 'SIGKILL' && result.intentional_restarts[1].exit_code === 0))
+    && (!options.arenaAuthority || result.intentional_restarts.slice(2).every(run => run.exit_code === 0 && run.signal === null))
   writeFileSync(options.result, `${JSON.stringify(result, null, 2)}\n`)
   console.log(JSON.stringify(result, null, 2))
 }

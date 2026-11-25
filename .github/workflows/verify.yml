@@ -22,9 +22,12 @@ jobs:
         with:
           node-version: '22'
       - run: python scripts/check_boundaries.py
+      - run: python -m unittest discover -s scripts -p test_audit_benchmark_evidence.py -v
       - run: sh mvnw -B -ntp verify
       - name: Verify Node and Java design-exchange interoperability
         run: node --test scripts/design_exchange_interop.test.mjs
+      - name: Verify organization signing over mutual TLS
+        run: node --test scripts/organization_signer.test.mjs
       - name: Compile runtime recovery fixtures against the packaged plugin
         run: javac -cp stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar -d .work/recovery-fixtures scripts/fixtures/ArenaRecoveryFixtures.java scripts/fixtures/DesignExchangeFixtures.java
       - name: Generate aggregate CycloneDX SBOM
@@ -52,8 +55,11 @@ jobs:
       - run: node --check scripts/player_state_recovery_smoke.mjs
       - run: node --check scripts/arena_match_recovery_smoke.mjs
       - run: node --check scripts/shared_ecology_recovery_smoke.mjs
+      - run: node --check scripts/extension_provider_smoke.mjs
+      - run: node --check scripts/settlement_recovery_smoke.mjs
       - run: node --check scripts/arena_proxy_smoke_scenario.mjs
       - run: node --check scripts/design_exchange.mjs
+      - run: node --check scripts/organization_signer.mjs
       - run: node --test scripts/server_benchmark.test.mjs
       - run: node --test scripts/protocol_proxy_smoke_helpers.test.mjs
       - run: node --test scripts/arena_review_sign.test.mjs

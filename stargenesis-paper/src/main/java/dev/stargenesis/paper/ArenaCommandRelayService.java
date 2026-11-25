@@ -18,6 +18,7 @@ final class ArenaCommandRelayService {
     private final ProtocolRelaySettings settings;
     private final ArenaMatchService matches;
     private final boolean enabled;
+    private final ArenaNetworkPolicy networkPolicy;
     private final PeerCommandOutboxStore outbox;
     private final Map<UUID, Long> lastDispatch = new HashMap<>();
     private final Map<UUID, Long> nextCommandAt = new HashMap<>();
@@ -28,16 +29,21 @@ final class ArenaCommandRelayService {
     private int dispatchedInWindow;
 
     ArenaCommandRelayService(JavaPlugin plugin, ProtocolRelaySettings settings,
-                             ArenaMatchService matches, boolean enabled) {
+                             ArenaMatchService matches, boolean enabled, ArenaNetworkPolicy networkPolicy) {
         this.plugin = plugin;
         this.settings = settings;
         this.matches = matches;
         this.enabled = enabled && settings.enabled();
+        this.networkPolicy = networkPolicy;
         outbox = new PeerCommandOutboxStore(plugin.getDataFolder().toPath().resolve("arena-relay").resolve("outbox"),
                 ArenaRelayPacketCodec.MAX_PACKET_BYTES);
     }
 
-    List<String> trustedPeers() { return enabled ? settings.trustedServers().stream().sorted().toList() : List.of(); }
+    List<String> trustedPeers() {
+        return enabled ? settings.trustedServers().stream()
+                .filter(peer -> networkPolicy.authorityServer().isEmpty() || networkPolicy.authorityServer().equals(peer))
+                .sorted().toList() : List.of();
+    }
 
     void attach(ProtocolNetworkService network) {
         transport = network;
@@ -49,7 +55,10 @@ final class ArenaCommandRelayService {
         if (!enabled) { reply.accept("跨服竞技需要启用 arena-relay 和 protocol-relay。"); return; }
         if (!settings.trustedServers().contains(targetServer)) { reply.accept("目标服务器不在受信 peer 列表中。"); return; }
         final ArenaRelayCommand command;
-        try { command = ArenaRelayCommand.parse(List.of(arguments)); }
+        try {
+            networkPolicy.requireTarget(targetServer);
+            command = ArenaRelayCommand.parse(List.of(arguments));
+        }
         catch (IllegalArgumentException failure) { reply.accept("远程竞技命令无效：" + failure.getMessage()); return; }
         plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
             long now = System.currentTimeMillis();
@@ -62,7 +71,8 @@ final class ArenaCommandRelayService {
             nextCommandAt.put(actor, now + 1_000);
             UUID requestId = UUID.randomUUID();
             ArenaRelayPacket packet = ArenaRelayPacket.request(settings.serverId(), targetServer, requestId,
-                    actor, command.arguments(), now, now + ArenaRelayPacket.MAX_LIFETIME_MILLIS);
+                    actor, command.arguments(), now, now + ArenaRelayPacket.MAX_LIFETIME_MILLIS)
+                    .coordinatedBy(networkPolicy.authorityServer());
             try {
                 outbox.save(requestId, ArenaRelayPacketCodec.encode(packet, settings.secretFor(targetServer)));
                 reply.accept("跨服竞技请求已持久排队，requestId=" + requestId + "。有效期 30 秒。");
@@ -83,6 +93,10 @@ final class ArenaCommandRelayService {
             } catch (IllegalArgumentException ignored) { }
         }
         if (packet == null) { plugin.getLogger().warning("Rejected unauthenticated arena relay packet"); return; }
+        if (packet.kind() != ArenaRelayPacket.Kind.REQUEST) {
+            try { networkPolicy.requirePacket(packet); }
+            catch (IllegalArgumentException | IllegalStateException ignored) { return; }
+        }
         if (packet.kind() == ArenaRelayPacket.Kind.RESPONSE) { receiveResponse(packet); return; }
         if (packet.kind() == ArenaRelayPacket.Kind.NOTICE) {
             if (!packet.expired(System.currentTimeMillis()))
@@ -100,13 +114,16 @@ final class ArenaCommandRelayService {
             return;
         }
         try {
+            networkPolicy.requirePacket(request);
             ArenaRelayCommand command = ArenaRelayCommand.parse(request.arguments());
             routes.entrySet().removeIf(entry -> entry.getValue().expiresAt() <= now);
             if (routes.size() < 4096 || routes.containsKey(request.actorId()))
                 routes.put(request.actorId(), new Route(request.sourceServer(), now + 300_000));
             matches.executeRelayed(request.actorId(), command, request.expiresAtMillis(),
                     response -> { if (response != null) respond(request, response); });
-        } catch (IllegalArgumentException failure) { respond(request, "远程竞技命令无效：" + failure.getMessage()); }
+        } catch (IllegalArgumentException | IllegalStateException failure) {
+            respond(request, "远程竞技命令无效：" + failure.getMessage());
+        }
     }
 
     void notifyParticipant(UUID player, String message) {
@@ -115,14 +132,14 @@ final class ArenaCommandRelayService {
         if (!enabled || route == null || route.expiresAt() <= now || transport.hasOnlinePlayer(player)) return;
         ArenaRelayPacket notice = new ArenaRelayPacket(ArenaRelayPacket.Kind.NOTICE, settings.serverId(), route.peer(),
                 UUID.randomUUID(), player, List.of(), PeerRelayResponse.bound(message, ArenaRelayPacket.MAX_RESPONSE_BYTES, "远程竞技操作未返回结果。"),
-                now, now + ArenaRelayPacket.MAX_LIFETIME_MILLIS);
+                now, now + ArenaRelayPacket.MAX_LIFETIME_MILLIS).coordinatedBy(networkPolicy.authorityServer());
         transport.forwardTrustedServer(route.peer(), ArenaRelayPacketCodec.encode(notice, settings.secretFor(route.peer())));
     }
 
     private void respond(ArenaRelayPacket request, String response) {
         ArenaRelayPacket packet = ArenaRelayPacket.response(settings.serverId(), request.sourceServer(),
                 request.requestId(), request.actorId(), PeerRelayResponse.bound(response, ArenaRelayPacket.MAX_RESPONSE_BYTES, "远程竞技操作未返回结果。"),
-                request.createdAtMillis(), request.expiresAtMillis());
+                request.createdAtMillis(), request.expiresAtMillis()).coordinatedBy(request.authorityServer());
         transport.forwardTrustedServer(request.sourceServer(),
                 ArenaRelayPacketCodec.encode(packet, settings.secretFor(request.sourceServer())));
     }
@@ -135,6 +152,7 @@ final class ArenaCommandRelayService {
             if (!request.targetServer().equals(response.sourceServer()) || !request.actorId().equals(response.actorId())
                     || request.createdAtMillis() != response.createdAtMillis()
                     || request.expiresAtMillis() != response.expiresAtMillis()
+                    || !request.authorityServer().equals(response.authorityServer())
                     || !transport.hasOnlinePlayer(response.actorId())) return;
             outbox.remove(response.requestId());
             lastDispatch.remove(response.requestId());
@@ -180,6 +198,9 @@ final class ArenaCommandRelayService {
                         peer, Set.of(settings.serverId()));
                 if (!packet.requestId().equals(stored.requestId()) || packet.kind() != ArenaRelayPacket.Kind.REQUEST)
                     throw new IllegalArgumentException("Arena relay outbox identity mismatch");
+                if (!packet.authorityServer().equals(networkPolicy.authorityServer()))
+                    throw new IllegalArgumentException("Arena relay outbox authority differs from current configuration");
+                networkPolicy.requireTarget(peer);
                 return packet;
             } catch (IllegalArgumentException ignored) { }
         }

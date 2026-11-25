@@ -1,0 +1,162 @@
+{
+  "recorded_at": "2026-11-25T13:16:12.908479+00:00",
+  "scope": "Portable independent offline evidence audit; no server launch or hardware certification.",
+  "tests": {
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "passed": true,
+  "records": [
+    {
+      "name": "historical-paper",
+      "source": "docs/evidence/p11/linux-shared-long-20261125/paper.json",
+      "gc_log": null,
+      "source_sha256": "1fb516582f7c2ca0fa1644a761fff0e068facd3df196e22577ee4c177139d21e",
+      "gc_sha256": null,
+      "recorded_run_passed": true,
+      "evidence_consistent": true,
+      "all_observed_heap_at_most_480_mib": null
+    },
+    {
+      "name": "historical-folia",
+      "source": "docs/evidence/p11/linux-shared-long-20261125/folia.json",
+      "gc_log": null,
+      "source_sha256": "6f85e70b8a823536bc2f99818db94b07ac7fb538fb8ddc0b0593a7722f4cc82f",
+      "gc_sha256": null,
+      "recorded_run_passed": false,
+      "evidence_consistent": true,
+      "all_observed_heap_at_most_480_mib": null
+    },
+    {
+      "name": "historical-folia-reserve20",
+      "source": "docs/evidence/p11/linux-shared-g1-reserve20-20261125/folia.json",
+      "gc_log": "docs/evidence/p11/linux-shared-g1-reserve20-20261125/folia-gc.log",
+      "source_sha256": "f9cff7982b1da2dd466efd52a1a4a1158aa83d7416435f7059b6c5a790dcb632",
+      "gc_sha256": "b1ff5d6801d972090c157b047706d4f10a1ec68cf61b5f42c1fb324ad5c5bdc0",
+      "recorded_run_passed": true,
+      "evidence_consistent": true,
+      "all_observed_heap_at_most_480_mib": true
+    },
+    {
+      "name": "p5-paper-default",
+      "source": "docs/evidence/p11/offline-auditor-20261125/p5-paper-default-input.json",
+      "gc_log": "docs/evidence/p11/offline-auditor-20261125/p5-paper-default-gc.log",
+      "source_sha256": "4062b43f6dce388ee4b4ab2b485588f1bb7e806fef2619de37b9f84ad0cf4bfc",
+      "gc_sha256": "123fdc88b9956cc7adefba3bf50732dc5c5a778671a3ea765a5c858a55ed383b",
+      "recorded_run_passed": true,
+      "evidence_consistent": true,
+      "all_observed_heap_at_most_480_mib": false
+    },
+    {
+      "name": "p5-folia-default",
+      "source": "docs/evidence/p11/offline-auditor-20261125/p5-folia-default-input.json",
+      "gc_log": "docs/evidence/p11/offline-auditor-20261125/p5-folia-default-gc.log",
+      "source_sha256": "5e8fa092b75886c7f810c79551b3098d2360fc825b71e72f3f36f75ec62a7854",
+      "gc_sha256": "602345bcc12640480a44612c134a7762ed0e2115e8fb07dbae8224eb5748a4eb",
+      "recorded_run_passed": false,
+      "evidence_consistent": true,
+      "all_observed_heap_at_most_480_mib": false
+    },
+    {
+      "name": "p5-folia-reserve20",
+      "source": "docs/evidence/p11/offline-auditor-20261125/p5-folia-reserve20-input.json",
+      "gc_log": "docs/evidence/p11/offline-auditor-20261125/p5-folia-reserve20-gc.log",
+      "source_sha256": "f3f1ee7bcdee96ca25f43b725538ccec2f74a316d7d6a982c40ecab6a37bdd0f",
+      "gc_sha256": "d2964afcc7d4c0a6872accfa5b5ecf77779073b1a5848118f29c1a5558107a9e",
+      "recorded_run_passed": true,
+      "evidence_consistent": true,
+      "all_observed_heap_at_most_480_mib": true
+    }
+  ],
+  "limits": [
+    "Audit success validates recorded failures as failures; it does not pass their performance gate.",
+    "The two frozen P5 default runs use a different plugin JAR from the current P8/P10 development build.",
+    "Shared-host measurements cannot satisfy the deferred isolated-hardware acceptance.",
+    "Input hashes establish consistency only when independently trusted; they do not certify the actual host or workload.",
+    "Organization-signing interoperability tests launched short-lived Java validator processes during the frozen P5 Folia reserve20 shared-host run; that additional activity is not an isolated baseline."
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/audit_benchmark_evidence.py",
+      "sha256": "1509a5509542943e538767046d46bb2898b176d3f2158c49af10dca5f4cf3e86",
+      "bytes": 13236
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/historical-folia-audit.json",
+      "sha256": "6d4023d643085c0f005be3b36a7dcda6a9afb7935ff72d3f3484ace2f23f0e4c",
+      "bytes": 3879
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/historical-folia-reserve20-audit.json",
+      "sha256": "b2b5228213322f5355c3929e10504c98af1cf1b142fa45898ea9b446ce43d169",
+      "bytes": 51443
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/historical-paper-audit.json",
+      "sha256": "3dd086ec236130d0e8157972ff0cd21c626370a37a332b81dcff30fa67e2d15a",
+      "bytes": 3904
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/p5-folia-default-audit.json",
+      "sha256": "fdee94917430a639dfd3cfe60f301c8a59e9cfcb940dd54dbca6d709604aa8f5",
+      "bytes": 43102
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/p5-folia-default-gc.log",
+      "sha256": "602345bcc12640480a44612c134a7762ed0e2115e8fb07dbae8224eb5748a4eb",
+      "bytes": 376106
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/p5-folia-default-input.json",
+      "sha256": "5e8fa092b75886c7f810c79551b3098d2360fc825b71e72f3f36f75ec62a7854",
+      "bytes": 1810938
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/p5-folia-reserve20-audit.json",
+      "sha256": "b01d5ca3259022463f53b259b2dc9e8fb07829b68d048f5112a00d30a715678d",
+      "bytes": 54834
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/p5-folia-reserve20-gc.log",
+      "sha256": "d2964afcc7d4c0a6872accfa5b5ecf77779073b1a5848118f29c1a5558107a9e",
+      "bytes": 439359
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/p5-folia-reserve20-input.json",
+      "sha256": "f3f1ee7bcdee96ca25f43b725538ccec2f74a316d7d6a982c40ecab6a37bdd0f",
+      "bytes": 1080252
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/p5-folia-reserve20-server.log",
+      "sha256": "292ef855c8f22b38ce2ef529dfbef44665e846c3803b4564a76ab5f2235794f3",
+      "bytes": 474389
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/p5-paper-default-audit.json",
+      "sha256": "b1869f29edf4805f21a85b61f02d1f71856055044959aac8d4de597db5ee1db9",
+      "bytes": 47061
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/p5-paper-default-gc.log",
+      "sha256": "123fdc88b9956cc7adefba3bf50732dc5c5a778671a3ea765a5c858a55ed383b",
+      "bytes": 374208
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/p5-paper-default-input.json",
+      "sha256": "4062b43f6dce388ee4b4ab2b485588f1bb7e806fef2619de37b9f84ad0cf4bfc",
+      "bytes": 1704994
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/test_audit_benchmark_evidence.py",
+      "sha256": "269cd624fb8e9a72ea3b027b5196a85f4edcc5aef943a50c3c0f882f2957b9fb",
+      "bytes": 7691
+    },
+    {
+      "path": "docs/evidence/p11/offline-auditor-20261125/tests.log",
+      "sha256": "34105c36f333897a3076b5467d0b5026b21dd4ca27ee4c994dd24c5452fce015",
+      "bytes": 1452
+    }
+  ]
+}

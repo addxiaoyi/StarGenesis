@@ -15,15 +15,21 @@ import java.util.UUID;
 final class SettlementJournalCommands {
     private static final int PAGE_SIZE = 20;
     private final SettlementSagaStore store;
+    private final SettlementRecoveryAuditStore audit;
     private final int startupRecords;
     private final long startupUnresolved;
 
     SettlementJournalCommands(Path dataDirectory) {
-        this(new SettlementSagaFileStore(dataDirectory));
+        this(new SettlementSagaFileStore(dataDirectory), new SettlementRecoveryAuditStore(dataDirectory));
     }
 
     SettlementJournalCommands(SettlementSagaStore store) {
+        this(store, null);
+    }
+
+    SettlementJournalCommands(SettlementSagaStore store, SettlementRecoveryAuditStore audit) {
         this.store = Objects.requireNonNull(store, "settlement saga store");
+        this.audit = audit;
         try {
             List<SettlementCheckpoint> checkpoints = store.loadAll();
             startupRecords = checkpoints.size();
@@ -47,11 +53,41 @@ final class SettlementJournalCommands {
                 list(sender, args.length == 3 ? args[2] : "1");
             } else if (args.length == 3 && args[1].equalsIgnoreCase("inspect")) {
                 inspect(sender, args[2]);
+            } else if ((args.length == 3 || args.length == 4) && args[1].equalsIgnoreCase("reviews")) {
+                reviews(sender, args[2], args.length == 4 ? args[3] : "1");
             } else {
-                message(sender, "Usage: /genesis settlement list [page] | inspect <saga-uuid>");
+                message(sender, "Usage: /genesis settlement list [page] | inspect <saga-uuid> | reviews <saga-uuid> [page]");
             }
         } catch (IOException failure) {
             message(sender, "Settlement journal could not be read; no record state is available.");
+        }
+    }
+
+    private void reviews(CommandSender sender, String requestedId, String requestedPage) throws IOException {
+        UUID id;
+        try {
+            id = UUID.fromString(requestedId);
+            if (!id.toString().equalsIgnoreCase(requestedId)) throw new IllegalArgumentException("Non-canonical UUID");
+        } catch (IllegalArgumentException failure) {
+            message(sender, "Supply the complete settlement saga UUID.");
+            return;
+        }
+        if (audit == null) throw new IOException("Recovery audit store is unavailable");
+        int page = requestedPage.matches("[1-9][0-9]{0,2}") ? Integer.parseInt(requestedPage) : 0;
+        int safePage = Math.max(1, Math.min(page, Math.ceilDiv(SettlementRecoveryAuditStore.MAX_RECORDS, PAGE_SIZE)));
+        var result = audit.readPage(id, safePage);
+        int pages = Math.max(1, Math.ceilDiv(result.total(), PAGE_SIZE));
+        if (page < 1 || page > pages) {
+            message(sender, "Settlement review page must be within 1.." + pages);
+            return;
+        }
+        message(sender, "Settlement recovery decisions | records=" + result.total() + " | page=" + page + "/" + pages
+                + " | decisions precede cursor writes; inspect the saga to confirm current state");
+        for (var decision : result.decisions()) {
+            message(sender, decision.id() + " | reviewer=" + decision.reviewer() + " | extension=" + decision.extensionId()
+                    + "@" + decision.pluginVersion() + " | artifact=" + decision.artifactSha256()
+                    + " | from=" + decision.before().state() + ":" + decision.before().revision()
+                    + " | to=" + decision.after().state() + ":" + decision.after().revision());
         }
     }
 

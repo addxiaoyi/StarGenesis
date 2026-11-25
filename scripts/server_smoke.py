@@ -210,7 +210,7 @@ def main() -> None:
         "published_arena_schema_v2_seeded": published_arena_v2_seeded,
         "factory_state_command": expected_factory_state in joined,
         "factory_created": args.factory_mode != "create" or "四人虚拟工厂已创建并保存" in joined,
-        "capabilities_command": "StarGenesis capabilities (startup snapshot" in joined,
+        "capabilities_command": "StarGenesis capabilities (" in joined,
         "missing_dependency_report": "NOT_INSTALLED" in joined,
         "budget_command": "StarGenesis budgets:" in joined,
         "plugin_disabled": "StarGenesis stopped cleanly" in joined,

@@ -44,23 +44,7 @@ public final class SettlementSagaCoordinator {
     /** Reconciles an ambiguous adapter result without repeating an external side effect. */
     public synchronized SettlementCheckpoint reconcile(UUID id) throws IOException {
         SettlementCheckpoint checkpoint = require(id);
-        if (!review(checkpoint.state())) return checkpoint;
-        boolean applying = checkpoint.state() == State.APPLY_REVIEW;
-        int transferIndex = applying ? checkpoint.cursor() : checkpoint.cursor() - 1;
-        String key = applying ? checkpoint.plan().applyKey(transferIndex)
-                : checkpoint.plan().compensationKey(transferIndex);
-        Observation observation = observe(key, checkpoint.plan().transfers().get(transferIndex),
-                applying ? Operation.APPLY : Operation.COMPENSATE);
-        if (observation == Observation.UNKNOWN)
-            return checkpoint;
-        if (applying && observation == Observation.APPLIED)
-            return applied(checkpoint, checkpoint.cursor());
-        if (applying) {
-            State next = checkpoint.cursor() == 0 ? State.ABORTED : State.COMPENSATING;
-            return save(checkpoint, next, next == State.ABORTED ? 0 : checkpoint.cursor(), "");
-        }
-        if (observation == Observation.APPLIED) return compensated(checkpoint, checkpoint.cursor() - 1);
-        return save(checkpoint, State.COMPENSATING, checkpoint.cursor(), "");
+        return new SettlementReconciler(store, gateway).reconcile(id, checkpoint.revision());
     }
 
     private SettlementCheckpoint applyNext(SettlementCheckpoint checkpoint) throws IOException {

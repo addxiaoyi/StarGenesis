@@ -199,6 +199,29 @@ class CapabilityRegistryTest {
     }
 
     @Test
+    void failedUnregisterCleanupStillWithdrawsCapabilitiesAndAllowsReplacement() {
+        try (CapabilityRegistry registry = registry()) {
+            AtomicInteger closed = new AtomicInteger();
+            registry.registerAdapter("test", new IntegrationAdapter() {
+                public AdapterVerification verify(InstalledPlugin plugin) {
+                    return new AdapterVerification(true, true, Set.of("read"), "fixture:removed");
+                }
+                public void close() { closed.incrementAndGet(); throw new NoClassDefFoundError("optional cleanup"); }
+            });
+            assertTrue(registry.inspect(inventory("1.0", true)).getFirst().active());
+            assertThrows(IllegalStateException.class, () -> registry.unregisterAdapter("test"));
+            assertFalse(registry.inspect(inventory("1.0", true)).getFirst().active());
+            assertFalse(registry.unregisterAdapter("test"));
+            registry.registerAdapter("test", plugin ->
+                    new AdapterVerification(true, true, Set.of("write"), "fixture:replacement"));
+            IntegrationStatus replacement = registry.inspect(inventory("1.0", true)).getFirst();
+            assertFalse(replacement.capabilities().get("read"));
+            assertTrue(replacement.capabilities().get("write"));
+            assertEquals(1, closed.get());
+        }
+    }
+
+    @Test
     void auditedDefaultsHaveSourceRevisionsAndAllRemainInactive() {
         try (CapabilityRegistry registry = CapabilityRegistry.auditedDefaults()) {
             List<IntegrationStatus> statuses = registry.inspect(name -> Optional.empty());

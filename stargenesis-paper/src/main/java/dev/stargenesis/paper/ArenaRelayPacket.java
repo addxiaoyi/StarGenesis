@@ -6,7 +6,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUID requestId,
-                          UUID actorId, List<String> arguments, String response, long createdAtMillis, long expiresAtMillis) {
+                          UUID actorId, List<String> arguments, String response, long createdAtMillis,
+                          long expiresAtMillis, String authorityServer) {
     static final long MAX_LIFETIME_MILLIS = 30_000;
     static final int MAX_ARGUMENTS = 8;
     static final int MAX_ARGUMENT_BYTES = 512;
@@ -14,6 +15,10 @@ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUI
 
     ArenaRelayPacket {
         Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(authorityServer, "authorityServer");
+        if (!authorityServer.isEmpty() && (!ProtocolRelayPacket.validServerId(authorityServer)
+                || !authorityServer.equals(kind == Kind.REQUEST ? targetServer : sourceServer)))
+            throw new IllegalArgumentException("Arena packet is not routed through its declared authority");
         if (createdAtMillis < 0 || expiresAtMillis <= createdAtMillis
                 || expiresAtMillis - createdAtMillis > MAX_LIFETIME_MILLIS)
             throw new IllegalArgumentException("Invalid arena relay lifetime");
@@ -38,6 +43,16 @@ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUI
         } else {
             textBytes(response, MAX_RESPONSE_BYTES);
         }
+    }
+
+    ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUID requestId, UUID actorId,
+                     List<String> arguments, String response, long createdAtMillis, long expiresAtMillis) {
+        this(kind, sourceServer, targetServer, requestId, actorId, arguments, response, createdAtMillis, expiresAtMillis, "");
+    }
+
+    ArenaRelayPacket coordinatedBy(String authority) {
+        return new ArenaRelayPacket(kind, sourceServer, targetServer, requestId, actorId,
+                arguments, response, createdAtMillis, expiresAtMillis, authority);
     }
 
     static ArenaRelayPacket request(String sourceServer, String targetServer, UUID requestId,

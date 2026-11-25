@@ -1,0 +1,86 @@
+# Organization signing service
+
+`scripts/organization_signer.mjs` holds organization author and reviewer keys outside Minecraft. It accepts TLS 1.3 connections with client certificates, grants each exact certificate fingerprint specific UUIDs, roles, design namespaces and kinds, validates the complete design using the packaged Java validator, and commits an audit receipt before returning a signature. It runs as a separate Node 22 process; it is not enabled by installing the plugin.
+
+The service produces the existing `.sgdesign` artifacts and P7 review signatures. Minecraft administrators still pin the author/reviewer public keys, and imported arena rules still pass the existing review and publication checks. A TLS client certificate identifies an authorized operator or automation account; it does not independently verify a human identity. Keep author and reviewer keys separate. Self-approval is rejected by author UUID.
+
+## Provisioning
+
+Use an organization-controlled account and a private directory outside the server/plugins tree. Restrict the directory to its owner (`0700`) and the configuration and private keys to `0600` on POSIX. On Windows, set equivalent ACLs. Final file symlinks are rejected on POSIX. Parent directories and the service account remain part of the trust boundary.
+
+1. Generate distinct author and reviewer Ed25519 keys using the encrypted PKCS#8 workflow in [DESIGN_EXCHANGE.md](DESIGN_EXCHANGE.md). The service requires encrypted PKCS#8 for every signing and TLS private key. Supply passphrases through the named environment variables or the process supervisor's secret mechanism; do not put passphrases in configuration files or command arguments.
+2. Obtain a server certificate with the service's DNS name/IP in its SAN and `serverAuth` usage, and a separate `clientAuth` certificate for each caller from the configured client CA. Store the certificate chain and the client CA's public certificate in the private directory. Provisioning your organizational CA and verifying operators are administrative steps; the service creates neither identities nor certificates.
+3. Copy [organization_signer.example.json](../scripts/organization_signer.example.json) to a private configuration file, replace the example UUIDs and every `REPLACE_...` value, and set the Java 21/25 executable and packaged plugin JAR paths. Relative paths resolve against the configuration file. The listener uses an explicit IP; the example binds only `127.0.0.1`.
+4. Set signing fingerprints to SHA-256 of the Ed25519 SPKI DER public keys (`keyFingerprint` from the offline key tool). Set each client fingerprint to SHA-256 of its complete certificate DER, not its public key or display name. For example, `openssl x509 -in client.crt -outform DER | openssl dgst -sha256`. Pin the JAR's independently checked SHA-256; both startup and every new validation check the pin. Keep the Java executable and JAR directory writable only by the operator. The pin is a consistency check, not protection against an operator replacing executable files.
+5. Start `node scripts/organization_signer.mjs --config /private/path/config.json`. Startup prints only the listen address, configuration digest, receipt count and chain head. Keep `organization_signer.mjs`, `design_exchange.mjs` and `arena_review_sign.mjs` adjacent when using release assets. The example configuration deliberately cannot start before its placeholders are replaced.
+
+The service loads configuration once. Change grants, client certificates, keys or CA trust by stopping it, editing the private configuration, then restarting. An old certificate loses access when its fingerprint is removed even if its CA still trusts it. Shrinking namespace/kind grants also restricts replay of previously signed requests. Key rotation changes the required signing pin; requests carrying the previous pin fail with `SIGNING_KEY_CHANGED`. Existing receipts retain their original public keys for verification. Update Minecraft's pinned public keys through its existing admin workflow.
+
+## Requests
+
+All routes require a CA-valid client certificate whose SHA-256 appears in configuration. `GET /v1/keys` returns only that client's granted signing identities, public keys and fingerprints, plus the loaded configuration digest. It never returns private keys. Check fingerprints against your independently provisioned records.
+
+`POST /v1/sign/design` expects `Content-Type: application/json` and this exact shape:
+
+```json
+{
+  "requestId": "a8a18f3b-849d-46d4-9742-9b1e3f3c6c13",
+  "subject": "00000000-0000-0000-0000-000000000001",
+  "expectedFingerprint": "<64 lowercase hex characters from the author trust record>",
+  "documentBase64": "<canonical Base64 of the complete sealed design JSON>"
+}
+```
+
+Create a fresh request UUID once for a new operation and persist the request before sending. On timeouts, disconnects or retriable storage errors, resend the identical request with the same ID. ID reuse with different input is rejected. IDs are scoped to the exact client certificate; migrating a client certificate starts a new request-ID scope. The document must already have a valid hash; use `design_exchange.mjs seal` when preparing a modified design. Its author UUID must equal `subject`.
+
+For a request file, a TLS client can use:
+
+```sh
+curl --fail-with-body --cacert server-ca.crt --cert client.crt --key client-private.pem \
+  --header 'Content-Type: application/json' --data-binary @request.json \
+  https://signer.example.org:8443/v1/sign/design --output response.json
+```
+
+Replace the hostname with the name in the server certificate. Check the command's success before consuming the response; do not disable certificate or hostname verification. The client private key belongs to its caller, not the signing service.
+
+A successful response contains `sequence`, `previous`, `client`, `requestId`, `requestHash`, `signedAt`, `configurationSha256`, `result` and `receiptSha256`. `result` contains the signing role/UUID, public key, fingerprint, design kind/ID/hash and `artifactBase64`. Decode the artifact only after a successful response, then verify it using the offline Java-backed tool with the independently established author/fingerprint:
+
+```sh
+python3 - <<'PY'
+import base64, json
+from pathlib import Path
+reply = json.loads(Path('response.json').read_text())
+with open('signed.sgdesign', 'xb') as artifact:
+    artifact.write(base64.b64decode(reply['result']['artifactBase64'], validate=True))
+PY
+node scripts/design_exchange.mjs verify --java /absolute/path/to/java \
+  --validator-jar /absolute/path/to/StarGenesis.jar --input signed.sgdesign \
+  --author <author-uuid> --fingerprint <independently-pinned-fingerprint>
+```
+
+`POST /v1/sign/review` uses the same request fields, with the reviewer UUID/pin, the complete candidate document, `decision` (`approve` or `reject`) and optional `reason`. Reviews require `ARENA_RULESET`; approval requires an empty reason. Rejection uses the existing 240 UTF-16-unit printable reason limit. The response has `signatureBase64`, `decision` and `reason` instead of an artifact. Verify the exact hash, reviewer, decision, Unicode reason and fingerprint with `arena_review_sign.mjs verify`, then use the existing in-game approve/reject command. Signing a review does not publish a rule or bypass reviewer permissions.
+
+## Audit and recovery
+
+The service serializes signing operations and exclusively creates `.signer.lock` in the audit directory. A second instance fails to start. Each complete receipt is file-synced and published without overwriting an existing path. POSIX also syncs the containing directory before replying. A failure after file publication still returns no signature; retry syncs and returns the already recorded result. Windows has file sync and atomic publication but no directory-sync guarantee through Node. Real machine power-loss acceptance remains pending on both platforms.
+
+Receipts contain the client's certificate fingerprint, request digest, loaded configuration digest and signed result. Their checksum is SHA-256 of compact UTF-8 JSON with recursively sorted object keys and ordered arrays. `previous` links each checksum to the preceding one, starting from 64 zeroes. Startup checks every receipt's checksum, identity, signature and contiguous chain before listening. Receipts cannot be individually pruned or evicted: reaching the configured capacity rejects new operations while retaining permitted retries. Raising capacity requires a controlled restart, up to the hard maximum of 4,096; do not create a fresh empty ledger to evade deduplication.
+
+The checksum chain detects corruption and missing interior records. It is not an authenticated append-only store against the service account or an operator who can rewrite files. Detecting tail truncation or rollback requires independently retaining the latest response's `receiptSha256` and `sequence` outside that directory. Preserve the corresponding private configuration versions for authorization review; their digests are recorded in receipts. Use the read-only audit command against a stopped service or a consistent backup:
+
+```sh
+node scripts/organization_signer.mjs --audit-directory /private/backup/audit \
+  --expected-head <independently-retained-receiptSha256> --expected-records <sequence>
+```
+
+This command needs no service configuration, TLS connection or private keys. It verifies every record and requires an exact match to the external head/count. It rejects missing directories and never creates them. A response chain head is meaningful only when retained through an independently trusted channel; reading the expected head from the same backup defeats rollback detection.
+
+Stop normally with SIGTERM/SIGINT. The service stops accepting new signing work, drains the current operation and removes its owned lock. After SIGKILL or a machine failure, it deliberately retains the lock and refuses automatic takeover. Before removing a stale lock, identify its recorded PID/token and confirm the owning process is stopped, accounting for PID reuse and the actual host. Back up the complete audit directory and validate its chain against the external head/count; only then remove that specific stale `.signer.lock` and restart. Do not delete receipts to repair a startup error. Restore an intact backup plus any later receipts with the same identity and chain when needed.
+
+Back up encrypted keys, private configuration versions, audit receipts and external audit anchors. Keep decryption secrets under the organization's separate custody process. Restoring the same encrypted author/reviewer key preserves its public fingerprint. A replacement key requires deliberate rotation, not silent substitution. Hardware keystores/HSMs, automatic failover, remote append-only audit custody and a human recovery drill are not implemented.
+
+## Bounds and local validation
+
+The service permits 1–256 signing identities and 1–128 clients; a signing key cannot be reused for another role/UUID. Each grant has 1–64 namespaces and explicit design kinds. Client rates are 1–600 requests/minute, including key queries and retries. A maximum of eight signing jobs and 32 connections are admitted. Headers, bodies, artifacts, private keys and receipt counts have fixed bounds. Design validation uses a 128 MiB Java subprocess with a 30-second timeout, limited output and an environment that excludes service secrets and injected JVM options. Audit data and filesystem permissions still need operational monitoring.
+
+Run `node --test scripts/organization_signer.test.mjs` after Maven `verify`; select a JDK with `SGDESIGN_JAVA` and a release JAR with `SGDESIGN_VALIDATOR_JAR`. Tests create temporary certificates/keys, exercise actual TLS and the packaged Java validator, and remove their credentials afterward. They cover restricted identities/scope, Unicode review proof, unknown clients, retries, changed requests, capacity, storage failure, restart/corruption, external audit anchors, rotation/revocation, validator pins, queue bounds, concurrent-instance exclusion and owned-process SIGKILL recovery. POSIX permission tests are skipped on Windows or when running as root. These are local synthetic identities; organizational rollout, independent publishers and human identity/custody validation remain separate acceptance work.

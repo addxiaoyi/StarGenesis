@@ -1,7 +1,7 @@
 package dev.stargenesis.integrations;
 
 /** External settlement contract. Implementations must preserve each key across retries and queries. */
-public interface SettlementGateway {
+public interface SettlementGateway extends SettlementObserver {
     String providerId();
 
     /**

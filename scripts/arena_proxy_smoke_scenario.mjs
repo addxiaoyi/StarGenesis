@@ -5,9 +5,9 @@ import { join } from 'node:path'
 
 /** Called by the existing proxy harness so lifecycle cleanup and process ownership stay centralized. */
 export async function testArenaRelay(context) {
-  const { options, result, source, children, connectBot, commandReply, waitFor, waitForMessage,
+  const { options, result, children, connectBot, commandReply, waitFor, waitForMessage,
     waitForChildText, launchProcess, stopProcess, crashOwnedTarget, recordTargetExit } = context
-  let { target } = context
+  let { source, target } = context
   const memberOne = await connectBot('SgArenaBlue', 'localhost')
   const memberTwo = await connectBot('SgArenaPeer', 'localhost')
   const spectator = await connectBot('SgArenaWatch', 'localhost')
@@ -61,6 +61,12 @@ export async function testArenaRelay(context) {
     await response
     assert.ok(!existsSync(saved.path))
   }
+  if (options.arenaAuthority) {
+    await local(source, 'play genesis:arena_ruleset 1.1.0', '本服不承载竞技房间')
+    await local(source, 'rooms', '本服不承载竞技房间')
+    check('gateway_refuses_local_creation_and_room_operations', result.servers.hub_a.output
+      .includes('Arena room network | authority=hub_b | hosts-rooms=false'))
+  }
   const created = await local(target, 'play genesis:arena_ruleset 1.1.0', '竞技房间已创建')
   const room = created.match(/竞技房间已创建 ([0-9a-f-]{36})/)[1]
   const checkpoint = join(matches, `${room}.match`)
@@ -85,6 +91,28 @@ export async function testArenaRelay(context) {
   await replay(source, joined, 'Room revision is 3')
   check('delayed_join_cannot_restore_a_left_seat', hash(checkpoint) === before)
   await remote(source, `join ${room} 3 red:2`, '已加入竞技房间')
+  if (options.arenaAuthority) {
+    const otherHost = await connectBot('SgArenaOther', '127.0.0.1')
+    const secondCreated = await local(otherHost, 'play genesis:arena_ruleset 1.1.0', '竞技房间已创建')
+    const second = secondCreated.match(/竞技房间已创建 ([0-9a-f-]{36})/)[1]
+    const firstHash = hash(checkpoint)
+    const secondHash = hash(join(matches, `${second}.match`))
+    await remote(source, `join ${second} 0 red:1`, '你已经参加另一场竞技对局')
+    source.quit('test admission after switching backends')
+    await waitFor(() => result.servers.hub_a.output.includes(`${source.username} left the game`),
+      10_000, 'seated player leaves gateway')
+    source = await connectBot(source.username, '127.0.0.1')
+    await local(source, `join ${second} red:1`, '你已经参加另一场竞技对局')
+    await local(source, 'play genesis:arena_ruleset 1.1.0', '你已经参加另一场竞技对局')
+    check('one_network_membership_survives_backend_switch', hash(checkpoint) === firstHash
+      && hash(join(matches, `${second}.match`)) === secondHash)
+    source.quit('return to gateway')
+    await waitFor(() => result.servers.hub_b.output.includes(`${source.username} left the game`),
+      10_000, 'seated player leaves authority')
+    source = await connectBot(source.username, 'localhost')
+    await local(otherHost, `stop ${second}`, '竞技房间已停止并删除')
+    otherHost.quit('secondary lobby test complete')
+  }
   await remote(memberOne, `join ${room} 4 blue:1`, '已加入竞技房间')
   await remote(memberTwo, `join ${room} 5 blue:2`, '已加入竞技房间')
   before = hash(checkpoint)
@@ -129,6 +157,7 @@ export async function testArenaRelay(context) {
   // A fresh partial action will remain within its signed 30-second lifetime during the target restart.
   const partial = await remote(source, `act ${room} 1 east`, '已提交本回合动作 1/4')
   const committed = state()
+  const savedRoom = readFileSync(checkpoint)
   await crashOwnedTarget()
   target.quit('reconnect after arena crash')
   launchProcess('hub_b', options.serverJar, join(options.directory, 'hub_b'), '512M')
@@ -175,6 +204,33 @@ export async function testArenaRelay(context) {
   check('remote_host_can_stop_using_current_revision')
   await remote(source, `match ${room}`, '找不到该竞技房间')
   check('host_stop_removes_authoritative_room', !existsSync(checkpoint))
+  if (options.arenaAuthority) {
+    const configPath = join(data, 'config.yml')
+    const authorityConfig = readFileSync(configPath, 'utf8')
+    await stopProcess('hub_b', ['stop'])
+    recordTargetExit(result.servers.hub_b, children.get('hub_b'), 'stop authority for gateway reconfiguration guard')
+    writeFileSync(checkpoint, savedRoom)
+    writeFileSync(configPath, authorityConfig.replace("authority-server: 'hub_b'", "authority-server: 'hub_a'"))
+    launchProcess('hub_b', options.serverJar, join(options.directory, 'hub_b'), '512M')
+    await waitForChildText('Done (', 'hub_b')
+    await waitForChildText('Arena gateway has existing local rooms', 'hub_b')
+    const carrier = await connectBot('SgArenaGuard', '127.0.0.1')
+    await local(carrier, 'rooms', '竞技房间未能恢复')
+    await remote(source, `match ${room}`, '竞技网络配置不一致')
+    check('different_network_modes_are_rejected_before_room_access', hash(checkpoint) === committed.sha256)
+    check('gateway_reconfiguration_preserves_existing_checkpoint', readFileSync(checkpoint).equals(savedRoom))
+    carrier.quit('restore authority configuration')
+    await stopProcess('hub_b', ['stop'])
+    recordTargetExit(result.servers.hub_b, children.get('hub_b'), 'stop gateway and restore authority configuration')
+    writeFileSync(configPath, authorityConfig)
+    launchProcess('hub_b', options.serverJar, join(options.directory, 'hub_b'), '512M')
+    await waitForChildText('Done (', 'hub_b')
+    await connectBot('SgArenaRestored', '127.0.0.1')
+    await remote(source, `match ${room}`, '动作 1/4')
+    check('restoring_authority_config_recovers_original_room', hash(checkpoint) === committed.sha256)
+    await remote(target, `stop ${room} ${committed.revision}`, '竞技房间已停止并删除')
+    check('recovered_authority_room_can_be_closed', !existsSync(checkpoint))
+  }
   check('real_settlement_stays_disabled', ['hub_a', 'hub_b'].every(name => /allow-real-settlement:\s*false/.test(
     readFileSync(join(options.directory, name, 'plugins', 'StarGenesis', 'config.yml'), 'utf8'))))
 }
