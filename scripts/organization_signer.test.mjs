@@ -8,7 +8,7 @@ import { request as httpsRequest } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { once } from 'node:events'
-import { canonicalReceiptJson, startSigningService } from './organization_signer.mjs'
+import { canonicalReceiptJson, SigningAuditLedger, startSigningService } from './organization_signer.mjs'
 import { signingKeyInfo, verifyDesignSignature } from './design_exchange.mjs'
 import { verifyArenaReview } from './arena_review_sign.mjs'
 
@@ -220,21 +220,98 @@ test('restart replays exact receipts and corruption blocks startup', async t => 
 })
 test('failure after receipt publication returns no signature and retry synchronizes the original record', async t => {
   const f = await fixture(t), request = designRequest(), synchronize = f.audit.synchronize.bind(f.audit)
+  const earlierRequest = designRequest(), earlier = await call(f, tls.author, '/v1/sign/design', earlierRequest)
+  assert.equal(earlier.status, 200)
+  f.audit.reload()
+  assert.equal(f.audit.head, earlier.body.receiptSha256)
   f.audit.synchronize = () => { throw new Error('Injected directory fsync failure') }
   for (let attempt = 0; attempt < 2; attempt++) {
     const result = await call(f, tls.author, '/v1/sign/design', request)
     assert.equal(result.status, 503); assert.equal(result.body.error, 'AUDIT_COMMIT_FAILED')
     assert.ok(!Object.hasOwn(result.body, 'result'))
-    assert.equal(f.audit.records.size, 1)
+    assert.equal(f.audit.records.size, 2)
   }
-  const entry = [...f.audit.records.values()][0]
+  const entry = f.audit.records.get(f.audit.id(tls.author.fingerprint, request.requestId))
   const original = f.audit.find(tls.author.fingerprint, request.requestId, entry.requestHash)
+  assert.equal(original.payload.previous, earlier.body.receiptSha256)
   f.audit.synchronize = synchronize
+  f.audit.reload()
   const recovered = await call(f, tls.author, '/v1/sign/design', request)
   assert.equal(recovered.status, 200)
   assert.deepEqual(recovered.body, { ...original.payload, receiptSha256: original.checksum })
-  assert.equal(f.audit.records.size, 1)
+  assert.deepEqual(await call(f, tls.author, '/v1/sign/design', earlierRequest), earlier)
+  assert.equal(f.audit.records.size, 2)
 })
+test('a failed commit cannot forget an earlier receipt missing from disk',
+  { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async t => {
+    const f = await fixture(t), request = designRequest(), next = designRequest()
+    const first = await call(f, tls.author, '/v1/sign/design', request)
+    assert.equal(first.status, 200)
+    const receipt = join(f.config.audit.directory, `${f.audit.id(tls.author.fingerprint, request.requestId)}.receipt`)
+    const saved = join(f.directory, 'original.receipt'), index = f.audit.records
+    renameSync(receipt, saved)
+    try {
+      chmodSync(f.config.audit.directory, 0o500)
+      const failed = await call(f, tls.author, '/v1/sign/design', next)
+      assert.deepEqual(failed, { status: 503, body: { error: 'AUDIT_COMMIT_FAILED' }, noStore: 'no-store' })
+      chmodSync(f.config.audit.directory, 0o700)
+      // Even after write access is repaired, the original identity must remain reserved.
+      for (const retry of [request, { ...request, documentBase64: arena.toString('base64') }, next]) {
+        assert.deepEqual(await call(f, tls.author, '/v1/sign/design', retry),
+          { status: 503, body: { error: 'SIGNING_UNAVAILABLE' }, noStore: 'no-store' })
+        assert.equal(f.audit.unavailable, true); assert.equal(f.audit.records, index)
+        assert.equal(f.audit.head, first.body.receiptSha256); assert.equal(f.audit.records.size, 1)
+      }
+      assert.equal(readdirSync(f.config.audit.directory).filter(name => name.endsWith('.receipt')).length, 0)
+    } finally {
+      chmodSync(f.config.audit.directory, 0o700)
+      renameSync(saved, receipt)
+    }
+    assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request), first)
+    const conflict = await call(f, tls.author, '/v1/sign/design', { ...request, documentBase64: arena.toString('base64') })
+    assert.equal(conflict.status, 409); assert.equal(conflict.body.error, 'REQUEST_ID_CONFLICT')
+    const recovered = await call(f, tls.author, '/v1/sign/design', next)
+    assert.equal(recovered.status, 200); assert.equal(recovered.body.sequence, 2)
+    assert.equal(recovered.body.previous, first.body.receiptSha256)
+  })
+for (const fault of ['shorter-prefix', 'valid-divergent-chain']) {
+  test(`reload refuses a ${fault} until the known receipts are restored`, async t => {
+    const f = await fixture(t), requests = [designRequest(), designRequest()]
+    const responses = []
+    for (const request of requests) responses.push(await call(f, tls.author, '/v1/sign/design', request))
+    for (const response of responses) assert.equal(response.status, 200)
+    const paths = requests.map(request => join(f.config.audit.directory,
+      `${f.audit.id(tls.author.fingerprint, request.requestId)}.receipt`))
+    const originals = paths.map(path => readFileSync(path)), index = f.audit.records, head = f.audit.head
+    try {
+      if (fault === 'shorter-prefix') unlinkSync(paths[1])
+      else {
+        const changed = originals.map(bytes => JSON.parse(bytes))
+        changed[0].payload.signedAt++
+        changed[0].checksum = sha(canonicalReceiptJson(changed[0].payload))
+        changed[1].payload.previous = changed[0].checksum
+        changed[1].checksum = sha(canonicalReceiptJson(changed[1].payload))
+        changed.forEach((record, i) => privateWrite(paths[i], JSON.stringify(record)))
+      }
+      // The alternate chain is valid by itself: startup without an external anchor cannot detect rollback.
+      const unanchored = new SigningAuditLedger(f.config.audit.directory, f.config.audit.maxRecords, { create: false })
+      assert.notEqual(unanchored.head, head)
+      for (let attempt = 0; attempt < 2; attempt++) {
+        assert.throws(() => f.audit.reload(), /remove or change an indexed receipt/)
+        for (const request of [...requests, { ...requests[1], documentBase64: arena.toString('base64') }, designRequest()])
+          assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request),
+            { status: 503, body: { error: 'SIGNING_UNAVAILABLE' }, noStore: 'no-store' })
+        assert.equal(f.audit.unavailable, true); assert.equal(f.audit.records, index)
+        assert.equal(f.audit.records.size, 2); assert.equal(f.audit.head, head)
+      }
+    } finally { originals.forEach((bytes, i) => privateWrite(paths[i], bytes)) }
+    for (let i = 0; i < requests.length; i++)
+      assert.deepEqual(await call(f, tls.author, '/v1/sign/design', requests[i]), responses[i])
+    const next = await call(f, tls.author, '/v1/sign/design', designRequest())
+    assert.equal(next.status, 200); assert.equal(next.body.sequence, 3); assert.equal(next.body.previous, head)
+    assert.equal(f.audit.unavailable, false)
+  })
+}
 test('narrowing namespace or kind grants also revokes access to earlier receipts', async t => {
   const f = await fixture(t), request = designRequest()
   assert.equal((await call(f, tls.author, '/v1/sign/design', request)).status, 200)

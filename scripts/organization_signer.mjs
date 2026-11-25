@@ -206,6 +206,12 @@ export class SigningAuditLedger {
       index.set(record.id, record)
       head = record.checksum
     }
+    // Recovery may extend the chain, but must not forget receipts already known to this process.
+    // A new process still needs an independently retained anchor to detect a rolled-back backup.
+    for (const [id, known] of this.records ?? []) {
+      if (index.get(id)?.checksum !== known.checksum)
+        throw new Error('Audit reload would remove or change an indexed receipt')
+    }
     this.records = index; this.head = head
     this.unavailable = false
   }
