@@ -237,7 +237,8 @@ final class ProtocolMenu implements Listener {
             }
             String payload = payloadCodec.encode(starterProtocol, Map.of("sequence", sequence));
             network.sendRelay(sender.getUniqueId(), sender.getName(), senderState, recipientId,
-                    targetServer, protocolId, payload);
+                    targetServer, protocolId, payload, message -> sender.getScheduler().execute(plugin,
+                            () -> sender.sendMessage(Component.text(message)), () -> { }, 1L));
         } catch (IllegalArgumentException | IllegalStateException failure) {
             sender.sendMessage(Component.text("跨服协议消息无效：" + failure.getMessage()));
         }

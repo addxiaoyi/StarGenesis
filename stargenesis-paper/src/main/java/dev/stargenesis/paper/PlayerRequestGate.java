@@ -4,25 +4,27 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
-/** Bounded admission shared by local and relayed commands, before any scheduler or storage work. */
-final class ArenaRequestGate {
+/** Bounded player admission before scheduler or storage work; each service owns its gate. */
+final class PlayerRequestGate {
     static final int MAX_PENDING = 256;
     static final int MAX_PENDING_PER_ACTOR = 4;
     static final int MAX_ACTORS = 4096;
     static final int BURST = 8;
     static final long TOKEN_NANOS = 250_000_000L;
     static final long IDLE_NANOS = 60_000_000_000L;
+    static final long MAX_QUEUE_NANOS = 30_000_000_000L;
     private static final long MAX_CREDIT = BURST * TOKEN_NANOS;
     private final LongSupplier clock;
     private final Map<UUID, Actor> actors = new HashMap<>();
     private int pending;
     private boolean closed;
 
-    ArenaRequestGate() { this(System::nanoTime); }
+    PlayerRequestGate() { this(System::nanoTime); }
 
-    ArenaRequestGate(LongSupplier clock) { this.clock = Objects.requireNonNull(clock); }
+    PlayerRequestGate(LongSupplier clock) { this.clock = Objects.requireNonNull(clock); }
 
     synchronized Permit tryAcquire(UUID actorId) {
         Objects.requireNonNull(actorId, "actorId");
@@ -46,7 +48,18 @@ final class ArenaRequestGate {
         actor.credit -= TOKEN_NANOS;
         actor.pending++;
         pending++;
-        return new Permit(actor);
+        return new Permit(actor, now);
+    }
+
+    boolean schedule(UUID actorId, Consumer<Runnable> scheduler, Runnable operation, Runnable expired) {
+        Objects.requireNonNull(scheduler);
+        Objects.requireNonNull(operation);
+        Objects.requireNonNull(expired);
+        Permit permit = tryAcquire(actorId);
+        if (permit == null) return false;
+        try { scheduler.accept(() -> permit.run(operation, expired)); }
+        catch (RuntimeException failure) { permit.close(); throw failure; }
+        return true;
     }
 
     synchronized void close() { closed = true; }
@@ -62,12 +75,25 @@ final class ArenaRequestGate {
 
     final class Permit implements AutoCloseable {
         private final Actor actor;
+        private final long enqueuedAt;
         private boolean released;
+        private boolean started;
 
-        private Permit(Actor actor) { this.actor = actor; }
+        private Permit(Actor actor, long now) { this.actor = actor; enqueuedAt = now; }
+
+        private void run(Runnable operation, Runnable expired) {
+            final boolean stale;
+            synchronized (PlayerRequestGate.this) {
+                if (released || started) return;
+                if (closed) { close(); return; }
+                started = true;
+                stale = clock.getAsLong() - enqueuedAt >= MAX_QUEUE_NANOS;
+            }
+            try (this) { if (stale) expired.run(); else operation.run(); }
+        }
 
         @Override public void close() {
-            synchronized (ArenaRequestGate.this) {
+            synchronized (PlayerRequestGate.this) {
                 if (released) return;
                 released = true;
                 actor.pending--;

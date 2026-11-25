@@ -20,7 +20,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -67,6 +67,7 @@ function parseArguments(arguments_) {
     arenaCluster: values.has('arena-cluster'),
     arenaAdmission: values.has('arena-admission'),
     relayIngress: values.has('relay-ingress'),
+    relaySubmissions: values.has('relay-submissions'),
     etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
     reuseDirectory: values.has('reuse-directory'),
     playerStateFaults: values.has('player-state-faults'),
@@ -205,7 +206,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.kind === 'folia')
     writeFileSync(join(configDirectory, 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
   copyFileSync(options.pluginJar, join(plugins, 'StarGenesis.jar'))
-  if (options.arenaAdmission || options.relayIngress)
+  if (options.arenaAdmission || options.relayIngress || options.relaySubmissions)
     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
   mkdirSync(pluginData, { recursive: true })
   const defaultPluginConfig = readFileSync('stargenesis-paper/src/main/resources/config.yml', 'utf8')
@@ -465,6 +466,45 @@ async function factoryRelayCommand(bot, arguments_, expected, outbox) {
   return request
 }
 
+async function testRelaySubmissions(source, target, command) {
+  const actor = offlinePlayerUuid(source.username), other = offlinePlayerUuid(target.username)
+  async function control(verb, arguments_ = actor) {
+    const start = result.servers.hub_a.output.length
+    children.get('hub_a').stdin.write(`relaysubmission ${verb} ${arguments_}\n`)
+    await waitFor(() => result.servers.hub_a.output.slice(start).includes(`SGSUBMISSION ${verb} |`),
+      5_000, `relay submission ${verb}`)
+    return result.servers.hub_a.output.slice(start)
+  }
+  const flood = await control('flood', `${actor} ${other}`)
+  if (!flood.includes('firstPending 4 | totalPending 5 | rejected 1996 | executed 0'))
+    throw new Error(`Unexpected submission admission: ${flood}`)
+  result.checks.submission_flood_bounded_before_global_scheduling = true
+  await waitFor(() => result.servers.hub_a.output.includes('SGSUBMISSION drained | pending 0 | executed 5'),
+    5_000, 'submission drain')
+  result.checks.submission_other_actor_admitted_and_all_permits_released = true
+  await sleep(1_200)
+  const data = join(options.directory, 'hub_a', 'plugins', 'StarGenesis')
+  const snapshot = () => Object.fromEntries(['protocol-relay', 'factory-relay', 'arena-relay'].map(name => {
+    const path = join(data, name, 'outbox')
+    return [name, existsSync(path) ? Object.fromEntries(readdirSync(path).sort().map(file => [file, sha256(join(path, file))])) : {}]
+  }))
+  const before = snapshot()
+  if (!(await control('hold')).includes('pending 4')) throw new Error('Submission quota was not held')
+  try {
+    await commandReply(source, command, '跨服请求过于频繁或队列繁忙，未进入发件箱')
+    result.checks.submission_real_command_rejected_before_persistence = JSON.stringify(before) === JSON.stringify(snapshot())
+    if (!result.checks.submission_real_command_rejected_before_persistence)
+      throw new Error('Rejected command changed a relay outbox')
+  } finally {
+    if (!(await control('release')).includes('pending 0')) throw new Error('Submission quota was not released')
+  }
+  await sleep(1_200)
+  result.checks.submission_capacity_released_for_normal_relay = true
+  result.submission_admission = { actor_id: actor, other_actor_id: other, attempts: 2000,
+    first_actor_pending: 4, total_pending_with_other_actor: 5, rejected: 1996, executed_after_drain: 5,
+    rejected_command: command, outboxes_before: before, outboxes_after: snapshot() }
+}
+
 async function testFactoryRelay(source, target) {
   const memberOne = await connectBot('SgFactoryOne', 'localhost')
   const memberTwo = await connectBot('SgFactoryTwo', 'localhost')
@@ -474,6 +514,7 @@ async function testFactoryRelay(source, target) {
   result.checks.four_client_factory_created = true
   const outbox = join(options.directory, 'hub_a', 'plugins', 'StarGenesis', 'factory-relay', 'outbox')
   const checkpoint = join(options.directory, 'hub_b', 'plugins', 'StarGenesis', 'factory-v1.checkpoint')
+  if (options.relaySubmissions) await testRelaySubmissions(source, target, '/genesis factory remote hub_b status')
   await factoryRelayCommand(source, 'status', '虚拟工厂 factory-main', outbox)
   result.checks.remote_member_status = true
   const beforeUnauthorized = sha256(checkpoint)
@@ -754,7 +795,7 @@ async function main() {
   } else {
     requireEmptyDirectory(options.directory)
   }
-  if (options.arenaAdmission || options.relayIngress) {
+  if (options.arenaAdmission || options.relayIngress || options.relaySubmissions) {
     const sources = resolve('scripts/fixtures/arena-input')
     const classes = join(options.directory, 'arena-input-fixture-classes')
     mkdirSync(classes)
@@ -772,6 +813,8 @@ async function main() {
       + 'still travel through Velocity and the source outbox. No admission or chat limit is disabled.'
     if (options.relayIngress) result.scope += ' The fixture also floods the production plugin-message callback with '
       + 'invalid HMAC frames and holds ingress slots to observe real wire retries. This is not a network-level denial-of-service test.'
+    if (options.relaySubmissions) result.scope += ' Local submission diagnostics invoke the production shared queue, '
+      + 'then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood.'
   }
   if (options.arenaCluster) arenaTestCluster = await startArenaTestCluster(options)
   const relaySecret = randomBytes(32).toString('base64')
@@ -788,6 +831,16 @@ async function main() {
 
   launchProcess('hub_a', options.serverJar, serverADirectory, '512M')
   await waitForChildText('StarGenesis ready', 'hub_a')
+  if (options.arenaCluster) {
+    // Plugin startup precedes asynchronous ownership acquisition. Establish the scenario's
+    // initial owner before launching a competitor, including recovery from a failed first poll.
+    await waitForChildText('Arena cluster takeover | server=hub_a', 'hub_a', 60_000)
+    const { value } = await arenaTestCluster.control({ action: 'get', key: '/stargenesis/arena/runtime_test/owner' })
+    if (Buffer.from(value ?? '', 'base64').toString('utf8').split('\n')[0] !== 'hub_a')
+      throw new Error('hub_a must own the arena cluster before starting hub_b')
+    result.arena_bootstrap = { owner: 'hub_a', observed_at: new Date().toISOString(), peer_started: false }
+    result.checks.arena_initial_owner_established_before_peer_start = true
+  }
   launchProcess('hub_b', options.serverJar, serverBDirectory, '512M')
   await waitForChildText('StarGenesis ready', 'hub_b')
   const expectedKind = options.kind === 'folia' ? 'Folia' : 'Paper'
@@ -823,6 +876,7 @@ async function main() {
     return
   }
   if (options.arenaOnly) {
+    if (options.relaySubmissions) await testRelaySubmissions(source, target, '/genesis arena remote hub_b rooms')
     if (options.arenaCluster) {
       await testArenaCluster({ options, result, source, target, children, cluster: arenaTestCluster, connectBot, commandReply,
         waitFor, waitForMessage, waitForChildText, launchProcess, stopProcess, crashOwnedTarget })
@@ -835,6 +889,7 @@ async function main() {
   await equipStarterProtocol(source)
   await equipStarterProtocol(target)
   result.checks.both_clients_equipped_starter_protocol = true
+  if (options.relaySubmissions) await testRelaySubmissions(source, target, `/genesis protocol relay hub_b ${targetUuid} 41`)
 
   const acknowledgement = waitForMessage(source,
     message => message.includes('跨服协议消息已写入目标收件箱。'), 'relay acknowledgement')

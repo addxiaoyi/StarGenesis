@@ -30,7 +30,7 @@ final class ArenaMatchService {
     private final ArenaRoomStore store;
     private final ArenaNetworkPolicy networkPolicy;
     private final ArenaClusterStore cluster;
-    private final ArenaRequestGate requests = new ArenaRequestGate();
+    private final PlayerRequestGate requests = new PlayerRequestGate();
     private final java.util.concurrent.ThreadPoolExecutor clusterWorker;
     private final java.util.concurrent.atomic.AtomicBoolean maintenanceQueued = new java.util.concurrent.atomic.AtomicBoolean();
     private long lastClusterWarning;
@@ -367,7 +367,7 @@ final class ArenaMatchService {
     }
 
     private void execute(UUID actor, Consumer<String> reply, Operation operation, boolean relayed) {
-        ArenaRequestGate.Permit permit = requests.tryAcquire(actor);
+        PlayerRequestGate.Permit permit = requests.tryAcquire(actor);
         if (permit == null) {
             reply.accept(relayed ? null : "竞技请求过于频繁或队列繁忙，请稍后重试。");
             return;

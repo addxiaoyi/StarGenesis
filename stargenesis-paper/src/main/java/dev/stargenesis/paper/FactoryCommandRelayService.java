@@ -71,7 +71,7 @@ final class FactoryCommandRelayService {
             reply.accept("跨服工厂命令需要玩家身份。");
             return;
         }
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+        transport.submitRelay(actorId, () -> {
             UUID requestId = UUID.randomUUID();
             FactoryRelayPacket request = FactoryRelayPacket.request(settings.serverId(), targetServer,
                     requestId, actorId, command);
@@ -83,7 +83,7 @@ final class FactoryCommandRelayService {
             } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
                 reply.accept("跨服工厂请求未能排队：" + failure.getMessage());
             }
-        });
+        }, reply);
     }
 
     void receive(byte[] encoded) {

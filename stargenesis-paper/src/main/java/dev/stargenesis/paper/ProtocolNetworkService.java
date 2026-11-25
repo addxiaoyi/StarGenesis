@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.Comparator;
 import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 
 /** Owns the shared queue on Paper's global scheduler and persists inboxes on each recipient scheduler. */
 final class ProtocolNetworkService implements PluginMessageListener {
@@ -38,6 +39,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
     private final Set<AgentId> flushing = new HashSet<>();
     private final Map<UUID, Long> lastRelayAttempts = new HashMap<>();
     private final RelayIngressQueue relayIngress = new RelayIngressQueue();
+    private final PlayerRequestGate relaySubmissions = new PlayerRequestGate();
     private ProtocolMailboxHub hub;
     private BiPredicate<Player, ProtocolRelayPacket> relayReceiver;
     private FactoryCommandRelayService factoryCommandRelay;
@@ -63,6 +65,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
 
     void stop() {
         relayIngress.close();
+        relaySubmissions.close();
         if (!relaySettings.enabled()) return;
         plugin.getServer().getMessenger().unregisterIncomingPluginChannel(plugin, BUNGEE_CHANNEL, this);
         plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
@@ -134,13 +137,13 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     void sendRelay(UUID senderId, String senderName, ProtocolChipState senderState,
-                   UUID recipientId, String targetServer, String protocolId, String payload) {
+                   UUID recipientId, String targetServer, String protocolId, String payload, Consumer<String> rejected) {
         if (!relaySettings.enabled()) throw new IllegalStateException("Cross-server protocol relay is disabled");
         if (!senderState.ownerId().equals(senderId) || !senderState.equippedProtocolId().equals(protocolId))
             throw new IllegalArgumentException("Equipped protocol chip does not authorize this relay");
         if (!relaySettings.trustedServers().contains(targetServer))
             throw new IllegalArgumentException("Target server is not in the trusted relay list");
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+        submitRelay(senderId, () -> {
             long now = System.currentTimeMillis();
             UUID messageId = UUID.randomUUID();
             ProtocolRelayPacket packet;
@@ -154,7 +157,18 @@ final class ProtocolNetworkService implements PluginMessageListener {
             } catch (IllegalArgumentException | IllegalStateException | IOException failure) {
                 sendTo(new AgentId(senderId), "跨服协议消息未能排队：" + failure.getMessage());
             }
-        });
+        }, rejected);
+    }
+
+    void submitRelay(UUID actor, Runnable operation, Consumer<String> rejected) {
+        try {
+            if (!relaySubmissions.schedule(actor,
+                    work -> plugin.getServer().getGlobalRegionScheduler().execute(plugin, work), operation,
+                    () -> rejected.accept("跨服请求排队已超过 30 秒，未创建发件箱记录；请重新提交。")))
+                rejected.accept("跨服请求过于频繁或队列繁忙，未进入发件箱；请稍后重试。");
+        } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
+            rejected.accept("跨服请求调度不可用，未进入发件箱；请稍后重试。");
+        }
     }
 
     private ProtocolMailboxHub queue() {

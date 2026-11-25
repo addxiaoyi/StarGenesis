@@ -17,11 +17,13 @@ import java.util.function.Consumer;
 public final class ArenaInputFixture extends JavaPlugin {
     private final Map<UUID, List<AutoCloseable>> held = new HashMap<>();
     private final Map<UUID, List<Runnable>> ingressHeld = new HashMap<>();
+    private final Map<UUID, List<AutoCloseable>> submissionHeld = new HashMap<>();
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof ConsoleCommandSender)) return false;
         if (command.getName().equals("arenainputquota")) return quota(sender, args);
         if (command.getName().equals("relayingress")) return ingress(sender, args);
+        if (command.getName().equals("relaysubmission")) return submission(sender, args);
         if (args.length != 4) return false;
         UUID room = UUID.fromString(args[0]), actor = UUID.fromString(args[1]), other = UUID.fromString(args[2]);
         long tick = Long.parseLong(args[3]);
@@ -46,6 +48,60 @@ public final class ArenaInputFixture extends JavaPlugin {
             } catch (Exception failure) {
                 sender.sendMessage("SGINPUT ERROR " + failure);
                 getLogger().log(java.util.logging.Level.SEVERE, "Arena input fixture failed", failure);
+            }
+        });
+        return true;
+    }
+
+    private boolean submission(CommandSender sender, String[] args) {
+        if (args.length < 2 || !List.of("flood", "hold", "release").contains(args[0])) return false;
+        UUID actor = UUID.fromString(args[1]);
+        getServer().getGlobalRegionScheduler().execute(this, () -> {
+            List<AutoCloseable> acquired = new ArrayList<>();
+            try {
+                Object genesis = getServer().getPluginManager().getPlugin("StarGenesis");
+                Object network = field(genesis, "protocolNetwork"), gate = field(network, "relaySubmissions");
+                if (args[0].equals("flood")) {
+                    if (args.length != 3 || (int) field(gate, "pending") != 0)
+                        throw new IllegalStateException("Submission flood requires an idle queue and two actors");
+                    UUID other = UUID.fromString(args[2]);
+                    if (actor.equals(other)) throw new IllegalStateException("Distinct actors required");
+                    var executed = new java.util.concurrent.atomic.AtomicInteger();
+                    var rejected = new java.util.concurrent.atomic.AtomicInteger();
+                    Method submit = method(network.getClass(), "submitRelay", UUID.class, Runnable.class, Consumer.class);
+                    Runnable work = executed::incrementAndGet;
+                    Consumer<String> denied = message -> rejected.incrementAndGet();
+                    for (int i = 0; i < 2_000; i++) submit.invoke(network, actor, work, denied);
+                    int first = (int) field(gate, "pending");
+                    submit.invoke(network, other, work, denied);
+                    sender.sendMessage("SGSUBMISSION flood | firstPending " + first + " | totalPending "
+                            + field(gate, "pending") + " | rejected " + rejected.get() + " | executed " + executed.get());
+                    getServer().getGlobalRegionScheduler().runDelayed(this, task -> {
+                        try { sender.sendMessage("SGSUBMISSION drained | pending " + field(gate, "pending")
+                                + " | executed " + executed.get()); }
+                        catch (Exception failure) { sender.sendMessage("SGINPUT ERROR " + failure); }
+                    }, 3);
+                } else if (args[0].equals("hold")) {
+                    if (submissionHeld.containsKey(actor) || submissionHeld.size() >= 8)
+                        throw new IllegalStateException("Submission permits already held or fixture full");
+                    Method acquire = method(gate.getClass(), "tryAcquire", UUID.class);
+                    for (int i = 0; i < 4; i++) {
+                        Object permit = acquire.invoke(gate, actor);
+                        if (permit == null) throw new IllegalStateException("Could not hold four submission permits");
+                        acquired.add((AutoCloseable) permit);
+                    }
+                    submissionHeld.put(actor, List.copyOf(acquired));
+                    sender.sendMessage("SGSUBMISSION hold | pending " + field(gate, "pending"));
+                } else {
+                    List<AutoCloseable> permits = submissionHeld.remove(actor);
+                    if (permits == null) throw new IllegalStateException("No submission permits held");
+                    for (AutoCloseable permit : permits) permit.close();
+                    sender.sendMessage("SGSUBMISSION release | pending " + field(gate, "pending"));
+                }
+            } catch (Exception failure) {
+                for (AutoCloseable permit : acquired) try { permit.close(); } catch (Exception ignored) { }
+                sender.sendMessage("SGINPUT ERROR " + failure);
+                getLogger().log(java.util.logging.Level.SEVERE, "Relay submission fixture failed", failure);
             }
         });
         return true;
@@ -158,6 +214,9 @@ public final class ArenaInputFixture extends JavaPlugin {
     }
 
     @Override public void onDisable() {
+        for (List<AutoCloseable> permits : submissionHeld.values())
+            for (AutoCloseable permit : permits) try { permit.close(); } catch (Exception ignored) { }
+        submissionHeld.clear();
         ingressHeld.values().forEach(tasks -> tasks.forEach(Runnable::run));
         ingressHeld.clear();
         for (List<AutoCloseable> permits : held.values())

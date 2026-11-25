@@ -65,7 +65,7 @@ final class ArenaCommandRelayService {
             command = ArenaRelayCommand.parse(List.of(arguments));
         }
         catch (IllegalArgumentException failure) { reply.accept("远程竞技命令无效：" + failure.getMessage()); return; }
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+        transport.submitRelay(actor, () -> {
             long now = System.currentTimeMillis();
             if (nextCommandAt.getOrDefault(actor, 0L) > now) {
                 reply.accept("请间隔一秒提交远程竞技命令。");
@@ -91,7 +91,7 @@ final class ArenaCommandRelayService {
             } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
                 reply.accept("跨服竞技请求未能排队：" + failure.getMessage());
             }
-        });
+        }, reply);
     }
 
     void receive(byte[] encoded) {
