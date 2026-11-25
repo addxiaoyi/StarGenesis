@@ -129,5 +129,9 @@ python3 scripts/audit_arena_endurance.py \
 后续在冻结 `276636543e2edfdecfba0aa2b956e43b615c44b90eeec398d821c42b77e4c793` 构件上的
 一次连续 60 轮运行已完成并通过便携复核，见 [cluster-endurance-20261125.json](evidence/p8/cluster-endurance-20261125.json)。
 其中包含 36 次分区、18 次提交响应丢失后分区和 6 次 probe JVM 崩溃；最终 tick 60、revision 245。
+
 每轮恢复原已提交的待执行动作，拒绝旧持有者写入，并完成一个回合。运行用时 1,239.1 秒，最长接管观测
 为 20.61 秒，全部相关进程已退出。这是该冻结构件的共享本机存储故障验证，不是新构件、真人或性能结论。
+
+
+所有权读取修复构件 `ac1f57...` 又完成一次独立、连续的 60 轮运行，见 [read-fence-endurance-20261125.json](evidence/p8/read-fence-endurance-20261125.json)。同样覆盖 36 次分区、18 次响应丢失后分区和 6 次 probe 崩溃，最终 tick 60/revision 245；总时长 1,237.8 秒，最长接管 20.62 秒。检查点连续性与校验和已重新独立复核，worker、8 个 probe 历史进程和 3 个 etcd 均已退出。此结果对应该精确冻结 JAR，属于共享本机存储正确性证据；后续工厂/共享生态准入构件另行验证。

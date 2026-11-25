@@ -1,0 +1,89 @@
+{
+  "phase": "P8 repeated quorum-replicated room takeover endurance",
+  "created_at": "2026-11-25T17:27:40.142043+00:00",
+  "passed": true,
+  "plugin_sha256": "ac1f57a506c683e9534b534a1be15b1955a46b6ee331b38c40dd3ccf89ee9df2",
+  "implementation_commit": "17e24ed",
+  "result": "read-fence-endurance-20261125/result.json",
+  "portable_audit": {
+    "consistent": true,
+    "plugin_sha256": "ac1f57a506c683e9534b534a1be15b1955a46b6ee331b38c40dd3ccf89ee9df2",
+    "rounds": 60,
+    "faults": {
+      "partition": 36,
+      "lost_commit_response_then_partition": 18,
+      "owned_probe_crash": 6
+    },
+    "final_tick": 60,
+    "final_revision": 245,
+    "takeover_seconds_max": 20.615771293640137,
+    "owned_process_exit_records": 11,
+    "scope": "Validates recorded checkpoint integrity, continuity, scheduled faults and process exit records. Does not contact etcd, re-run the simulation or prove human, machine-power-loss or performance acceptance.",
+    "result_sha256": "3f8113e24886c0ce242f27aa3f2692ea5f82b5e5eca1c0201bdbfea51d53daa7"
+  },
+  "elapsed_seconds": 1237.7842304706573,
+  "owned_pids_confirmed_exited": [
+    2615185,
+    2615391,
+    2615415,
+    2621476,
+    2635767,
+    2643776,
+    2662320,
+    2682244,
+    2701851,
+    2615265,
+    2615266,
+    2615267
+  ],
+  "earlier_artifact_run": "cluster-endurance-20261125.json",
+  "scope": [
+    "One continuous 60-round run against the frozen Java 21 quorum-read-fence plugin. Source, transport and room admission are present in this artifact. No concatenation of separate runs.",
+    "Three actual local etcd 3.7.4 members with mutual TLS and two production store probes; six intentional owned probe JVM crashes.",
+    "Each round preserves quorum-committed pending inputs across takeover, fences the old owner and completes exactly one turn.",
+    "Synthetic UUIDs and a shared host: not Minecraft, human, machine power-loss, geographic deployment or performance acceptance.",
+    "This ac1f57 artifact predates the factory target and shared ecology admission builds; their tests are recorded separately. This exercise is storage correctness, not performance.",
+    "No temporary private keys, PKCS12 files or etcd databases are archived."
+  ],
+  "reproduce": {
+    "run": "python3 scripts/arena_cluster_endurance.py --etcd ETCD --java JAVA --plugin-jar FROZEN_JAR --directory NEW_DIRECTORY --result NEW_RESULT --rounds 60",
+    "audit": "python3 scripts/audit_arena_endurance.py --result docs/evidence/p8/read-fence-endurance-20261125/result.json --expected-plugin-sha256 ac1f57a506c683e9534b534a1be15b1955a46b6ee331b38c40dd3ccf89ee9df2"
+  },
+  "overlap": [
+    "Frozen P11 ledger-allocation reserve20 benchmark on a shared host.",
+    "Factory target admission and shared ecology admission dual-JDK builds and runtime regressions ran during portions of this endurance test."
+  ],
+  "auditor_regression_scope": "auditor-regression.log is the earlier 10-test regression run for the unchanged frozen auditor, not a new regression execution during this run. The portable audit was executed afresh against this 60-round trace.",
+  "files": {
+    "archive.py": "9230024c025232340e418d29ae39ffb391ca7bacb6a5bb690d5a66fca53ee373",
+    "auditor-regression.log": "39f35c9ac322ebfd8453788d7f669f12fe7fdd58e85b3c56b2dcd511d88f6f60",
+    "etcd/m0.log": "e012df2e1e1f51292b5f94da499c93bf076dac09e0d205f6e7b4c8e7967c0931",
+    "etcd/m1.log": "814f086a706e04aad26a93acc38b89695f1f43db45914147a35ba09f87c0a6a4",
+    "etcd/m2.log": "09036691e1fa825ab66daaa47f39e25d8938ec61bc238e46376c6f1feb5faba7",
+    "launch.json": "474e1870a3a20cabe414ec1e65eb395dd33b8faa1aa2e8430ad3ec477a902eac",
+    "launch.log": "af7c3546249440b1a585743f5aa271b78504df9a9986ecfc7a1bc7b98fa2885c",
+    "portable-audit.json": "4f1c5a72ef185811bba0ad6f961cc037d7500b2f42ff822052df66c9ce7fb5cc",
+    "process-0/hub_a.probe.log": "5d16ba18ece8ae2fd306352214693761eac730718d67ac31b6869a6232ce1885",
+    "process-0/hub_a.probe.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "process-1/hub_b.probe.log": "041aa6de8131b76ed01f85f005f673b51fc008c3f984eb34829838fcda853563",
+    "process-1/hub_b.probe.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "process-2/hub_b.probe.log": "3d09eb9f3d69565f787286050bdea5a6716e939673ed20e3dd51d7bc45d73dae",
+    "process-2/hub_b.probe.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "process-3/hub_b.probe.log": "7e62f0a7ac9c4ad4041b01fcaf5516ae65dc35f172c8179c95d108c5328f5b3b",
+    "process-3/hub_b.probe.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "process-4/hub_b.probe.log": "52647eb401789c03961f15f8bb22a25e1f6738ab4721d78b367a22ac76e95f02",
+    "process-4/hub_b.probe.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "process-5/hub_b.probe.log": "72e220bf3f9d05b0ba2bbcf2e36b7c707bc4e567404fd2e4b849cf623316aa2e",
+    "process-5/hub_b.probe.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "process-6/hub_b.probe.log": "6de7674de8881f85534a6e35b2eb4c46b20bdc19f2e911f08e10ef7e849ded51",
+    "process-6/hub_b.probe.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "process-7/hub_b.probe.log": "03b205ead881936692d7aeffa99a21ddf3e0ebe419c7f8bd6e9a079331cdf11c",
+    "process-7/hub_b.probe.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "result.json": "3f8113e24886c0ce242f27aa3f2692ea5f82b5e5eca1c0201bdbfea51d53daa7",
+    "source/scripts/arena_cluster_endurance.py": "1fd7ffe9e28ff2e83bbaef590022cc274cff8d5d59bf726e02074f0de9c06616",
+    "source/scripts/arena_cluster_faults.py": "9324148050fe8ff1e949abd6f4756db4ca1d46502e84e48bb8c4ec30003e708e",
+    "source/scripts/audit_arena_endurance.py": "d09a63439f506c060ae3974593b035c650c8a67a4491fc92a89ee8dac1767dd4",
+    "source/scripts/fixtures/ArenaClusterProbe.java": "89a36f1cd853366fdf8218b7ae54b540c5f23b1983f0bdb9af1b31aeda9dac6c",
+    "source/scripts/test_audit_arena_endurance.py": "7743bebc6e5ccded44006d00d7ae9241f9a58bc0720acb920a6e494c8a563d80"
+  }
+}
