@@ -123,7 +123,7 @@ final class SettlementRecoveryAuditStore {
                 while (buffer.hasRemaining()) channel.write(buffer);
                 channel.force(true);
             }
-            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Recovery decision already exists");
+            if (!BoundedFileReader.isAbsent(target)) throw new IOException("Recovery decision already exists");
             Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
             // Windows does not expose directory fsync through FileChannel. POSIX failures stop the cursor update.
             if (directory.getFileSystem().supportedFileAttributeViews().contains("posix")) {

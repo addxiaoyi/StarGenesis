@@ -43,18 +43,20 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
 
     @Override
     public synchronized Optional<SettlementCheckpoint> find(UUID id) throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
+        if (BoundedFileReader.isAbsent(directory)) return Optional.empty();
         requireDirectory();
         Path target = path(id);
-        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
-        SettlementCheckpoint checkpoint = read(target);
+        Optional<byte[]> encoded = BoundedFileReader.readIfPresent(target, 64, MAX_FILE_BYTES,
+                "Settlement saga checkpoint");
+        if (encoded.isEmpty()) return Optional.empty();
+        SettlementCheckpoint checkpoint = decode(encoded.orElseThrow());
         if (!checkpoint.plan().id().equals(id)) throw new IOException("Saga checkpoint identity does not match its path");
         return Optional.of(checkpoint);
     }
 
     @Override
     public synchronized List<SettlementCheckpoint> loadAll() throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        if (BoundedFileReader.isAbsent(directory)) return List.of();
         requireDirectory();
         List<Path> files;
         try (Stream<Path> entries = Files.list(directory)) {
@@ -77,11 +79,10 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
         Files.createDirectories(directory);
         requireDirectory();
         Path target = path(checkpoint.plan().id());
-        boolean exists = Files.exists(target, LinkOption.NOFOLLOW_LINKS);
-        if (exists) {
-            if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
-                throw new IOException("Settlement saga checkpoint is not a regular file");
-            SettlementCheckpoint previous = read(target);
+        Optional<byte[]> existing = BoundedFileReader.readIfPresent(target, 64, MAX_FILE_BYTES,
+                "Settlement saga checkpoint");
+        if (existing.isPresent()) {
+            SettlementCheckpoint previous = decode(existing.orElseThrow());
             validateNext(previous, checkpoint);
         } else {
             if (checkpoint.state() != SettlementCheckpoint.State.PREPARED || checkpoint.cursor() != 0
@@ -159,11 +160,10 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
     }
 
     private static SettlementCheckpoint read(Path path) throws IOException {
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Settlement saga checkpoint is not a regular file");
-        try (var input = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
-            return decode(input.readNBytes(MAX_FILE_BYTES + 1));
-        }
+        byte[] encoded = BoundedFileReader.readIfPresent(path, 64, MAX_FILE_BYTES,
+                "Settlement saga checkpoint").orElseThrow(
+                () -> new IOException("Settlement saga checkpoint disappeared during listing"));
+        return decode(encoded);
     }
 
     static byte[] encode(SettlementCheckpoint checkpoint) {

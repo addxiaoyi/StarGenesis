@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync,
-  readdirSync, writeFileSync } from 'node:fs'
+  readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import net from 'node:net'
 import { delimiter, dirname, join, resolve } from 'node:path'
@@ -77,6 +77,35 @@ function state(number) {
   return { code: bytes[at], cursor: bytes.readUInt32BE(at + 1), revision: Number(bytes.readBigUInt64BE(at + 5)) }
 }
 function reviewFiles() { return existsSync(audit) ? readdirSync(audit).filter(name => name.endsWith('.review')) : [] }
+async function testSagaReadFault(blockedDirectory, label, number) {
+  const snapshot = (path, suffix) => existsSync(path) ? Object.fromEntries(readdirSync(path)
+    .filter(name => name.endsWith(suffix)).sort().map(name => [name, sha(join(path, name))])) : {}
+  const beforeSagas = snapshot(sagaDirectory, '.saga'), beforeAudits = snapshot(audit, '.review')
+  const beforeQueries = Number((await fixture('stats')).match(/queries=(\d+)/)[1])
+  const mode = statSync(blockedDirectory).mode & 0o777
+  let listReply, inspectReply, reconcileReply, afterQueries
+  chmodSync(blockedDirectory, 0o600)
+  try {
+    let denied = false
+    try { readFileSync(sagaPath(number)) }
+    catch (error) { if (error.code !== 'EACCES') throw error; denied = true }
+    assert.ok(denied, 'Host did not enforce saga search denial')
+    listReply = await command('genesis settlement list', 'Settlement journal could not be read')
+    inspectReply = await command(`genesis settlement inspect ${saga(number)}`, 'Settlement journal could not be read')
+    reconcileReply = await reconcile(number, 10, 'could not complete')
+    afterQueries = Number((await fixture('stats')).match(/queries=(\d+)/)[1])
+  } finally { chmodSync(blockedDirectory, mode) }
+  const afterSagas = snapshot(sagaDirectory, '.saga'), afterAudits = snapshot(audit, '.review')
+  check(`${label}_reports_unavailable`, [listReply, inspectReply].every(reply => reply.includes('no record state is available'))
+    && reconcileReply.includes('Settlement reconciliation could not complete') && !reconcileReply.includes('Unknown settlement saga'))
+  check(`${label}_does_not_query_observer`, beforeQueries === afterQueries)
+  check(`${label}_preserves_journal_and_audit`, JSON.stringify(beforeSagas) === JSON.stringify(afterSagas)
+    && JSON.stringify(beforeAudits) === JSON.stringify(afterAudits))
+  result.storage_read_faults ??= {}
+  result.storage_read_faults[label] = { mode: '0600', saga_id: saga(number),
+    queries_before: beforeQueries, queries_after: afterQueries, sagas_before: beforeSagas, sagas_after: afterSagas,
+    audits_before: beforeAudits, audits_after: afterAudits }
+}
 async function stop() {
   if (bot) { bot.quit(); bot = null }
   const errors = await cleanupBenchmarkResources([], server, monitor)
@@ -174,6 +203,8 @@ try {
   await fixture('seed 4 compensation 2'); await fixture('mode not-applied'); await reconcile(4)
   check('missing_compensation_remains_pending_without_execution', state(4).code === 0x30 && state(4).cursor === 2)
   await fixture('seed 5 apply 0'); await fixture('mode applied')
+  await testSagaReadFault(sagaDirectory, 'journal_search_fault', 5)
+  await testSagaReadFault(data, 'data_search_fault', 5)
   const preserved = sha(sagaPath(5)); const priorAudits = reviewFiles().length
   chmodSync(sagaDirectory, 0o555)
   try { await reconcile(5, 10, 'could not complete') } finally { chmodSync(sagaDirectory, 0o755) }

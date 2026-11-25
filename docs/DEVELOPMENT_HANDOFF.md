@@ -4,7 +4,11 @@
 
 ## 当前继续开发状态
 
-当前工厂存储修复（`b9c64ee`）已确认并消除目录不可遍历被误判为缺失的问题：账本、名册、回执、WAL 和工厂/竞技共用发件箱改为传播访问错误、拒绝末级符号链接并有界读取；事务准备也须确认原 WAL 真正不存在。旧冻结 JAR 的 POSIX probe 复现空缓存随后覆盖旧回执，新构件同一 probe 拒绝读取并保留旧回执。新增 26 项回归，定向 48 项、Java 21/25 全仓各 518 项、每 JDK 28 项签名互操作/mTLS、Node 49 项通过。Java 21 `.work/factory-storage-access-java21.jar` 为 `4c3ed258e3eaf270fba54e0301ed4216535970b3404587dc4674d3ba7e92ec46`，Java 25 为 `c99dfcad737cc9e0e2f3eeefa14404c8b9fa9e4517f28f1b5abe5c32c9926e5a`，target 已恢复新 Java 21 版。该构件没有性能结果。
+当前结算日志访问修复已完成：旧构件的 POSIX probe 确认日志目录无法遍历时单条查询返回缺失、父目录无法访问时列表返回空；未观察到记录覆盖。现在仅明确缺失返回空，访问错误向上传播；查询、启动、保存和复核均拒绝不可读日志，文件读取复用有界及末级链接检查。新增 9 项测试确认故障期间 provider 查询/查找为零、无游标或审计变化，修复后只推进一次。定向 59 项、Java 21/25 全仓各 527 项、每 JDK 28 项签名互操作/mTLS、Node 49 项通过。Java 21 `.work/settlement-storage-access-java21.jar` 为 `596cf41adcda4abed8640744defb9e1a5de0f2c691d444636a42ae2daba4580f`，Java 25 为 `8aa3c735df2f19cd468d5f24cadcdc9160a0ad6e3524a9b57a152a71ffb98f60`，target 已恢复新 Java 21 版。该构件无性能结果，真实结算关闭。
+
+该修复 Paper/Folia 实服队列于 **18:33 UTC** 启动，worker **2892128**，状态 `.work/settlement-storage-access-runtime-sequence-20261125.json`，runner `.work/run_settlement_storage_access_runtime_20261125.py`。使用冻结插件及 SDK、合成只读 provider 和离线玩家；新增两种目录读取故障，并继续原有权限/精确回执/写入失败/修复/服务撤销/四次正常启停流程。勿修改运行中的根 `scripts/settlement_recovery_smoke.mjs`、runner、冻结 JAR 和 SDK，勿重复启动。构建、probe 和实服测试与冻结协议 P11 长测重叠，完成后须补记。尚未完成实服验收，不继承前一构件的结果。
+
+前一工厂存储修复（`b9c64ee`）已确认并消除目录不可遍历被误判为缺失的问题：账本、名册、回执、WAL 和工厂/竞技共用发件箱改为传播访问错误、拒绝末级符号链接并有界读取；事务准备也须确认原 WAL 真正不存在。旧冻结 JAR 的 POSIX probe 复现空缓存随后覆盖旧回执，新构件同一 probe 拒绝读取并保留旧回执。新增 26 项回归，定向 48 项、Java 21/25 全仓各 518 项、每 JDK 28 项签名互操作/mTLS、Node 49 项通过。Java 21 `.work/factory-storage-access-java21.jar` 为 `4c3ed258e3eaf270fba54e0301ed4216535970b3404587dc4674d3ba7e92ec46`，Java 25 为 `c99dfcad737cc9e0e2f3eeefa14404c8b9fa9e4517f28f1b5abe5c32c9926e5a`，该构件没有性能结果。
 
 此修复的四组实服回归已完成：Paper/Folia 工厂各 **37** 项、竞技各 **41** 项，共 **156** 项通过，worker、全部后端/代理与 etcd 均已退出。工厂在持有 WAL 时拒绝遍历 relay 目录，插件按预期拒绝启用且原账本、回执、WAL 和源包不变；随后回执写入故障、恢复及生产/领取包重放通过。两端最终工厂存档均与七步正常命令重放及修复前同场景完全一致（tick 5，源成员 28 组件）；2 个准入原包、20 条最终 DONE 回执和 6 个竞技原包另经独立复核。86 个文件及便携审计见 [storage-access-20261125.json](evidence/p6/storage-access-20261125.json)。队列 `.work/factory-storage-access-runtime-sequence-20261125.json` 已完成，勿重复启动。其构建、probe 和实服负载与下面冻结协议构件长测重叠；补记位于 `.work/p11-protocol-tasks-overlap-factory-storage-access-20261125.json`，最终 P11 归档须纳入。共享主机和离线客户端不计为隔离性能、真人或机器断电验收。
 
