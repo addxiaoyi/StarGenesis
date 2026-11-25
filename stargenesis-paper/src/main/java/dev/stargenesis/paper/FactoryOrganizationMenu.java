@@ -41,7 +41,17 @@ final class FactoryOrganizationMenu implements Listener {
             player.sendMessage(Component.text("你没有管理虚拟工厂的权限。"));
             return;
         }
-        service.inspectOrganization(view -> onPlayer(player, () -> open(player, view, 0)));
+        service.inspectOrganization(player.getUniqueId(), view -> onPlayer(player, () -> {
+            if (!player.hasPermission("stargenesis.factory")) {
+                player.closeInventory();
+                return;
+            }
+            open(player, view, 0);
+        }), message -> onPlayer(player, () -> {
+            if (player.getOpenInventory().getTopInventory().getHolder() instanceof OrganizationHolder holder
+                    && holder.playerId.equals(player.getUniqueId())) holder.busy = false;
+            player.sendMessage(Component.text(message));
+        }));
     }
 
     @EventHandler

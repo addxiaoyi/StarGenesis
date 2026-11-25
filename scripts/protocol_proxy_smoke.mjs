@@ -1,7 +1,7 @@
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
 import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, statfsSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { delimiter, dirname, join, resolve } from 'node:path'
+import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import net from 'node:net'
 import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
@@ -20,7 +20,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -62,6 +62,7 @@ function parseArguments(arguments_) {
     serverBPort: port + 2,
     detach: values.has('detach'),
     factoryOnly: values.has('factory-only'),
+    factoryAdmission: values.has('factory-admission'),
     arenaOnly: values.has('arena-only'),
     arenaAuthority: values.has('arena-authority'),
     arenaCluster: values.has('arena-cluster'),
@@ -206,7 +207,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.kind === 'folia')
     writeFileSync(join(configDirectory, 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
   copyFileSync(options.pluginJar, join(plugins, 'StarGenesis.jar'))
-  if (options.arenaAdmission || options.relayIngress || options.relaySubmissions)
+  if (options.arenaAdmission || options.factoryAdmission || options.relayIngress || options.relaySubmissions)
     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
   mkdirSync(pluginData, { recursive: true })
   const defaultPluginConfig = readFileSync('stargenesis-paper/src/main/resources/config.yml', 'utf8')
@@ -520,7 +521,8 @@ async function testFactoryRelay(source, target) {
   const beforeUnauthorized = sha256(checkpoint)
   await factoryRelayCommand(outsider, 'advance 0 1', '玩家不属于此服务器的工厂四人名册', outbox)
   result.checks.non_member_rejected_without_mutation = sha256(checkpoint) === beforeUnauthorized
-  await factoryRelayCommand(source, 'station queue factory:frame 1 1', '生产任务已排入', outbox)
+  if (options.factoryAdmission) await testFactoryAdmission(source, target, outbox, checkpoint)
+  else await factoryRelayCommand(source, 'station queue factory:frame 1 1', '生产任务已排入', outbox)
   await factoryRelayCommand(memberOne, 'advance 0 2', '当前 tick 2', outbox)
   const collection = await factoryRelayCommand(source, 'station collect 2 2', '已领取 2 个组件', outbox)
   await factoryRelayCommand(memberTwo, 'advance 2 1', '当前 tick 3', outbox)
@@ -537,6 +539,93 @@ async function testFactoryRelay(source, target) {
   result.checks.remote_backend_has_no_factory_ledger = !existsSync(join(options.directory, 'hub_a',
     'plugins', 'StarGenesis', 'factory-v1.checkpoint'))
   if (options.factoryStateFaults) await testFactoryStateFaults(source, target, memberOne, outbox, checkpoint)
+}
+
+async function testFactoryAdmission(source, target, outbox, checkpoint) {
+  const actor = offlinePlayerUuid(source.username), other = offlinePlayerUuid(target.username)
+  async function control(verb, identity = actor) {
+    const start = result.servers.hub_b.output.length
+    children.get('hub_b').stdin.write(`factoryinputquota ${verb} ${identity}\n`)
+    const expected = verb === 'flood' ? 'SGFACTORY flood |' : `SGFACTORY QUOTA ${identity} |`
+    await waitFor(() => result.servers.hub_b.output.slice(start).includes(expected), 5_000, `factory quota ${verb}`)
+    return result.servers.hub_b.output.slice(start)
+  }
+  // Ensure earlier legitimate commands have replenished their burst allowance.
+  await sleep(2_100)
+  const beforeFlood = sha256(checkpoint)
+  const flood = await control('flood', `${actor} ${other}`)
+  if (!flood.includes('firstPending 4 | totalPending 5 | rejected 1996 | completed 0'))
+    throw new Error(`Unexpected factory admission result: ${flood}`)
+  result.checks.factory_mixed_entries_bounded_before_scheduling = true
+  await waitFor(() => result.servers.hub_b.output.includes('SGFACTORY drained | pending 0 | completed 5'),
+    5_000, 'factory mixed-entry drain')
+  result.checks.factory_other_actor_progress_and_release = sha256(checkpoint) === beforeFlood
+  if (!result.checks.factory_other_actor_progress_and_release) throw new Error('Read-only flood changed the factory checkpoint')
+  await sleep(1_200)
+  const before = sha256(checkpoint)
+  const receiptPath = join(dirname(checkpoint), 'factory-relay', 'inbox-v1.checkpoint')
+  const receiptHash = sha256(receiptPath)
+  const transactionPath = join(dirname(checkpoint), 'factory-relay', 'transaction-v1.checkpoint')
+  const replies = []
+  const record = message => replies.push(String(message))
+  source.on('messagestr', record)
+  let pendingPath, packet, firstSeen, secondSeen, completion
+  if (!(await control('hold')).includes('HOLD 4')) throw new Error('Factory actor quota was not held')
+  try {
+    const heldAt = (await control('status')).match(/pending 4 \| seen (-?\d+)/)?.[1]
+    if (!heldAt) throw new Error('Missing initial factory quota state')
+    await commandReply(source, '/genesis factory remote hub_b station queue factory:frame 1 1', '跨服工厂请求已持久排队')
+    const pending = readdirSync(outbox).filter(name => name.endsWith('.bin'))
+    if (pending.length !== 1) throw new Error('Expected exactly one retained factory request')
+    pendingPath = join(outbox, pending[0]); packet = readFileSync(pendingPath)
+    const deadline = Date.now() + 5_000
+    do {
+      firstSeen = (await control('status')).match(/pending 4 \| seen (-?\d+)/)?.[1]
+      if (firstSeen && BigInt(firstSeen) > BigInt(heldAt)) break
+      await sleep(100)
+    } while (Date.now() < deadline)
+    if (!firstSeen || BigInt(firstSeen) <= BigInt(heldAt)) throw new Error('Original signed request did not reach held factory quota')
+    await sleep(6_000)
+    secondSeen = (await control('status')).match(/pending 4 \| seen (-?\d+)/)?.[1]
+    if (!secondSeen || BigInt(secondSeen) <= BigInt(firstSeen)) throw new Error('Signed request did not retry against target quota')
+    result.checks.factory_target_overload_retains_original_outbox = existsSync(pendingPath)
+      && readFileSync(pendingPath).equals(packet)
+    result.checks.factory_target_overload_changes_no_ledger_receipt_or_transaction = sha256(checkpoint) === before
+      && sha256(receiptPath) === receiptHash && !existsSync(transactionPath)
+    result.checks.factory_target_overload_has_no_terminal_reply = !replies.some(message => message.includes('生产任务已排入'))
+    if (!result.checks.factory_target_overload_retains_original_outbox
+      || !result.checks.factory_target_overload_changes_no_ledger_receipt_or_transaction
+      || !result.checks.factory_target_overload_has_no_terminal_reply)
+      throw new Error('Rejected factory request changed persistent state or received an acknowledgement')
+    await commandReply(target, '/genesis factory status', '虚拟工厂 factory-main')
+    result.checks.factory_target_other_member_can_query_during_overload = true
+    if (!(await control('hold', other)).includes('HOLD 4')) throw new Error('Local member quota was not held')
+    try {
+      await commandReply(target, '/genesis factory advance 0 1', '工厂请求过于频繁或队列繁忙')
+      await commandReply(target, '/genesis factory org menu', '工厂请求过于频繁或队列繁忙')
+      result.checks.factory_local_command_and_menu_share_target_quota = sha256(checkpoint) === before
+      if (!result.checks.factory_local_command_and_menu_share_target_quota) throw new Error('Rejected local command changed factory')
+    } finally { await control('release', other) }
+    const opened = waitForWindow(target, 'factory organization after quota release')
+    target.chat('/genesis factory org menu')
+    await opened
+    target.closeWindow(target.currentWindow)
+    result.checks.factory_menu_reopens_after_rejection = true
+    completion = waitForMessage(source, message => message.includes('生产任务已排入'), 'factory original request after target release')
+  } finally {
+    await control('release')
+    source.removeListener('messagestr', record)
+  }
+  await completion
+  if (existsSync(pendingPath) || sha256(checkpoint) === before || existsSync(transactionPath))
+    throw new Error('Original factory request did not finish after quota release')
+  result.checks.factory_original_request_commits_after_target_release = true
+  result.factory_target_admission = { actor_id: actor, other_actor_id: other, attempts: 2000,
+    first_actor_pending: 4, total_pending_with_other_actor: 5, rejected: 1996, completed_after_drain: 5,
+    first_retry_seen_nanos: firstSeen, next_retry_seen_nanos: secondSeen,
+    request_id: basename(pendingPath, '.bin'), packet_base64: packet.toString('base64'),
+    packet_sha256: createHash('sha256').update(packet).digest('hex'),
+    checkpoint_before: before, checkpoint_after: sha256(checkpoint), receipt_before: receiptHash }
 }
 
 function preparedFactoryState(path) {
@@ -733,6 +822,7 @@ async function testPlayerStateFaults(source, target, serverADirectory, serverBDi
 }
 
 async function main() {
+  if (options.factoryAdmission && !options.factoryOnly) throw new Error('--factory-admission requires --factory-only')
   if (options.arenaAdmission && !options.arenaCluster) throw new Error('--arena-admission requires --arena-cluster')
   if (options.relayIngress && !options.arenaCluster) throw new Error('--relay-ingress requires --arena-cluster')
   if (options.arenaCluster && (!options.arenaOnly || options.arenaAuthority || !options.etcd))
@@ -795,7 +885,7 @@ async function main() {
   } else {
     requireEmptyDirectory(options.directory)
   }
-  if (options.arenaAdmission || options.relayIngress || options.relaySubmissions) {
+  if (options.arenaAdmission || options.factoryAdmission || options.relayIngress || options.relaySubmissions) {
     const sources = resolve('scripts/fixtures/arena-input')
     const classes = join(options.directory, 'arena-input-fixture-classes')
     mkdirSync(classes)
@@ -815,6 +905,8 @@ async function main() {
       + 'invalid HMAC frames and holds ingress slots to observe real wire retries. This is not a network-level denial-of-service test.'
     if (options.relaySubmissions) result.scope += ' Local submission diagnostics invoke the production shared queue, '
       + 'then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood.'
+    if (options.factoryAdmission) result.scope += ' Factory diagnostics exercise local, peer and menu admission together, '
+      + 'then hold actor quotas while real client commands and signed Velocity retries reach the target service.'
   }
   if (options.arenaCluster) arenaTestCluster = await startArenaTestCluster(options)
   const relaySecret = randomBytes(32).toString('base64')

@@ -13,10 +13,17 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** Serializes factory commands on the global scheduler and persists before publishing mutations. */
 final class FactoryService {
-    private final JavaPlugin plugin;
+    private static final UUID CONSOLE_ACTOR = new UUID(0, 0);
+    private static final String BUSY = "工厂请求过于频繁或队列繁忙，请稍后重试。";
+    private static final String EXPIRED = "工厂请求在队列中已过期，请查询当前状态后重试。";
+    private final Consumer<Runnable> scheduler;
+    private final Supplier<List<OnlineMember>> onlineMembers;
+    private final Consumer<String> warning;
+    private final PlayerRequestGate requests;
     private final FactoryCheckpointStore store;
     private final FactoryOrganizationStore organizationStore;
     private final FactoryRelayReceiptStore relayReceipts;
@@ -25,8 +32,20 @@ final class FactoryService {
     private FactoryOrganizationSession organization;
 
     FactoryService(JavaPlugin plugin) throws IOException {
-        this.plugin = Objects.requireNonNull(plugin, "plugin");
-        Path dataDirectory = plugin.getDataFolder().toPath();
+        this(plugin.getDataFolder().toPath(), work -> plugin.getServer().getGlobalRegionScheduler().execute(plugin, work),
+                () -> plugin.getServer().getOnlinePlayers().stream()
+                        .map(player -> new OnlineMember(player.getUniqueId(), player.getName()))
+                        .sorted(Comparator.comparing(OnlineMember::name, String.CASE_INSENSITIVE_ORDER)
+                                .thenComparing(member -> member.id().toString()))
+                        .toList(), plugin.getLogger()::warning, new PlayerRequestGate());
+    }
+
+    FactoryService(Path dataDirectory, Consumer<Runnable> scheduler, Supplier<List<OnlineMember>> onlineMembers,
+                   Consumer<String> warning, PlayerRequestGate requests) throws IOException {
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.onlineMembers = Objects.requireNonNull(onlineMembers, "onlineMembers");
+        this.warning = Objects.requireNonNull(warning, "warning");
+        this.requests = Objects.requireNonNull(requests, "requests");
         store = new FactoryCheckpointStore(dataDirectory);
         organizationStore = new FactoryOrganizationStore(dataDirectory);
         relayReceipts = new FactoryRelayReceiptStore(dataDirectory);
@@ -38,20 +57,21 @@ final class FactoryService {
     }
 
     void execute(UUID actorId, String[] arguments, Consumer<String> reply) {
+        Objects.requireNonNull(reply, "reply");
         String[] copiedArguments = Arrays.copyOf(arguments, arguments.length);
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+        schedule(actorId, () -> {
             String message;
             try {
                 recoverRelayTransaction();
                 message = apply(actorId, copiedArguments);
             } catch (IOException failure) {
-                plugin.getLogger().warning("Factory state was not committed: " + failure.getMessage());
+                warning.accept("Factory state was not committed: " + failure.getMessage());
                 message = "工厂操作等待持久化恢复，请稍后重试：" + failure.getMessage();
             } catch (IllegalArgumentException | IllegalStateException | SecurityException | ArithmeticException failure) {
                 message = "工厂操作未完成：" + failure.getMessage();
             }
             reply.accept(message);
-        });
+        }, () -> reply.accept(BUSY), () -> reply.accept(EXPIRED));
     }
 
     FactoryRelayReceiptStore relayReceipts() {
@@ -59,7 +79,9 @@ final class FactoryService {
     }
 
     void executeRelayed(FactoryRelayPacket request, Consumer<String> reply) {
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+        Objects.requireNonNull(request, "request");
+        Objects.requireNonNull(reply, "reply");
+        schedule(request.actorId(), () -> {
             String message = null;
             try {
                 recoverRelayTransaction();
@@ -101,11 +123,11 @@ final class FactoryService {
                     recoverRelayTransaction();
                 }
             } catch (IOException | RuntimeException failure) {
-                plugin.getLogger().warning("Relayed factory operation requires retry or recovery: " + failure.getMessage());
+                warning.accept("Relayed factory operation requires retry or recovery: " + failure.getMessage());
                 message = null;
             }
             reply.accept(message);
-        });
+        }, () -> reply.accept(null), () -> reply.accept(null));
     }
 
     private void recoverRelayTransaction() throws IOException {
@@ -113,16 +135,25 @@ final class FactoryService {
         if (recovered.isPresent()) session = FactorySession.restore(recovered.orElseThrow());
     }
 
-    void inspectOrganization(Consumer<OrganizationView> reply) {
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
-            List<OnlineMember> onlineMembers = plugin.getServer().getOnlinePlayers().stream()
-                    .map(player -> new OnlineMember(player.getUniqueId(), player.getName()))
-                    .sorted(Comparator.comparing(OnlineMember::name, String.CASE_INSENSITIVE_ORDER)
-                            .thenComparing(member -> member.id().toString()))
-                    .toList();
-            reply.accept(new OrganizationView(organization == null ? null : organization.organization(),
-                    session != null, onlineMembers));
-        });
+    void inspectOrganization(UUID actorId, Consumer<OrganizationView> reply, Consumer<String> rejected) {
+        Objects.requireNonNull(actorId, "actorId");
+        Objects.requireNonNull(reply, "reply");
+        Objects.requireNonNull(rejected, "rejected");
+        schedule(actorId, () -> reply.accept(new OrganizationView(
+                organization == null ? null : organization.organization(), session != null, onlineMembers.get())),
+                () -> rejected.accept(BUSY), () -> rejected.accept(EXPIRED));
+    }
+
+    void close() {
+        requests.close();
+    }
+
+    private void schedule(UUID actorId, Runnable work, Runnable rejected, Runnable expired) {
+        try {
+            if (!requests.schedule(actorId == null ? CONSOLE_ACTOR : actorId, scheduler, work, expired)) rejected.run();
+        } catch (java.util.concurrent.RejectedExecutionException | org.bukkit.plugin.IllegalPluginAccessException failure) {
+            rejected.run();
+        }
     }
 
     private String apply(UUID actorId, String[] arguments) throws IOException {

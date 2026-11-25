@@ -18,12 +18,17 @@ public final class ArenaInputFixture extends JavaPlugin {
     private final Map<UUID, List<AutoCloseable>> held = new HashMap<>();
     private final Map<UUID, List<Runnable>> ingressHeld = new HashMap<>();
     private final Map<UUID, List<AutoCloseable>> submissionHeld = new HashMap<>();
+    private final Map<UUID, List<AutoCloseable>> factoryHeld = new HashMap<>();
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof ConsoleCommandSender)) return false;
         if (command.getName().equals("arenainputquota")) return quota(sender, args);
         if (command.getName().equals("relayingress")) return ingress(sender, args);
         if (command.getName().equals("relaysubmission")) return submission(sender, args);
+        if (command.getName().equals("factoryinputquota")) {
+            if (args.length == 3 && args[0].equals("flood")) return factoryFlood(sender, args);
+            return quota(sender, args, "factoryService", "SGFACTORY QUOTA ", factoryHeld);
+        }
         if (args.length != 4) return false;
         UUID room = UUID.fromString(args[0]), actor = UUID.fromString(args[1]), other = UUID.fromString(args[2]);
         long tick = Long.parseLong(args[3]);
@@ -174,33 +179,38 @@ public final class ArenaInputFixture extends JavaPlugin {
     }
 
     private boolean quota(CommandSender sender, String[] args) {
+        return quota(sender, args, "arenaMatches", "SGINPUT QUOTA ", held);
+    }
+
+    private boolean quota(CommandSender sender, String[] args, String serviceName, String prefix,
+                          Map<UUID, List<AutoCloseable>> permitsHeld) {
         if (args.length != 2 || !List.of("hold", "release", "status").contains(args[0])) return false;
         UUID actor = UUID.fromString(args[1]);
         getServer().getGlobalRegionScheduler().execute(this, () -> {
             List<AutoCloseable> acquired = new ArrayList<>();
             try {
                 Object genesis = getServer().getPluginManager().getPlugin("StarGenesis");
-                Object gate = field(field(genesis, "arenaMatches"), "requests");
+                Object gate = field(field(genesis, serviceName), "requests");
                 if (args[0].equals("hold")) {
-                    if (held.containsKey(actor) || held.size() >= 8) throw new IllegalStateException("Fixture hold already exists or is full");
+                    if (permitsHeld.containsKey(actor) || permitsHeld.size() >= 8) throw new IllegalStateException("Fixture hold already exists or is full");
                     Method acquire = method(gate.getClass(), "tryAcquire", UUID.class);
                     for (int i = 0; i < 4; i++) {
                         Object permit = acquire.invoke(gate, actor);
                         if (permit == null) throw new IllegalStateException("Fixture could not reserve four permits");
                         acquired.add((AutoCloseable) permit);
                     }
-                    held.put(actor, List.copyOf(acquired));
-                    sender.sendMessage("SGINPUT QUOTA " + actor + " | HOLD 4");
+                    permitsHeld.put(actor, List.copyOf(acquired));
+                    sender.sendMessage(prefix + actor + " | HOLD 4");
                 } else if (args[0].equals("release")) {
-                    List<AutoCloseable> permits = held.remove(actor);
+                    List<AutoCloseable> permits = permitsHeld.remove(actor);
                     if (permits == null) throw new IllegalStateException("Fixture has no held permits");
                     for (AutoCloseable permit : permits) permit.close();
-                    sender.sendMessage("SGINPUT QUOTA " + actor + " | RELEASE " + permits.size());
+                    sender.sendMessage(prefix + actor + " | RELEASE " + permits.size());
                 } else {
                     // Use the same monitor as admission and completion, including the cluster IO worker.
                     synchronized (gate) {
                         Object quota = ((Map<?, ?>) field(gate, "actors")).get(actor);
-                        sender.sendMessage("SGINPUT QUOTA " + actor + " | pending " + field(quota, "pending")
+                        sender.sendMessage(prefix + actor + " | pending " + field(quota, "pending")
                                 + " | seen " + field(quota, "lastSeen"));
                     }
                 }
@@ -213,7 +223,54 @@ public final class ArenaInputFixture extends JavaPlugin {
         return true;
     }
 
+    private boolean factoryFlood(CommandSender sender, String[] args) {
+        UUID actor = UUID.fromString(args[1]), other = UUID.fromString(args[2]);
+        getServer().getGlobalRegionScheduler().execute(this, () -> {
+            try {
+                Object genesis = getServer().getPluginManager().getPlugin("StarGenesis");
+                Object service = field(genesis, "factoryService"), gate = field(service, "requests");
+                if (actor.equals(other) || (int) field(gate, "pending") != 0)
+                    throw new IllegalStateException("Factory flood requires idle queue and two actors");
+                Class<?> packet = Class.forName("dev.stargenesis.paper.FactoryRelayPacket", true, genesis.getClass().getClassLoader());
+                Method request = method(packet, "request", String.class, String.class, UUID.class, UUID.class, List.class);
+                Method local = method(service.getClass(), "execute", UUID.class, String[].class, Consumer.class);
+                Method remote = method(service.getClass(), "executeRelayed", packet, Consumer.class);
+                Method menu = method(service.getClass(), "inspectOrganization", UUID.class, Consumer.class, Consumer.class);
+                var completed = new java.util.concurrent.atomic.AtomicInteger();
+                var rejected = new java.util.concurrent.atomic.AtomicInteger();
+                Consumer<String> reply = value -> {
+                    if (value == null || value.contains("队列繁忙")) rejected.incrementAndGet();
+                    else completed.incrementAndGet();
+                };
+                for (int i = 0; i < 2_000; i++) {
+                    switch (i % 3) {
+                        case 0 -> local.invoke(service, actor, new String[] {"status"}, reply);
+                        case 1 -> menu.invoke(service, actor, (Consumer<Object>) view -> completed.incrementAndGet(), reply);
+                        default -> remote.invoke(service,
+                                request.invoke(null, "fixture_source", "fixture_target", UUID.randomUUID(), actor, List.of("status")), reply);
+                    }
+                }
+                int first = (int) field(gate, "pending");
+                local.invoke(service, other, new String[] {"status"}, reply);
+                sender.sendMessage("SGFACTORY flood | firstPending " + first + " | totalPending " + field(gate, "pending")
+                        + " | rejected " + rejected.get() + " | completed " + completed.get());
+                getServer().getGlobalRegionScheduler().runDelayed(this, task -> {
+                    try { sender.sendMessage("SGFACTORY drained | pending " + field(gate, "pending")
+                            + " | completed " + completed.get()); }
+                    catch (Exception failure) { sender.sendMessage("SGINPUT ERROR " + failure); }
+                }, 3);
+            } catch (Exception failure) {
+                sender.sendMessage("SGINPUT ERROR " + failure);
+                getLogger().log(java.util.logging.Level.SEVERE, "Factory input fixture failed", failure);
+            }
+        });
+        return true;
+    }
+
     @Override public void onDisable() {
+        for (List<AutoCloseable> permits : factoryHeld.values())
+            for (AutoCloseable permit : permits) try { permit.close(); } catch (Exception ignored) { }
+        factoryHeld.clear();
         for (List<AutoCloseable> permits : submissionHeld.values())
             for (AutoCloseable permit : permits) try { permit.close(); } catch (Exception ignored) { }
         submissionHeld.clear();

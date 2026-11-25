@@ -964,6 +964,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
     @Override public void onDisable() {
         statuses = List.of();
         if (protocolNetwork != null) protocolNetwork.stop();
+        if (factoryService != null) factoryService.close();
         protocolNetwork = null;
         factoryCommandRelay = null;
         if (capabilityRegistry != null) {
