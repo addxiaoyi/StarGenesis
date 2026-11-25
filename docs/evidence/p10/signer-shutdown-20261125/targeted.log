@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: shutdown closes a tcp connection and releases its lock without client cooperation
+ok 1 - shutdown closes a tcp connection and releases its lock without client cooperation
+  ---
+  duration_ms: 26.07016
+  type: 'test'
+  ...
+# {"incompleteShutdown":"tcp","shutdownMs":0.47912900000000036,"lockReleased":true,"auditRecords":0}
+# Subtest: shutdown closes a idle-tls connection and releases its lock without client cooperation
+ok 2 - shutdown closes a idle-tls connection and releases its lock without client cooperation
+  ---
+  duration_ms: 19.462223
+  type: 'test'
+  ...
+# {"incompleteShutdown":"idle-tls","shutdownMs":0.19252499999998918,"lockReleased":true,"auditRecords":0}
+# Subtest: shutdown closes a partial-headers connection and releases its lock without client cooperation
+ok 3 - shutdown closes a partial-headers connection and releases its lock without client cooperation
+  ---
+  duration_ms: 17.897636
+  type: 'test'
+  ...
+# {"incompleteShutdown":"partial-headers","shutdownMs":0.22323399999999083,"lockReleased":true,"auditRecords":0}
+# Subtest: shutdown closes a partial-body connection and releases its lock without client cooperation
+ok 4 - shutdown closes a partial-body connection and releases its lock without client cooperation
+  ---
+  duration_ms: 17.824637
+  type: 'test'
+  ...
+# {"incompleteShutdown":"partial-body","shutdownMs":0.18536100000000033,"lockReleased":true,"auditRecords":0}
+# Subtest: SIGTERM closes incomplete transports and exits without stale lock cleanup
+ok 5 - SIGTERM closes incomplete transports and exits without stale lock cleanup
+  ---
+  duration_ms: 56.134018
+  type: 'test'
+  ...
+# {"signalShutdown":true,"processPid":3508791,"exitCode":0,"incompleteTransports":4,"lockReleased":true}
+# Subtest: shutdown drains the current Java-validated signature and refuses queued work before releasing its lock
+ok 6 - shutdown drains the current Java-validated signature and refuses queued work before releasing its lock
+  ---
+  duration_ms: 531.486516
+  type: 'test'
+  ...
+# {"shutdownDrainedSignature":true,"queuedRefused":2,"incompleteBodyClosed":true,"durableRecords":1,"exactRestartReplay":true}
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 945.399382
