@@ -74,7 +74,10 @@ final class ArenaClusterStore implements AutoCloseable {
                     throw new IOException("Arena cluster lease expired");
                 nextKeepAlive = System.nanoTime() + 5_000_000_000L;
             }
-            fenced(List.of());
+            // An empty etcd transaction can compare stale member-local state without a quorum.
+            // A default (non-serializable) range makes this ownership check linearizable.
+            fenced(List.of(JSON.createObjectNode().set("request_range",
+                    JSON.createObjectNode().put("key", b64(key("owner"))))));
         } catch (IOException failure) { abandon(); throw failure; }
     }
 

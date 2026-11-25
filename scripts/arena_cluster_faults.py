@@ -259,14 +259,14 @@ class Cluster:
 
 
 class Probe:
-    def __init__(self, java, classpath, server, cluster, directory):
+    def __init__(self, java, classpath, server, cluster, directory, endpoint=None):
         self.name = server
         self.commands = []
         self.log = (Path(directory) / f'{server}.probe.log').open('w')
         self.stderr = (Path(directory) / f'{server}.probe.stderr').open('w')
         self.child = subprocess.Popen([java, '-Xmx128m', '-XX:ActiveProcessorCount=2', '-cp', classpath,
                 'dev.stargenesis.paper.ArenaClusterProbe', server, 'fault_test', cluster.cluster_id,
-                cluster.proxies[server].endpoint, str(Path(directory) / (server + '-published'))]
+                endpoint or cluster.proxies[server].endpoint, str(Path(directory) / (server + '-published'))]
                 + ([str(cluster.tls_directory)] if cluster.tls_directory else []),
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr, text=True, bufsize=1)
         self.selector = selectors.DefaultSelector()
