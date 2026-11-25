@@ -1,0 +1,456 @@
+/** Real mTLS and packaged-Java interoperability; run after Maven verify. */
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+import { spawn, spawnSync } from 'node:child_process'
+import { createHash, generateKeyPairSync, randomUUID, X509Certificate } from 'node:crypto'
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { request as httpsRequest } from 'node:https'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { once } from 'node:events'
+import { canonicalReceiptJson, startSigningService } from './organization_signer.mjs'
+import { signingKeyInfo, verifyDesignSignature } from './design_exchange.mjs'
+import { verifyArenaReview } from './arena_review_sign.mjs'
+
+const root = mkdtempSync(join(tmpdir(), 'sg-organization-signing-'))
+const password = 'synthetic organization fixture secret only'
+const secretName = 'SG_ORG_FIXTURE_PASSPHRASE'
+const previousSecret = process.env[secretName]
+process.env[secretName] = password
+const author = '00000000-0000-0000-0000-000000000001'
+const reviewer = '00000000-0000-0000-0000-000000000002'
+const jar = resolve(process.env.SGDESIGN_VALIDATOR_JAR ?? 'stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar')
+const java = resolve(process.env.SGDESIGN_JAVA ?? join(process.env.JAVA_HOME ?? '/usr/lib/jvm/java-21-openjdk-amd64',
+  'bin', process.platform === 'win32' ? 'java.exe' : 'java'))
+const sha = bytes => createHash('sha256').update(bytes).digest('hex')
+const privateWrite = (path, bytes) => writeFileSync(path, bytes, { mode: 0o600 })
+let tls, authorKey, reviewerKey, blueprint, arena
+
+function openssl(args) {
+  const result = spawnSync('openssl', args, { encoding: 'utf8', timeout: 20_000 })
+  assert.equal(result.status, 0, result.stderr)
+}
+function signingKey(name) {
+  const { privateKey } = generateKeyPairSync('ed25519')
+  const path = join(root, `${name}.pem`)
+  privateWrite(path, privateKey.export({ type: 'pkcs8', format: 'pem', cipher: 'aes-256-cbc', passphrase: password }))
+  return { path, ...signingKeyInfo(privateKey) }
+}
+function leaf(name, usage, caKey, caCert) {
+  const key = join(root, `${name}-tls.key`), csr = join(root, `${name}.csr`), cert = join(root, `${name}.crt`)
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  privateWrite(key, privateKey.export({ type: 'pkcs8', format: 'pem',
+    ...(name === 'server' ? { cipher: 'aes-256-cbc', passphrase: password } : {}) }))
+  openssl(['req', '-new', '-key', key, ...(name === 'server' ? ['-passin', `env:${secretName}`] : []),
+    '-subj', `/CN=${name}`, '-out', csr])
+  const ext = join(root, `${name}.ext`)
+  privateWrite(ext, `basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=${usage}\nsubjectAltName=IP:127.0.0.1\n`)
+  openssl(['x509', '-req', '-in', csr, '-CA', caCert, '-CAkey', caKey, '-set_serial', `0x${sha(Buffer.from(name)).slice(0, 16)}`,
+    '-days', '2', '-extfile', ext, '-out', cert])
+  return { key: readFileSync(key), cert: readFileSync(cert), keyFile: key, certificateFile: cert,
+    fingerprint: sha(new X509Certificate(readFileSync(cert)).raw) }
+}
+before(() => {
+  assert.ok(existsSync(jar), 'Build the plugin first')
+  const caKey = join(root, 'ca.key'), caCert = join(root, 'ca.crt')
+  privateWrite(caKey, generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }))
+  openssl(['req', '-x509', '-new', '-key', caKey, '-subj', '/CN=StarGenesis fixture CA', '-days', '2', '-out', caCert])
+  tls = { caCert, ca: readFileSync(caCert), server: leaf('server', 'serverAuth', caKey, caCert),
+    author: leaf('author-client', 'clientAuth', caKey, caCert), reviewer: leaf('reviewer-client', 'clientAuth', caKey, caCert),
+    outsider: leaf('ungranted-client', 'clientAuth', caKey, caCert) }
+  authorKey = signingKey('author'); reviewerKey = signingKey('reviewer')
+  blueprint = readFileSync('stargenesis-design/src/main/resources/examples/blueprint.json')
+  arena = readFileSync('stargenesis-design/src/main/resources/examples/arena_ruleset-v2.json')
+})
+after(() => {
+  if (previousSecret === undefined) delete process.env[secretName]; else process.env[secretName] = previousSecret
+  rmSync(root, { recursive: true, force: true })
+})
+function configuration(change = () => {}) {
+  const directory = mkdtempSync(join(root, 'case-'))
+  const config = { version: 1, listen: { host: '127.0.0.1', port: 0 },
+    tls: { keyFile: tls.server.keyFile, passphraseEnv: secretName, certificateFile: tls.server.certificateFile, clientCaFile: tls.caCert },
+    validator: { java, jar, sha256: sha(readFileSync(jar)) }, audit: { directory: join(directory, 'audit'), maxRecords: 64 },
+    keys: [{ role: 'author', subject: author, privateKeyFile: authorKey.path, passphraseEnv: secretName, fingerprint: authorKey.keyFingerprint },
+      { role: 'reviewer', subject: reviewer, privateKeyFile: reviewerKey.path, passphraseEnv: secretName, fingerprint: reviewerKey.keyFingerprint }],
+    clients: [{ certificateSha256: tls.author.fingerprint, requestsPerMinute: 600,
+      grants: [{ role: 'author', subject: author, namespaces: ['genesis'], kinds: ['BLUEPRINT', 'ARENA_RULESET'] }] },
+    { certificateSha256: tls.reviewer.fingerprint, requestsPerMinute: 600,
+      grants: [{ role: 'reviewer', subject: reviewer, namespaces: ['genesis'], kinds: ['ARENA_RULESET'] }] }] }
+  change(config)
+  const path = join(directory, 'config.json'); privateWrite(path, JSON.stringify(config))
+  return { config, path, directory }
+}
+async function fixture(t, change) {
+  const setup = configuration(change), service = await startSigningService(setup.path)
+  t.after(() => service.close())
+  return { ...setup, ...service, service }
+}
+function call(service, identity, endpoint = '/v1/sign/design', body, headers = {}) {
+  const port = typeof service === 'number' ? service : service.server.address().port
+  return new Promise((resolvePromise, rejectPromise) => {
+    const encoded = body === undefined ? undefined : Buffer.from(JSON.stringify(body))
+    const req = httpsRequest({ host: '127.0.0.1', port, path: endpoint, method: encoded ? 'POST' : 'GET',
+      ca: tls.ca, ...(identity ? { key: identity.key, cert: identity.cert } : {}), agent: false,
+      headers: { ...(encoded ? { 'Content-Type': 'application/json', 'Content-Length': encoded.length } : {}), ...headers } }, res => {
+      const chunks = []
+      res.on('data', chunk => chunks.push(chunk))
+      res.on('end', () => resolvePromise({ status: res.statusCode, body: JSON.parse(Buffer.concat(chunks).toString()),
+        noStore: res.headers['cache-control'] }))
+    })
+    req.on('error', rejectPromise); req.setTimeout(20_000, () => req.destroy(new Error('Test request timeout')))
+    req.end(encoded)
+  })
+}
+const designRequest = (document = blueprint) => ({ requestId: randomUUID(), subject: author,
+  expectedFingerprint: authorKey.keyFingerprint, documentBase64: document.toString('base64') })
+const reviewRequest = (document = arena) => ({ requestId: randomUUID(), subject: reviewer,
+  expectedFingerprint: reviewerKey.keyFingerprint, documentBase64: document.toString('base64'), decision: 'approve', reason: '' })
+function seal(change, source = blueprint) {
+  const document = JSON.parse(source); change(document); document.metadata.hash = ''
+  const result = spawnSync(java, ['-Xmx128m', '-XX:ActiveProcessorCount=2', '-cp', jar,
+    'dev.stargenesis.design.DesignExchangeCli', 'seal'], { input: JSON.stringify(document), timeout: 20_000 })
+  assert.equal(result.status, 0, result.stderr.toString())
+  return result.stdout
+}
+
+function largeProgram() {
+  const names = Array.from({ length: 256 }, (_, i) => `n${String(i).padStart(3, '0')}${'x'.repeat(60)}`)
+  return seal(value => {
+    value.nodes = names.map((id, i) => ({ id, operation: i < 2 ? 'CONSTANT' : 'ADD',
+      inputType: i < 2 ? 'NONE' : 'INTEGER', outputType: 'INTEGER', parameters: i < 2 ? { value: '1' } : {} }))
+    value.edges = names.slice(2).flatMap((_, i) => [i, i + 1].map(from => ({ from: names[from], to: names[i + 2] })))
+    value.maxInstructionsPerStep = 4096
+  }, readFileSync('stargenesis-design/src/main/resources/examples/program.json'))
+}
+
+test('mTLS author signing returns a Java-verified artifact only with a durable receipt', async t => {
+  const f = await fixture(t), request = designRequest()
+  const info = await call(f, tls.author, '/v1/keys')
+  assert.equal(info.status, 200); assert.equal(info.body.keys.length, 1)
+  assert.equal(info.body.keys[0].role, 'author'); assert.ok(!JSON.stringify(info).includes('PRIVATE KEY'))
+  const first = await call(f, tls.author, '/v1/sign/design', request)
+  assert.equal(first.status, 200); assert.equal(first.noStore, 'no-store'); assert.equal(first.body.sequence, 1)
+  const artifact = Buffer.from(first.body.result.artifactBase64, 'base64')
+  assert.equal(verifyDesignSignature(artifact, author, authorKey.keyFingerprint).signatureValid, true)
+  assert.equal(f.audit.head, first.body.receiptSha256)
+  assert.equal(first.body.configurationSha256, f.configurationSha256)
+  assert.equal(first.body.result.designId, JSON.parse(blueprint).metadata.id.value)
+  assert.equal(first.body.result.kind, 'BLUEPRINT')
+  assert.equal(readdirSync(f.config.audit.directory).filter(name => name.endsWith('.receipt')).length, 1)
+  assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request), first)
+  assert.equal(f.audit.records.size, 1)
+})
+test('review signatures bind the validated candidate and exact Unicode reason', async t => {
+  const f = await fixture(t), request = { ...reviewRequest(), decision: 'reject', reason: '缺少路径 / café 🌌' }
+  const result = await call(f, tls.reviewer, '/v1/sign/review', request)
+  assert.equal(result.status, 200)
+  const signed = result.body.result
+  assert.equal(signed.documentHash, JSON.parse(arena).metadata.hash)
+  assert.equal(verifyArenaReview({ ...signed, hash: signed.documentHash, reviewer,
+    expectedFingerprint: reviewerKey.keyFingerprint }).valid, true)
+  assert.equal((await call(f, tls.author, '/v1/sign/review', request)).status, 403)
+})
+test('no certificate fails TLS and a CA-issued but ungranted client gets no key access', async t => {
+  const f = await fixture(t)
+  await assert.rejects(call(f, null, '/v1/keys'))
+  assert.equal((await call(f, tls.outsider, '/v1/keys')).status, 403)
+  assert.equal(f.audit.records.size, 0)
+})
+test('author identity, design namespace and kind grants are enforced after schema validation', async t => {
+  const f = await fixture(t, config => { config.clients[0].grants[0].kinds = ['BLUEPRINT'] })
+  for (const [document, error] of [
+    [seal(d => { d.metadata.author = reviewer }), 'DESIGN_AUTHOR_MISMATCH'],
+    [seal(d => { d.metadata.id.value = 'outside:draft' }), 'DESIGN_SCOPE_NOT_GRANTED'],
+    [arena, 'DESIGN_SCOPE_NOT_GRANTED']
+  ]) {
+    const result = await call(f, tls.author, '/v1/sign/design', designRequest(document))
+    assert.equal(result.status, 403); assert.equal(result.body.error, error)
+  }
+  assert.equal(f.audit.records.size, 0)
+})
+test('self approval, changed signing pins and invalid design hashes produce no signature', async t => {
+  const f = await fixture(t, config => {
+    config.keys[1].subject = author; config.clients[1].grants[0].subject = author
+  })
+  assert.equal((await call(f, tls.reviewer, '/v1/sign/review', { ...reviewRequest(), subject: author })).body.error, 'SELF_APPROVAL_FORBIDDEN')
+  assert.equal((await call(f, tls.author, '/v1/sign/design', { ...designRequest(), expectedFingerprint: '0'.repeat(64) })).status, 409)
+  const damaged = JSON.parse(blueprint); damaged.metadata.source = 'modified without resealing'
+  assert.equal((await call(f, tls.author, '/v1/sign/design', designRequest(Buffer.from(JSON.stringify(damaged))))).status, 422)
+  assert.equal(f.audit.records.size, 0)
+})
+test('concurrent retries share one receipt and conflicting reuse of its ID is refused', async t => {
+  const f = await fixture(t), request = designRequest()
+  const results = await Promise.all(Array.from({ length: 4 }, () => call(f, tls.author, '/v1/sign/design', request)))
+  results.forEach(result => { assert.equal(result.status, 200); assert.deepEqual(result, results[0]) })
+  const conflict = await call(f, tls.author, '/v1/sign/design', { ...designRequest(arena), requestId: request.requestId })
+  assert.equal(conflict.status, 409); assert.equal(conflict.body.error, 'REQUEST_ID_CONFLICT')
+  assert.equal(f.audit.records.size, 1)
+})
+test('capacity preserves replay records and never evicts a signature receipt', async t => {
+  const f = await fixture(t, config => { config.audit.maxRecords = 1 }), request = designRequest()
+  const first = await call(f, tls.author, '/v1/sign/design', request)
+  assert.equal(first.status, 200)
+  const full = await call(f, tls.author, '/v1/sign/design', designRequest())
+  assert.equal(full.body.error, 'AUDIT_CAPACITY_REACHED')
+  assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request), first)
+})
+test('an unwritable audit directory withholds signatures and repaired storage can retry',
+  { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async t => {
+  const f = await fixture(t), request = designRequest()
+  chmodSync(f.config.audit.directory, 0o500)
+  try {
+    const rejected = await call(f, tls.author, '/v1/sign/design', request)
+    assert.equal(rejected.status, 503); assert.equal(rejected.body.error, 'AUDIT_COMMIT_FAILED')
+    assert.ok(!JSON.stringify(rejected).includes('artifactBase64')); assert.equal(f.audit.records.size, 0)
+  } finally { chmodSync(f.config.audit.directory, 0o700) }
+  const retried = await call(f, tls.author, '/v1/sign/design', request)
+  assert.equal(retried.status, 200); assert.equal(retried.body.sequence, 1)
+})
+test('restart replays exact receipts and corruption blocks startup', async t => {
+  const f = await fixture(t), request = designRequest()
+  const first = await call(f, tls.author, '/v1/sign/design', request)
+  await f.close()
+  const restored = await startSigningService(f.path); t.after(() => restored.close())
+  assert.deepEqual(await call(restored, tls.author, '/v1/sign/design', request), first)
+  await restored.close()
+  const receipt = join(f.config.audit.directory, readdirSync(f.config.audit.directory).find(name => name.endsWith('.receipt')))
+  const bytes = readFileSync(receipt); bytes[30] ^= 1; privateWrite(receipt, bytes)
+  await assert.rejects(startSigningService(f.path))
+})
+test('failure after receipt publication returns no signature and retry synchronizes the original record', async t => {
+  const f = await fixture(t), request = designRequest(), synchronize = f.audit.synchronize.bind(f.audit)
+  f.audit.synchronize = () => { throw new Error('Injected directory fsync failure') }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await call(f, tls.author, '/v1/sign/design', request)
+    assert.equal(result.status, 503); assert.equal(result.body.error, 'AUDIT_COMMIT_FAILED')
+    assert.ok(!Object.hasOwn(result.body, 'result'))
+    assert.equal(f.audit.records.size, 1)
+  }
+  const entry = [...f.audit.records.values()][0]
+  const original = f.audit.find(tls.author.fingerprint, request.requestId, entry.requestHash)
+  f.audit.synchronize = synchronize
+  const recovered = await call(f, tls.author, '/v1/sign/design', request)
+  assert.equal(recovered.status, 200)
+  assert.deepEqual(recovered.body, { ...original.payload, receiptSha256: original.checksum })
+  assert.equal(f.audit.records.size, 1)
+})
+test('narrowing namespace or kind grants also revokes access to earlier receipts', async t => {
+  const f = await fixture(t), request = designRequest()
+  assert.equal((await call(f, tls.author, '/v1/sign/design', request)).status, 200)
+  await f.close()
+  for (const grant of [
+    { namespaces: ['restricted'], kinds: ['BLUEPRINT'] },
+    { namespaces: ['genesis'], kinds: ['ARENA_RULESET'] }
+  ]) {
+    Object.assign(f.config.clients[0].grants[0], grant)
+    privateWrite(f.path, JSON.stringify(f.config))
+    const restricted = await startSigningService(f.path); t.after(() => restricted.close())
+    const result = await call(restricted, tls.author, '/v1/sign/design', request)
+    assert.equal(result.status, 403); assert.equal(result.body.error, 'DESIGN_SCOPE_NOT_GRANTED')
+    assert.equal(restricted.audit.records.size, 1)
+    await restricted.close()
+  }
+})
+test('offline audit verification needs an external anchor and detects a truncated backup', async t => {
+  const f = await fixture(t)
+  assert.equal((await call(f, tls.author, '/v1/sign/design', designRequest())).status, 200)
+  const second = await call(f, tls.reviewer, '/v1/sign/review', reviewRequest())
+  assert.equal(second.status, 200)
+  await f.close()
+  const args = ['scripts/organization_signer.mjs', '--audit-directory', f.config.audit.directory,
+    '--expected-head', second.body.receiptSha256, '--expected-records', '2']
+  const run = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 10_000 })
+  assert.equal(run.status, 0, run.stderr); assert.equal(JSON.parse(run.stdout).valid, true)
+  const last = readdirSync(f.config.audit.directory).find(name => JSON.parse(readFileSync(join(f.config.audit.directory, name))).payload.sequence === 2)
+  unlinkSync(join(f.config.audit.directory, last))
+  const truncated = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 10_000 })
+  assert.notEqual(truncated.status, 0); assert.match(truncated.stderr, /independently retained/)
+  const missing = join(f.directory, 'absent-audit')
+  const absent = spawnSync(process.execPath, [args[0], '--audit-directory', missing,
+    '--expected-head', '0'.repeat(64), '--expected-records', '0'], { encoding: 'utf8', timeout: 10_000 })
+  assert.notEqual(absent.status, 0); assert.equal(existsSync(missing), false)
+})
+test('client revocation and key rotation take effect at a controlled restart', async t => {
+  const f = await fixture(t), request = designRequest()
+  assert.equal((await call(f, tls.author, '/v1/sign/design', request)).status, 200)
+  await f.close()
+  const rotated = signingKey('rotated-author')
+  f.config.keys[0].privateKeyFile = rotated.path; f.config.keys[0].fingerprint = rotated.keyFingerprint
+  privateWrite(f.path, JSON.stringify(f.config))
+  const next = await startSigningService(f.path); t.after(() => next.close())
+  assert.equal((await call(next, tls.author, '/v1/sign/design', request)).body.error, 'SIGNING_KEY_CHANGED')
+  const signed = await call(next, tls.author, '/v1/sign/design', { ...designRequest(), expectedFingerprint: rotated.keyFingerprint })
+  assert.equal(signed.status, 200); assert.equal(signed.body.sequence, 2)
+  await next.close()
+  f.config.clients.shift(); privateWrite(f.path, JSON.stringify(f.config))
+  const revoked = await startSigningService(f.path); t.after(() => revoked.close())
+  assert.equal((await call(revoked, tls.author, '/v1/sign/design', request)).status, 403)
+})
+test('bounded requests, fixed endpoints and client rate limits reject excess input', async t => {
+  const f = await fixture(t)
+  assert.equal((await call(f, tls.author, '/v1/sign/raw', designRequest())).status, 404)
+  assert.equal((await call(f, tls.author, '/v1/sign/design', { ...designRequest(), privateKeyFile: '/secret' })).status, 400)
+  assert.equal((await call(f, tls.author, '/v1/sign/design', designRequest(), { 'Content-Type': 'text/plain' })).status, 415)
+  assert.equal((await call(f, tls.author, '/v1/sign/design', designRequest(), { 'Content-Length': 999999 })).status, 413)
+  const limited = await fixture(t, config => { config.clients[0].requestsPerMinute = 1 })
+  assert.equal((await call(limited, tls.author, '/v1/keys')).status, 200)
+  assert.equal((await call(limited, tls.author, '/v1/keys')).status, 429)
+})
+test('a second service cannot concurrently use the same audit ledger', async t => {
+  const f = await fixture(t)
+  await assert.rejects(startSigningService(f.path), /lock exists/)
+  assert.equal((await call(f, tls.author, '/v1/sign/design', designRequest())).status, 200)
+})
+test('validator pinning rejects changed JARs at startup and before new signing', async t => {
+  const copy = join(root, 'pinned-validator.jar'); copyFileSync(jar, copy)
+  const f = await fixture(t, config => { config.validator.jar = copy })
+  privateWrite(copy, Buffer.from('changed validator'))
+  assert.equal((await call(f, tls.author, '/v1/sign/design', designRequest())).body.error, 'VALIDATOR_CHANGED')
+  assert.equal(f.audit.records.size, 0)
+  await f.close()
+  await assert.rejects(startSigningService(f.path), /digest mismatch/)
+})
+test('the signing queue is bounded under concurrent authorized submissions', async t => {
+  const f = await fixture(t)
+  const results = await Promise.all(Array.from({ length: 12 }, () => call(f, tls.author, '/v1/sign/design', designRequest())))
+  assert.ok(results.some(result => result.status === 503 && result.body.error === 'SIGNING_QUEUE_FULL'))
+  assert.ok(results.some(result => result.status === 200))
+  results.forEach(result => assert.ok(result.status === 200 || (result.status === 503 && result.body.error === 'SIGNING_QUEUE_FULL')))
+  assert.equal(f.audit.records.size, results.filter(result => result.status === 200).length)
+})
+test('a killed owned process retains its lock and its durable receipt can be explicitly recovered', async t => {
+  const f = configuration()
+  for (const script of ['organization_signer.mjs', 'design_exchange.mjs', 'arena_review_sign.mjs'])
+    copyFileSync(join('scripts', script), join(f.directory, script))
+  const child = spawn(process.execPath, [join(f.directory, 'organization_signer.mjs'), '--config', f.path],
+    { stdio: ['ignore', 'pipe', 'pipe'] })
+  t.after(async () => { if (child.exitCode === null && child.signalCode === null) { const exit = once(child, 'exit'); child.kill('SIGKILL'); await exit } })
+  let output = '', errors = ''
+  child.stderr.on('data', chunk => { errors += chunk })
+  const port = await new Promise((resolvePromise, rejectPromise) => {
+    const timer = setTimeout(() => rejectPromise(new Error(`Signer child startup timeout: ${errors}`)), 10_000)
+    child.stdout.on('data', chunk => {
+      output += chunk
+      if (output.includes('\n')) { clearTimeout(timer); resolvePromise(JSON.parse(output.split('\n')[0]).address.port) }
+    })
+    child.once('exit', code => { clearTimeout(timer); rejectPromise(new Error(`Signer child exited ${code}: ${errors}`)) })
+  })
+  const request = designRequest(), first = await call(port, tls.author, '/v1/sign/design', request)
+  assert.equal(first.status, 200)
+  const exit = once(child, 'exit'); child.kill('SIGKILL'); await exit
+  assert.equal(child.signalCode, 'SIGKILL')
+  await assert.rejects(startSigningService(f.path), /lock exists/)
+  const lock = join(f.config.audit.directory, '.signer.lock')
+  assert.equal(JSON.parse(readFileSync(lock)).pid, child.pid)
+  // This fixture owns the terminated process. The production service never removes stale locks automatically.
+  unlinkSync(lock)
+  const restored = await startSigningService(f.path); t.after(() => restored.close())
+  assert.deepEqual(await call(restored, tls.author, '/v1/sign/design', request), first)
+})
+
+for (const fault of ['absent', 'unreadable', 'readable-link', 'dangling-link', 'directory', 'checksum', 'resealed']) {
+  test(`a ${fault} receipt withholds replay and restoring it returns the original result`,
+    { skip: fault === 'unreadable' && (process.platform === 'win32' || process.getuid?.() === 0)
+      || fault.endsWith('link') && process.platform === 'win32' }, async t => {
+      const f = await fixture(t), request = designRequest()
+      const first = await call(f, tls.author, '/v1/sign/design', request)
+      assert.equal(first.status, 200)
+      const receipt = join(f.config.audit.directory, `${f.audit.id(tls.author.fingerprint, request.requestId)}.receipt`)
+      const saved = join(f.directory, 'original.receipt'), original = readFileSync(receipt)
+      renameSync(receipt, saved)
+      try {
+        if (fault === 'unreadable') { privateWrite(receipt, original); chmodSync(receipt, 0o000) }
+        else if (fault.endsWith('link')) symlinkSync(fault === 'readable-link' ? saved : join(f.directory, 'missing'), receipt)
+        else if (fault === 'directory') mkdirSync(receipt)
+        else if (fault === 'checksum' || fault === 'resealed') {
+          const changed = JSON.parse(original); changed.payload.signedAt++
+          if (fault === 'resealed') changed.checksum = sha(canonicalReceiptJson(changed.payload))
+          privateWrite(receipt, JSON.stringify(changed))
+        }
+        const denied = await call(f, tls.author, '/v1/sign/design', request)
+        assert.deepEqual(denied, { status: 503, body: { error: 'SIGNING_UNAVAILABLE' }, noStore: 'no-store' })
+        assert.equal(f.audit.records.size, 1); assert.equal(f.audit.head, first.body.receiptSha256)
+        assert.deepEqual(readFileSync(saved), original)
+        if (fault === 'absent') assert.ok(!existsSync(receipt))
+        else if (fault.endsWith('link')) assert.ok(lstatSync(receipt).isSymbolicLink())
+        else if (fault === 'directory') assert.deepEqual(readdirSync(receipt), [])
+      } finally {
+        if (fault === 'directory') rmdirSync(receipt)
+        else if (fault !== 'absent') unlinkSync(receipt)
+        renameSync(saved, receipt)
+      }
+      assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request), first)
+      assert.deepEqual(readFileSync(receipt), original)
+    })
+}
+
+test('large receipt commits and restart verification fit a 64 MiB old-space limit', t => {
+  const document = largeProgram()
+  assert.ok(document.length > 100_000, 'The fixture must retain a large canonical, Java-validated document')
+  const directory = mkdtempSync(join(root, 'large-audit-')), source = join(directory, 'program.json')
+  privateWrite(source, document)
+  const results = ['commit', 'reload'].map(mode => {
+    const child = spawnSync(process.execPath, ['--expose-gc', '--max-old-space-size=64',
+      'scripts/fixtures/signing_audit_memory.mjs', mode, join(directory, 'audit'), source, '512'],
+    { encoding: 'utf8', timeout: 60_000 })
+    assert.equal(child.status, 0, child.stderr)
+    const value = JSON.parse(child.stdout)
+    assert.equal(value.count, 512); assert.ok(value.firstAndLastVerified && value.capacityAndConflictVerified)
+    assert.ok(value.heapUsed < 32 * 1024 * 1024, 'Full signed payloads must not accumulate in the retained heap')
+    return value
+  })
+  assert.equal(results[0].auditHead, results[1].auditHead)
+  t.diagnostic(JSON.stringify(results))
+})
+
+test('a full 4096-record ledger preserves mTLS retries and its anchored offline audit', async t => {
+  const f = await fixture(t, config => {
+    config.audit.maxRecords = 4096
+    config.clients[0].grants[0].kinds.push('PROGRAM')
+  })
+  const document = largeProgram()
+  const firstRequest = designRequest(document), first = await call(f, tls.author, '/v1/sign/design', firstRequest)
+  assert.equal(first.status, 200)
+  const selected = [{ request: firstRequest, response: first }]
+  // Seed the remaining valid receipts through the production commit API; this is not 4096 HTTP submissions.
+  for (let i = 2; i <= 4096; i++) {
+    const request = designRequest(document)
+    const digest = sha(canonicalReceiptJson({ endpoint: '/v1/sign/design', ...request }))
+    const record = f.audit.commit(tls.author.fingerprint, request.requestId, digest, first.body.result, f.configurationSha256)
+    if (i === 2048 || i === 4096) selected.push({ request,
+      response: { status: 200, noStore: 'no-store', body: { ...record.payload, receiptSha256: record.checksum } } })
+  }
+  const head = f.audit.head
+  assert.equal(f.audit.records.size, 4096)
+  await f.close()
+  const restored = await startSigningService(f.path); t.after(() => restored.close())
+  for (const item of selected)
+    assert.deepEqual(await call(restored, tls.author, '/v1/sign/design', item.request), item.response)
+  const full = await call(restored, tls.author, '/v1/sign/design', designRequest(document))
+  assert.equal(full.status, 503); assert.equal(full.body.error, 'AUDIT_CAPACITY_REACHED')
+  assert.equal(restored.audit.head, head); assert.equal(restored.audit.records.size, 4096)
+  await restored.close()
+  const audit = spawnSync(process.execPath, ['--max-old-space-size=64', 'scripts/organization_signer.mjs',
+    '--audit-directory', f.config.audit.directory, '--expected-head', head, '--expected-records', '4096'],
+  { encoding: 'utf8', timeout: 60_000 })
+  assert.equal(audit.status, 0, audit.stderr)
+  assert.deepEqual(JSON.parse(audit.stdout), { valid: true, auditRecords: 4096, auditHead: head })
+  // A valid outer checksum must not allow a damaged signature in a middle receipt.
+  const middle = selected[1].request
+  const path = join(f.config.audit.directory, `${f.audit.id(tls.author.fingerprint, middle.requestId)}.receipt`)
+  const original = readFileSync(path), changed = JSON.parse(original)
+  const artifact = Buffer.from(changed.payload.result.artifactBase64, 'base64'); artifact[artifact.length - 1] ^= 1
+  changed.payload.result.artifactBase64 = artifact.toString('base64')
+  changed.checksum = sha(canonicalReceiptJson(changed.payload))
+  try {
+    privateWrite(path, JSON.stringify(changed))
+    const invalid = spawnSync(process.execPath, ['--max-old-space-size=64', 'scripts/organization_signer.mjs',
+      '--audit-directory', f.config.audit.directory, '--expected-head', head, '--expected-records', '4096'],
+    { encoding: 'utf8', timeout: 60_000 })
+    assert.notEqual(invalid.status, 0); assert.match(invalid.stderr, /Invalid design signature/)
+  } finally { privateWrite(path, original) }
+  t.diagnostic(JSON.stringify({ seededReceipts: 4095, realMtlSSigningRequests: 1,
+    replayedSequences: [1, 2048, 4096], documentBytes: document.length,
+    auditHead: head, anchoredOfflineAuditOldSpaceMiB: 64, invalidMiddleSignatureRejected: true }))
+})
