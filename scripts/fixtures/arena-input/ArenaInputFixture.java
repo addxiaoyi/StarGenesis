@@ -317,7 +317,7 @@ public final class ArenaInputFixture extends JavaPlugin {
     private boolean protocolOutboxSend(CommandSender sender, String[] args) {
         if (args.length != 2 || args[1].length() > 11_000) return false;
         byte[] packet = java.util.Base64.getDecoder().decode(args[1]);
-        if (packet.length < 100 || packet.length > 8192) return false;
+        if (packet.length < 64 || packet.length > 8192) return false;
         getServer().getGlobalRegionScheduler().execute(this, () -> {
             try {
                 Object network = field(getServer().getPluginManager().getPlugin("StarGenesis"), "protocolNetwork");
