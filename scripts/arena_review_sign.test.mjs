@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, verify } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -8,6 +8,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { arenaReviewPayload, arenaReviewerKeyInfo, signArenaReview, verifyArenaReview } from './arena_review_sign.mjs'
+import { main as designExchange } from './design_exchange.mjs'
 
 const REVIEWER = '00000000-0000-0000-0000-000000000032'
 const HASH = 'a'.repeat(64)
@@ -129,4 +130,107 @@ test('Java and Node use identical multilingual signature vectors', () => {
     assert.equal(verifyArenaReview({ ...vector, publicKeyBase64: fixture.publicKeyBase64,
       expectedFingerprint: fixture.keyFingerprint }).valid, true)
   }
+})
+
+test('encrypted reviewer keys preserve signatures and reject missing or wrong passphrases', () => {
+  const { privateKey } = generateKeyPairSync('ed25519')
+  const passphrase = 'synthetic reviewer encryption test secret'
+  const encrypted = privateKey.export({ type: 'pkcs8', format: 'pem', cipher: 'aes-256-cbc', passphrase })
+  const plaintext = privateKey.export({ type: 'pkcs8', format: 'pem' })
+  for (const statement of [
+    { hash: HASH, reviewer: REVIEWER, decision: 'approve' },
+    { hash: HASH, reviewer: REVIEWER, decision: 'reject', reason: '地图需要调整🌍' },
+  ]) {
+    const signed = signArenaReview({ ...statement, privateKeyPem: encrypted, passphrase })
+    assert.deepEqual(signed, signArenaReview({ ...statement, privateKeyPem: plaintext }))
+    assert.equal(verifyArenaReview({ ...statement, ...signed, expectedFingerprint: signed.keyFingerprint }).valid, true)
+    assert.throws(() => signArenaReview({ ...statement, privateKeyPem: encrypted }))
+    assert.throws(() => signArenaReview({ ...statement, privateKeyPem: encrypted, passphrase: 'wrong' }))
+  }
+  assert.deepEqual(arenaReviewerKeyInfo(encrypted, passphrase), arenaReviewerKeyInfo(plaintext))
+})
+
+test('offline encrypted key generation and backup recovery work with the reviewer CLI', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'stargenesis-review-backup-'))
+  const keyPath = join(directory, 'reviewer.pem')
+  const backup = join(directory, 'reviewer-backup.pem')
+  const envName = 'SGREVIEW_BACKUP_TEST_PASSPHRASE'
+  const passphrase = 'synthetic reviewer backup recovery fixture'
+  const previous = process.env[envName]
+  const cli = fileURLToPath(new URL('./arena_review_sign.mjs', import.meta.url))
+  const run = (args, env = { ...process.env, [envName]: passphrase }) => spawnSync(process.execPath,
+    [cli, ...args], { encoding: 'utf8', env })
+  try {
+    process.env[envName] = passphrase
+    const info = designExchange(['keygen', '--private-key', keyPath, '--passphrase-env', envName])
+    const encrypted = readFileSync(keyPath)
+    assert.match(encrypted.toString(), /^-----BEGIN ENCRYPTED PRIVATE KEY-----/)
+    copyFileSync(keyPath, backup)
+    chmodSync(backup, 0o600)
+    const publicArgs = ['public-key', '--private-key', keyPath, '--passphrase-env', envName]
+    const publicResult = run(publicArgs)
+    assert.equal(publicResult.status, 0, publicResult.stderr)
+    assert.equal(JSON.parse(publicResult.stdout).keyFingerprint, info.keyFingerprint)
+    for (const env of [{ ...process.env, [envName]: '' }, { ...process.env, [envName]: 'wrong' }]) {
+      const failed = run(publicArgs, env)
+      assert.equal(failed.status, 1)
+      assert.equal(failed.stdout, '')
+    }
+    const statement = ['--hash', HASH, '--reviewer', REVIEWER, '--decision', 'approve']
+    const original = run(['sign', '--private-key', keyPath, '--passphrase-env', envName, ...statement])
+    assert.equal(original.status, 0, original.stderr)
+    // Restore from the encrypted backup after the working copy has been removed.
+    rmSync(keyPath)
+    const restored = run(['sign', '--private-key', backup, ...statement],
+      { ...process.env, SGREVIEW_KEY_PASSPHRASE: passphrase })
+    assert.equal(restored.status, 0, restored.stderr)
+    assert.deepEqual(JSON.parse(restored.stdout), JSON.parse(original.stdout))
+    assert.deepEqual(readFileSync(backup), encrypted)
+    const proof = JSON.parse(restored.stdout)
+    const verified = run(['verify', ...statement, '--public-key', proof.publicKeyBase64,
+      '--signature', proof.signatureBase64, '--fingerprint', info.keyFingerprint], {})
+    assert.equal(verified.status, 0, verified.stderr)
+    for (const result of [publicResult, original, restored, verified]) {
+      assert.equal(`${result.stdout}${result.stderr}`.includes(passphrase), false)
+      assert.equal(`${result.stdout}${result.stderr}`.includes('PRIVATE KEY'), false)
+    }
+    const literalSecret = run(['public-key', '--private-key', backup, '--passphrase', passphrase])
+    assert.equal(literalSecret.status, 1)
+    assert.equal(literalSecret.stderr.includes(passphrase), false)
+    // Release assets keep the reviewer command beside its shared key-file helper.
+    for (const name of ['arena_review_sign.mjs', 'design_exchange.mjs'])
+      copyFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), join(directory, name))
+    const packaged = spawnSync(process.execPath, [join(directory, 'arena_review_sign.mjs'), 'public-key',
+      '--private-key', backup], { encoding: 'utf8', cwd: directory,
+      env: { ...process.env, SGREVIEW_KEY_PASSPHRASE: passphrase } })
+    assert.equal(packaged.status, 0, packaged.stderr)
+    assert.equal(JSON.parse(packaged.stdout).keyFingerprint, info.keyFingerprint)
+  } finally {
+    if (previous === undefined) delete process.env[envName]; else process.env[envName] = previous
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('reviewer CLI bounds key files and enforces private POSIX permissions', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'stargenesis-review-bounds-'))
+  const keyPath = join(directory, 'reviewer.pem')
+  const cli = fileURLToPath(new URL('./arena_review_sign.mjs', import.meta.url))
+  const run = path => spawnSync(process.execPath, [cli, 'public-key', '--private-key', path], { encoding: 'utf8' })
+  try {
+    writeFileSync(keyPath, Buffer.alloc(16_385), { mode: 0o600 })
+    assert.equal(run(keyPath).status, 1)
+    const { privateKey } = generateKeyPairSync('ed25519')
+    writeFileSync(keyPath, privateKey.export({ type: 'pkcs8', format: 'pem' }))
+    if (process.platform !== 'win32') {
+      chmodSync(keyPath, 0o644)
+      const exposed = run(keyPath)
+      assert.equal(exposed.status, 1)
+      assert.match(exposed.stderr, /permissions/)
+      assert.equal(exposed.stdout, '')
+      chmodSync(keyPath, 0o600)
+      symlinkSync(keyPath, join(directory, 'linked.pem'))
+      assert.equal(run(join(directory, 'linked.pem')).status, 1)
+    }
+    assert.equal(run(keyPath).status, 0)
+  } finally { rmSync(directory, { recursive: true, force: true }) }
 })

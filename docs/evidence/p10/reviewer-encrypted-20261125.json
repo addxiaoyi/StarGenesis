@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-25",
+  "scope": "Offline synthetic reviewer keys only. No trust-store changes, external publisher coordination, human drill or organization secret service.",
+  "changes": [
+    "Reviewer CLI accepts encrypted PKCS#8 using SGREVIEW_KEY_PASSPHRASE or --passphrase-env NAME; signatures and reviewer trust semantics remain unchanged.",
+    "Private file reads use the existing bounded helper: 16 KiB regular file, POSIX private permissions and no followed symlinks. Legacy unencrypted reviewer keys remain compatible.",
+    "A copied encrypted backup derives the same fingerprint and signature after the working key is removed; missing/wrong secrets, oversized and exposed keys fail. Release-style adjacent scripts are exercised."
+  ],
+  "validation": {
+    "node_tests": 49,
+    "failures": 0,
+    "skipped": 0,
+    "reviewer_tests": 11,
+    "syntax": "passed",
+    "whitespace": "passed"
+  },
+  "unchanged_java21_plugin_sha256": "79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2",
+  "sources": {
+    "scripts/arena_review_sign.mjs": "7c196e4c09c9d9cb81a0c99a219db84e8701fd08048d168163bbf593fa2eff71",
+    "scripts/arena_review_sign.test.mjs": "9e084aa16038c860fa827f6e9fab3ae6573a0cdee705d6c5187676fd782b3f6f",
+    "scripts/design_exchange.mjs": "495fb28603282e465c6dfe7dec50895d4026bfe418830897f2e2615be8714f25",
+    ".github/workflows/release.yml": "4d0bf48af6b0ed00a0adfd9daf24555964314a5cb46c0f5d209b90e02f902b54"
+  },
+  "failed_attempt": "The first added test file had an unmatched brace and failed parsing before assertions. It was corrected; the failure log is retained.",
+  "limitations": [
+    "Environment secrets and decrypted keys exist in the signing process; this is not an HSM or multiparty key service.",
+    "Windows key directory ACLs remain an operator responsibility.",
+    "Automatic backup restoration with synthetic keys is not human recovery acceptance."
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/p10/reviewer-encrypted-20261125/initial-syntax-failure.log",
+      "sha256": "27f65ec15a559fd00629bd0c517ffb0e2cfbe708a8e7660395a19cdc8fd79518"
+    },
+    {
+      "path": "docs/evidence/p10/reviewer-encrypted-20261125/node-tests.log",
+      "sha256": "218a733a64dde323c5eafa1ac48e6ebe3516df2b0d5ab85ae03be3082b91f9ec"
+    },
+    {
+      "path": "docs/evidence/p10/reviewer-encrypted-20261125/reviewer-tests.log",
+      "sha256": "23a22d1161a8febb4cf92038f1fda61efc3e2f5da3a896e82f63a195885cd653"
+    }
+  ]
+}

@@ -7,3 +7,5 @@ The workflow runs `clean verify` on Java 21 and Java 25, checks module boundarie
 Verify an asset checksum with `sha256sum -c SHA256SUMS.txt`. Verify its provenance from a checkout with GitHub CLI using `gh attestation verify StarGenesis.jar --repo addxiaoyi/StarGenesis`.
 
 This workflow has not yet run against a non-SNAPSHOT project version or a published GitHub Release.
+
+The reviewer signer imports the adjacent `design_exchange.mjs` key-file helper. Distribute both scripts together; the Node recovery test also executes them from a copied release-style directory.

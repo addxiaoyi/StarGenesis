@@ -12,6 +12,8 @@ P8 跨服房间命令与 `arena-room/2` 已完成本机验证：该批 Java 21/2
 
 P5 已补当前步数校验和目录访问失败处理：Java 21/25 各 414 项、Node 46 项通过；Paper/Folia 非 OP 三客户端各 50 项提交失败、旧菜单、权限及四次进程崩溃检查通过。最新 Java 21 构件为 `79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2`，见 [commit-recovery-20261125.json](evidence/p5/commit-recovery-20261125.json)。旧 `share step <group-id>` 命令须增加已观察到的当前步数；存档格式不变。已启动该构件的共享主机 P11 串行长测，结果完成前不算性能通过。
 
+审核签名工具现支持加密 PKCS#8 密钥、独立 `SGREVIEW_KEY_PASSPHRASE` 和受限私钥读取；自动化验证删除工作密钥后从加密备份恢复同一指纹/签名，最新 Node 49 项通过。证据见 [reviewer-encrypted-20261125.json](evidence/p10/reviewer-encrypted-20261125.json)。插件 Java 构件未变，组织密钥托管与真人恢复演练仍待做。
+
 此前已补齐 P7 已签名批准的 Paper/Folia 实服成功恢复，各 19 项检查通过。P11 本机共享主机 30 分钟结果为：Paper 默认配置通过；Folia 默认堆门失败，显式 G1 reserve 20% 加 GC 日志的复测通过，原失败证据保留。用户确认仅使用当前主机，隔离长测保留待办。换设备后先阅读本文和 [PHASE_STATUS.md](PHASE_STATUS.md)，再接着完成下列优先事项。本文于 2026-11-25 更新。
 
 ## 阶段进度
