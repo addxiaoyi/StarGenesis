@@ -1,11 +1,11 @@
 package dev.stargenesis.paper;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -19,10 +19,12 @@ import java.util.stream.Stream;
 
 final class ProtocolRelayOutboxStore {
     static final int MAX_PENDING = 4096;
+    private final RelayStoragePaths storagePaths;
     private final Path directory;
 
     ProtocolRelayOutboxStore(Path dataDirectory) {
-        directory = dataDirectory.resolve("protocol-relay").resolve("outbox").toAbsolutePath().normalize();
+        storagePaths = new RelayStoragePaths(dataDirectory, "protocol-relay");
+        directory = storagePaths.outbox();
     }
 
     synchronized void save(UUID messageId, byte[] packet) throws IOException {
@@ -59,6 +61,8 @@ final class ProtocolRelayOutboxStore {
                             "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.bin"))
                     .limit(MAX_PENDING + 1L)
                     .sorted(Comparator.comparing(path -> path.getFileName().toString())).toList();
+        } catch (UncheckedIOException failure) {
+            throw failure.getCause();
         }
         if (paths.size() > MAX_PENDING) throw new IOException("Protocol relay outbox exceeds its record budget");
         List<PendingRelay> records = new ArrayList<>(paths.size());
@@ -79,20 +83,22 @@ final class ProtocolRelayOutboxStore {
     }
 
     synchronized boolean remove(UUID messageId) throws IOException {
+        if (messageId == null) throw new IllegalArgumentException("Missing relay message identity");
         ensureDirectory();
-        return Files.deleteIfExists(recordPath(messageId));
+        return RelayStoragePaths.removeRecord(recordPath(messageId));
     }
 
     private void ensureDirectory() throws IOException {
-        Files.createDirectories(directory);
-        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Protocol relay outbox path is not a directory");
+        storagePaths.ensureDirectories();
     }
 
     private long count() throws IOException {
         try (Stream<Path> files = Files.list(directory)) {
             return files.filter(path -> path.getFileName().toString().matches(
-                    "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.bin")).count();
+                    "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.bin"))
+                    .limit(MAX_PENDING + 1L).count();
+        } catch (UncheckedIOException failure) {
+            throw failure.getCause();
         }
     }
 

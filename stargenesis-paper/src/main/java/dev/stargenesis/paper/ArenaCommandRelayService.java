@@ -36,7 +36,7 @@ final class ArenaCommandRelayService {
         this.matches = matches;
         this.enabled = enabled && settings.enabled();
         this.networkPolicy = networkPolicy;
-        outbox = new PeerCommandOutboxStore(plugin.getDataFolder().toPath().resolve("arena-relay").resolve("outbox"),
+        outbox = new PeerCommandOutboxStore(plugin.getDataFolder().toPath(), "arena-relay",
                 ArenaRelayPacketCodec.MAX_PACKET_BYTES);
     }
 

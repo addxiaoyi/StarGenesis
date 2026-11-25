@@ -67,13 +67,13 @@ class ArenaRelayTest {
 
     @Test
     void arenaOutboxSurvivesRestartWithoutSharingFactoryRecords(@TempDir Path data) throws IOException {
-        PeerCommandOutboxStore arena = new PeerCommandOutboxStore(data.resolve("arena-relay/outbox"), 8192);
+        PeerCommandOutboxStore arena = new PeerCommandOutboxStore(data, "arena-relay", 8192);
         FactoryRelayOutboxStore factory = new FactoryRelayOutboxStore(data);
         ArenaRelayPacket packet = request(List.of("rooms"));
         byte[] encoded = ArenaRelayPacketCodec.encode(packet, SECRET);
         arena.save(packet.requestId(), encoded);
         assertTrue(factory.loadAll().isEmpty());
-        PeerCommandOutboxStore restored = new PeerCommandOutboxStore(data.resolve("arena-relay/outbox"), 8192);
+        PeerCommandOutboxStore restored = new PeerCommandOutboxStore(data, "arena-relay", 8192);
         assertArrayEquals(encoded, restored.load(packet.requestId()).orElseThrow().packet());
         assertThrows(IOException.class, () -> restored.save(packet.requestId(), new byte[] {1}));
         assertTrue(restored.remove(packet.requestId()));

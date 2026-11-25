@@ -1,11 +1,11 @@
 package dev.stargenesis.paper;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -19,11 +19,13 @@ import java.util.stream.Stream;
 
 class PeerCommandOutboxStore {
     static final int MAX_PENDING = 4096;
+    private final RelayStoragePaths storagePaths;
     private final Path directory;
     private final int maximumPacketBytes;
 
-    PeerCommandOutboxStore(Path directory, int maximumPacketBytes) {
-        this.directory = directory.toAbsolutePath().normalize();
+    PeerCommandOutboxStore(Path dataDirectory, String relayName, int maximumPacketBytes) {
+        storagePaths = new RelayStoragePaths(dataDirectory, relayName);
+        directory = storagePaths.outbox();
         if (maximumPacketBytes < 1 || maximumPacketBytes > 8192) throw new IllegalArgumentException("Invalid packet byte limit");
         this.maximumPacketBytes = maximumPacketBytes;
     }
@@ -61,6 +63,8 @@ class PeerCommandOutboxStore {
                             "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.bin"))
                     .limit(MAX_PENDING + 1L)
                     .sorted(Comparator.comparing(path -> path.getFileName().toString())).toList();
+        } catch (UncheckedIOException failure) {
+            throw failure.getCause();
         }
         if (paths.size() > MAX_PENDING) throw new IOException("Peer command outbox exceeds its record budget");
         List<PendingRequest> records = new ArrayList<>(paths.size());
@@ -81,20 +85,22 @@ class PeerCommandOutboxStore {
     }
 
     synchronized boolean remove(UUID requestId) throws IOException {
+        if (requestId == null) throw new IllegalArgumentException("Missing peer command request identity");
         ensureDirectory();
-        return Files.deleteIfExists(recordPath(requestId));
+        return RelayStoragePaths.removeRecord(recordPath(requestId));
     }
 
     private void ensureDirectory() throws IOException {
-        Files.createDirectories(directory);
-        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Peer command outbox path is not a directory");
+        storagePaths.ensureDirectories();
     }
 
     private long count() throws IOException {
         try (Stream<Path> files = Files.list(directory)) {
             return files.filter(path -> path.getFileName().toString().matches(
-                    "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.bin")).count();
+                    "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.bin"))
+                    .limit(MAX_PENDING + 1L).count();
+        } catch (UncheckedIOException failure) {
+            throw failure.getCause();
         }
     }
 

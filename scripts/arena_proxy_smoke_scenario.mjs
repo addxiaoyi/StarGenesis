@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
 
 /** Called by the existing proxy harness so lifecycle cleanup and process ownership stay centralized. */
 export async function testArenaRelay(context) {
@@ -80,6 +81,12 @@ export async function testArenaRelay(context) {
   }
   await remote(source, 'rooms', room)
   check('remote_room_discovery')
+  if (options.relayPathChecks) await testRelayOutboxPaths({ options, result, children, source,
+    sourceClients: [source, memberOne, memberTwo, spectator], domain: 'arena', checkpoint,
+    command: () => '/genesis arena remote hub_b rooms', queuedText: '跨服竞技请求已持久排队',
+    terminal: text => text.startsWith('远程竞技结果 | ') || text.includes('远程竞技请求超时'),
+    success: text => text.startsWith('远程竞技结果 | ') && text.includes(room),
+    waitFor, waitForMessage, commandReply })
   await local(target, `join ${room} red:1`, '已加入竞技房间')
   const joined = await remote(source, `join ${room} 1 red:2`, '已加入竞技房间')
   check('remote_uuid_takes_one_seat', state().revision === 2)

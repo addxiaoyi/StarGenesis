@@ -6,6 +6,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import net from 'node:net'
 import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
 import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
+import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
 import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
 import {
   findNewJavaProcesses,
@@ -20,7 +21,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'protocol-tasks', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -70,6 +71,7 @@ function parseArguments(arguments_) {
     arenaAdmission: values.has('arena-admission'),
     relayIngress: values.has('relay-ingress'),
     relaySubmissions: values.has('relay-submissions'),
+    relayPathChecks: values.has('relay-path-checks'),
     protocolTasks: values.has('protocol-tasks'),
     protocolStorageFaults: values.has('protocol-storage-faults'),
     etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
@@ -743,6 +745,11 @@ async function testFactoryRelay(source, target) {
   const beforeUnauthorized = sha256(checkpoint)
   await factoryRelayCommand(outsider, 'advance 0 1', '玩家不属于此服务器的工厂四人名册', outbox)
   result.checks.non_member_rejected_without_mutation = sha256(checkpoint) === beforeUnauthorized
+  if (options.relayPathChecks) await testRelayOutboxPaths({ options, result, children, source,
+    sourceClients: [source, memberOne, memberTwo, outsider], domain: 'factory', checkpoint,
+    command: () => '/genesis factory remote hub_b status', queuedText: '跨服工厂请求已持久排队',
+    terminal: text => text.includes('虚拟工厂 factory-main'), success: text => text.includes('虚拟工厂 factory-main'),
+    waitFor, waitForMessage, commandReply })
   if (options.factoryPathChecks) await testFactoryStoragePaths(source, target, outbox, checkpoint)
   if (options.factoryAdmission) await testFactoryAdmission(source, target, outbox, checkpoint)
   else await factoryRelayCommand(source, 'station queue factory:frame 1 1', '生产任务已排入', outbox)
@@ -1191,6 +1198,8 @@ async function testPlayerStateFaults(source, target, serverADirectory, serverBDi
 
 async function main() {
   if (options.protocolTasks && (options.factoryOnly || options.arenaOnly)) throw new Error('--protocol-tasks requires a protocol test')
+  if (options.relayPathChecks && (options.arenaCluster || process.platform === 'win32' || process.getuid?.() === 0))
+    throw new Error('--relay-path-checks requires a non-root POSIX run without --arena-cluster')
   if (options.factoryAdmission && !options.factoryOnly) throw new Error('--factory-admission requires --factory-only')
   if (options.arenaAdmission && !options.arenaCluster) throw new Error('--arena-admission requires --arena-cluster')
   if (options.relayIngress && !options.arenaCluster) throw new Error('--relay-ingress requires --arena-cluster')
@@ -1219,6 +1228,7 @@ async function main() {
     throw new Error(`Runtime directory is missing config/paper-global.yml: ${options.runtimeDirectory}`)
 
   result.benchmark_script_sha256 = sha256(resolve(process.argv[1]))
+  if (options.relayPathChecks) result.relay_path_scenario_sha256 = sha256(resolve('scripts/relay_outbox_path_scenario.mjs'))
   if (options.arenaOnly) result.arena_scenario_sha256 = sha256(resolve(options.arenaCluster
     ? 'scripts/arena_cluster_runtime.mjs' : 'scripts/arena_proxy_smoke_scenario.mjs'))
   if (options.arenaCluster) result.etcd_harness_sha256 = sha256(resolve('scripts/arena_cluster_faults.py'))
@@ -1256,7 +1266,7 @@ async function main() {
   } else {
     requireEmptyDirectory(options.directory)
   }
-  if (options.arenaAdmission || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks) {
+  if (options.arenaAdmission || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks) {
     const sources = resolve('scripts/fixtures/arena-input')
     const classes = join(options.directory, 'arena-input-fixture-classes')
     mkdirSync(classes)
@@ -1283,6 +1293,9 @@ async function main() {
     if (options.protocolStorageFaults) result.scope += ' During source outbox access faults, a console-only fixture '
       + 'retransmits the captured signed packet through the production carrier and Velocity. Real target acknowledgements '
       + 'exercise unavailable source storage, followed by automatic retry, single delivery and cleared-inbox replay checks.'
+    if (options.relayPathChecks) result.scope += ' Owned source data, relay and outbox directories and pending records '
+      + 'are temporarily replaced with links or a record directory. The trusted fixture sends each captured original packet '
+      + 'through the real carrier to test response rejection, packet retention, restoration and replay. This does not test concurrent path replacement attacks.'
   }
   if (options.arenaCluster) arenaTestCluster = await startArenaTestCluster(options)
   const relaySecret = randomBytes(32).toString('base64')
@@ -1411,6 +1424,18 @@ async function main() {
   result.checks.cleared_inbox_suppresses_same_signed_packet = (await inboxMessages(target)).length === 0
   result.checks.replayed_outbox_removed = !existsSync(pendingPath)
   if (options.protocolTasks) await testProtocolTasks(source, target, serverADirectory, serverBDirectory)
+  if (options.relayPathChecks) await testRelayOutboxPaths({ options, result, children, source, sourceClients: [source],
+    domain: 'protocol', checkpoint: join(serverBDirectory, 'plugins', 'StarGenesis', 'player-state', targetUuid, 'protocol-inbox.state'),
+    command: index => `/genesis protocol relay hub_b ${targetUuid} ${70 + index}`,
+    queuedText: '跨服协议消息已进入持久发件箱',
+    terminal: text => text.includes('跨服协议消息已写入目标收件箱') || text.includes('目标服务器拒绝了跨服协议消息'),
+    success: text => text.includes('跨服协议消息已写入目标收件箱'),
+    waitFor, waitForMessage, commandReply,
+    verifyDelivery: async index => {
+      const inbox = await inboxMessages(target)
+      if (inbox.length !== 1 || !inbox[0].includes(`sequence=2:${70 + index}`)) throw new Error('Path fault duplicated protocol delivery')
+    },
+    clearDelivery: () => commandReply(target, '/genesis protocol inbox clear', '协议收件箱已清空') })
   if (options.playerStateFaults) await testPlayerStateFaults(source, target, serverADirectory, serverBDirectory)
 }
 
