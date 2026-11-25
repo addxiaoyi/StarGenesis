@@ -1,17 +1,18 @@
 /** Real mTLS and packaged-Java interoperability; run after Maven verify. */
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { spawn, spawnSync } from 'node:child_process'
+import childProcess, { spawn, spawnSync } from 'node:child_process'
 import { createHash, generateKeyPairSync, randomUUID, X509Certificate } from 'node:crypto'
 import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { request as httpsRequest } from 'node:https'
 import { connect as tcpConnect } from 'node:net'
 import { connect as tlsConnect } from 'node:tls'
 import { tmpdir } from 'node:os'
+import { syncBuiltinESMExports } from 'node:module'
 import { join, resolve } from 'node:path'
 import { once } from 'node:events'
 import { canonicalReceiptJson, SigningAuditLedger, startSigningService } from './organization_signer.mjs'
-import { signingKeyInfo, verifyDesignSignature } from './design_exchange.mjs'
+import { MAX_ARTIFACT_BYTES, signingKeyInfo, verifyDesignSignature } from './design_exchange.mjs'
 import { verifyArenaReview } from './arena_review_sign.mjs'
 
 const root = mkdtempSync(join(tmpdir(), 'sg-organization-signing-'))
@@ -136,7 +137,7 @@ async function incompleteConnection(port, kind, server) {
     return { socket, cleanup: () => { clearInterval(ticker); socket.destroy() } }
   } catch (error) { socket.destroy(); throw error }
 }
-function call(service, identity, endpoint = '/v1/sign/design', body, headers = {}) {
+function call(service, identity, endpoint = '/v1/sign/design', body, headers = {}, timeoutMs = 20_000) {
   const port = typeof service === 'number' ? service : service.server.address().port
   return new Promise((resolvePromise, rejectPromise) => {
     const encoded = body === undefined ? undefined : Buffer.from(JSON.stringify(body))
@@ -148,7 +149,7 @@ function call(service, identity, endpoint = '/v1/sign/design', body, headers = {
       res.on('end', () => resolvePromise({ status: res.statusCode, body: JSON.parse(Buffer.concat(chunks).toString()),
         noStore: res.headers['cache-control'] }))
     })
-    req.on('error', rejectPromise); req.setTimeout(20_000, () => req.destroy(new Error('Test request timeout')))
+    req.on('error', rejectPromise); req.setTimeout(timeoutMs, () => req.destroy(new Error('Test request timeout')))
     req.end(encoded)
   })
 }
@@ -172,6 +173,64 @@ function largeProgram() {
     value.edges = names.slice(2).flatMap((_, i) => [i, i + 1].map(from => ({ from: names[from], to: names[i + 2] })))
     value.maxInstructionsPerStep = 4096
   }, readFileSync('stargenesis-design/src/main/resources/examples/program.json'))
+}
+
+async function validatorFailureFixture(t, fault, stage = 'canonicalize') {
+  const directory = mkdtempSync(join(root, 'validator-failure-')), wrapper = join(directory, 'java')
+  const faultPath = join(directory, 'fault'), marker = join(directory, 'waiting'), gate = join(directory, 'continue')
+  privateWrite(faultPath, fault)
+  // Only the first selected phase fails. Subsequent phases run the actual pinned Java validator.
+  privateWrite(wrapper, `#!/usr/bin/env node
+import { existsSync, unlinkSync, writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+if (existsSync(${JSON.stringify(faultPath)}) && process.argv.includes(${JSON.stringify(stage)})) {
+  unlinkSync(${JSON.stringify(faultPath)})
+  process.stdin.resume()
+  writeFileSync(${JSON.stringify(marker)}, String(process.pid))
+  const timer = setInterval(() => {
+    if (!existsSync(${JSON.stringify(gate)}) || ${JSON.stringify(fault)} === 'timeout') return
+    clearInterval(timer)
+    if (${JSON.stringify(fault)} === 'exit') process.exit(23)
+    else if (${JSON.stringify(fault)} === 'signal') process.kill(process.pid, 'SIGTERM')
+    else {
+      if (${JSON.stringify(fault)} === 'combined') {
+        process.stdout.write(Buffer.alloc(${Math.floor((MAX_ARTIFACT_BYTES + 8192) / 2) + 1}, 120))
+        process.stderr.write(Buffer.alloc(${Math.floor((MAX_ARTIFACT_BYTES + 8192) / 2) + 1}, 120))
+      } else process[${JSON.stringify(fault)}].write(Buffer.alloc(${MAX_ARTIFACT_BYTES + 8192 + 65536}, 120))
+      setInterval(() => {}, 1000)
+    }
+  }, 10)
+} else {
+  const child = spawn(${JSON.stringify(java)}, process.argv.slice(2), { stdio: 'inherit' })
+  child.once('error', () => { process.exitCode = 1 })
+  child.once('exit', code => { process.exitCode = code ?? 1 })
+}
+`)
+  chmodSync(wrapper, 0o700)
+  const events = [], children = [], actualSpawn = childProcess.spawn
+  const observedSpawn = t.mock.method(childProcess, 'spawn', (...args) => {
+    const child = actualSpawn(...args)
+    if (args[0] === wrapper) {
+      children.push(child); events.push({ event: 'spawn', pid: child.pid })
+      const kill = child.kill.bind(child)
+      t.mock.method(child, 'kill', signal => {
+        events.push({ event: 'kill', pid: child.pid, signal }); return kill(signal)
+      })
+      child.once('exit', (code, signal) => events.push({ event: 'exit', pid: child.pid, code, signal }))
+      child.once('close', (code, signal) => events.push({ event: 'close', pid: child.pid, code, signal }))
+    }
+    return child
+  })
+  syncBuiltinESMExports()
+  t.after(() => { observedSpawn.mock.restore(); syncBuiltinESMExports() })
+  const f = await fixture(t, config => { config.validator.java = wrapper })
+  return { ...f, events, children, gate,
+    async waitForFault() {
+      const deadline = Date.now() + 5_000
+      while (!existsSync(marker) && Date.now() < deadline) await new Promise(done => setTimeout(done, 10))
+      assert.equal(existsSync(marker), true)
+      return Number(readFileSync(marker, 'utf8'))
+    } }
 }
 
 test('mTLS author signing returns a Java-verified artifact only with a durable receipt', async t => {
@@ -446,6 +505,107 @@ test('the signing queue is bounded under concurrent authorized submissions', asy
   results.forEach(result => assert.ok(result.status === 200 || (result.status === 503 && result.body.error === 'SIGNING_QUEUE_FULL')))
   assert.equal(f.audit.records.size, results.filter(result => result.status === 200).length)
 })
+for (const [fault, stage] of [['stdout', 'canonicalize'], ['stderr', 'canonicalize'], ['combined', 'canonicalize'],
+  ['stdout', 'verify'], ['timeout', 'canonicalize'], ['exit', 'canonicalize'], ['signal', 'canonicalize']]) {
+  test(`validator ${fault} failure during ${stage} closes before queued work and permits exact recovery`,
+    { skip: process.platform === 'win32', timeout: 65_000 }, async t => {
+      const f = await validatorFailureFixture(t, fault, stage), request = designRequest()
+      const current = call(f, tls.author, '/v1/sign/design', request, {}, 45_000)
+      let queued
+      try {
+        const failedPid = await f.waitForFault()
+        const received = once(f.server, 'request')
+        queued = call(f, tls.author, '/v1/sign/design', designRequest(), {}, 45_000)
+        await received
+        assert.equal((await call(f, tls.author, '/v1/keys')).status, 200)
+        privateWrite(f.gate, 'continue')
+        const rejected = await current
+        f.events.push({ event: 'response', pid: failedPid })
+        const error = fault === 'timeout' ? 'VALIDATOR_TIMEOUT'
+          : ['exit', 'signal'].includes(fault) ? 'DESIGN_VALIDATION_FAILED' : 'VALIDATOR_OUTPUT_LIMIT'
+        assert.deepEqual(rejected, { status: 422, body: { error }, noStore: 'no-store' })
+        const accepted = await queued
+        assert.equal(accepted.status, 200); assert.equal(accepted.body.sequence, 1)
+        assert.equal(f.audit.records.size, 1)
+        const failedId = f.audit.id(tls.author.fingerprint, request.requestId)
+        assert.equal(f.audit.records.has(failedId), false)
+        assert.equal(existsSync(join(f.config.audit.directory, `${failedId}.receipt`)), false)
+        const failedSpawn = f.events.findIndex(e => e.event === 'spawn' && e.pid === failedPid)
+        const failedClose = f.events.findIndex(e => e.event === 'close' && e.pid === failedPid)
+        const nextSpawn = f.events.findIndex((e, i) => i > failedSpawn && e.event === 'spawn')
+        assert.ok(failedClose > failedSpawn && failedClose < nextSpawn, JSON.stringify(f.events))
+        assert.ok(failedClose < f.events.findIndex(e => e.event === 'response' && e.pid === failedPid))
+        const killed = !['exit', 'signal'].includes(fault)
+        assert.equal(f.events.filter(e => e.event === 'kill' && e.pid === failedPid).length, killed ? 1 : 0)
+        assert.deepEqual(f.events.find(e => e.event === 'exit' && e.pid === failedPid),
+          { event: 'exit', pid: failedPid, code: fault === 'exit' ? 23 : null,
+            signal: killed ? 'SIGKILL' : fault === 'signal' ? 'SIGTERM' : null })
+        const recovered = await call(f, tls.author, '/v1/sign/design', request)
+        assert.equal(recovered.status, 200); assert.equal(recovered.body.sequence, 2)
+        assert.equal(verifyDesignSignature(Buffer.from(recovered.body.result.artifactBase64, 'base64'),
+          author, authorKey.keyFingerprint).signatureValid, true)
+        assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request), recovered)
+        await f.close()
+        const restored = await startSigningService(f.path)
+        try { assert.deepEqual(await call(restored, tls.author, '/v1/sign/design', request), recovered) }
+        finally { await restored.close() }
+        assert.ok(f.children.every(child => child.exitCode !== null || child.signalCode !== null))
+        t.diagnostic(JSON.stringify({ validatorFailure: fault, stage, failedPid, error, events: f.events,
+          failedRequestAbsentBeforeRetry: true, durableRecords: 2, exactRestartReplay: true }))
+      } finally {
+        privateWrite(f.gate, 'continue')
+        await Promise.allSettled([current, queued])
+        await f.close()
+      }
+    })
+}
+test('validator launch failure leaves no receipt and recovers the same request after executable repair',
+  { skip: process.platform === 'win32' }, async t => {
+  const executable = join(root, 'missing-java-executable')
+  const f = await fixture(t, config => { config.validator.java = executable }), request = designRequest()
+  assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request),
+    { status: 503, body: { error: 'VALIDATOR_UNAVAILABLE' }, noStore: 'no-store' })
+  assert.equal(f.audit.records.size, 0)
+  // A link to the installed JDK preserves its runtime lookup relative to the real executable.
+  symlinkSync(java, executable)
+  const recovered = await call(f, tls.author, '/v1/sign/design', request)
+  assert.equal(recovered.status, 200); assert.equal(recovered.body.sequence, 1)
+  await f.close()
+  const restored = await startSigningService(f.path)
+  try { assert.deepEqual(await call(restored, tls.author, '/v1/sign/design', request), recovered) }
+  finally { await restored.close() }
+  t.diagnostic(JSON.stringify({ validatorLaunchFailure: true, failedRecords: 0, exactRestartReplay: true }))
+})
+test('shutdown waits for a failed validator to close before releasing its audit lock',
+  { skip: process.platform === 'win32', timeout: 15_000 }, async t => {
+    const f = await validatorFailureFixture(t, 'stdout'), request = designRequest()
+    const current = call(f, tls.author, '/v1/sign/design', request)
+    let closing, closed = false
+    try {
+      const failedPid = await f.waitForFault()
+      closing = f.close().then(() => { closed = true; f.events.push({ event: 'service-close', pid: failedPid }) })
+      await new Promise(done => setTimeout(done, 50))
+      assert.equal(closed, false); assert.equal(existsSync(join(f.config.audit.directory, '.signer.lock')), true)
+      privateWrite(f.gate, 'continue')
+      assert.deepEqual(await current, { status: 422, body: { error: 'VALIDATOR_OUTPUT_LIMIT' }, noStore: 'no-store' })
+      await closing
+      const failedClose = f.events.findIndex(e => e.event === 'close' && e.pid === failedPid)
+      assert.ok(failedClose >= 0 && failedClose < f.events.findIndex(e => e.event === 'service-close'), JSON.stringify(f.events))
+      assert.equal(existsSync(join(f.config.audit.directory, '.signer.lock')), false)
+      assert.equal(f.audit.records.size, 0)
+      const restored = await startSigningService(f.path)
+      try {
+        const recovered = await call(restored, tls.author, '/v1/sign/design', request)
+        assert.equal(recovered.status, 200); assert.equal(recovered.body.sequence, 1)
+      } finally { await restored.close() }
+      t.diagnostic(JSON.stringify({ validatorFailureShutdown: true, failedPid, events: f.events,
+        failedRecords: 0, lockReleasedAfterChildClose: true, restartRecovered: true }))
+    } finally {
+      privateWrite(f.gate, 'continue')
+      await current.catch(() => {})
+      if (closing) await closing
+    }
+  })
 for (const kind of ['tcp', 'idle-tls', 'partial-headers', 'partial-body']) {
   test(`shutdown closes a ${kind} connection and releases its lock without client cooperation`,
     { timeout: 10_000 }, async t => {

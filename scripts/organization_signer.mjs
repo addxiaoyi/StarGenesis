@@ -288,21 +288,32 @@ async function validateWithJava(validator, mode, bytes, extra = []) {
   return new Promise((resolvePromise, rejectPromise) => {
     const child = spawn(validator.java, ['-Xmx128m', '-XX:ActiveProcessorCount=2', '-cp', validator.jar,
       'dev.stargenesis.design.DesignExchangeCli', mode, ...extra], { env, stdio: ['pipe', 'pipe', 'pipe'] })
-    const chunks = []; let total = 0, failed = false
-    const fail = code => { failed = true; child.kill('SIGKILL'); rejectPromise(new RequestError(422, code)) }
-    const timer = setTimeout(() => fail('VALIDATOR_TIMEOUT'), 30_000)
-    child.on('error', () => { clearTimeout(timer); rejectPromise(new RequestError(503, 'VALIDATOR_UNAVAILABLE')) })
+    const chunks = []; let total = 0, failure
+    const fail = error => {
+      if (failure) return
+      failure = error
+      clearTimeout(timer); chunks.length = 0
+      child.kill('SIGKILL')
+    }
+    const timer = setTimeout(() => fail(new RequestError(422, 'VALIDATOR_TIMEOUT')), 30_000)
+    child.on('error', () => fail(new RequestError(503, 'VALIDATOR_UNAVAILABLE')))
     child.stdout.on('data', chunk => {
+      if (failure) return
       total += chunk.length
-      if (total > MAX_ARTIFACT_BYTES + 8192) fail('VALIDATOR_OUTPUT_LIMIT')
+      if (total > MAX_ARTIFACT_BYTES + 8192) fail(new RequestError(422, 'VALIDATOR_OUTPUT_LIMIT'))
       else chunks.push(chunk)
     })
-    child.stderr.on('data', chunk => { total += chunk.length; if (total > MAX_ARTIFACT_BYTES + 8192) fail('VALIDATOR_OUTPUT_LIMIT') })
+    child.stderr.on('data', chunk => {
+      if (failure) return
+      total += chunk.length
+      if (total > MAX_ARTIFACT_BYTES + 8192) fail(new RequestError(422, 'VALIDATOR_OUTPUT_LIMIT'))
+    })
     child.stdin.on('error', () => {})
     child.once('close', code => {
       clearTimeout(timer)
-      if (failed) return
-      if (code !== 0) rejectPromise(new RequestError(422, 'DESIGN_VALIDATION_FAILED'))
+      // Keep the queue slot and shutdown lock until the child and its output streams are closed.
+      if (failure) rejectPromise(failure)
+      else if (code !== 0) rejectPromise(new RequestError(422, 'DESIGN_VALIDATION_FAILED'))
       else resolvePromise(Buffer.concat(chunks))
     })
     child.stdin.end(bytes)
