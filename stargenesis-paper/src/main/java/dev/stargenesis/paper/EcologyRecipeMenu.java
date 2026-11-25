@@ -129,7 +129,9 @@ final class EcologyRecipeMenu implements Listener {
             player.sendMessage(Component.text("反应网络已达到上限。"));
             return;
         }
+        EcologySession committed = holder.session;
         try {
+            holder.session = EcologySession.resume(holder.playerId, committed.encodeCheckpoint(holder.playerId));
             MatterReaction reaction = EcologyRecipeDraft.build(reactionId, settings.reactionSpecies(),
                     holder.inputTerms, holder.outputTerms, holder.maxFirings);
             holder.session.addReaction(holder.playerId, reaction);
@@ -137,6 +139,7 @@ final class EcologyRecipeMenu implements Listener {
             player.sendMessage(Component.text("已保存配方 " + reactionId.value()));
             holder.selectedReactionIndex = holder.session.settings(holder.playerId).matterReactions().size() - 1;
         } catch (IllegalArgumentException | IllegalStateException failure) {
+            holder.session = committed;
             player.sendMessage(Component.text("配方未保存：" + failure.getMessage()));
         }
     }
@@ -147,12 +150,15 @@ final class EcologyRecipeMenu implements Listener {
             return;
         }
         MatterReaction selected = reactions.get(Math.floorMod(holder.selectedReactionIndex, reactions.size()));
+        EcologySession committed = holder.session;
         try {
+            holder.session = EcologySession.resume(holder.playerId, committed.encodeCheckpoint(holder.playerId));
             holder.session.removeReaction(holder.playerId, selected.id());
             ecosystemMenu.persist(player, holder.session);
             holder.selectedReactionIndex = Math.max(0, holder.selectedReactionIndex - 1);
             player.sendMessage(Component.text("已删除配方 " + selected.id().value()));
         } catch (IllegalArgumentException | IllegalStateException failure) {
+            holder.session = committed;
             player.sendMessage(Component.text("配方未删除：" + failure.getMessage()));
         }
     }
@@ -274,7 +280,7 @@ final class EcologyRecipeMenu implements Listener {
 
     private static final class RecipeHolder implements InventoryHolder {
         private final UUID playerId;
-        private final EcologySession session;
+        private EcologySession session;
         private final List<EcologyRecipeDraft.Ingredient> inputTerms = emptySide();
         private final List<EcologyRecipeDraft.Ingredient> outputTerms = emptySide();
         private int maxFirings = 16;

@@ -20,19 +20,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 final class ArenaRulesetMenu implements Listener {
@@ -77,19 +76,21 @@ final class ArenaRulesetMenu implements Listener {
     private final PublishedDesignStore releases;
     private final ArenaReviewQueue reviews;
     private final ArenaMatchService matches;
+    private final PlayerStateStore stateStore;
     private final NamespacedKey checkpointKey;
     private final NamespacedKey savedRulesetKey;
     private final ArenaRuleset starter;
     private final ArenaRuleset legacyStarter;
 
     ArenaRulesetMenu(JavaPlugin plugin, PublishedDesignStore releases, ArenaReviewQueue reviews,
-                     ArenaMatchService matches) {
+                     ArenaMatchService matches, PlayerStateFileStore files) {
         this.plugin = plugin;
         this.releases = releases;
         this.reviews = reviews;
         this.matches = matches;
         checkpointKey = new NamespacedKey(plugin, "arena-editor-checkpoint-v1");
         savedRulesetKey = new NamespacedKey(plugin, "arena-ruleset-saved-v1");
+        stateStore = new PlayerStateStore(files, "arena", checkpointKey, savedRulesetKey);
         starter = loadStarter();
         legacyStarter = loadLegacyStarter();
     }
@@ -217,9 +218,13 @@ final class ArenaRulesetMenu implements Listener {
             else session.revokeEditor(editorId);
             session.preview();
             String encoded = session.save(codec);
-            player.getPersistentDataContainer().set(savedRulesetKey, PersistentDataType.BYTE_ARRAY,
-                    encoded.getBytes(StandardCharsets.UTF_8));
-            persistCheckpoint(player, session);
+            stateStore.set(player, Map.of(savedRulesetKey, encoded.getBytes(StandardCharsets.UTF_8),
+                    checkpointKey, session.encodeCheckpoint(codec)));
+            if (player.getOpenInventory().getTopInventory().getHolder() instanceof ArenaHolder holder
+                    && holder.playerId.equals(player.getUniqueId())) {
+                holder.session = session;
+                holder.inventory.setContents(render(holder));
+            }
             player.sendMessage(Component.text("规则集草稿已" + (grant ? "授权" : "撤销") + "编辑者 " + editorId
                     + "，新版本 " + session.saved().metadata().version() + "。使用 /genesis arena publish 激活权限。"));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
@@ -310,13 +315,24 @@ final class ArenaRulesetMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= holder.inventory.getSize()) return;
+        ArenaRulesetEditorSession committed = holder.session;
+        boolean save = holder.mapMode ? slot == MAP_SAVE || slot == MAP_PUBLISH : slot == SAVE || slot == PUBLISH;
+        boolean publish = holder.mapMode ? slot == MAP_PUBLISH : slot == PUBLISH;
         try {
-            if (holder.mapMode) activateMap(player, holder, slot);
-            else activate(player, holder, slot);
-            persistCheckpoint(player, holder.session);
+            holder.session = ArenaRulesetEditorSession.resume(holder.playerId, committed.encodeCheckpoint(codec), codec);
+            if (save) {
+                ArenaRuleset ruleset = saveLocal(player, holder.session);
+                committed = holder.session;
+                if (publish) submitForReview(player, ruleset);
+            } else {
+                if (holder.mapMode) activateMap(player, holder, slot);
+                else activate(player, holder, slot);
+                persistCheckpoint(player, holder.session);
+            }
             if (player.getOpenInventory().getTopInventory().getHolder() == holder)
                 holder.inventory.setContents(render(holder));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            holder.session = committed;
             player.sendMessage(Component.text("竞技规则集操作未应用：" + failure.getMessage()));
             holder.inventory.setContents(render(holder));
         }
@@ -327,19 +343,6 @@ final class ArenaRulesetMenu implements Listener {
         if (event.getView().getTopInventory().getHolder() instanceof ArenaHolder) event.setCancelled(true);
     }
 
-    @EventHandler
-    public void onClose(InventoryCloseEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof ArenaHolder holder
-                && event.getPlayer() instanceof Player player && holder.playerId.equals(player.getUniqueId())) {
-            try {
-                persistCheckpoint(player, holder.session);
-            } catch (IllegalArgumentException | IllegalStateException failure) {
-                plugin.getLogger().warning("Could not persist arena editor for " + player.getUniqueId()
-                        + ": " + failure.getMessage());
-            }
-        }
-    }
-
     private ArenaRulesetEditorSession loadEditor(Player player, boolean reset) throws IOException {
         if (reset) {
             ArenaRuleset previous = loadSaved(player);
@@ -347,7 +350,7 @@ final class ArenaRulesetMenu implements Listener {
             persistCheckpoint(player, created);
             return created;
         }
-        byte[] checkpoint = player.getPersistentDataContainer().get(checkpointKey, PersistentDataType.BYTE_ARRAY);
+        byte[] checkpoint = stateStore.get(player, checkpointKey);
         if (checkpoint != null) {
             try {
                 ArenaRulesetEditorSession restored = ArenaRulesetEditorSession.resume(player.getUniqueId(), checkpoint, codec);
@@ -366,7 +369,7 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     private ArenaRuleset loadSaved(Player player) throws IOException {
-        byte[] stored = player.getPersistentDataContainer().get(savedRulesetKey, PersistentDataType.BYTE_ARRAY);
+        byte[] stored = stateStore.get(player, savedRulesetKey);
         if (stored == null) return null;
         String json = new String(stored, StandardCharsets.UTF_8);
         if (!java.util.Arrays.equals(stored, json.getBytes(StandardCharsets.UTF_8)))
@@ -415,11 +418,6 @@ final class ArenaRulesetMenu implements Listener {
             adjustVictory(holder.session, Metric.OBJECTIVE_POINTS, -25);
         } else if (slot == 18 && holder.session.draft().victory() != null) {
             adjustVictory(holder.session, Metric.OBJECTIVE_POINTS, 25);
-        } else if (slot == SAVE) {
-            saveLocal(player, holder.session);
-        } else if (slot == PUBLISH) {
-            ArenaRuleset ruleset = saveLocal(player, holder.session);
-            submitForReview(player, ruleset);
         } else if (slot == CLOSE) {
             player.closeInventory();
         }
@@ -447,11 +445,6 @@ final class ArenaRulesetMenu implements Listener {
         else if (slot == MAP_PREVIEW) showPreview(player, holder.session.preview());
         else if (slot == MAP_UNDO) {
             if (!holder.session.undo()) player.sendMessage(Component.text("没有可撤销的规则集编辑。"));
-        } else if (slot == MAP_SAVE) {
-            saveLocal(player, holder.session);
-        } else if (slot == MAP_PUBLISH) {
-            ArenaRuleset ruleset = saveLocal(player, holder.session);
-            submitForReview(player, ruleset);
         } else {
             int cellSlot = -1;
             for (int index = 0; index < MAP_SLOTS.length; index++) {
@@ -489,8 +482,8 @@ final class ArenaRulesetMenu implements Listener {
 
     private ArenaRuleset saveLocal(Player player, ArenaRulesetEditorSession session) {
         String encoded = session.save(codec);
-        player.getPersistentDataContainer().set(savedRulesetKey, PersistentDataType.BYTE_ARRAY,
-                encoded.getBytes(StandardCharsets.UTF_8));
+        stateStore.set(player, Map.of(savedRulesetKey, encoded.getBytes(StandardCharsets.UTF_8),
+                checkpointKey, session.encodeCheckpoint(codec)));
         player.sendMessage(Component.text("竞技规则集已保存到玩家数据。"));
         return (ArenaRuleset) codec.load(encoded);
     }
@@ -503,7 +496,7 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     private void persistCheckpoint(Player player, ArenaRulesetEditorSession session) {
-        player.getPersistentDataContainer().set(checkpointKey, PersistentDataType.BYTE_ARRAY, session.encodeCheckpoint(codec));
+        stateStore.set(player, checkpointKey, session.encodeCheckpoint(codec));
     }
 
     private void submitForReview(Player player, ArenaRuleset ruleset) throws IOException {
@@ -658,7 +651,7 @@ final class ArenaRulesetMenu implements Listener {
 
     private static final class ArenaHolder implements InventoryHolder {
         private final java.util.UUID playerId;
-        private final ArenaRulesetEditorSession session;
+        private ArenaRulesetEditorSession session;
         private Inventory inventory;
         private boolean mapMode;
         private int viewX;

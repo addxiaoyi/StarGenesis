@@ -1,0 +1,161 @@
+{
+  "phase": "P4 protocol folia and Velocity relay",
+  "kind": "folia",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "e387078eb34d727580eed4433b416258198753a9903bd5c896e46e87c352ade3",
+  "server_jar_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "backend_jar_sha256": null,
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 1314953,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3948563,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3948568,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3975849,
+        "jvm": "external or test JVM"
+      }
+    ],
+    "java_processes_started_during_run": [],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 573082681344,
+    "minimum_free_bytes": 1610612736,
+    "library_mode": "copied runtime",
+    "java_processes_at_end": [
+      {
+        "pid": 1314953,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3948563,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3948568,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3975849,
+        "jvm": "external or test JVM"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional player-state faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 1516087,
+      "version": "1.21.11-14-ver/1.21.11@529aabc",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "245062fbc56cfdd51604a4e7a57f2997ef221633d1b1c23ff298417b1aade475",
+      "log_file": "hub_a-1795603845657-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 1517934,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "80748472a10e149ac60a896ebf65cb81379940bc349793646398a759fc67a84e",
+      "log_file": "hub_b-1795603845657-2.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 1516589,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "847bf6cc77e214c9124cc43d057c386672977cc40ec8506a4c5d7e48b1db546b",
+      "log_file": "velocity-1795603845657-1.log"
+    }
+  },
+  "intentional_restarts": [
+    {
+      "name": "hub_b",
+      "pid": 1516298,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "log_file": "hub_b-1795603845657-1.log",
+      "log_sha256": "7d334ec935fe211d0302378e8b8bdfd38968e5dce06ab9b5a5c783e5aab7061c"
+    }
+  ],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "SgRelaySource joined the game",
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "both_clients_equipped_starter_protocol": true,
+    "source_received_authenticated_target_acknowledgement": true,
+    "target_inbox_contains_relayed_message": true,
+    "cross_server_payload_and_ack_via_proxy": true,
+    "outbox_retained_after_40_seconds": true,
+    "delayed_delivery_after_reconnect": true,
+    "acknowledged_outbox_removed": true,
+    "cleared_inbox_suppresses_same_signed_packet": true,
+    "replayed_outbox_removed": true,
+    "target_write_fault_keeps_source_outbox": true,
+    "target_write_fault_has_no_positive_or_negative_ack": true,
+    "target_write_fault_preserves_inbox_and_receipts": true,
+    "storage_repair_retries_once": true,
+    "clear_persists_receipts_before_crash": true,
+    "receipts_file_survives_target_process_crash": true,
+    "crash_replay_does_not_resurrect_cleared_message": true,
+    "crash_replay_removes_source_outbox": true,
+    "real_settlement_stays_disabled": true
+  },
+  "passed": true,
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "duration_seconds": 95.1,
+  "original_result_sha256": "df5f203c904e5a4f51908e2c1991dd341318369091683781318ce60cf58b4922",
+  "redaction": "Unrelated JVM command lines reduced to PID and executable type; raw originals remain local."
+}

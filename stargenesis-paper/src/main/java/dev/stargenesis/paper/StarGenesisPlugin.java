@@ -105,15 +105,16 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             getServer().getPluginManager().registerEvents(this, this);
             registerTrustedExtensions(extensionGrants, null);
             refreshIntegrationStatuses();
-            laboratory = new LaboratoryMenu(this, budget, stepDuration);
+            PlayerStateFileStore playerStates = new PlayerStateFileStore(getDataFolder().toPath());
+            laboratory = new LaboratoryMenu(this, budget, stepDuration, playerStates);
             getServer().getPluginManager().registerEvents(laboratory, this);
-            blueprintEditor = new BlueprintEditorMenu(this);
+            blueprintEditor = new BlueprintEditorMenu(this, playerStates);
             getServer().getPluginManager().registerEvents(blueprintEditor, this);
-            blueprintAssembly = new BlueprintAssemblyMenu(this, blueprintEditor);
+            blueprintAssembly = new BlueprintAssemblyMenu(this, blueprintEditor, playerStates);
             getServer().getPluginManager().registerEvents(blueprintAssembly, this);
-            programEditor = new ProgramEditorMenu(this, laboratory);
+            programEditor = new ProgramEditorMenu(this, laboratory, playerStates);
             getServer().getPluginManager().registerEvents(programEditor, this);
-            ProtocolInboxStore inboxStore = new ProtocolInboxStore(this);
+            ProtocolInboxStore inboxStore = new ProtocolInboxStore(this, playerStates);
             protocolInboxMenu = new ProtocolInboxMenu(inboxStore);
             getServer().getPluginManager().registerEvents(protocolInboxMenu, this);
             ProtocolRelaySettings relaySettings = ProtocolRelaySettings.from(getConfig());
@@ -122,9 +123,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 throw new IllegalArgumentException("factory-relay.enabled requires an enabled protocol-relay peer configuration");
             protocolNetwork = new ProtocolNetworkService(this, inboxStore, relaySettings);
             protocolNetwork.start((player, packet) -> protocolMenu != null && protocolMenu.receiveRelay(player, packet));
-            protocolMenu = new ProtocolMenu(this, protocolNetwork, protocolInboxMenu);
+            protocolMenu = new ProtocolMenu(this, protocolNetwork, protocolInboxMenu, playerStates);
             getServer().getPluginManager().registerEvents(protocolMenu, this);
-            ecosystemMenu = new EcosystemMenu(this);
+            ecosystemMenu = new EcosystemMenu(this, playerStates);
             ecologyRecipeMenu = new EcologyRecipeMenu(ecosystemMenu);
             ecosystemMenu.setRecipeMenu(ecologyRecipeMenu);
             getServer().getPluginManager().registerEvents(ecosystemMenu, this);
@@ -170,7 +171,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             arenaReviewCommands = new ArenaReviewCommands(arenaReviews);
             arenaReviewRecoveryCommands = new ArenaReviewRecoveryCommands(arenaReviews);
             arenaMatches = new ArenaMatchService(this, publishedDesigns);
-            arenaRulesetMenu = new ArenaRulesetMenu(this, publishedDesigns, arenaReviews, arenaMatches);
+            arenaRulesetMenu = new ArenaRulesetMenu(this, publishedDesigns, arenaReviews, arenaMatches, playerStates);
             try {
                 arenaRulesetMenu.seedBundledRelease();
             } catch (IOException failure) {
@@ -179,7 +180,14 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             arenaMatches.start();
             getServer().getPluginManager().registerEvents(arenaRulesetMenu, this);
             PluginCommand command = Objects.requireNonNull(getCommand("genesis"), "Missing genesis command");
-            command.setExecutor(this::execute);
+            command.setExecutor((sender, cmd, label, args) -> {
+                try { return execute(sender, cmd, label, args); }
+                catch (PlayerStateStore.UnavailableException failure) {
+                    sender.sendMessage(Component.text(failure.getMessage()));
+                    getLogger().warning("Player state operation failed: " + failure.getCause().getMessage());
+                    return true;
+                }
+            });
             command.setTabCompleter((sender, cmd, alias, args) -> {
                 List<String> options = args.length == 1 ? List.of("help", "status", "debug", "lab", "blueprint", "assemble", "program", "protocol", "ecosystem", "factory", "arena")
                         : args.length == 2 && args[0].equalsIgnoreCase("debug") && sender.hasPermission("stargenesis.debug")
@@ -684,7 +692,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             }
         } else if (sub.equals("status") && args.length == 1) {
             sender.sendMessage("StarGenesis " + getPluginMeta().getVersion() + " | phase=P1-P10 development | engine=" + SimulationWorld.ENGINE_VERSION);
-            sender.sendMessage("Grid=grid/1 | player-checkpoints=persistent-data | real-settlement=disabled | integrations=" + statuses.size());
+            sender.sendMessage("Grid=grid/1 | player-checkpoints=atomic-files | real-settlement=disabled | integrations=" + statuses.size());
             sender.sendMessage("P1-P10 tools are under development; P11 remains outstanding.");
         } else if (sub.equals("debug") && args.length == 2 && args[1].equalsIgnoreCase("capabilities")) {
             sender.sendMessage("StarGenesis capabilities (startup snapshot; installed != active):");

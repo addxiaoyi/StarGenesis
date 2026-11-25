@@ -42,8 +42,8 @@ final class ProtocolInboxMenu implements Listener {
             holder.inventory = inventory;
             inventory.setContents(render(holder, store.load(player)));
             player.openInventory(inventory);
-        } catch (IllegalArgumentException failure) {
-            player.sendMessage(Component.text("收件箱存档无效。使用 /genesis protocol inbox clear 清空损坏存档。"));
+        } catch (IllegalArgumentException | IllegalStateException failure) {
+            player.sendMessage(Component.text("收件箱暂不可用，请联系管理员检查存档；已保存的去重回执不能清除。"));
         }
     }
 

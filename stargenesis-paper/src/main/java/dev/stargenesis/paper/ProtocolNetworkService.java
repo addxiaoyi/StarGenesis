@@ -209,7 +209,9 @@ final class ProtocolNetworkService implements PluginMessageListener {
             } catch (RuntimeException failure) {
                 plugin.getLogger().warning("Cross-server protocol inbox rejected a message: "
                         + failure.getClass().getSimpleName());
-                accepted = false;
+                // Storage/processing failure has no definitive outcome. Leave the source
+                // outbox intact so its authenticated retry can reuse the durable receipt.
+                return;
             }
             boolean result = accepted;
             plugin.getServer().getGlobalRegionScheduler().execute(plugin, () ->

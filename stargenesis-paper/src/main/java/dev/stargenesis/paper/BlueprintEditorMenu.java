@@ -17,19 +17,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 final class BlueprintEditorMenu implements Listener {
@@ -51,20 +50,22 @@ final class BlueprintEditorMenu implements Listener {
     private final DesignCodec codec = new DesignCodec();
     private final ModuleCatalog catalog = ModuleCatalog.standard();
     private final BlueprintBudget budget = BlueprintBudget.standard();
+    private final PlayerStateStore stateStore;
     private final NamespacedKey checkpointKey;
     private final NamespacedKey savedBlueprintKey;
     private final List<ModuleDefinition> placeable;
 
-    BlueprintEditorMenu(JavaPlugin plugin) {
+    BlueprintEditorMenu(JavaPlugin plugin, PlayerStateFileStore files) {
         this.plugin = plugin;
         checkpointKey = new NamespacedKey(plugin, "blueprint-editor-checkpoint-v1");
         savedBlueprintKey = new NamespacedKey(plugin, "blueprint-saved-v1");
+        stateStore = new PlayerStateStore(files, "blueprint", checkpointKey, savedBlueprintKey);
         placeable = catalog.definitions().stream().filter(definition -> !definition.isCore())
                 .sorted(java.util.Comparator.comparing(ModuleDefinition::type)).toList();
     }
 
     Blueprint loadSaved(Player player) {
-        byte[] stored = player.getPersistentDataContainer().get(savedBlueprintKey, PersistentDataType.BYTE_ARRAY);
+        byte[] stored = stateStore.get(player, savedBlueprintKey);
         if (stored == null) return null;
         String json = new String(stored, StandardCharsets.UTF_8);
         if (!java.util.Arrays.equals(stored, json.getBytes(StandardCharsets.UTF_8)))
@@ -104,15 +105,25 @@ final class BlueprintEditorMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
+        BlueprintEditorSession committed = holder.editor;
         try {
-            if (slot < BOARD_CELLS) {
+            holder.editor = BlueprintEditorSession.restoreCheckpoint(player.getUniqueId(),
+                    committed.encodeCheckpoint(codec), codec, catalog, budget);
+            if (slot == SAVE) {
+                String saved = holder.editor.save(codec);
+                stateStore.set(player, Map.of(savedBlueprintKey, saved.getBytes(StandardCharsets.UTF_8),
+                        checkpointKey, holder.editor.encodeCheckpoint(codec)));
+                player.sendMessage(Component.text("蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。"));
+            } else if (slot < BOARD_CELLS) {
                 editCell(player, holder, slot);
             } else {
                 activate(player, holder, slot);
             }
-            persist(player, holder.editor);
+            if (slot != SAVE) persist(player, holder.editor);
             inventory.setContents(render(holder));
         } catch (IllegalArgumentException | IllegalStateException failure) {
+            holder.editor = committed;
+            holder.selectedComponent = null;
             player.sendMessage(Component.text("蓝图操作未应用：" + failure.getMessage()));
             inventory.setContents(render(holder));
         }
@@ -123,22 +134,8 @@ final class BlueprintEditorMenu implements Listener {
         if (event.getView().getTopInventory().getHolder() instanceof EditorHolder) event.setCancelled(true);
     }
 
-    @EventHandler
-    public void onClose(InventoryCloseEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof EditorHolder holder
-                && event.getPlayer() instanceof Player player && holder.playerId.equals(player.getUniqueId())) {
-            try {
-                persist(player, holder.editor);
-            } catch (IllegalArgumentException | IllegalStateException failure) {
-                plugin.getLogger().warning("Could not persist blueprint editor for " + player.getUniqueId()
-                        + ": " + failure.getMessage());
-            }
-        }
-    }
-
     private BlueprintEditorSession load(Player player, boolean reset) {
-        var data = player.getPersistentDataContainer();
-        byte[] stored = data.get(checkpointKey, PersistentDataType.BYTE_ARRAY);
+        byte[] stored = stateStore.get(player, checkpointKey);
         if (!reset && stored != null) {
             try {
                 return BlueprintEditorSession.restoreCheckpoint(player.getUniqueId(), stored, codec, catalog, budget);
@@ -236,12 +233,6 @@ final class BlueprintEditorMenu implements Listener {
             holder.selectedComponent = null;
         } else if (slot == PREVIEW) {
             showPreview(player, holder.editor.preview());
-        } else if (slot == SAVE) {
-            String saved = holder.editor.save(codec);
-            player.getPersistentDataContainer().set(savedBlueprintKey, PersistentDataType.BYTE_ARRAY,
-                    saved.getBytes(StandardCharsets.UTF_8));
-            persist(player, holder.editor);
-            player.sendMessage(Component.text("蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。"));
         }
     }
 
@@ -261,7 +252,7 @@ final class BlueprintEditorMenu implements Listener {
     }
 
     private void persist(Player player, BlueprintEditorSession editor) {
-        player.getPersistentDataContainer().set(checkpointKey, PersistentDataType.BYTE_ARRAY, editor.encodeCheckpoint(codec));
+        stateStore.set(player, checkpointKey, editor.encodeCheckpoint(codec));
     }
 
     private ItemStack[] render(EditorHolder holder) {
@@ -339,7 +330,7 @@ final class BlueprintEditorMenu implements Listener {
 
     private static final class EditorHolder implements InventoryHolder {
         private final UUID playerId;
-        private final BlueprintEditorSession editor;
+        private BlueprintEditorSession editor;
         private Inventory inventory;
         private int centerX;
         private int centerY;

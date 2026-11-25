@@ -13,8 +13,10 @@
 | 向量 | VECTOR_SELECT | 按布尔值从两个固定正交方向中选择 |
 | 行为 | MOVE、HARVEST、DEPOSIT、WAIT | 转换为 P1 网格模拟动作 |
 
-程序执行器暴露继续、单步、节点断点和有序节点跟踪。`/genesis program` 运行一个内置采集图并把动作交给玩家自己的网格实验室。玩家自定义行为图编辑与保存尚未实现。
+程序执行器暴露继续、单步、节点断点和有序节点跟踪。`/genesis program` 打开玩家行为图编辑器，提供节点添加/删除、类型匹配输入、参数模板、撤销、编译预览及作者专属保存；初始图为 `sense_resource → harvest`。`/genesis program run` 运行已保存的图，把动作交给玩家自己的网格实验室。`reset` 重建编辑草稿。
+
+已保存设计和编辑检查点在一次原子文件替换中提交；存储失败恢复原会话，保留原预览供重试。迁移和文件恢复边界见 [PLAYER_STATE_STORAGE.md](PLAYER_STATE_STORAGE.md)。
 
 ## 线程和数据边界
 
-编译器、IR 与解释器只依赖纯 Java 类型和 API AgentId。Paper 适配器将线程所有权内的网格快照复制为不可变 ProgramWorldView，将完整成功结果转成 StepInput，并在同一会话中推进网格。程序定义不更改、不能写入其他玩家数据。P1 回放日志与进程崩溃耐久仍单独开发。
+编译器、IR 与解释器只依赖纯 Java 类型和 API AgentId。Paper 适配器将线程所有权内的网格快照复制为不可变 ProgramWorldView，将完整成功结果转成 StepInput，并在同一会话中推进网格。运行不修改程序定义，不能写入其他玩家数据；实验室输入日志和新状态一起原子提交后才报告结果。

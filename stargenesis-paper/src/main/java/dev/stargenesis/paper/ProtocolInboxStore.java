@@ -2,21 +2,22 @@ package dev.stargenesis.paper;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.UUID;
 
 final class ProtocolInboxStore {
+    private final PlayerStateStore stateStore;
     private final NamespacedKey key;
 
-    ProtocolInboxStore(JavaPlugin plugin) {
+    ProtocolInboxStore(JavaPlugin plugin, PlayerStateFileStore files) {
         key = new NamespacedKey(plugin, "protocol-inbox-v1");
+        stateStore = new PlayerStateStore(files, "protocol-inbox", key);
     }
 
     ProtocolInboxCheckpoint load(Player player) {
         UUID owner = player.getUniqueId();
-        byte[] encoded = player.getPersistentDataContainer().get(key, PersistentDataType.BYTE_ARRAY);
+        byte[] encoded = stateStore.get(player, key);
         return encoded == null ? ProtocolInboxCheckpoint.empty(owner)
                 : ProtocolInboxCheckpointCodec.decode(encoded, owner);
     }
@@ -24,7 +25,7 @@ final class ProtocolInboxStore {
     void save(Player player, ProtocolInboxCheckpoint checkpoint) {
         if (!player.getUniqueId().equals(checkpoint.ownerId()))
             throw new IllegalArgumentException("Protocol inbox belongs to another player");
-        player.getPersistentDataContainer().set(key, PersistentDataType.BYTE_ARRAY,
+        stateStore.set(player, key,
                 ProtocolInboxCheckpointCodec.encode(checkpoint));
     }
 

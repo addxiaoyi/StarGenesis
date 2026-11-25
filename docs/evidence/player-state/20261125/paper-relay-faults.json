@@ -1,0 +1,184 @@
+{
+  "phase": "P4 protocol paper and Velocity relay",
+  "kind": "paper",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "e387078eb34d727580eed4433b416258198753a9903bd5c896e46e87c352ade3",
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": null,
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 1314953,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 1512042,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 1512241,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 1512755,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3948563,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3948568,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3975849,
+        "jvm": "external or test JVM"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 1513046,
+        "jvm": "external or test JVM",
+        "first_observed_at": "2026-11-25T10:48:44.216Z"
+      },
+      {
+        "pid": 1513512,
+        "jvm": "external or test JVM",
+        "first_observed_at": "2026-11-25T10:48:59.226Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 573521379328,
+    "minimum_free_bytes": 1610612736,
+    "library_mode": "copied runtime",
+    "java_processes_at_end": [
+      {
+        "pid": 1314953,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3948563,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3948568,
+        "jvm": "external or test JVM"
+      },
+      {
+        "pid": 3975849,
+        "jvm": "external or test JVM"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional player-state faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 1512874,
+      "version": "1.21.11-132-ver/1.21.11@c5eb079",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "86084a06d3178b646a972316d570e97b2815a7e6b5611895c7bf02c5e520b3a1",
+      "log_file": "hub_a-1795603718841-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 1515312,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "c8c453a8eace39902577456dd2f00f150dac4e52fe5361897233e2fbc6f7a198",
+      "log_file": "hub_b-1795603718841-2.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 1513793,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "328813da931a32aefc8ed535f672aac04afc5c66f43b92918efebd2011819c07",
+      "log_file": "velocity-1795603718841-1.log"
+    }
+  },
+  "intentional_restarts": [
+    {
+      "name": "hub_b",
+      "pid": 1513375,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "log_file": "hub_b-1795603718841-1.log",
+      "log_sha256": "b9e4046084a7d45daaac5926e6a1ee529dc13c04c60983837ec0387babc65cbd"
+    }
+  ],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "SgRelaySource joined the game",
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "both_clients_equipped_starter_protocol": true,
+    "source_received_authenticated_target_acknowledgement": true,
+    "target_inbox_contains_relayed_message": true,
+    "cross_server_payload_and_ack_via_proxy": true,
+    "outbox_retained_after_40_seconds": true,
+    "delayed_delivery_after_reconnect": true,
+    "acknowledged_outbox_removed": true,
+    "cleared_inbox_suppresses_same_signed_packet": true,
+    "replayed_outbox_removed": true,
+    "target_write_fault_keeps_source_outbox": true,
+    "target_write_fault_has_no_positive_or_negative_ack": true,
+    "target_write_fault_preserves_inbox_and_receipts": true,
+    "storage_repair_retries_once": true,
+    "clear_persists_receipts_before_crash": true,
+    "receipts_file_survives_target_process_crash": true,
+    "crash_replay_does_not_resurrect_cleared_message": true,
+    "crash_replay_removes_source_outbox": true,
+    "real_settlement_stays_disabled": true
+  },
+  "passed": true,
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "duration_seconds": 95.1,
+  "original_result_sha256": "e2128d0048a23acf77bd0e15d6a9dbeba6bf4882361926456452e44be6f5e8ef",
+  "redaction": "Unrelated JVM command lines reduced to PID and executable type; raw originals remain local."
+}

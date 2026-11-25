@@ -20,7 +20,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
@@ -36,18 +35,20 @@ final class EcosystemMenu implements Listener {
     private static final int CLOSE_SLOT = 53;
 
     private final JavaPlugin plugin;
+    private final PlayerStateStore stateStore;
     private final NamespacedKey checkpointKey;
     private final NamespacedKey versionThreeCheckpointKey;
     private final NamespacedKey versionTwoCheckpointKey;
     private final NamespacedKey legacyCheckpointKey;
     private EcologyRecipeMenu recipeMenu;
 
-    EcosystemMenu(JavaPlugin plugin) {
+    EcosystemMenu(JavaPlugin plugin, PlayerStateFileStore files) {
         this.plugin = plugin;
         checkpointKey = new NamespacedKey(plugin, "ecosystem-checkpoint-v4");
         versionThreeCheckpointKey = new NamespacedKey(plugin, "ecosystem-checkpoint-v3");
         versionTwoCheckpointKey = new NamespacedKey(plugin, "ecosystem-checkpoint-v2");
         legacyCheckpointKey = new NamespacedKey(plugin, "ecosystem-checkpoint-v1");
+        stateStore = new PlayerStateStore(files, "ecology", checkpointKey, versionThreeCheckpointKey, versionTwoCheckpointKey, legacyCheckpointKey);
     }
 
     void open(Player player, boolean reset) {
@@ -97,20 +98,25 @@ final class EcosystemMenu implements Listener {
                 return;
             }
             if (event.getClick() != ClickType.LEFT && event.getClick() != ClickType.RIGHT) return;
+            EcologySession committed = holder.session;
             try {
+                holder.session = EcologySession.resume(holder.playerId, committed.encodeCheckpoint(holder.playerId));
                 int direction = event.getClick() == ClickType.RIGHT ? -1 : 1;
                 holder.session.editGenome(holder.playerId, holder.selectedOrganismId,
                         slot - FIRST_GENE_SLOT, direction);
                 persist(player, holder);
                 inventory.setContents(render(holder));
             } catch (IllegalArgumentException | IllegalStateException failure) {
+                holder.session = committed;
                 player.sendMessage(Component.text("基因编辑未应用：" + failure.getMessage()));
                 inventory.setContents(render(holder));
             }
             return;
         }
         if (slot != STEP_SLOT) return;
+        EcologySession committed = holder.session;
         try {
+            holder.session = EcologySession.resume(holder.playerId, committed.encodeCheckpoint(holder.playerId));
             EcologyStepResult result = holder.session.step(holder.playerId);
             persist(player, holder);
             if (result.terminal()) {
@@ -118,6 +124,7 @@ final class EcosystemMenu implements Listener {
             }
             inventory.setContents(render(holder));
         } catch (IllegalArgumentException | IllegalStateException failure) {
+            holder.session = committed;
             player.sendMessage(Component.text("生态步未保存：" + failure.getMessage()));
             inventory.setContents(render(holder));
         }
@@ -129,11 +136,10 @@ final class EcosystemMenu implements Listener {
     }
 
     private EcologySession load(Player player, boolean reset) {
-        var data = player.getPersistentDataContainer();
-        byte[] stored = data.get(checkpointKey, PersistentDataType.BYTE_ARRAY);
-        byte[] versionThree = data.get(versionThreeCheckpointKey, PersistentDataType.BYTE_ARRAY);
-        byte[] versionTwo = data.get(versionTwoCheckpointKey, PersistentDataType.BYTE_ARRAY);
-        byte[] legacy = data.get(legacyCheckpointKey, PersistentDataType.BYTE_ARRAY);
+        byte[] stored = stateStore.get(player, checkpointKey);
+        byte[] versionThree = stateStore.get(player, versionThreeCheckpointKey);
+        byte[] versionTwo = stateStore.get(player, versionTwoCheckpointKey);
+        byte[] legacy = stateStore.get(player, legacyCheckpointKey);
         if (reset || stored == null && versionThree == null && versionTwo == null && legacy == null) {
             EcologySession created = EcologySession.start(player.getUniqueId());
             persist(player, created);
@@ -157,11 +163,8 @@ final class EcosystemMenu implements Listener {
     }
 
     void persist(Player player, EcologySession session) {
-        player.getPersistentDataContainer().set(checkpointKey, PersistentDataType.BYTE_ARRAY,
+        stateStore.set(player, checkpointKey,
                 session.encodeCheckpoint(player.getUniqueId()));
-        player.getPersistentDataContainer().remove(versionThreeCheckpointKey);
-        player.getPersistentDataContainer().remove(versionTwoCheckpointKey);
-        player.getPersistentDataContainer().remove(legacyCheckpointKey);
     }
 
     private ItemStack[] render(EcosystemHolder holder) {
@@ -297,7 +300,7 @@ final class EcosystemMenu implements Listener {
 
     private static final class EcosystemHolder implements InventoryHolder {
         private final UUID playerId;
-        private final EcologySession session;
+        private EcologySession session;
         private Long selectedOrganismId;
         private Inventory inventory;
 

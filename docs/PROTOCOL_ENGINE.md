@@ -10,11 +10,11 @@
 
 `ProtocolMailboxCheckpoint` 保存逻辑 tick、参与者、双方协议许可、待投递消息和当前逻辑步的发送序号。`ProtocolMailboxCheckpointCodec` 使用版本化、大端二进制编码，最多 20 MiB；解码检查容量、许可、唯一序号、消息寿命与尾随数据。恢复后的队列在相同输入下继续产生相同投递与过期结果。自动化测试覆盖编码规范性、损坏输入拒绝和恢复等价。
 
-Paper 玩家可通过 `/genesis protocol` 解锁并装备公开入门芯片。同服双方必须在线、具有 `stargenesis.protocol` 权限并装备 `genesis:protocol`，发送方使用 `/genesis protocol send <player> <sequence>` 发送符合 starter Protocol 的整数载荷。队列仅在全局调度器上访问，每秒推进一个逻辑步，玩家 PDC 只在各自实体调度器上读写。`/genesis protocol inbox` 打开收件箱，点击单条消息删除；也可用 `/genesis protocol inbox clear` 清空收件箱。
+Paper 玩家可通过 `/genesis protocol` 解锁并装备公开入门芯片。同服双方必须在线、具有 `stargenesis.protocol` 权限并装备 `genesis:protocol`，发送方使用 `/genesis protocol send <player> <sequence>` 发送符合 starter Protocol 的整数载荷。队列仅在全局调度器上访问，每秒推进一个逻辑步，个人芯片和收件文件只在各自实体调度器上读写。`/genesis protocol inbox` 打开收件箱，点击单条消息删除；也可用 `/genesis protocol inbox clear` 清空收件箱。
 
-待投递队列是服务端内存态。消息写入收件人 PDC 后才从队列确认移除。PDC Inbox checkpoint 最多 128 条、最多 600,000 字节，绑定收件人 UUID；每条同服消息带服务运行标识，防止服务重启后 tick/sequence 从零开始造成收件箱去重冲突。checkpoint v2 增加最多 1,700 条跨服回执，并兼容读取 v1。跨服发件箱保存签名数据包并在收到目标回执后删除；目标服务器先验证 peer 专属 HMAC、目标 ID、期限、协议字段、收件权限和已装备芯片，再把收件消息与去重回执同写到玩家 PDC。发件箱每 5 秒重试，目标的 PDC 回执抑制确认前重复转发。Minecraft 玩家数据最终落盘仍遵循 Paper/Folia 保存周期，跨服消息与玩家 PDC 的崩溃耐久性尚未实服验收。
+待投递队列是服务端内存态。消息原子提交到收件人的独立文件后才从队列确认移除。Inbox checkpoint 最多 128 条、最多 600,000 字节，绑定收件人 UUID；每条同服消息带服务运行标识，防止服务重启后 tick/sequence 从零开始造成收件箱去重冲突。checkpoint v2 增加最多 1,700 条跨服回执，并兼容读取 v1。跨服发件箱保存签名数据包并在收到目标回执后删除；目标服务器先验证 peer 专属 HMAC、目标 ID、期限、协议字段、收件权限和已装备芯片，再把收件消息与去重回执原子提交到 `player-state/<uuid>/protocol-inbox.state`。发件箱每 5 秒重试，目标的持久回执抑制确认前重复转发。存储失败不发正面或负面 ACK，发送端保留原数据包；权限/芯片/schema 拒绝仍返回负面 ACK。清空消息不清除去重回执，旧 PDC 只作为一次性迁移来源，见 [PLAYER_STATE_STORAGE.md](PLAYER_STATE_STORAGE.md)。
 
-源端发件箱将完整数据包写入同目录临时文件并调用 `FileChannel.force(true)`，再以 `ATOMIC_MOVE` 提交。文件系统不支持原子移动时写入失败，不退回普通移动；同一 message ID 与相同数据可重试，不同数据会被拒绝。这只保证本地发件箱文件提交路径，尚未替代 Paper/Folia 玩家 PDC 的保存周期或代理端异常断电验收。
+源端发件箱将完整数据包写入同目录临时文件并调用 `FileChannel.force(true)`，再以 `ATOMIC_MOVE` 提交。文件系统不支持原子移动时写入失败，不退回普通移动；同一 message ID 与相同数据可重试，不同数据会被拒绝。收件文件采用相同的临时文件刷盘与原子替换原则；没有父目录 fsync 或整机断电验收。
 
 ## 跨服务器代理
 
@@ -36,6 +36,6 @@ protocol-relay:
 
 `scripts/protocol_proxy_smoke.mjs` 支持 `--kind paper|folia`。`--backend-jar` 可指定已启动解包后的服务端 JAR，配合 `--runtime-directory` 直接从共享 classpath 读取运行库，世界、配置、插件数据及日志写入测试目录。此模式预留 256 MiB 空间。`--detach` 返回独立 worker PID，最终 JSON 含构建哈希、检查结果和三台进程退出码。
 
-模拟原语不触碰真实库存、货币、网络或文件。Paper 适配层只使用 Bukkit/Paper 玩家 API 和 PDC。
+模拟原语不触碰真实库存、货币、网络或文件。Paper 适配层通过玩家 API、拥有线程和有界文件存储处理真实客户端消息，旧 PDC 仅首次导入。
 
 自动化合同测试覆盖有类型载荷验证、双方许可、越界拒绝、每步/每信箱/总量预算、逻辑步过期、确定性收件顺序及 owner-thread 限制。

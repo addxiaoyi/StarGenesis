@@ -1,0 +1,199 @@
+{
+  "date": "2026-11-25",
+  "purpose": "P1-P5/P7 independent player checkpoints and P4 ACK ordering",
+  "passed": true,
+  "builds": [
+    {
+      "jdk": 21,
+      "command": "verify",
+      "tests": 401,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "plugin_sha256": "648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427",
+      "runtime_tested": true
+    },
+    {
+      "jdk": 25,
+      "command": "clean verify",
+      "tests": 401,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "plugin_sha256": "21d208b14e6f3025e80912ea3e9551ade40af934133b96a449459210885555ac",
+      "runtime_tested": false
+    }
+  ],
+  "node_tests": {
+    "tests": 39,
+    "passed": 39,
+    "failed": 0,
+    "skipped": 0
+  },
+  "module_boundaries": "passed",
+  "runtime": [
+    {
+      "kind": "paper",
+      "suite": "personal state",
+      "passed": true,
+      "checks": 59,
+      "result": "docs/evidence/player-state/20261125/paper-recovery.json",
+      "plugin_sha256": "648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427"
+    },
+    {
+      "kind": "folia",
+      "suite": "personal state",
+      "passed": true,
+      "checks": 59,
+      "result": "docs/evidence/player-state/20261125/folia-recovery.json",
+      "plugin_sha256": "648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427"
+    },
+    {
+      "kind": "paper",
+      "suite": "relay storage fault and crash",
+      "passed": true,
+      "checks": 21,
+      "result": "docs/evidence/player-state/20261125/paper-relay-faults.json",
+      "plugin_sha256": "648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427"
+    },
+    {
+      "kind": "folia",
+      "suite": "relay storage fault and crash",
+      "passed": true,
+      "checks": 21,
+      "result": "docs/evidence/player-state/20261125/folia-relay-faults.json",
+      "plugin_sha256": "648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427"
+    }
+  ],
+  "failed_harness_attempts": [
+    {
+      "result": "docs/evidence/player-state/20261125/paper-harness-attempt-01.json",
+      "reason": "Harness incorrectly required protocol menu slot 0 to be occupied; corrected to accept rendered content."
+    },
+    {
+      "result": "docs/evidence/player-state/20261125/paper-harness-attempt-02.json",
+      "reason": "Equivalent capability sets render in different Java Set iteration order across boots; comparison now sorts only that display set. Persisted field bytes remain compared exactly."
+    }
+  ],
+  "limits": [
+    "Shared host only; isolated and target-hardware performance acceptance deferred by user.",
+    "Automated offline clients, not human acceptance.",
+    "SIGKILL of owned test JVMs, not machine power loss; parent directory fsync not implemented.",
+    "Prior P11 measurements refer to an older JAR; no performance result inferred for this build.",
+    "Same-server pending protocol queue remains in memory until inbox commit.",
+    "Real settlement disabled."
+  ],
+  "scripts": {
+    "scripts/player_state_recovery_smoke.mjs": "60f9f389a29baa893c8e88f59be32ddc081fdfa28345e79dc9bfc4e4b0095891",
+    "scripts/protocol_proxy_smoke.mjs": "e387078eb34d727580eed4433b416258198753a9903bd5c896e46e87c352ade3",
+    "scripts/protocol_proxy_smoke_helpers.mjs": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+    "scripts/server_benchmark.mjs": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92"
+  },
+  "files": [
+    {
+      "path": "docs/evidence/player-state/20261125/paper-recovery.json",
+      "sha256": "2e1188dbc509bc19f325003a59572dc14a86c6d48d1f19b691c04372804547d0",
+      "bytes": 6838
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/paper-server.log",
+      "sha256": "062313765793c3f3e033ba1700993468c63e87fd005d6a0503b2a2ddcb839efa",
+      "bytes": 35432
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/paper-commands.log",
+      "sha256": "c1c40fc2bf7228540d361f3799bf30ad0849343d546dd0250fe7395058b3c292",
+      "bytes": 5539
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/folia-recovery.json",
+      "sha256": "7bb73e8cd4cc84cf724a0c3c68a1ed48812fec68ff47a11f5c3fb221361927c9",
+      "bytes": 6837
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/folia-server.log",
+      "sha256": "a0d0b6c9bf1a8b603bc4ca31c6ef21fb6f51eae4f7dbbfe21c6a6570d4d47ab5",
+      "bytes": 36283
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/folia-commands.log",
+      "sha256": "bf18094a1e633aed044ee3b510ae1bba4004e8379e16b9fc93a952989216ff99",
+      "bytes": 5539
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/paper-harness-attempt-01.json",
+      "sha256": "3f6985e7d4ca08af46417c6185df75bc7a7edfda0b43d672f2fa94ae6d8e1edc",
+      "bytes": 2542
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/paper-harness-attempt-02.json",
+      "sha256": "785802bba56fb80eccd97c1a76bc15dcdc454c9b0253ece1c01a231c04222c3c",
+      "bytes": 3516
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/paper-relay-faults.json",
+      "sha256": "873e191caf54212698746ccddf69f6faa74c50bc4b5827ffb46a21676b0cbd4d",
+      "bytes": 6310
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/paper-relay-hub_a-1795603718841-1.log",
+      "sha256": "86084a06d3178b646a972316d570e97b2815a7e6b5611895c7bf02c5e520b3a1",
+      "bytes": 12174
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/paper-relay-hub_b-1795603718841-2.log",
+      "sha256": "c8c453a8eace39902577456dd2f00f150dac4e52fe5361897233e2fbc6f7a198",
+      "bytes": 11590
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/paper-relay-velocity-1795603718841-1.log",
+      "sha256": "328813da931a32aefc8ed535f672aac04afc5c66f43b92918efebd2011819c07",
+      "bytes": 2734
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/paper-relay-hub_b-1795603718841-1.log",
+      "sha256": "b9e4046084a7d45daaac5926e6a1ee529dc13c04c60983837ec0387babc65cbd",
+      "bytes": 9876
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/folia-relay-faults.json",
+      "sha256": "2b1f855329f56db05900defc2df6a71ad5528f7d674795f2798ba6d1bc3777cc",
+      "bytes": 5796
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/folia-relay-hub_a-1795603845657-1.log",
+      "sha256": "245062fbc56cfdd51604a4e7a57f2997ef221633d1b1c23ff298417b1aade475",
+      "bytes": 12678
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/folia-relay-hub_b-1795603845657-2.log",
+      "sha256": "80748472a10e149ac60a896ebf65cb81379940bc349793646398a759fc67a84e",
+      "bytes": 12217
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/folia-relay-velocity-1795603845657-1.log",
+      "sha256": "847bf6cc77e214c9124cc43d057c386672977cc40ec8506a4c5d7e48b1db546b",
+      "bytes": 2839
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/folia-relay-hub_b-1795603845657-1.log",
+      "sha256": "7d334ec935fe211d0302378e8b8bdfd38968e5dce06ab9b5a5c783e5aab7061c",
+      "bytes": 9649
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/java21-verify.log",
+      "sha256": "77738bdefb4e17328dba99e7339e30bf3679729c211c9b3c2b062b7dcd01a3f3",
+      "bytes": 24750
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/java25-verify.log",
+      "sha256": "aab31488f3e9e1b791f877984b7afa475c846108d117e8750fe16fa359e60a42",
+      "bytes": 26566
+    },
+    {
+      "path": "docs/evidence/player-state/20261125/node-tests.log",
+      "sha256": "4a8e0317bba77c233ae65d59d1fbcebfc27832935a1fa1fc9561e5199ff48cf9",
+      "bytes": 8276
+    }
+  ]
+}

@@ -26,8 +26,8 @@
 
 ## 快照与回放
 
-快照按行优先列出所有格子，Agent 按 `AgentId` 排序，并防御性复制集合。检查点只包含当前网格状态和恢复所需设置。内存回放包含检查点基线、逐步输入和完整 `StepResult`；`GridSimulationWorld.replay` 会从基线执行并比较事件、tick、终止信息及 SHA-256 状态哈希。玩家实验室 PDC 使用 GridWorldReplayCheckpointCodec 保存版本化的基线、当前检查点和逐步 StepInput，解码时确定性重放并比较全部当前快照。玩家实验室回放最多 4096 条命令且总编码最多 1 MiB，旧版只含单检查点的玩家数据可继续读取。PDC 内容在 Paper 玩家数据的最终保存时点落盘，插件不声称绕过该平台保存周期。
+快照按行优先列出所有格子，Agent 按 `AgentId` 排序，并防御性复制集合。检查点只包含当前网格状态和恢复所需设置。内存回放包含检查点基线、逐步输入和完整 `StepResult`；`GridSimulationWorld.replay` 会从基线执行并比较事件、tick、终止信息及 SHA-256 状态哈希。玩家实验室使用 GridWorldReplayCheckpointCodec 保存版本化的基线、当前检查点和逐步 StepInput，解码时确定性重放并比较全部当前快照。玩家实验室回放最多 4096 条命令且总编码最多 1 MiB，旧版只含单检查点的玩家数据可继续读取。
 
 状态哈希使用 `DataOutputStream` 大端编码并以 UTF-8 长度前缀编码文本。字段依次为网格引擎版本、world ID、seed、尺寸、步长毫秒、全部模拟预算、初始 Agent 数和按 AgentId 排序的 spawn 项、tick、共享库存、按行优先排列的 `width × height` 个 `(blocked, resourceUnits)`，Agent 数，以及按 AgentId 排序的 `(UUID most-significant bits, UUID least-significant bits, x, y, inventory)`。
 
-检查点是不可变值对象，由 `GridWorldCheckpointCodec` 以有界版本化二进制格式编码。Paper 实验室把检查点写入玩家 `PersistentDataContainer`，每次逻辑步写一次；最终保存时点依赖 Minecraft 玩家数据生命周期。回放记录仍是内存值对象，玩家界面目前没有跨操作回放日志。单条回放最多包含 65,536 条命令。引擎语义变化须提升 `grid/1` 版本并保留旧版本验证器，不能静默改变已有回放结果。
+检查点是不可变值对象，由 `GridWorldCheckpointCodec` 以有界版本化二进制格式编码。Paper/Folia 实验室每步将完整玩家回放检查点提交到独立 `laboratory.state` 文件后才反馈；失败时继续使用上一份存档。旧 PDC 仅首次导入，详见 [PLAYER_STATE_STORAGE.md](PLAYER_STATE_STORAGE.md)。底层单条回放最多包含 65,536 条命令，玩家界面采用上述更小的 4096 条预算。引擎语义变化须提升 `grid/1` 版本并保留旧版本验证器，不能静默改变已有回放结果。

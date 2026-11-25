@@ -1,0 +1,59 @@
+{
+  "phase": "P1-P5/P7 player checkpoint migration and process-crash recovery",
+  "kind": "paper",
+  "lifecycle": "completed",
+  "passed": false,
+  "started_at": "2026-11-25T10:46:13.201Z",
+  "checks": {
+    "legacy_plugin_did_not_create_atomic_records": true,
+    "laboratory_legacy_pdc_created": true,
+    "blueprint_legacy_pdc_created": true,
+    "assembly_legacy_pdc_created": true,
+    "program_legacy_pdc_created": true,
+    "protocol-chips_legacy_pdc_created": true,
+    "protocol-inbox_legacy_pdc_created": true,
+    "ecology_legacy_pdc_created": true,
+    "arena_legacy_pdc_created": true,
+    "laboratory_migration_preserves_all_fields_and_ui": true
+  },
+  "lifecycles": [
+    {
+      "legacy": true,
+      "pid": 1508804,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "legacy": false,
+      "pid": 1509318,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    }
+  ],
+  "plugin_sha256": "648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427",
+  "legacy_plugin_sha256": "488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f",
+  "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "script_sha256": "c6d0a0c1507eed4ecc535301102a8c89375ce99aa6216fa649a42c4b70fb44b6",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "owners": [
+    "0ffa507d-7c2a-3abc-b4da-605534673972",
+    "b7e1cd19-d171-3e53-82af-959ce8065f08"
+  ],
+  "state": {
+    "laboratory": {
+      "migrated_sha256": "8796b86ae8acae6e7cba565cba215fc9ee4d069e31c7109410e478f0205e5796"
+    }
+  },
+  "scope": "Two offline Minecraft clients on a shared local host. Legacy plugin creates genuine PDC; current plugin imports it. POSIX directory write faults precede retries. Only the owned test JVM is killed, with clients online; old playerdata is then restored before restart. No human, power-loss, isolated-performance or real-settlement acceptance.",
+  "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+  "legacy_playerdata_sha256": [
+    "cd9352b9883228f15fcc704df68317fb0c831596be574cd2a4636cc9ece08a4f",
+    "b850f6da4e690a045e516e3bdc36694ee2bba431098e77d827066fdb2822d6f4"
+  ],
+  "error": "AssertionError [ERR_ASSERTION]: blueprint migration UI\n+ actual - expected\n... Skipped lines\n\n  [\n    '空格\\nLight Gray Stained Glass Pane\\n坐标 -4, -2, 0',\n    '空格\\nLight Gray Stained Glass Pane\\n坐标 -3, -2, 0',\n    '空格\\nLight Gray Stained Glass Pane\\n坐标 -2, -2, 0',\n    '空格\\nLight Gray Stained Glass Pane\\n坐标 -1, -2, 0',\n...\n      'Nether Star\\n' +\n+     '坐标 0, 0, 0能力 [STRUCTURE, CORE_CONTROL]点击选择组件 core',\n-     '坐标 0, 0, 0能力 [CORE_CONTROL, STRUCTURE]点击选择组件 core',\n    '空格\\nLight Gray Stained Glass Pane\\n坐标 1, 0, 0',\n    '空格\\nLight Gray Stained Glass Pane\\n坐标 2, 0, 0',\n    '空格\\nLight Gray Stained Glass Pane\\n坐标 3, 0, 0',\n    '空格\\nLight Gray Stained Glass Pane\\n坐标 4, 0, 0',\n    '空格\\nLight Gray Stained Glass Pane\\n坐标 -4, 1, 0',\n\n    at file:///home/add/stargenesis/scripts/player_state_recovery_smoke.mjs:285:12",
+  "completed_at": "2026-11-25T10:46:35.588Z",
+  "server_log_sha256": "934269b04f834fd858b77b26577967a9e5dba1a365fa01328eaab64f9645a575",
+  "command_log_sha256": "339fec1e3506b0eb32ffb1aed7923a8fcba6b96e9d7f617604187b0fdb4e23c1"
+}

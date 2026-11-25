@@ -18,7 +18,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
@@ -43,12 +42,14 @@ final class BlueprintAssemblyMenu implements Listener {
     private final DesignCodec codec = new DesignCodec();
     private final ModuleCatalog catalog = ModuleCatalog.standard();
     private final BlueprintBudget budget = BlueprintBudget.standard();
+    private final PlayerStateStore stateStore;
     private final NamespacedKey checkpointKey;
 
-    BlueprintAssemblyMenu(JavaPlugin plugin, BlueprintEditorMenu editor) {
+    BlueprintAssemblyMenu(JavaPlugin plugin, BlueprintEditorMenu editor, PlayerStateFileStore files) {
         this.plugin = plugin;
         this.editor = editor;
         checkpointKey = new NamespacedKey(plugin, "blueprint-assembly-checkpoint-v1");
+        stateStore = new PlayerStateStore(files, "assembly", checkpointKey);
     }
 
     void open(Player player, boolean reset) {
@@ -65,7 +66,7 @@ final class BlueprintAssemblyMenu implements Listener {
             holder.inventory = inventory;
             inventory.setContents(render(holder));
             player.openInventory(inventory);
-        } catch (IllegalArgumentException | SecurityException failure) {
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text("无法打开蓝图装配：" + failure.getMessage()));
         }
     }
@@ -82,12 +83,22 @@ final class BlueprintAssemblyMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
+        BlueprintAssemblySession committed = holder.session;
         try {
+            holder.session = BlueprintAssemblySession.resume(player.getUniqueId(),
+                    committed.encodeCheckpoint(codec), codec, catalog, budget);
             if (slot < CELLS) placeAt(player, holder, slot);
             else activate(player, holder, slot);
             persist(player, holder.session);
+            if (slot < CELLS && holder.session.placedCount() > committed.placedCount()) {
+                player.sendMessage(Component.text(holder.session.complete()
+                        ? "虚拟装配完成，共 " + holder.session.totalComponents() + " 个模块。"
+                        : "已装配 " + holder.session.placedCount() + "/" + holder.session.totalComponents() + "。"));
+            } else if (slot == RESTART) player.sendMessage(Component.text("已从蓝图核心重新开始虚拟装配。"));
             inventory.setContents(render(holder));
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            holder.session = committed;
+            centerOnNext(holder);
             player.sendMessage(Component.text("装配步骤未完成：" + failure.getMessage()));
             inventory.setContents(render(holder));
         }
@@ -99,8 +110,7 @@ final class BlueprintAssemblyMenu implements Listener {
     }
 
     private BlueprintAssemblySession load(Player player, boolean reset) {
-        var data = player.getPersistentDataContainer();
-        byte[] stored = data.get(checkpointKey, PersistentDataType.BYTE_ARRAY);
+        byte[] stored = stateStore.get(player, checkpointKey);
         if (!reset && stored != null) {
             BlueprintAssemblySession resumed = BlueprintAssemblySession.resume(player.getUniqueId(), stored, codec, catalog, budget);
             Blueprint saved = editor.loadSaved(player);
@@ -132,8 +142,6 @@ final class BlueprintAssemblyMenu implements Listener {
         }
         holder.session.placeNextAt(x, y, holder.layer);
         centerOnNext(holder);
-        if (holder.session.complete()) player.sendMessage(Component.text("虚拟装配完成，共 " + holder.session.totalComponents() + " 个模块。"));
-        else player.sendMessage(Component.text("已装配 " + holder.session.placedCount() + "/" + holder.session.totalComponents() + "。"));
     }
 
     private void activate(Player player, AssemblyHolder holder, int slot) {
@@ -144,7 +152,6 @@ final class BlueprintAssemblyMenu implements Listener {
             if (saved == null) throw new IllegalStateException("No saved blueprint is available");
             holder.session = BlueprintAssemblySession.start(player.getUniqueId(), saved, catalog, budget);
             centerOnNext(holder);
-            player.sendMessage(Component.text("已从蓝图核心重新开始虚拟装配。"));
         } else if (slot == CLOSE) player.closeInventory();
     }
 
@@ -158,7 +165,7 @@ final class BlueprintAssemblyMenu implements Listener {
     }
 
     private void persist(Player player, BlueprintAssemblySession session) {
-        player.getPersistentDataContainer().set(checkpointKey, PersistentDataType.BYTE_ARRAY, session.encodeCheckpoint(codec));
+        stateStore.set(player, checkpointKey, session.encodeCheckpoint(codec));
     }
 
     private ItemStack[] render(AssemblyHolder holder) {

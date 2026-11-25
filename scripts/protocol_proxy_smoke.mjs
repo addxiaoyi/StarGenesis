@@ -1,5 +1,5 @@
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statfsSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, statfsSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
@@ -18,7 +18,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'reuse-directory'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'reuse-directory', 'player-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -60,7 +60,8 @@ function parseArguments(arguments_) {
     serverBPort: port + 2,
     detach: values.has('detach'),
     factoryOnly: values.has('factory-only'),
-    reuseDirectory: values.has('reuse-directory')
+    reuseDirectory: values.has('reuse-directory'),
+    playerStateFaults: values.has('player-state-faults')
   }
 }
 
@@ -87,8 +88,10 @@ const result = {
     java_processes_started_during_run: [],
     java_process_probe_errors: []
   },
-  scope: 'Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred.',
+  scope: 'Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. '
+    + 'Offline clients are not human acceptance. Optional player-state faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss.',
   servers: {},
+  intentional_restarts: [],
   clients: {},
   checks: {},
   passed: false
@@ -98,6 +101,7 @@ const MINIMUM_FREE_BYTES = (options.reuseDirectory ? 64 : options.backendJar ? 2
 const children = new Map()
 const bots = []
 const knownJavaPids = new Set()
+const processRuns = new Map()
 let processMonitor = null
 
 function sha256(path) {
@@ -268,7 +272,9 @@ function prepareVelocity(directory, secret) {
 }
 
 function launchProcess(name, jar, workingDirectory, heap, processorCount = 2, arguments_ = ['--nogui']) {
-  const logPath = join(options.directory, `${name}-${startedAt}.log`)
+  const run = (processRuns.get(name) ?? 0) + 1
+  processRuns.set(name, run)
+  const logPath = join(options.directory, `${name}-${startedAt}-${run}.log`)
   writeFileSync(logPath, '')
   const entryPoint = name !== 'velocity' && options.backendJar
     ? ['-cp', [options.backendJar, ...libraryJars(join(options.runtimeDirectory, 'libraries'))].join(delimiter),
@@ -472,7 +478,87 @@ async function testFactoryRelay(source, target) {
     'plugins', 'StarGenesis', 'factory-v1.checkpoint'))
 }
 
+async function testPlayerStateFaults(source, target, serverADirectory, serverBDirectory) {
+  const targetUuid = offlinePlayerUuid(target.username)
+  const outbox = join(serverADirectory, 'plugins', 'StarGenesis', 'protocol-relay', 'outbox')
+  const stateDirectory = join(serverBDirectory, 'plugins', 'StarGenesis', 'player-state', targetUuid)
+  const checkpoint = join(stateDirectory, 'protocol-inbox.state')
+  const originalHash = sha256(checkpoint)
+  const mode = statSync(stateDirectory).mode & 0o777
+  let pendingPath, pendingPacket
+  const sourceMessages = []
+  const recordMessage = message => sourceMessages.push(String(message))
+  source.on('messagestr', recordMessage)
+  chmodSync(stateDirectory, 0o555)
+  try {
+    let denied = false
+    try { writeFileSync(join(stateDirectory, 'write-probe.tmp'), '') }
+    catch (error) { if (error.code !== 'EACCES') throw error; denied = true }
+    if (!denied) throw new Error('Host did not enforce the storage write fault')
+    const initialOutput = result.servers.hub_b.output.length
+    await commandReply(source, `/genesis protocol relay hub_b ${targetUuid} 44`, '跨服协议消息已进入持久发件箱')
+    const pending = readdirSync(outbox).filter(name => name.endsWith('.bin'))
+    if (pending.length !== 1) throw new Error(`Expected one pending message on storage fault, got ${pending.length}`)
+    pendingPath = join(outbox, pending[0]); pendingPacket = readFileSync(pendingPath)
+    await waitFor(() => (result.servers.hub_b.output.slice(initialOutput)
+      .match(/Cross-server protocol inbox rejected a message:/g) ?? []).length >= 2,
+    20_000, 'two target write failures across relay retry intervals')
+    result.checks.target_write_fault_keeps_source_outbox = existsSync(pendingPath)
+      && readFileSync(pendingPath).equals(pendingPacket)
+    result.checks.target_write_fault_has_no_positive_or_negative_ack = !sourceMessages.some(message =>
+      message.includes('跨服协议消息已写入目标收件箱') || message.includes('目标服务器拒绝了跨服协议消息'))
+    result.checks.target_write_fault_preserves_inbox_and_receipts = sha256(checkpoint) === originalHash
+    if (!result.checks.target_write_fault_keeps_source_outbox
+        || !result.checks.target_write_fault_has_no_positive_or_negative_ack
+        || !result.checks.target_write_fault_preserves_inbox_and_receipts)
+      throw new Error('Storage failure incorrectly acknowledged or mutated a relay message')
+  } finally {
+    chmodSync(stateDirectory, mode)
+    source.removeListener('messagestr', recordMessage)
+  }
+  await waitForMessage(source, message => message.includes('跨服协议消息已写入目标收件箱。'), 'retry after storage repair')
+  const delivered = await inboxMessages(target)
+  result.checks.storage_repair_retries_once = delivered.length === 1 && delivered[0].includes('sequence=2:44')
+    && !existsSync(pendingPath)
+  await commandReply(target, '/genesis protocol inbox clear', '协议收件箱已清空')
+  const clearedHash = sha256(checkpoint)
+  result.checks.clear_persists_receipts_before_crash = clearedHash !== originalHash
+
+  const child = children.get('hub_b')
+  if (!child || child.exitCode !== null || child.signalCode !== null) throw new Error('Owned target JVM is not running')
+  await new Promise((resolvePromise, reject) => {
+    const timer = setTimeout(() => reject(new Error('Owned target JVM did not exit after SIGKILL')), 10_000)
+    child.once('exit', (_code, signal) => {
+      clearTimeout(timer)
+      if (signal !== 'SIGKILL') reject(new Error(`Unexpected target exit: ${signal}`))
+      else resolvePromise()
+    })
+    child.kill('SIGKILL')
+  })
+  target.quit('reconnect after target process crash')
+  const previous = result.servers.hub_b
+  result.intentional_restarts.push({ name: 'hub_b', pid: previous.pid,
+    exit_code: child.exitCode, signal: child.signalCode, log_file: previous.logPath.slice(options.directory.length + 1),
+    log_sha256: sha256(previous.logPath) })
+  result.checks.receipts_file_survives_target_process_crash = sha256(checkpoint) === clearedHash
+  launchProcess('hub_b', options.serverJar, serverBDirectory, '512M')
+  await waitForChildText('Done (', 'hub_b')
+  if (!result.servers.hub_b.output.includes('StarGenesis ready')) throw new Error('Plugin did not enable after target crash')
+  const reconnected = await connectBot(target.username, '127.0.0.1')
+  const replayAck = waitForMessage(source, message => message.includes('跨服协议消息已写入目标收件箱。'),
+    'deduplicated replay after target crash')
+  writeFileSync(pendingPath, pendingPacket)
+  await replayAck
+  result.checks.crash_replay_does_not_resurrect_cleared_message = (await inboxMessages(reconnected)).length === 0
+    && sha256(checkpoint) === clearedHash
+  result.checks.crash_replay_removes_source_outbox = !existsSync(pendingPath)
+  result.checks.real_settlement_stays_disabled = [serverADirectory, serverBDirectory].every(directory =>
+    /allow-real-settlement:\s*false/.test(readFileSync(join(directory, 'plugins', 'StarGenesis', 'config.yml'), 'utf8')))
+}
+
 async function main() {
+  if (options.playerStateFaults && (process.platform === 'win32' || process.getuid?.() === 0 || options.factoryOnly))
+    throw new Error('--player-state-faults requires a non-root POSIX protocol test')
   mkdirSync(dirname(options.result), { recursive: true })
   if (existsSync(options.result)) throw new Error(`Result file already exists: ${options.result}`)
   for (const path of [options.serverJar, options.velocityJar, options.pluginJar,
@@ -622,6 +708,7 @@ async function main() {
   await replayAcknowledgement
   result.checks.cleared_inbox_suppresses_same_signed_packet = (await inboxMessages(target)).length === 0
   result.checks.replayed_outbox_removed = !existsSync(pendingPath)
+  if (options.playerStateFaults) await testPlayerStateFaults(source, target, serverADirectory, serverBDirectory)
 }
 
 try {
@@ -658,6 +745,8 @@ try {
     && Object.values(result.checks).every(Boolean)
     && Object.keys(result.servers).length === 3
     && Object.values(result.servers).every(server => server.exit_code === 0)
+    && (!options.playerStateFaults || (result.intentional_restarts.length === 1
+      && result.intentional_restarts[0].signal === 'SIGKILL'))
   writeFileSync(options.result, `${JSON.stringify(result, null, 2)}\n`)
   console.log(JSON.stringify(result, null, 2))
 }

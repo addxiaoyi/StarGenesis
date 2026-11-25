@@ -19,7 +19,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
@@ -37,17 +36,19 @@ final class ProtocolMenu implements Listener {
     private static final int CLOSE_SLOT = 22;
 
     private final JavaPlugin plugin;
+    private final PlayerStateStore stateStore;
     private final NamespacedKey stateKey;
     private final Protocol starterProtocol;
     private final ProtocolPayloadCodec payloadCodec = new ProtocolPayloadCodec();
     private final ProtocolNetworkService network;
     private final ProtocolInboxMenu inboxMenu;
 
-    ProtocolMenu(JavaPlugin plugin, ProtocolNetworkService network, ProtocolInboxMenu inboxMenu) {
+    ProtocolMenu(JavaPlugin plugin, ProtocolNetworkService network, ProtocolInboxMenu inboxMenu, PlayerStateFileStore files) {
         this.plugin = plugin;
         this.network = network;
         this.inboxMenu = inboxMenu;
         stateKey = new NamespacedKey(plugin, "protocol-chips-v1");
+        stateStore = new PlayerStateStore(files, "protocol-chips", stateKey);
         starterProtocol = loadStarterProtocol();
         if (!starterProtocol.metadata().id().value().equals(ProtocolChipState.STARTER_PROTOCOL_ID))
             throw new IllegalStateException("Bundled starter protocol identifier changed unexpectedly");
@@ -57,10 +58,10 @@ final class ProtocolMenu implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         try {
             network.playerJoined(event.getPlayer(), loadState(event.getPlayer()));
-        } catch (IllegalArgumentException failure) {
+        } catch (IllegalArgumentException | IllegalStateException failure) {
             plugin.getLogger().warning("Rejected protocol chip checkpoint for " + event.getPlayer().getUniqueId()
                     + ": " + failure.getMessage());
-            event.getPlayer().sendMessage(Component.text("协议芯片存档无效，请使用 /genesis protocol 重置后重新解锁。"));
+            event.getPlayer().sendMessage(Component.text("协议芯片存档暂不可用，请联系管理员检查存储。"));
         }
     }
 
@@ -100,7 +101,7 @@ final class ProtocolMenu implements Listener {
             holder.inventory = inventory;
             inventory.setContents(render(state));
             player.openInventory(inventory);
-        } catch (IllegalArgumentException failure) {
+        } catch (IllegalArgumentException | IllegalStateException failure) {
             player.sendMessage(Component.text("无法读取协议芯片存档：" + failure.getMessage()));
             plugin.getLogger().warning("Rejected protocol chip checkpoint for " + player.getUniqueId()
                     + ": " + failure.getMessage());
@@ -109,7 +110,7 @@ final class ProtocolMenu implements Listener {
 
     private void reset(Player player) {
         ProtocolChipState state = ProtocolChipState.empty(player.getUniqueId());
-        player.getPersistentDataContainer().set(stateKey, PersistentDataType.BYTE_ARRAY,
+        stateStore.set(player, stateKey,
                 ProtocolChipStateCodec.encode(state));
         network.playerJoined(player, state);
         player.sendMessage(Component.text("协议芯片已重置。入门协议可在界面中重新解锁。"));
@@ -137,18 +138,21 @@ final class ProtocolMenu implements Listener {
         if (slot != ACTION_SLOT) return;
         try {
             String protocolId = starterProtocol.metadata().id().value();
+            ProtocolChipState staged;
+            String message;
             if (!holder.state.isUnlocked(protocolId)) {
-                holder.state = holder.state.unlock(protocolId);
-                player.sendMessage(Component.text("已解锁公开入门协议芯片：" + protocolId));
+                staged = holder.state.unlock(protocolId);
+                message = "已解锁公开入门协议芯片：" + protocolId;
             } else if (holder.state.equippedProtocolId().equals(protocolId)) {
-                holder.state = holder.state.unequip();
-                player.sendMessage(Component.text("已卸下协议芯片。"));
+                staged = holder.state.unequip();
+                message = "已卸下协议芯片。";
             } else {
-                holder.state = holder.state.equip(protocolId);
-                player.sendMessage(Component.text("已装备协议芯片：" + protocolId));
+                staged = holder.state.equip(protocolId);
+                message = "已装备协议芯片：" + protocolId;
             }
-            player.getPersistentDataContainer().set(stateKey, PersistentDataType.BYTE_ARRAY,
-                    ProtocolChipStateCodec.encode(holder.state));
+            stateStore.set(player, stateKey, ProtocolChipStateCodec.encode(staged));
+            holder.state = staged;
+            player.sendMessage(Component.text(message));
             inventory.setContents(render(holder.state));
         } catch (IllegalArgumentException | IllegalStateException failure) {
             player.sendMessage(Component.text("协议芯片状态未更改：" + failure.getMessage()));
@@ -161,10 +165,10 @@ final class ProtocolMenu implements Listener {
     }
 
     ProtocolChipState loadState(Player player) {
-        byte[] encoded = player.getPersistentDataContainer().get(stateKey, PersistentDataType.BYTE_ARRAY);
+        byte[] encoded = stateStore.get(player, stateKey);
         if (encoded == null) {
             ProtocolChipState state = ProtocolChipState.empty(player.getUniqueId());
-            player.getPersistentDataContainer().set(stateKey, PersistentDataType.BYTE_ARRAY,
+            stateStore.set(player, stateKey,
                     ProtocolChipStateCodec.encode(state));
             return state;
         }
@@ -201,8 +205,8 @@ final class ProtocolMenu implements Listener {
                     }
                     network.send(senderId, senderDisplayName, senderState, recipient.getUniqueId(),
                             recipientState, protocolId, payload);
-                } catch (IllegalArgumentException failure) {
-                    network.feedback(senderId, "目标玩家的协议芯片存档无效。");
+                } catch (IllegalArgumentException | IllegalStateException failure) {
+                    network.feedback(senderId, "目标玩家的协议芯片存档暂不可用。");
                 }
             }, () -> network.feedback(senderId, "目标玩家已离线，消息未发送。"), 1L);
         } catch (IllegalArgumentException failure) {
@@ -257,6 +261,9 @@ final class ProtocolMenu implements Listener {
                             new dev.stargenesis.api.sim.AgentId(packet.recipientId()), packet.protocolId(), packet.payload()),
                     packet.senderName(), packet.messageId());
             return inboxMenu.appendRelay(recipient, entry, packet.messageId(), packet.expiresAtMillis(), now);
+        } catch (PlayerStateStore.UnavailableException unavailable) {
+            // No rejection ACK on a storage fault: the sender must retain its durable outbox for retry.
+            throw unavailable;
         } catch (IllegalArgumentException | IllegalStateException failure) {
             plugin.getLogger().warning("Rejected relayed protocol message for " + recipient.getUniqueId()
                     + ": " + failure.getMessage());

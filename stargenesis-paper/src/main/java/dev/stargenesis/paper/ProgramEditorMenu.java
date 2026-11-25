@@ -13,18 +13,17 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 final class ProgramEditorMenu implements Listener {
@@ -44,14 +43,16 @@ final class ProgramEditorMenu implements Listener {
     private final JavaPlugin plugin;
     private final LaboratoryMenu laboratory;
     private final DesignCodec codec = new DesignCodec();
+    private final PlayerStateStore stateStore;
     private final NamespacedKey editorKey;
     private final NamespacedKey savedProgramKey;
 
-    ProgramEditorMenu(JavaPlugin plugin, LaboratoryMenu laboratory) {
+    ProgramEditorMenu(JavaPlugin plugin, LaboratoryMenu laboratory, PlayerStateFileStore files) {
         this.plugin = plugin;
         this.laboratory = laboratory;
         editorKey = new NamespacedKey(plugin, "program-editor-checkpoint-v1");
         savedProgramKey = new NamespacedKey(plugin, "program-saved-v1");
+        stateStore = new PlayerStateStore(files, "program", editorKey, savedProgramKey);
     }
 
     void open(Player player, boolean reset) {
@@ -66,7 +67,7 @@ final class ProgramEditorMenu implements Listener {
             holder.inventory = inventory;
             inventory.setContents(render(holder));
             player.openInventory(inventory);
-        } catch (IllegalArgumentException | SecurityException failure) {
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text("无法打开行为图编辑器：" + failure.getMessage()));
         }
     }
@@ -79,7 +80,7 @@ final class ProgramEditorMenu implements Listener {
                 return;
             }
             laboratory.runProgram(player, program);
-        } catch (IllegalArgumentException | SecurityException failure) {
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text("已保存行为图无效：" + failure.getMessage()));
         }
     }
@@ -96,12 +97,22 @@ final class ProgramEditorMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
+        ProgramEditorSession committed = holder.session;
         try {
-            if (slot < NODE_SLOTS) selectNode(player, holder, slot);
+            holder.session = ProgramEditorSession.resume(player.getUniqueId(), committed.encodeCheckpoint(codec), codec);
+            if (slot == SAVE) {
+                String encoded = holder.session.save(codec);
+                stateStore.set(player, Map.of(savedProgramKey, encoded.getBytes(StandardCharsets.UTF_8),
+                        editorKey, holder.session.encodeCheckpoint(codec)));
+                player.sendMessage(Component.text("行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。"));
+            } else if (slot < NODE_SLOTS) selectNode(player, holder, slot);
             else activate(player, holder, slot);
-            persistEditor(player, holder.session);
+            if (slot != SAVE) persistEditor(player, holder.session);
             inventory.setContents(render(holder));
         } catch (IllegalArgumentException | IllegalStateException failure) {
+            holder.session = committed;
+            holder.firstInput = null;
+            holder.secondInput = null;
             player.sendMessage(Component.text("行为图操作未应用：" + failure.getMessage()));
             inventory.setContents(render(holder));
         }
@@ -112,22 +123,9 @@ final class ProgramEditorMenu implements Listener {
         if (event.getView().getTopInventory().getHolder() instanceof ProgramHolder) event.setCancelled(true);
     }
 
-    @EventHandler
-    public void onClose(InventoryCloseEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof ProgramHolder holder
-                && event.getPlayer() instanceof Player player && holder.playerId.equals(player.getUniqueId())) {
-            try {
-                persistEditor(player, holder.session);
-            } catch (IllegalArgumentException | IllegalStateException failure) {
-                plugin.getLogger().warning("Could not persist program editor for " + player.getUniqueId()
-                        + ": " + failure.getMessage());
-            }
-        }
-    }
-
     private ProgramEditorSession loadEditor(Player player, boolean reset) {
         if (!reset) {
-            byte[] checkpoint = player.getPersistentDataContainer().get(editorKey, PersistentDataType.BYTE_ARRAY);
+            byte[] checkpoint = stateStore.get(player, editorKey);
             if (checkpoint != null) return ProgramEditorSession.resume(player.getUniqueId(), checkpoint, codec);
             Program saved = loadSaved(player);
             if (saved != null) return ProgramEditorSession.edit(player.getUniqueId(), saved);
@@ -138,7 +136,7 @@ final class ProgramEditorMenu implements Listener {
     }
 
     private Program loadSaved(Player player) {
-        byte[] stored = player.getPersistentDataContainer().get(savedProgramKey, PersistentDataType.BYTE_ARRAY);
+        byte[] stored = stateStore.get(player, savedProgramKey);
         if (stored == null) return null;
         String json = new String(stored, StandardCharsets.UTF_8);
         if (!java.util.Arrays.equals(stored, json.getBytes(StandardCharsets.UTF_8)))
@@ -223,11 +221,6 @@ final class ProgramEditorMenu implements Listener {
                     + " | 每步上限 " + compiled.maxInstructionsPerStep()));
             compiled.instructions().stream().limit(8).forEach(instruction -> player.sendMessage(Component.text(
                     instruction.id() + " " + instruction.operation() + " " + instruction.inputType() + " → " + instruction.outputType())));
-        } else if (slot == SAVE) {
-            String encoded = holder.session.save(codec);
-            player.getPersistentDataContainer().set(savedProgramKey, PersistentDataType.BYTE_ARRAY,
-                    encoded.getBytes(StandardCharsets.UTF_8));
-            player.sendMessage(Component.text("行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。"));
         } else if (slot == CLOSE) {
             player.closeInventory();
         }
@@ -245,7 +238,7 @@ final class ProgramEditorMenu implements Listener {
     }
 
     private void persistEditor(Player player, ProgramEditorSession session) {
-        player.getPersistentDataContainer().set(editorKey, PersistentDataType.BYTE_ARRAY, session.encodeCheckpoint(codec));
+        stateStore.set(player, editorKey, session.encodeCheckpoint(codec));
     }
 
     private ItemStack[] render(ProgramHolder holder) {
@@ -309,7 +302,7 @@ final class ProgramEditorMenu implements Listener {
 
     private static final class ProgramHolder implements InventoryHolder {
         private final UUID playerId;
-        private final ProgramEditorSession session;
+        private ProgramEditorSession session;
         private Inventory inventory;
         private int operationIndex;
         private String firstInput;

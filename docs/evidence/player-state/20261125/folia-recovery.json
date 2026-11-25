@@ -1,0 +1,143 @@
+{
+  "phase": "P1-P5/P7 player checkpoint migration and process-crash recovery",
+  "kind": "folia",
+  "lifecycle": "completed",
+  "passed": true,
+  "started_at": "2026-11-25T10:48:24.496Z",
+  "checks": {
+    "legacy_plugin_did_not_create_atomic_records": true,
+    "laboratory_legacy_pdc_created": true,
+    "blueprint_legacy_pdc_created": true,
+    "assembly_legacy_pdc_created": true,
+    "program_legacy_pdc_created": true,
+    "protocol-chips_legacy_pdc_created": true,
+    "protocol-inbox_legacy_pdc_created": true,
+    "ecology_legacy_pdc_created": true,
+    "arena_legacy_pdc_created": true,
+    "laboratory_migration_preserves_all_fields_and_ui": true,
+    "blueprint_migration_preserves_all_fields_and_ui": true,
+    "assembly_migration_preserves_all_fields_and_ui": true,
+    "program_migration_preserves_all_fields_and_ui": true,
+    "protocol-chips_migration_preserves_all_fields_and_ui": true,
+    "protocol-inbox_migration_preserves_all_fields_and_ui": true,
+    "ecology_migration_preserves_all_fields_and_ui": true,
+    "arena_migration_preserves_all_fields_and_ui": true,
+    "laboratory_49_write_fault_preserves_record": true,
+    "laboratory_49_no_false_success": true,
+    "blueprint_49_write_fault_preserves_record": true,
+    "blueprint_53_write_fault_preserves_record": true,
+    "blueprint_53_no_false_success": true,
+    "assembly_22_write_fault_preserves_record": true,
+    "assembly_22_no_false_success": true,
+    "program_48_write_fault_preserves_record": true,
+    "program_52_write_fault_preserves_record": true,
+    "program_52_no_false_success": true,
+    "protocol-inbox_47_write_fault_preserves_record": true,
+    "protocol-inbox_47_no_false_success": true,
+    "protocol-chips_15_write_fault_preserves_record": true,
+    "protocol-chips_15_no_false_success": true,
+    "ecology_49_write_fault_preserves_record": true,
+    "arena_15_write_fault_preserves_record": true,
+    "arena_22_write_fault_preserves_record": true,
+    "arena_22_no_false_success": true,
+    "laboratory_retry_committed_new_state": true,
+    "blueprint_retry_committed_new_state": true,
+    "assembly_retry_committed_new_state": true,
+    "program_retry_committed_new_state": true,
+    "protocol-chips_retry_committed_new_state": true,
+    "protocol-inbox_retry_committed_new_state": true,
+    "ecology_retry_committed_new_state": true,
+    "arena_retry_committed_new_state": true,
+    "other_player_state_unchanged": true,
+    "clients_online_at_process_kill": true,
+    "stale_legacy_playerdata_restored_before_restart": true,
+    "laboratory_recovered_after_sigkill_and_stale_pdc": true,
+    "blueprint_recovered_after_sigkill_and_stale_pdc": true,
+    "assembly_recovered_after_sigkill_and_stale_pdc": true,
+    "program_recovered_after_sigkill_and_stale_pdc": true,
+    "protocol-chips_recovered_after_sigkill_and_stale_pdc": true,
+    "protocol-inbox_recovered_after_sigkill_and_stale_pdc": true,
+    "ecology_recovered_after_sigkill_and_stale_pdc": true,
+    "arena_recovered_after_sigkill_and_stale_pdc": true,
+    "corruption_never_falls_back_to_legacy_pdc": true,
+    "cross_player_record_rejected": true,
+    "peer_can_reopen_after_record_repair": true,
+    "real_settlement_disabled": true,
+    "expected_lifecycles_completed": true
+  },
+  "lifecycles": [
+    {
+      "legacy": true,
+      "pid": 1512241,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "legacy": false,
+      "pid": 1513046,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "legacy": false,
+      "pid": 1513512,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    }
+  ],
+  "plugin_sha256": "648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427",
+  "legacy_plugin_sha256": "488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f",
+  "server_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "script_sha256": "60f9f389a29baa893c8e88f59be32ddc081fdfa28345e79dc9bfc4e4b0095891",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "owners": [
+    "0ffa507d-7c2a-3abc-b4da-605534673972",
+    "b7e1cd19-d171-3e53-82af-959ce8065f08"
+  ],
+  "state": {
+    "laboratory": {
+      "migrated_sha256": "8796b86ae8acae6e7cba565cba215fc9ee4d069e31c7109410e478f0205e5796",
+      "committed_sha256": "48fb7befca866c32f6f863d724c17940e3c57d0b974c42a808f2999532315bd3"
+    },
+    "blueprint": {
+      "migrated_sha256": "c8f15c830aaa47ab9634f9bd366602384528012ff6ba9e237578c48292e6e4ff",
+      "committed_sha256": "c88ad56c3eeae7728a0ba4b7aefb632c93499ef69b09e9d48da2a31656bb8c4e"
+    },
+    "assembly": {
+      "migrated_sha256": "9e3da47e3f296ab1b40737e79ed9f057b3ca3842346ce6f50c5e42dd68c6e5bd",
+      "committed_sha256": "e55bbfaa63a09dac6ae0db818b777f7e11fbe3753f94d9f7a769c9e66fd616ae"
+    },
+    "program": {
+      "migrated_sha256": "de982938c9101f0245677e80c2876c3c20d2376997472fb4b810ce93c56407bf",
+      "committed_sha256": "ca615d68da585acb1cc96be13e075cd0d5a8f72801fabfcbddd9227a4858a248"
+    },
+    "protocol-chips": {
+      "migrated_sha256": "1960b3ac51272fc30acc2ca4468776bd5ec5c45aa1c4ec6846c189e3115a9d7c",
+      "committed_sha256": "70471818048c742ff260167869324f2cda5a968fdec15e894519de8e72cddf0a"
+    },
+    "protocol-inbox": {
+      "migrated_sha256": "8a6aba816ad9d6fd3cf24079685ded57165d2a4e344c9094f483b705586f85d9",
+      "committed_sha256": "6e8b9feaa653a19c2d41bd2d2c0289ccd7dceb83512e7e3cad4fa5cd6e67ebae"
+    },
+    "ecology": {
+      "migrated_sha256": "d38d254014f748803ad66e75d52b9ff688759aefe96a65e25d07b408dda3aae8",
+      "committed_sha256": "86494936c1c80f1c2f11f2a7b38b8213ae4ae1a45b0360f8c07839a85bfb1c52"
+    },
+    "arena": {
+      "migrated_sha256": "aabb1d2a54d5e310f66ab541c1b71521a8132b7bc46f926bcb4c1d64136559ce",
+      "committed_sha256": "88dd649a09f5b517e8ffef42c6da0ff2229290952f60943adeb815ed23ae1389"
+    }
+  },
+  "scope": "Two offline Minecraft clients on a shared local host. Legacy plugin creates genuine PDC; current plugin imports it. POSIX directory write faults precede retries. Only the owned test JVM is killed, with clients online; old playerdata is then restored before restart. No human, power-loss, isolated-performance or real-settlement acceptance.",
+  "server_version": "1.21.11-14-ver/1.21.11@529aabc",
+  "legacy_playerdata_sha256": [
+    "5a26bb94e4a87bcaa53ebfb672af49732b0794b64388577e6e2fc1c3f170dceb",
+    "eedf91934dca577fb3d81774ed223c0d47a6593eff12bf2008e45731084d3d14"
+  ],
+  "completed_at": "2026-11-25T10:49:02.932Z",
+  "server_log_sha256": "a0d0b6c9bf1a8b603bc4ca31c6ef21fb6f51eae4f7dbbfe21c6a6570d4d47ab5",
+  "command_log_sha256": "bf18094a1e633aed044ee3b510ae1bba4004e8379e16b9fc93a952989216ff99"
+}

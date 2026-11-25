@@ -18,7 +18,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
@@ -35,13 +34,15 @@ final class LaboratoryMenu implements Listener {
     private final JavaPlugin plugin;
     private final SimulationBudget budget;
     private final long stepDurationMillis;
+    private final PlayerStateStore stateStore;
     private final NamespacedKey checkpointKey;
 
-    LaboratoryMenu(JavaPlugin plugin, SimulationBudget budget, long stepDurationMillis) {
+    LaboratoryMenu(JavaPlugin plugin, SimulationBudget budget, long stepDurationMillis, PlayerStateFileStore files) {
         this.plugin = plugin;
         this.budget = budget;
         this.stepDurationMillis = stepDurationMillis;
         checkpointKey = new NamespacedKey(plugin, "laboratory-checkpoint-v1");
+        stateStore = new PlayerStateStore(files, "laboratory", checkpointKey);
     }
 
     void open(Player player, boolean reset) {
@@ -63,7 +64,7 @@ final class LaboratoryMenu implements Listener {
         LaboratorySession session = load(player, false);
         if (session == null) return;
         LaboratorySession.ProgramRun run = session.run(program);
-        player.getPersistentDataContainer().set(checkpointKey, PersistentDataType.BYTE_ARRAY, run.checkpoint());
+        stateStore.set(player, checkpointKey, run.checkpoint());
         ProgramExecutionResult execution = run.execution();
         player.sendMessage(Component.text("行为图 " + execution.status() + " | 指令 " + execution.instructionsExecuted()
                 + " | 生成动作 " + execution.commands().size()));
@@ -96,9 +97,9 @@ final class LaboratoryMenu implements Listener {
             return;
         }
 
-        LaboratorySession session = load(player, false);
-        if (session == null) return;
         try {
+            LaboratorySession session = load(player, false);
+            if (session == null) return;
             GridWorldSnapshot before = session.snapshot();
             if (before.tick() >= budget.maxSteps() && button.action != null) {
                 player.sendMessage(Component.text("实验步数预算已用完。使用 /genesis lab reset 开始新实验。"));
@@ -111,7 +112,7 @@ final class LaboratoryMenu implements Listener {
                     arguments = Map.of("amount", Math.max(1, inventory));
                 }
                 StepResult result = session.act(button.action, arguments);
-                player.getPersistentDataContainer().set(checkpointKey, PersistentDataType.BYTE_ARRAY,
+                stateStore.set(player, checkpointKey,
                         session.encodeCheckpoint());
                 sendOutcome(player, result);
             }
@@ -129,11 +130,10 @@ final class LaboratoryMenu implements Listener {
     }
 
     private LaboratorySession load(Player player, boolean reset) {
-        var data = player.getPersistentDataContainer();
-        byte[] stored = data.get(checkpointKey, PersistentDataType.BYTE_ARRAY);
+        byte[] stored = stateStore.get(player, checkpointKey);
         if (reset || stored == null) {
             LaboratorySession created = LaboratorySession.start(player.getUniqueId(), budget, stepDurationMillis);
-            data.set(checkpointKey, PersistentDataType.BYTE_ARRAY, created.encodeCheckpoint());
+            stateStore.set(player, checkpointKey, created.encodeCheckpoint());
             return created;
         }
         try {
