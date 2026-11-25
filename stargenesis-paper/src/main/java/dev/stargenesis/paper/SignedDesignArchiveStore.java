@@ -45,7 +45,7 @@ final class SignedDesignArchiveStore {
         requireDirectory();
         String artifactHash = sha256(encodedArtifact);
         Path target = path(artifactHash);
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+        if (!BoundedFileReader.isAbsent(target)) {
             byte[] existing = readBytes(target);
             if (!MessageDigest.isEqual(existing, encodedArtifact))
                 throw new IOException("Signed design archive hash collision");
@@ -74,7 +74,7 @@ final class SignedDesignArchiveStore {
     }
 
     synchronized List<ImportedDesign> list() throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        if (BoundedFileReader.isAbsent(directory)) return List.of();
         requireDirectory();
         List<ImportedDesign> result = new ArrayList<>();
         for (Path file : listPaths()) result.add(read(file));
@@ -84,16 +84,18 @@ final class SignedDesignArchiveStore {
     synchronized Optional<ImportedDesign> find(String artifactHash) throws IOException {
         if (artifactHash == null || !artifactHash.matches("[0-9a-f]{64}"))
             throw new IllegalArgumentException("Artifact hash must be a complete lowercase SHA-256");
+        if (BoundedFileReader.isAbsent(directory)) return Optional.empty();
+        requireDirectory();
         Path target = path(artifactHash);
-        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
+        if (BoundedFileReader.isAbsent(target)) return Optional.empty();
         return Optional.of(read(target));
     }
 
     private List<Path> listPaths() throws IOException {
         try (Stream<Path> entries = Files.list(directory)) {
             List<Path> files = entries.filter(file -> file.getFileName().toString().endsWith(EXTENSION))
-                    .sorted(Comparator.comparing(file -> file.getFileName().toString()))
-                    .limit(MAX_ARCHIVED_DESIGNS + 1L).toList();
+                    .limit(MAX_ARCHIVED_DESIGNS + 1L)
+                    .sorted(Comparator.comparing(file -> file.getFileName().toString())).toList();
             if (files.size() > MAX_ARCHIVED_DESIGNS)
                 throw new IOException("Signed design archive exceeds its finite record limit");
             return files;
