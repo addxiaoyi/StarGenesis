@@ -159,6 +159,8 @@ function checkpoint(name, tick, pending) {
 }
 async function storageAccessChecks() {
   const original = fileHash(roomPath)
+  const lobbyStatus = () => command(4, `match ${roomId}`, message => message.includes('tick 0/')
+    && message.includes('revision 4') && message.includes('你的待提交动作 无'))
   const faults = []
   result.storage_access = { original_checkpoint: original, faults }
   for (const [name, path, mode] of [['room-directory', roomDirectory, 0o600], ['room-file', roomPath, 0o000]]) {
@@ -178,7 +180,7 @@ async function storageAccessChecks() {
     check(`storage_${name}_preserves_checkpoint`, fileHash(roomPath) === original
       && readdirSync(roomDirectory).filter(name => name.endsWith('.match')).length === 1)
     await startServer()
-    await status(0, 0)
+    await lobbyStatus()
     const repaired = checkpoint(`storage_${name}_repaired`, 0, [])
     check(`storage_${name}_repair_restores_exact_lobby`, repaired.file_sha256 === original && !repaired.started)
     faults.push({ name, mode: mode.toString(8), checkpoint_after: repaired.file_sha256 })
@@ -191,7 +193,7 @@ async function storageAccessChecks() {
       symlinkSync(dangling ? join(directory, 'missing-room') : saved, roomPath)
       await command(0, `ready ${roomId}`, '竞技房间未保存，旧状态仍有效')
       await command(0, `stop ${roomId}`, '竞技房间未保存，旧状态仍有效')
-      await status(0, 0)
+      await lobbyStatus()
       check(`storage_${name}_start_and_delete_rejected`, lstatSync(roomPath).isSymbolicLink()
         && fileHash(saved) === original)
     } finally {
