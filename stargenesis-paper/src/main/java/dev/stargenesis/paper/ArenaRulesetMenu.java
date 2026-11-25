@@ -195,7 +195,7 @@ final class ArenaRulesetMenu implements Listener {
         try {
             reviews.reject(hash, player.getUniqueId(), reason, signature);
             player.sendMessage(Component.text("已拒绝该规则集，原因已记录。"));
-        } catch (IOException | IllegalArgumentException | SecurityException failure) {
+        } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
             player.sendMessage(Component.text("竞技规则集审核未完成：" + failure.getMessage()));
         }
     }

@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
 import { createHash, generateKeyPairSync } from 'node:crypto'
-import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync,
-  readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync,
+  readFileSync, readdirSync, renameSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import net from 'node:net'
 import { delimiter, dirname, join, resolve } from 'node:path'
@@ -19,12 +19,13 @@ const { values: args } = parseArgs({ options: {
   'runtime-directory': { type: 'string' }, directory: { type: 'string' },
   result: { type: 'string' }, eula: { type: 'string' },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' },
-  help: { type: 'boolean' }
+  'trust-storage-access-checks': { type: 'boolean', default: false }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/arena_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
-    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR]')
+    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] '
+    + '[--trust-storage-access-checks]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
@@ -75,6 +76,7 @@ const result = {
   kind: args.kind, started_at: new Date().toISOString(), checks, restarts: [], approvals: {},
   plugin_sha256: fileHash(pluginJar), server_sha256: fileHash(serverJar),
   script_sha256: fileHash(fileURLToPath(import.meta.url)),
+  trust_storage_access_checks: args['trust-storage-access-checks'],
   fixture_source_sha256: fileHash(join(scriptDirectory, 'fixtures', 'ArenaRecoveryFixtures.java')),
   java: `${javaVersion.stdout}${javaVersion.stderr}`.trim(),
   reviewer, reviewer_fingerprint: reviewerKey.keyFingerprint,
@@ -107,12 +109,127 @@ async function consoleCommand(command, expected) {
   appendFileSync(commandLog, `CONSOLE > ${command}\n`)
   server.stdin.write(`${command}\n`)
   await until(() => output.slice(start).includes(expected), expected)
+  return output.slice(start)
 }
 async function playerCommand(command, expected) {
   const start = messages.length
   appendFileSync(commandLog, `PLAYER > ${command}\n`)
   bot.chat(`/${command}`)
   await until(() => messages.slice(start).some(message => message.includes(expected)), expected)
+  return messages.slice(start)
+}
+
+async function verifyTrustStorageAccess(document) {
+  const snapshotDirectory = join(fixtures, 'trust-snapshots')
+  mkdirSync(snapshotDirectory)
+  const publisherKey = readFileSync(join(fixtures, 'author-public-key.txt'), 'utf8')
+  const stores = [
+    { name: 'publisher', id: author, directory: 'design-trust', key: publisherKey,
+      list: 'genesis design keys', count: 'Trusted design publishers | count=',
+      trust: `genesis design trust ${author} ${publisherKey}`, trusted: `Trusted Ed25519 publisher ${author}`,
+      revoke: `genesis design revoke ${author}`, revoked: `Revoked design signing trust for ${author}`,
+      missing: `No trusted design key for ${author}` },
+    { name: 'reviewer', id: reviewer, directory: 'arena-review-trust', key: reviewerKey.publicKeyBase64,
+      list: 'genesis design reviewers list', count: 'Trusted arena reviewers | count=',
+      trust: `genesis design reviewers trust ${reviewer} ${reviewerKey.publicKeyBase64}`,
+      trusted: `Trusted arena reviewer ${reviewer}`,
+      revoke: `genesis design reviewers revoke ${reviewer}`, revoked: `Revoked arena reviewer signing trust for ${reviewer}`,
+      missing: `No trusted arena reviewer key for ${reviewer}` }
+  ]
+  const hash = document.metadata.hash
+  const pendingBytes = readFileSync(pendingPath(hash))
+  result.trust_records = []
+  for (const store of stores) {
+    store.path = join(data, store.directory, `${store.id}.key`)
+    store.original = readFileSync(store.path)
+    const snapshot = join(snapshotDirectory, `${store.name}-original.key`)
+    copyFileSync(store.path, snapshot)
+    result.trust_records.push({ name: store.name, id: store.id, public_key_base64: store.key,
+      record_sha256: sha(store.original), snapshot })
+  }
+  const failure = 'Design signing operation failed:'
+  async function failedMutation(store, label) {
+    const listed = await consoleCommand(store.list, failure)
+    const revoked = await consoleCommand(store.revoke, failure)
+    const trusted = await consoleCommand(store.trust, failure)
+    check(`${label}_reported_errors`, !listed.includes(`${store.count}0`)
+      && !revoked.includes(store.missing) && !revoked.includes(store.revoked) && !trusted.includes(store.trusted))
+  }
+  async function verifySignatureFailure(store, label, missing = false) {
+    if (store.name === 'publisher') {
+      const response = await consoleCommand('genesis design import success', failure)
+      check(`${label}_signed_import_rejected`, response.includes(missing
+        ? 'Design signing key is not trusted for this author' : 'Cannot read trusted publisher key'))
+    } else {
+      const reason = 'Trust access check'
+      const reject = signArenaReview({ privateKeyPem: reviewerPem, hash, reviewer, decision: 'reject', reason }).signatureBase64
+      const expected = missing ? 'No trusted Ed25519 key is pinned for this reviewer'
+        : 'Cannot read trusted arena reviewer key'
+      await playerCommand(`genesis arena approve ${hash} ${signature(document)}`,
+        `竞技规则集审核未通过：${expected}`)
+      await playerCommand(`genesis arena reject ${hash} ${reject} ${reason}`,
+        `竞技规则集审核未完成：${expected}`)
+      check(`${label}_approve_and_reject_reported_errors`, true)
+    }
+    check(`${label}_no_decision_or_release`, !existsSync(decisionPath(hash))
+      && !existsSync(releasePath(document)) && readFileSync(pendingPath(hash)).equals(pendingBytes))
+  }
+  function preserve(store, label) {
+    check(`${label}_record_preserved`, readFileSync(store.path).equals(store.original))
+  }
+  async function withMode(path, mode, operation) {
+    const original = statSync(path).mode & 0o777
+    try { chmodSync(path, mode); await operation() }
+    finally { chmodSync(path, original) }
+  }
+
+  await withMode(data, 0o600, async () => {
+    for (const store of stores) {
+      assert.throws(() => readFileSync(store.path), { code: 'EACCES' })
+      await failedMutation(store, `${store.name}_parent_search_denied`)
+    }
+  })
+  for (const store of stores) {
+    preserve(store, `${store.name}_parent_repaired`)
+    await withMode(dirname(store.path), 0o600, async () => {
+      assert.throws(() => readFileSync(store.path), { code: 'EACCES' })
+      await failedMutation(store, `${store.name}_directory_search_denied`)
+      await verifySignatureFailure(store, `${store.name}_directory_search_denied`)
+    })
+    preserve(store, `${store.name}_directory_repaired`)
+    await withMode(store.path, 0o000, async () => {
+      assert.throws(() => readFileSync(store.path), { code: 'EACCES' })
+      await consoleCommand(store.list, failure)
+      await verifySignatureFailure(store, `${store.name}_record_read_denied`)
+    })
+    preserve(store, `${store.name}_record_repaired`)
+    await withMode(dirname(store.path), 0o555, async () => {
+      assert.throws(() => writeFileSync(join(dirname(store.path), 'write-probe.tmp'), ''), { code: 'EACCES' })
+      await consoleCommand(store.revoke, failure)
+      await consoleCommand(store.trust, failure)
+    })
+    preserve(store, `${store.name}_write_failure`)
+    for (const dangling of [false, true]) {
+      const saved = join(snapshotDirectory, `${store.name}-link-backup.key`)
+      renameSync(store.path, saved)
+      try {
+        symlinkSync(dangling ? join(snapshotDirectory, 'missing.key') : saved, store.path)
+        await failedMutation(store, `${store.name}_${dangling ? 'dangling' : 'readable'}_link`)
+        await verifySignatureFailure(store, `${store.name}_${dangling ? 'dangling' : 'readable'}_link`)
+        check(`${store.name}_${dangling ? 'dangling' : 'readable'}_link_preserved`,
+          lstatSync(store.path).isSymbolicLink() && readFileSync(saved).equals(store.original))
+      } finally { unlinkSync(store.path); renameSync(saved, store.path) }
+    }
+    await consoleCommand(store.revoke, store.revoked)
+    check(`${store.name}_revoked_after_repair`, !existsSync(store.path))
+    await consoleCommand(store.list, `${store.count}0`)
+    await consoleCommand(store.revoke, store.missing)
+    await verifySignatureFailure(store, `${store.name}_revoked`, true)
+    await consoleCommand(store.trust, store.trusted)
+    await consoleCommand(store.list, `${store.count}1`)
+    preserve(store, `${store.name}_retrusted`)
+    copyFileSync(store.path, join(snapshotDirectory, `${store.name}-restored.key`))
+  }
 }
 function releasePath(document) {
   const metadata = document.metadata
@@ -280,6 +397,7 @@ try {
     `Trusted arena reviewer ${reviewer}`)
   for (const name of ['success', 'dependent'])
     await consoleCommand(`genesis design import ${name}`, documents[name].metadata.hash)
+  if (args['trust-storage-access-checks']) await verifyTrustStorageAccess(success)
   for (const name of ['success', 'dependent', 'acl']) {
     const document = documents[name]
     denyWrites(document)

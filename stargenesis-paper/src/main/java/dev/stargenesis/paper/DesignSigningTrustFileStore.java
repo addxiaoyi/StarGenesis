@@ -38,13 +38,13 @@ final class DesignSigningTrustFileStore implements DesignSigningTrust {
     }
 
     synchronized int count() throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return 0;
+        if (BoundedFileReader.isAbsent(directory)) return 0;
         requireDirectory();
         return listFiles().size();
     }
 
     synchronized List<TrustedKey> loadAll() throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        if (BoundedFileReader.isAbsent(directory)) return List.of();
         requireDirectory();
         List<TrustedKey> result = new ArrayList<>();
         for (Path file : listFiles()) {
@@ -63,10 +63,10 @@ final class DesignSigningTrustFileStore implements DesignSigningTrust {
     @Override
     public synchronized Optional<byte[]> publicKey(UUID author) {
         try {
-            if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
+            if (BoundedFileReader.isAbsent(directory)) return Optional.empty();
             requireDirectory();
             Path file = path(author);
-            if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
+            if (BoundedFileReader.isAbsent(file)) return Optional.empty();
             return Optional.of(read(file, author));
         } catch (IOException failure) {
             throw new IllegalStateException("Cannot read trusted publisher key", failure);
@@ -84,7 +84,10 @@ final class DesignSigningTrustFileStore implements DesignSigningTrust {
         Files.createDirectories(directory);
         requireDirectory();
         Path target = path(author);
-        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS) && listFiles().size() >= MAX_TRUSTED_AUTHORS)
+        boolean absent = BoundedFileReader.isAbsent(target);
+        if (!absent && !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Trusted publisher path is not a regular file");
+        if (absent && listFiles().size() >= MAX_TRUSTED_AUTHORS)
             throw new IOException("Trusted publisher list is full");
         byte[] encoded = encode(author, publicKey);
         Path temporary = Files.createTempFile(directory, "publisher-", ".tmp");
@@ -106,10 +109,10 @@ final class DesignSigningTrustFileStore implements DesignSigningTrust {
     }
 
     synchronized boolean revoke(UUID author) throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return false;
+        if (BoundedFileReader.isAbsent(directory)) return false;
         requireDirectory();
         Path target = path(author);
-        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) return false;
+        if (BoundedFileReader.isAbsent(target)) return false;
         if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Trusted publisher path is not a regular file");
         return Files.deleteIfExists(target);

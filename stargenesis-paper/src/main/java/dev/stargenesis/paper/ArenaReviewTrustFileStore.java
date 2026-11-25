@@ -37,13 +37,13 @@ final class ArenaReviewTrustFileStore {
     }
 
     synchronized int count() throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return 0;
+        if (BoundedFileReader.isAbsent(directory)) return 0;
         requireDirectory();
         return listFiles().size();
     }
 
     synchronized List<TrustedReviewer> loadAll() throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        if (BoundedFileReader.isAbsent(directory)) return List.of();
         requireDirectory();
         List<TrustedReviewer> result = new ArrayList<>();
         for (Path file : listFiles()) {
@@ -61,11 +61,11 @@ final class ArenaReviewTrustFileStore {
 
     synchronized Optional<byte[]> publicKey(UUID reviewer) {
         try {
-            if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
+            if (BoundedFileReader.isAbsent(directory)) return Optional.empty();
             requireDirectory();
             Path file = path(reviewer);
-            return Files.exists(file, LinkOption.NOFOLLOW_LINKS)
-                    ? Optional.of(read(file, reviewer)) : Optional.empty();
+            if (BoundedFileReader.isAbsent(file)) return Optional.empty();
+            return Optional.of(read(file, reviewer));
         } catch (IOException failure) {
             throw new IllegalStateException("Cannot read trusted arena reviewer key", failure);
         }
@@ -82,7 +82,10 @@ final class ArenaReviewTrustFileStore {
         Files.createDirectories(directory);
         requireDirectory();
         Path target = path(reviewer);
-        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS) && listFiles().size() >= MAX_REVIEWERS)
+        boolean absent = BoundedFileReader.isAbsent(target);
+        if (!absent && !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Trusted arena reviewer path is not a regular file");
+        if (absent && listFiles().size() >= MAX_REVIEWERS)
             throw new IOException("Trusted arena reviewer list is full");
         byte[] encoded = encode(reviewer, publicKey);
         Path temporary = Files.createTempFile(directory, "reviewer-", ".tmp");
@@ -104,10 +107,10 @@ final class ArenaReviewTrustFileStore {
     }
 
     synchronized boolean revoke(UUID reviewer) throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return false;
+        if (BoundedFileReader.isAbsent(directory)) return false;
         requireDirectory();
         Path target = path(reviewer);
-        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) return false;
+        if (BoundedFileReader.isAbsent(target)) return false;
         if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Trusted arena reviewer path is not a regular file");
         return Files.deleteIfExists(target);
