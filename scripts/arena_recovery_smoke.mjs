@@ -19,13 +19,14 @@ const { values: args } = parseArgs({ options: {
   'runtime-directory': { type: 'string' }, directory: { type: 'string' },
   result: { type: 'string' }, eula: { type: 'string' },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' },
-  'trust-storage-access-checks': { type: 'boolean', default: false }, help: { type: 'boolean' }
+  'trust-storage-access-checks': { type: 'boolean', default: false },
+  'review-storage-access-checks': { type: 'boolean', default: false }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/arena_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
     + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] '
-    + '[--trust-storage-access-checks]')
+    + '[--trust-storage-access-checks] [--review-storage-access-checks]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
@@ -77,6 +78,7 @@ const result = {
   plugin_sha256: fileHash(pluginJar), server_sha256: fileHash(serverJar),
   script_sha256: fileHash(fileURLToPath(import.meta.url)),
   trust_storage_access_checks: args['trust-storage-access-checks'],
+  review_storage_access_checks: args['review-storage-access-checks'],
   fixture_source_sha256: fileHash(join(scriptDirectory, 'fixtures', 'ArenaRecoveryFixtures.java')),
   java: `${javaVersion.stdout}${javaVersion.stderr}`.trim(),
   reviewer, reviewer_fingerprint: reviewerKey.keyFingerprint,
@@ -230,6 +232,80 @@ async function verifyTrustStorageAccess(document) {
     preserve(store, `${store.name}_retrusted`)
     copyFileSync(store.path, join(snapshotDirectory, `${store.name}-restored.key`))
   }
+}
+
+async function verifyReviewStorageAccess(document) {
+  const snapshots = join(fixtures, 'review-snapshots')
+  mkdirSync(snapshots)
+  const hash = document.metadata.hash
+  const decision = decisionPath(hash), pending = pendingPath(hash)
+  const originals = { decision: readFileSync(decision), pending: readFileSync(pending) }
+  copyFileSync(decision, join(snapshots, 'approved.decision'))
+  copyFileSync(pending, join(snapshots, 'approved.submission'))
+  const archiveFailure = 'Arena review archive could not be read; no decision state is available.'
+  async function failedRecovery(label) {
+    const response = await consoleCommand(`genesis arena recover ${hash} ${reviewer} ${signature(document)}`,
+      'Arena approval recovery failed:')
+    check(`${label}_recovery_reports_access_error`, !response.includes('No persisted arena approval exists')
+      && !response.includes('Recovered approved arena release'))
+  }
+  async function decisionQueries(label) {
+    const listed = await consoleCommand('genesis arena decisions', archiveFailure)
+    const inspected = await consoleCommand(`genesis arena decision ${hash}`, archiveFailure)
+    check(`${label}_queries_report_errors`, !listed.includes('Arena review decisions | records=0')
+      && !inspected.includes('Unknown arena review decision.'))
+  }
+  async function pendingQueries(label) {
+    await playerCommand('genesis arena review', '无法读取竞技审核队列：')
+    const imported = await consoleCommand('genesis design import success', 'Design signing operation failed:')
+    check(`${label}_pending_read_and_resubmit_rejected`, !imported.includes('已提交'))
+  }
+  async function preserved(label) {
+    check(`${label}_review_bytes_preserved`, readFileSync(decision).equals(originals.decision)
+      && readFileSync(pending).equals(originals.pending) && !existsSync(releasePath(document)))
+    await consoleCommand(`genesis arena decision ${hash}`, 'publication=APPROVED_AWAITING_PUBLICATION')
+    await playerCommand('genesis arena review', '待审核竞技规则集 3')
+  }
+  async function withMode(path, mode, unreadable, operation) {
+    const original = statSync(path).mode & 0o777
+    try {
+      chmodSync(path, mode)
+      assert.throws(() => readFileSync(unreadable), { code: 'EACCES' })
+      await operation()
+    } finally { chmodSync(path, original) }
+  }
+  await withMode(join(data, 'arena-reviews'), 0o600, decision, async () => {
+    await decisionQueries('review_parent_denied')
+    await pendingQueries('review_parent_denied')
+    await failedRecovery('review_parent_denied')
+  })
+  await preserved('review_parent_repaired')
+  for (const [name, path] of [['decision', decision], ['pending', pending]]) {
+    for (const file of [false, true]) {
+      const label = `review_${name}_${file ? 'file' : 'directory'}_denied`
+      await withMode(file ? path : dirname(path), file ? 0o000 : 0o600, path, async () => {
+        if (name === 'decision') await decisionQueries(label)
+        else await pendingQueries(label)
+        await failedRecovery(label)
+      })
+      await preserved(label + '_repaired')
+    }
+    for (const dangling of [false, true]) {
+      const label = `review_${name}_${dangling ? 'dangling' : 'readable'}_link`
+      const saved = join(snapshots, `${name}-backup`)
+      renameSync(path, saved)
+      try {
+        symlinkSync(dangling ? join(snapshots, 'missing-record') : saved, path)
+        if (name === 'decision') await decisionQueries(label)
+        else await pendingQueries(label)
+        await failedRecovery(label)
+        check(`${label}_preserved`, lstatSync(path).isSymbolicLink() && readFileSync(saved).equals(originals[name]))
+      } finally { unlinkSync(path); renameSync(saved, path) }
+      await preserved(label + '_repaired')
+    }
+  }
+  copyFileSync(decision, join(snapshots, 'restored.decision'))
+  copyFileSync(pending, join(snapshots, 'restored.submission'))
 }
 function releasePath(document) {
   const metadata = document.metadata
@@ -409,6 +485,7 @@ try {
     preservePending(name, document)
   }
   restoreWrites()
+  if (args['review-storage-access-checks']) await verifyReviewStorageAccess(success)
   // Publish the author's revocation through the same real import and signed approval path.
   await consoleCommand('genesis design import revoked', revoked.metadata.hash)
   await playerCommand(`genesis arena approve ${revoked.metadata.hash} ${signature(revoked)}`, '已审核并发布')

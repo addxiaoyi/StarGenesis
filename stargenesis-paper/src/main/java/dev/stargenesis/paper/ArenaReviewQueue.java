@@ -77,7 +77,7 @@ final class ArenaReviewQueue {
         releases.validateSubmission(candidate, submitter);
         String json = codec.write(candidate);
         Path target = pendingPath(candidate.metadata().hash());
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+        if (!BoundedFileReader.isAbsent(target)) {
             Submission existing = readSubmission(target);
             if (!existing.submitter().equals(submitter)
                     || !existing.ruleset().metadata().hash().equals(candidate.metadata().hash()))
@@ -86,7 +86,7 @@ final class ArenaReviewQueue {
                 throw new IOException("An arena review submission already uses different signing provenance");
             return existing.ruleset();
         }
-        if (Files.exists(decisionPath(candidate.metadata().hash()), LinkOption.NOFOLLOW_LINKS))
+        if (!BoundedFileReader.isAbsent(decisionPath(candidate.metadata().hash())))
             throw new IOException("This arena candidate already has a review decision");
         ensureRoomForPending();
         writeAtomically(target, encodeSubmission(submitter, json, keyFingerprint));
@@ -294,11 +294,8 @@ final class ArenaReviewQueue {
     }
 
     private Submission readSubmission(Path path) throws IOException {
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Arena review submission is missing or not a regular file");
-        long size = Files.size(path);
-        if (size < 64 || size > MAX_FILE_BYTES) throw new IOException("Arena review submission exceeds its byte budget");
-        byte[] encoded = Files.readAllBytes(path);
+        byte[] encoded = BoundedFileReader.readIfPresent(path, 64, MAX_FILE_BYTES, "Arena review submission")
+                .orElseThrow(() -> new IOException("Arena review submission is missing"));
         byte[] payload = verifyChecksum(encoded);
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(payload))) {
             int magic = input.readInt();
@@ -331,7 +328,7 @@ final class ArenaReviewQueue {
     private void writeDecision(String hash, Decision decision) throws IOException {
         List<Path> files = listFiles(decisionDirectory, MAX_DECISIONS, ".decision");
         Path target = decisionPath(hash);
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Review decision is immutable");
+        if (!BoundedFileReader.isAbsent(target)) throw new IOException("Review decision is immutable");
         if (files.size() >= MAX_DECISIONS) throw new IOException("Arena review decision archive is full");
         byte[] encoded;
         try {
@@ -363,15 +360,9 @@ final class ArenaReviewQueue {
 
     private Decision readDecisionIfPresent(String hash) throws IOException {
         Path path = decisionPath(hash);
-        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return null;
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) || Files.size(path) > MAX_DECISION_BYTES)
-            throw new IOException("Arena review decision is invalid");
-        byte[] encoded;
-        try (var input = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
-            encoded = input.readNBytes(MAX_DECISION_BYTES + 1);
-        }
-        if (encoded.length > MAX_DECISION_BYTES)
-            throw new IOException("Arena review decision exceeds its byte budget");
+        Optional<byte[]> record = BoundedFileReader.readIfPresent(path, 64, MAX_DECISION_BYTES, "Arena review decision");
+        if (record.isEmpty()) return null;
+        byte[] encoded = record.orElseThrow();
         byte[] payload = verifyChecksum(encoded);
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(payload))) {
             int magic = input.readInt();
@@ -431,7 +422,7 @@ final class ArenaReviewQueue {
     }
 
     private static List<Path> listFiles(Path directory, int maximum, String suffix) throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        if (BoundedFileReader.isAbsent(directory)) return List.of();
         if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Arena review directory is not a regular directory");
         List<Path> paths;
