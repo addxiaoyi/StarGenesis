@@ -12,7 +12,9 @@ P8 现已实现默认关闭的 etcd 房间复制与自动接管：完整规则�
 
 前一批集群 Java 21 构件 `.work/p8-cluster-v2-java21.jar` SHA-256 为 `276636543e2edfdecfba0aa2b956e43b615c44b90eeec398d821c42b77e4c793`，Java 25 构件 `.work/p8-cluster-v2-java25.jar` 为 `45fde4728abcfb9036e916270ba2300cbbb347f6b31d74e292ed892417b0a126`。两套 JDK 各 446 项全仓测试通过；Node 49 项、每 JDK 28 项签名互操作/mTLS 检查通过；真实 mTLS/三节点 etcd 存储故障各 16 项、Paper/Folia 实服接管各 20 项通过。旧模式回归 Paper 静态 32 项、Folia 独立 26 项通过。已完成测试的 JVM 和 etcd 进程均退出，证据与源码归档见 [cluster-takeover-20261125.json](evidence/p8/cluster-takeover-20261125.json)。尚无这个构件的性能结论。
 
-前一次 60 轮接管测试 `.work/p8-cluster-endurance-20261125.json` 停在 50 轮，worker、probe 和 etcd 的 PID 均已确认不存在；原文件无终止记录，中断原因不明，不计通过。已保留观察记录 `.work/p8-cluster-endurance-interruption-20261125.json`，并用原冻结 `276636...` 构件从头重跑到新路径 `.work/p8-cluster-endurance-rerun-20261125.json`。新 worker PID 2166958，以独立会话运行；继续前读取状态并用 `/proc` 核对，不要重复启动、替换冻结 JAR 或修改正在运行的脚本。新脚本保留逐轮检查点，SIGTERM/SIGINT 会记录失败并清理自有进程；已实际验证 SIGTERM 后两个 probe 和三个 etcd 全部退出。便携复核工具为 `scripts/audit_arena_endurance.py`，10 项回归通过，只有完整 60 轮和复核通过后才能更新耐久结论。CI 已加入复核器测试及固定 SHA-256 的 etcd 3.7.4 检查，未推送或运行远端 CI。
+60 轮连续接管重跑已完成，独立复核通过：36 次分区、18 次提交响应丢失后分区、6 次自有 probe JVM 崩溃，逐轮恢复待提交动作并只推进一个回合，最终 tick 60/revision 245，观察到的最长接管为 20.61 秒。总时长 1,239.1 秒，worker、8 个 probe 历史进程和 3 个 etcd 均已退出。完整检查点、日志、源码及便携复核见 [cluster-endurance-20261125.json](evidence/p8/cluster-endurance-20261125.json)。此结果对应冻结 `276636...` 集群构件，属于共享本机真实 etcd/生产存储 probe 验证，不是较新 `1173b8...` 构件、Minecraft 真人或整机故障验收。
+
+首次 `.work/p8-cluster-endurance-20261125.json` 在 50/60 轮后中断，原因不明，不能计为通过；原始记录、进程消失观察和新增 SIGTERM 清理验证保留在 [endurance-interruption-20261125.json](evidence/p8/endurance-interruption-20261125.json)。新脚本保留逐轮检查点，SIGTERM/SIGINT 记录失败并清理自有进程；便携工具 `scripts/audit_arena_endurance.py` 的 10 项回归通过。CI 已加入复核器测试及固定 SHA-256 的 etcd 检查，未推送或运行远端 CI。
 
 此前 P9 已补齐只读 provider 复核入口与不可变复核记录：`/genesis settlement reconcile <saga-uuid> <revision> <extension-id>` 使用独立 OP 权限、当前 revision、固定 provider ID 和精确扩展授权。复核只查询回执并推进本地恢复游标，不执行转账或补偿。审计逐条校验、每页最多保留 20 条完整记录，页外损坏也拒绝读取；审计先写入后再保存游标；UNKNOWN、服务撤销或重新注册、身份变化、损坏审计与写入失败均有验证。`reviews <saga-uuid> [page]` 可查询操作员和前后状态。Java 21/25 `clean verify` 各 436 项，Paper/Folia 各 25 项实服检查及四次正常启停通过，见 [operator-reconciliation-bounded-20261125.json](evidence/p9/operator-reconciliation-bounded-20261125.json)。两个测试 provider 和离线玩家不构成真实经济或真人验收。
 
@@ -60,7 +62,7 @@ P10 独立组织签名服务已实现：TLS 1.3 双向证书验证、按指纹�
 | P5 生态 | 8×8 空间生态、物质/能量守恒、复合反应、v4 迁移、共享组；100,000 步恢复测试、当前步数防重及两端各 50 项保存故障/崩溃检查通过 | 真人协作、共享组长期故障与机器断电验收 |
 | P6 工厂 | 四人名册、订单竞价交付、生产工位、唯一账本、远程成员命令；72,000 tick 恢复与两端代理各 22 项提交边界故障检查通过 | 真人四人体验、断电及更长时间故障验证 |
 | P7 竞技规则 | schema-2 地图、胜利条件、预算、ACL、不可变发布、Ed25519 审核、历史查询、显式恢复；Paper/Folia 已签名批准恢复各 19 项通过 | 真人审核、内容策略与身份核验 |
-| P8 多人竞技 | 固定规则、UUID 席位、锁步、观战、检查点和 peer 命令；新增 etcd 多数派复制与自动接管，双 JDK 各 16 项存储故障、Paper/Folia 各 20 项实服接管通过；新增共享请求额度，两端各 50 项本地限流/保存检查通过；60 轮耐久重跑中 | 真人体验、完整反作弊、更长时间及机器级故障测试 |
+| P8 多人竞技 | 固定规则、UUID 席位、锁步、观战、检查点和 peer 命令；新增 etcd 多数派复制与自动接管，双 JDK 各 16 项存储故障、Paper/Folia 各 20 项实服接管通过；新增共享请求额度，两端各 50 项本地限流/保存检查通过；冻结集群构件 60 轮连续接管及便携复核通过 | 真人体验、完整反作弊、更长时间及机器级故障测试 |
 | P9 结算 | 有界 saga、精确回执 bridge、只读 provider 复核、操作员审计及两端各 25 项实服故障/恢复检查 | 稳定上游依赖、生产 adapter、业务授权、真实 provider 处置和经济故障验收；真实结算关闭 |
 | P10 交换与扩展 | Ed25519 `.sgdesign`、作者信任表、签名归档、mTLS 组织签名服务、离线加密工具；精确授权 SDK 两端各 117 项验证通过 | 组织身份/密钥保管验收、第三方发布者及真人验收；扩展默认关闭 |
 | P11 工程与发布 | Java 21/25 构建、性能采样脚本、CI、SBOM 与发布流程；冻结 P5 构件 Paper/Folia reserve20 均通过本机 30 分钟门，默认超限观测保留 | 隔离主机与目标硬件验收、Folia 默认堆门、正式发布及真人留存数据 |
@@ -135,7 +137,7 @@ $env:MAVEN_OPTS='-Xmx384m -XX:MaxMetaspaceSize=192m -XX:ActiveProcessorCount=2'
 
 ## 下一步优先事项
 
-当前总目标仍为完成各阶段，不能把本轮存储改动当作 P1–P11 全部完成。P6 两处提交边界故障和 P8 本机提交/超时/进程崩溃检查已完成；P8 受信 peer 命令与 revision 防重已实现；P5 本机持续写入故障与崩溃检查已完成，长测、P8 统一房间与 P10 SDK 队列已完成并归档，下一步推进更长周期耐久性、房间复制与接管、进一步输入安全及 P10 组织身份/密钥保管与外部发布者验证；组织签名服务和离线工具已完成。P9 只读人工复核已实现并通过合成 provider 实服验证；生产适配依赖仍未固定，真实结算保持关闭。
+当前总目标仍为完成各阶段，不能把本轮存储改动当作 P1–P11 全部完成。P6 两处提交边界故障和 P8 本机提交/超时/进程崩溃检查已完成；P8 受信 peer 命令与 revision 防重已实现；P5 本机持续写入故障与崩溃检查已完成，长测、P8 统一房间与 P10 SDK 队列已完成并归档，房间复制与接管、输入限流和冻结构件 60 轮耐久测试现已完成；下一步推进更长/机器级故障、进一步输入安全及 P10 组织身份/密钥保管与外部发布者验证；组织签名服务和离线工具已完成。P9 只读人工复核已实现并通过合成 provider 实服验证；生产适配依赖仍未固定，真实结算保持关闭。
 
 1. P7 实服成功恢复已完成：Paper/Folia 各 19 项检查、每端三次正常启停通过。真实审核命令先持久化签名批准，POSIX 目录权限故障阻止发布；重启后控制台恢复验证原决议字节不变、候选清理、唯一发布、两次重启幂等，并覆盖错误 reviewer/签名、ACL 撤销、缺失依赖及写入失败重试。复现方法与边界见 [P7_RECOVERY_ACCEPTANCE.md](P7_RECOVERY_ACCEPTANCE.md)，证据见 [signed-recovery-runtime-20261125.json](evidence/p7/signed-recovery-runtime-20261125.json)。这是离线客户端和正常重启验收，真人与断电验收仍待做。
 2. 用户已确认本轮仅使用当前 Linux 共享主机；上述三次 30 分钟结果已归档，隔离性能验收保留待办。后续具备环境时，在无其他 Java 工作负载的目标硬件分别运行 P11 30 分钟门；保留默认配置与显式调参配置的区别，继续调查 Folia 默认堆峰值超限。两端都要满足 TPS P50≥19、tick P95≤50 ms、可用内存≥1,024 MiB、RSS≤1,536 MiB、heap≤480 MiB、五类指标样本覆盖率≥80%；不能用共享主机结果、短测或失败记录代替隔离验收。见 [P11_BENCHMARKS.md](P11_BENCHMARKS.md)。

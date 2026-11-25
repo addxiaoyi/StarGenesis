@@ -108,3 +108,9 @@ python3 scripts/audit_arena_endurance.py \
 2026-11-25 首次长测在 50/60 轮后中断，原因未能确定，全部相关 PID 已确认退出。保留的原始结果与
 新增 SIGTERM 清理验证见 [endurance-interruption-20261125.json](evidence/p8/endurance-interruption-20261125.json)。
 后者确认脚本记录失败且两个 probe、三个 etcd 均退出；这两次记录均不作为成功的 60 轮验收。
+
+后续在冻结 `276636543e2edfdecfba0aa2b956e43b615c44b90eeec398d821c42b77e4c793` 构件上的
+一次连续 60 轮运行已完成并通过便携复核，见 [cluster-endurance-20261125.json](evidence/p8/cluster-endurance-20261125.json)。
+其中包含 36 次分区、18 次提交响应丢失后分区和 6 次 probe JVM 崩溃；最终 tick 60、revision 245。
+每轮恢复原已提交的待执行动作，拒绝旧持有者写入，并完成一个回合。运行用时 1,239.1 秒，最长接管观测
+为 20.61 秒，全部相关进程已退出。这是该冻结构件的共享本机存储故障验证，不是新构件、真人或性能结论。
