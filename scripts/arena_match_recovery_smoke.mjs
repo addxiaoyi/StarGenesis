@@ -203,6 +203,21 @@ async function storageAccessChecks() {
     const repaired = checkpoint(`storage_${name}_repaired`, 0, [])
     check(`storage_${name}_preserves_exact_lobby`, repaired.file_sha256 === original && !repaired.started)
   }
+  const savedDirectory = join(directory, 'original-rooms.saved')
+  for (const dangling of [false, true]) {
+    const name = dangling ? 'dangling-directory-link' : 'readable-directory-link'
+    renameSync(roomDirectory, savedDirectory)
+    try {
+      symlinkSync(dangling ? join(directory, 'missing-rooms') : savedDirectory, roomDirectory)
+      await command(0, `stop ${roomId}`, '竞技房间未保存，旧状态仍有效')
+      await command(0, `leave ${roomId}`, '竞技房间未保存，旧状态仍有效')
+      await lobbyStatus()
+      check(`storage_${name}_stop_and_host_leave_rejected`, lstatSync(roomDirectory).isSymbolicLink()
+        && fileHash(join(savedDirectory, `${roomId}.match`)) === original)
+    } finally { unlinkSync(roomDirectory); renameSync(savedDirectory, roomDirectory) }
+    const repaired = checkpoint(`storage_${name}_repaired`, 0, [])
+    check(`storage_${name}_preserves_exact_lobby`, repaired.file_sha256 === original && !repaired.started)
+  }
 }
 async function startServer() {
   output = ''; bots = []; closing = false
@@ -320,7 +335,8 @@ try {
   if (args['storage-access-checks']) {
     result.scope += ' Read-access checks restart with an unsearchable room directory or unreadable record, '
       + 'reject list/start/delete until repaired, and preserve the exact lobby. Live readable/dangling record '
-      + 'symlinks reject start and delete without replacing the original. Parent-directory false absence '
+      + 'symlinks reject start and delete without replacing the original. Live readable/dangling room-directory '
+      + 'links reject stop and host leave while preserving the target checkpoint and cached room. Parent-directory false absence '
       + 'and the gateway migration guard are covered by a separate local probe, not these server startups.'
     await storageAccessChecks()
   }

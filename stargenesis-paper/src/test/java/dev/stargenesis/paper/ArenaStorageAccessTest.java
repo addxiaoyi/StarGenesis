@@ -85,6 +85,39 @@ class ArenaStorageAccessTest {
     }
 
     @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void directorySymlinksCannotDeleteTheirTargetOrReportMissingRoomSuccess(boolean dangling) throws Exception {
+        Fixture fixture = new Fixture();
+        Path rooms = record().getParent(), saved = directory.resolve("saved-rooms");
+        byte[] original = Files.readAllBytes(record());
+        Files.move(rooms, saved);
+        try {
+            Files.createSymbolicLink(rooms, dangling ? directory.resolve("missing-rooms") : saved);
+            assertThrows(IOException.class, () -> fixture.store.delete(ROOM));
+            assertThrows(IOException.class, () -> fixture.store.delete(new UUID(0, 99)));
+            assertTrue(Files.isSymbolicLink(rooms));
+            assertArrayEquals(original, Files.readAllBytes(saved.resolve(record().getFileName())));
+        } finally {
+            Files.delete(rooms); Files.move(saved, rooms);
+        }
+        fixture.assertRestored(original);
+        fixture.store.delete(ROOM);
+        assertTrue(fixture.store.loadAll().isEmpty());
+    }
+
+    @Test
+    void regularFileInPlaceOfRoomDirectoryRejectsDeletion() throws Exception {
+        Fixture fixture = new Fixture(); Path rooms = record().getParent(), saved = directory.resolve("saved-rooms");
+        byte[] original = Files.readAllBytes(record()); Files.move(rooms, saved);
+        try {
+            Files.writeString(rooms, "not a room directory");
+            assertThrows(IOException.class, () -> fixture.store.delete(ROOM));
+            assertEquals("not a room directory", Files.readString(rooms));
+        } finally { Files.delete(rooms); Files.move(saved, rooms); }
+        fixture.assertRestored(original);
+    }
+
+    @ParameterizedTest
     @ValueSource(ints = {0, 127, 32769})
     void invalidFileSizesRejectTheEntireRoomLoad(int size) throws Exception {
         Fixture fixture = new Fixture();

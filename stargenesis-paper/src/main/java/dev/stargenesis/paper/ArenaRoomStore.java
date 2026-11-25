@@ -74,6 +74,9 @@ final class ArenaRoomStore {
     }
 
     synchronized void delete(UUID id) throws IOException {
+        if (BoundedFileReader.isAbsent(directory)) return;
+        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Arena match checkpoint path is not a directory");
         Path target = path(id);
         if (!BoundedFileReader.isAbsent(target) && !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Arena checkpoint is not a regular file");
