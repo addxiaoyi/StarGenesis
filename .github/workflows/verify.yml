@@ -28,6 +28,19 @@ jobs:
         run: node --test scripts/design_exchange_interop.test.mjs
       - name: Verify organization signing over mutual TLS
         run: node --test scripts/organization_signer.test.mjs
+      - name: Fetch pinned etcd test distribution
+        run: python scripts/fetch_test_etcd.py --directory .work/etcd-tools
+      - name: Verify replicated rooms with real mutual TLS and quorum faults
+        run: python scripts/arena_cluster_faults.py --tls --etcd .work/etcd-tools/etcd --java "$JAVA_HOME/bin/java" --plugin-jar stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar --directory .work/arena-cluster-store --result .work/arena-cluster-store.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-cluster-java-${{ matrix.java }}
+          path: |
+            .work/arena-cluster-store.json
+            .work/arena-cluster-store/*.probe.log
+            .work/arena-cluster-store/*.probe.stderr
+            .work/arena-cluster-store/etcd/*.log
       - name: Compile runtime recovery fixtures against the packaged plugin
         run: javac -cp stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar -d .work/recovery-fixtures scripts/fixtures/ArenaRecoveryFixtures.java scripts/fixtures/DesignExchangeFixtures.java
       - name: Generate aggregate CycloneDX SBOM
@@ -58,6 +71,7 @@ jobs:
       - run: node --check scripts/extension_provider_smoke.mjs
       - run: node --check scripts/settlement_recovery_smoke.mjs
       - run: node --check scripts/arena_proxy_smoke_scenario.mjs
+      - run: node --check scripts/arena_cluster_runtime.mjs
       - run: node --check scripts/design_exchange.mjs
       - run: node --check scripts/organization_signer.mjs
       - run: node --test scripts/server_benchmark.test.mjs

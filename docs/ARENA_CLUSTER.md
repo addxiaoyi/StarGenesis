@@ -1,0 +1,87 @@
+# P8 房间复制与自动接管
+
+`arena-cluster` 提供可选的 etcd 多数派存储。一个网络在任一时刻只有持有效租约的房间服务器可以提交修改；其余后端查询当前服务器并转发玩家请求。默认关闭。旧的独立房间和 `arena-relay.authority-server` 静态模式继续可用。
+
+## 状态与接管
+
+- 每个房间独立存储完整检查点、固定发布规则及其精确传递依赖。恢复时重新验证设计哈希、依赖权限、房间校验和、模拟状态哈希、席位及跨房间玩家唯一性。复制数据只供现有房间恢复，不写入接管服务器的发布目录，也不能代替审核发布。
+- 多个候选后端竞争一个 20 秒 etcd 租约。持有者每约 5 秒续租，并在每次读操作前、每次状态提交中校验租约、不可重用的进程令牌、所有权修改版本和网络配置。房间写入还比较此前读取的 etcd 修改版本。旧进程即使仍在运行或恢复联网，也无法以过期所有权写入。
+- 网络超时、失去多数派、比较失败或提交结果不明确时，立即丢弃内存写入权及缓存。不能声称失败请求一定未提交。后续持有者重新读取全部已提交房间后才开放操作；不会从本地旧文件回退，也不自动重放未确认的房间创建。
+- 接管保留已经提交的本回合私有动作，并重新给予当前回合 30 秒。这个期限与当前单机重启恢复一致；频繁故障会延长比赛，应纳入实际竞技运营规则。
+- 删除也经过相同的所有权及房间版本比较。已删除的房间不会因旧节点重连而恢复。
+
+集群拥有最多 256 个房间；每个房间的规则闭包最多 32 个设计，完整复制记录最多 512 KiB。超出预算时拒绝创建，不截断依赖。所有集群 HTTP 和房间操作在单独的有界工作线程执行，不在 Paper/Folia tick 线程等待网络。请求队列最多 256 项、等待最多 30 秒；单次 HTTP 包括响应体读取最多 2 秒，响应最多 800,000 字节。接管逐个读取房间并在读取期间续租。
+
+## 配置
+
+先准备由管理员管理的 etcd v3 集群及备份。正式容错需要在独立故障域部署至少三个成员；本仓库的本机三进程测试只验证进程和网络故障语义，不验证整机故障可用性。
+
+每个 Minecraft 后端必须：
+
+1. 启用 `protocol-relay` 和 `arena-relay`，为其他候选后端配置独立 peer HMAC 密钥，并保持 `arena-relay.authority-server: ''`。
+2. 使用相同的 `network-id`、完整 `members` 名单和固定十进制 `etcd-cluster-id`。etcd v3 JSON 响应的 `header.cluster_id` 是该值；YAML 中必须用引号保存。不同网络使用不同 ID，对应 `/stargenesis/arena/<network-id>/` 前缀。
+3. 通过 HTTPS 和双向 TLS 访问 etcd JSON gateway。客户端 PKCS#12 文件须含私钥和证书链；信任库须含专用 CA。两个库的密码从指定环境变量读取，不写入配置或日志。服务器证书必须包含配置地址对应的 DNS/IP SAN。
+4. 清空旧模式中的活动房间后再启用。检测到本地 `arena-matches` 文件会拒绝接入并保留原文件。本版本没有在线迁移已有单机房间的入口。
+
+示例（后端的 `protocol-relay.server-id` 分别为 `hub_a` 和 `hub_b`）：
+
+```yaml
+arena-cluster:
+  enabled: true
+  network-id: arena_prod
+  etcd-cluster-id: '由管理员核对的十进制集群ID'
+  endpoints:
+    - 'https://etcd-a.example:2379'
+    - 'https://etcd-b.example:2379'
+    - 'https://etcd-c.example:2379'
+  members: [hub_a, hub_b]
+  allow-insecure-loopback: false
+  tls:
+    key-store: 'cluster/hub-a.p12'
+    trust-store: 'cluster/trust.p12'
+    password-env: SG_ARENA_TLS_PASSWORD
+```
+
+每个 HTTPS endpoint 必须是包含端口且不含路径、查询参数或凭据的 origin。客户端不跟随 HTTP 重定向。首次向 endpoint 写入前验证实际 etcd 集群 ID；之后每个响应继续复核。网络配置会以不可变 manifest 保存，成员列表和格式不同会拒绝接入。成员变更、etcd snapshot 恢复造成集群 ID 改变等操作需要显式停服迁移，不能直接覆盖 manifest。
+
+etcd、其 CA/客户端证书和所有 Minecraft 后端管理员属于同一受信边界。JSON gateway 的 TLS 客户端验证不应被误认为按证书 CN 自动施加前缀 RBAC。本实现没有用户名密码认证或逐成员数据库权限隔离；使用专用 etcd/CA 与受限网络访问，所有获准客户端都须可信。恶意已安装插件或拥有 etcd 写权限的管理员不在隔离边界内。
+
+`allow-insecure-loopback: true` 仅供显式本机实验；此时只接受 `http://127.0.0.1:<port>` 或 IPv6 字面 loopback，拒绝远程地址、`localhost` DNS、HTTPS 混用和带路径的地址。默认配置始终要求 TLS。
+
+## 玩家命令与重试
+
+在任意成员后端使用：
+
+```text
+/genesis arena remote auto rooms
+/genesis arena remote auto match <room-uuid>
+/genesis arena remote auto join <room-uuid> <revision> <slot>
+/genesis arena remote auto act <room-uuid> <tick> wait
+```
+
+其余 `remote` 子命令及 revision/tick 校验与现有竞技命令相同。指定某个成员 ID 也会选择当前房间服务器。房间创建仍须在当前持有者上执行 `arena play` 或对应菜单；网关会给出当前服务器提示。
+
+集群使用带 HMAC 的 v3 竞技包，签名包含网络 ID、源/目标后端、玩家 UUID、原请求 ID、参数和过期时间。v1 独立包、v2 静态包不能进入集群模式。持久 outbox 保留原始请求字节，重发时重新发现当前持有者并用目标 peer 密钥签名；本机接管后可直接执行仍未过期的排队请求。更换持有者不会延长请求的 30 秒有效期。
+
+版本和动作校验防止重复修改，不承诺向客户端返回“恰好一次”的成功回复。已成功提交的管理请求在重放时可能收到当前 revision 已改变；过期请求明确返回结果未知，玩家应先查询现状。请求的原创建时间、期限、玩家和网络身份须与回包一致，才删除 outbox。房间通知使用短期路由缓存，接管后的远程玩家可先查询房间以重新建立通知路径；查询结果才是当前状态依据。
+
+## 可复现验证
+
+测试工具固定使用 etcd 3.7.4 Linux/amd64，下载地址及归档/二进制 SHA-256 固定在 `scripts/fetch_test_etcd.py`；运行 `python3 scripts/fetch_test_etcd.py --directory .work/etcd-tools` 只下载并校验，不启动服务。其他平台由管理员提供已经核验的二进制。
+
+先运行全仓 Maven 测试以生成编译依赖路径，再构建插件。`scripts/arena_cluster_faults.py` 编译测试 probe，并通过指定的完整插件 JAR 调用生产存储实现：
+
+```bash
+python3 scripts/arena_cluster_faults.py \
+  --etcd /path/to/etcd --tls \
+  --java /path/to/jdk/bin/java \
+  --plugin-jar /path/to/StarGenesis.jar \
+  --directory .work/arena-store-fresh \
+  --result .work/arena-store-fresh.json
+```
+
+测试自行生成短期测试 CA、双向 TLS 证书及 PKCS#12；只监听本机，停止的均是本次创建的进程。覆盖唯一持有者、精确依赖恢复、网络分区、旧节点 fencing、提交成功后响应丢失、多数派丢失与恢复、单个 etcd 成员退出、删除及再次接管。测试私钥和数据库目录不应进入证据归档。
+
+实际 Paper/Folia、Velocity 和离线客户端验收复用 `scripts/protocol_proxy_smoke.mjs`，增加 `--arena-only --arena-cluster --etcd /path/to/etcd`。该模式使用真实双向 TLS etcd 集群；结果分别记录插件 SHA-256、服务器/代理版本、故障和进程退出状态。自动客户端、共享主机测试、实际组织密钥配置和真人竞技体验是不同验收范围。
+
+当前验证进度及证据以 [PHASE_STATUS.md](PHASE_STATUS.md) 为准；运行中或失败的检查不计作通过。

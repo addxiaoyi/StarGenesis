@@ -4,15 +4,21 @@
 
 ## 当前继续开发状态
 
-P9 现已补齐只读 provider 复核入口与不可变复核记录：`/genesis settlement reconcile <saga-uuid> <revision> <extension-id>` 使用独立 OP 权限、当前 revision、固定 provider ID 和精确扩展授权。复核只查询回执并推进本地恢复游标，不执行转账或补偿。审计逐条校验、每页最多保留 20 条完整记录，页外损坏也拒绝读取；审计先写入后再保存游标；UNKNOWN、服务撤销或重新注册、身份变化、损坏审计与写入失败均有验证。`reviews <saga-uuid> [page]` 可查询操作员和前后状态。Java 21/25 `clean verify` 各 436 项，Paper/Folia 各 25 项实服检查及四次正常启停通过，见 [operator-reconciliation-bounded-20261125.json](evidence/p9/operator-reconciliation-bounded-20261125.json)。两个测试 provider 和离线玩家不构成真实经济或真人验收。
+P8 现已实现默认关闭的 etcd 房间复制与自动接管：完整规则依赖随房间提交，事务同时比较租约/令牌/所有权与房间版本，结果不明立即暂停并重新恢复。`remote auto` 跟随当前服务器，持久请求不延长原 30 秒期限。默认双向 TLS，集群网络 IO 在有界专用线程；已有本地房间和不同 manifest 均拒绝隐式迁移。配置和信任边界见 [ARENA_CLUSTER.md](ARENA_CLUSTER.md)。
 
-当前 Java 21 插件为 `7fb11563d7a38cb42828380fd362d2249968b6c4a39611a31f5f01035b37cec8`，Java 25 构件为 `498be3064e287062b737181bd7913269a60041ed0de343ecccb161dee53bc3b6`；本机 target 留在已验证的 Java 21 构件。冻结构件分别保存在 `.work/p9-recovery-v3-java21.jar` 和 `p9-recovery-v3-java25.jar`。最终构件另通过 49 项 Node 回归、每 JDK 各 10 项设计互操作及 18 项实际 mTLS 签名验证。P9 八个测试 JVM 已确认退出；真实结算继续关闭。
+当前 Java 21 构件 `.work/p8-cluster-v2-java21.jar` SHA-256 为 `276636543e2edfdecfba0aa2b956e43b615c44b90eeec398d821c42b77e4c793`，Java 25 构件 `.work/p8-cluster-v2-java25.jar` 为 `45fde4728abcfb9036e916270ba2300cbbb347f6b31d74e292ed892417b0a126`。target 保留 Java 21 版。两套 JDK 各 446 项全仓测试通过；Node 49 项、每 JDK 28 项签名互操作/mTLS 检查通过；真实 mTLS/三节点 etcd 存储故障各 16 项、Paper/Folia 实服接管各 20 项通过。旧模式回归 Paper 静态 32 项、Folia 独立 26 项通过。已完成测试的 JVM 和 etcd 进程均退出，证据与源码归档见 [cluster-takeover-20261125.json](evidence/p8/cluster-takeover-20261125.json)。尚无这个构件的性能结论。
+
+60 次重复接管耐久测试已另启动：`.work/p8-cluster-endurance-20261125.json`，使用上述冻结 Java 21 构件、三个 mTLS etcd 节点和两个存储 probe，交替测试网络分区、提交响应丢失和自有 probe JVM 崩溃。不要重复启动或改写该构件；读取状态后用 `/proc` 核对进程。运行中不计作耐久验收。CI 已加入固定 SHA-256 的 etcd 3.7.4 下载与三节点 mTLS 故障检查，但未推送或运行远端 CI。
+
+此前 P9 已补齐只读 provider 复核入口与不可变复核记录：`/genesis settlement reconcile <saga-uuid> <revision> <extension-id>` 使用独立 OP 权限、当前 revision、固定 provider ID 和精确扩展授权。复核只查询回执并推进本地恢复游标，不执行转账或补偿。审计逐条校验、每页最多保留 20 条完整记录，页外损坏也拒绝读取；审计先写入后再保存游标；UNKNOWN、服务撤销或重新注册、身份变化、损坏审计与写入失败均有验证。`reviews <saga-uuid> [page]` 可查询操作员和前后状态。Java 21/25 `clean verify` 各 436 项，Paper/Folia 各 25 项实服检查及四次正常启停通过，见 [operator-reconciliation-bounded-20261125.json](evidence/p9/operator-reconciliation-bounded-20261125.json)。两个测试 provider 和离线玩家不构成真实经济或真人验收。
+
+此前 P9 Java 21 插件为 `7fb11563d7a38cb42828380fd362d2249968b6c4a39611a31f5f01035b37cec8`，Java 25 构件为 `498be3064e287062b737181bd7913269a60041ed0de343ecccb161dee53bc3b6`；该批冻结构件分别保存在 `.work/p9-recovery-v3-java21.jar` 和 `p9-recovery-v3-java25.jar`。最终构件另通过 49 项 Node 回归、每 JDK 各 10 项设计互操作及 18 项实际 mTLS 签名验证。P9 八个测试 JVM 已确认退出；真实结算继续关闭。
 
 冻结 P5 构件的四组 30 分钟长测现已全部结束并归档到 [p5-baseline-shared-20261125.json](evidence/p11/p5-baseline-shared-20261125.json)。Paper/Folia reserve20 均通过，堆采样峰值分别为 424.0/429.0 MiB，GC 日志峰值 434/438 MiB；Paper 默认采样门通过但 GC 485 MiB 超限，Folia 默认采样 483.2 MiB 超限，原记录保留。四组均为 119 常规/30 堆样本、完整四客户端负载、正常退出；便携审计全部一致。共享主机还运行其他 Minecraft 服务与短时开发 JVM，额外重叠活动已写入证据。用户只用本机，隔离/目标硬件验收继续待办；这些性能结果不属于较新的 P8/P10/P9 构件。
 
 前一批 `ac0058...` 构件的队列已全部完成：Paper/Folia SDK 各 117 项、各 17 次正常启停；普通代理各 26 项，统一房间模式各 32 项；测试 JVM 均已退出。证据已归档到 [extension-lifecycle-20261125.json](evidence/p10/extension-lifecycle-20261125.json) 与 [network-authority-20261125.json](evidence/p8/network-authority-20261125.json)。这些结果验证了跨后端单一入场、网关拒绝本地房间、错误角色配置保留存档、动态服务失效、崩溃/过期/写入失败恢复；仍不构成自动复制接管或真人验收。
 
-当前 `7fb115...` 构件已另启动四组串行本机 30 分钟长测（Paper/Folia 默认与 reserve20），冻结输入为 `.work/p9-recovery-v3-java21.jar`。队列状态 `.work/p11-recovery-sequence-20261125.json`，worker PID 见该文件并用 `/proc` 确认；不要重复启动、替换冻结 JAR 或修改运行中的 benchmark 脚本。完成后自动归档到 `docs/evidence/p11/recovery-build-shared-20261125.json` 并运行便携审计。当前尚无该构件性能结论；以后应核对原始结果、默认失败和 GC 补充观测后更新阶段状态。
+冻结 P9 `7fb115...` 构件已另启动四组串行本机 30 分钟长测（Paper/Folia 默认与 reserve20），冻结输入为 `.work/p9-recovery-v3-java21.jar`。队列状态 `.work/p11-recovery-sequence-20261125.json`，worker PID 见该文件并用 `/proc` 确认；不要重复启动、替换冻结 JAR 或修改运行中的 benchmark 脚本。完成后自动归档到 `docs/evidence/p11/recovery-build-shared-20261125.json` 并运行便携审计。该批 Paper 默认组已完成，仅 heap 峰值 483.9 MiB 超过 480 MiB，119 常规/30 堆样本完整且正常退出；后续三组仍运行。完成后核对原始结果、默认失败和 GC 补充观测后更新阶段状态。
 
 ## 历史开发记录
 
@@ -50,7 +56,7 @@ P10 独立组织签名服务已实现：TLS 1.3 双向证书验证、按指纹�
 | P5 生态 | 8×8 空间生态、物质/能量守恒、复合反应、v4 迁移、共享组；100,000 步恢复测试、当前步数防重及两端各 50 项保存故障/崩溃检查通过 | 真人协作、共享组长期故障与机器断电验收 |
 | P6 工厂 | 四人名册、订单竞价交付、生产工位、唯一账本、远程成员命令；72,000 tick 恢复与两端代理各 22 项提交边界故障检查通过 | 真人四人体验、断电及更长时间故障验证 |
 | P7 竞技规则 | schema-2 地图、胜利条件、预算、ACL、不可变发布、Ed25519 审核、历史查询、显式恢复；Paper/Folia 已签名批准恢复各 19 项通过 | 真人审核、内容策略与身份核验 |
-| P8 多人竞技 | 固定规则版本、UUID 席位、锁步回合、超时、只读观战、v2 原子检查点、受信 peer 命令；Paper/Folia 普通代理各 26 项、统一房间各 32 项，历史输入权限/提交/超时/崩溃各 43 项通过 | 真人体验、完整反作弊、房间复制与自动接管、长时间故障测试 |
+| P8 多人竞技 | 固定规则、UUID 席位、锁步、观战、检查点和 peer 命令；新增 etcd 多数派复制与自动接管，双 JDK 各 16 项存储故障、Paper/Folia 各 20 项实服接管通过，60 次重复接管测试运行中 | 真人体验、完整反作弊、更长时间及机器级故障测试 |
 | P9 结算 | 有界 saga、精确回执 bridge、只读 provider 复核、操作员审计及两端各 25 项实服故障/恢复检查 | 稳定上游依赖、生产 adapter、业务授权、真实 provider 处置和经济故障验收；真实结算关闭 |
 | P10 交换与扩展 | Ed25519 `.sgdesign`、作者信任表、签名归档、mTLS 组织签名服务、离线加密工具；精确授权 SDK 两端各 117 项验证通过 | 组织身份/密钥保管验收、第三方发布者及真人验收；扩展默认关闭 |
 | P11 工程与发布 | Java 21/25 构建、性能采样脚本、CI、SBOM 与发布流程；冻结 P5 构件 Paper/Folia reserve20 均通过本机 30 分钟门，默认超限观测保留 | 隔离主机与目标硬件验收、Folia 默认堆门、正式发布及真人留存数据 |

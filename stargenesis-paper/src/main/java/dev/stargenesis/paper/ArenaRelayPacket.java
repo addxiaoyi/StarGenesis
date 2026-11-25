@@ -7,7 +7,7 @@ import java.util.UUID;
 
 record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUID requestId,
                           UUID actorId, List<String> arguments, String response, long createdAtMillis,
-                          long expiresAtMillis, String authorityServer) {
+                          long expiresAtMillis, String authorityServer, boolean clustered) {
     static final long MAX_LIFETIME_MILLIS = 30_000;
     static final int MAX_ARGUMENTS = 8;
     static final int MAX_ARGUMENT_BYTES = 512;
@@ -17,8 +17,9 @@ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUI
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(authorityServer, "authorityServer");
         if (!authorityServer.isEmpty() && (!ProtocolRelayPacket.validServerId(authorityServer)
-                || !authorityServer.equals(kind == Kind.REQUEST ? targetServer : sourceServer)))
+                || (!clustered && !authorityServer.equals(kind == Kind.REQUEST ? targetServer : sourceServer))))
             throw new IllegalArgumentException("Arena packet is not routed through its declared authority");
+        if (clustered && authorityServer.isEmpty()) throw new IllegalArgumentException("Missing arena cluster identity");
         if (createdAtMillis < 0 || expiresAtMillis <= createdAtMillis
                 || expiresAtMillis - createdAtMillis > MAX_LIFETIME_MILLIS)
             throw new IllegalArgumentException("Invalid arena relay lifetime");
@@ -47,12 +48,23 @@ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUI
 
     ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUID requestId, UUID actorId,
                      List<String> arguments, String response, long createdAtMillis, long expiresAtMillis) {
-        this(kind, sourceServer, targetServer, requestId, actorId, arguments, response, createdAtMillis, expiresAtMillis, "");
+        this(kind, sourceServer, targetServer, requestId, actorId, arguments, response, createdAtMillis, expiresAtMillis, "", false);
     }
 
     ArenaRelayPacket coordinatedBy(String authority) {
         return new ArenaRelayPacket(kind, sourceServer, targetServer, requestId, actorId,
-                arguments, response, createdAtMillis, expiresAtMillis, authority);
+                arguments, response, createdAtMillis, expiresAtMillis, authority, false);
+    }
+
+    ArenaRelayPacket inCluster(String network) {
+        return new ArenaRelayPacket(kind, sourceServer, targetServer, requestId, actorId,
+                arguments, response, createdAtMillis, expiresAtMillis, network, true);
+    }
+
+    ArenaRelayPacket retarget(String target) {
+        if (!clustered || kind != Kind.REQUEST) throw new IllegalArgumentException("Only cluster requests can change owner");
+        return new ArenaRelayPacket(kind, sourceServer, target, requestId, actorId,
+                arguments, response, createdAtMillis, expiresAtMillis, authorityServer, true);
     }
 
     static ArenaRelayPacket request(String sourceServer, String targetServer, UUID requestId,

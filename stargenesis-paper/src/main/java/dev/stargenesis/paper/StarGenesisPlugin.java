@@ -133,8 +133,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             boolean arenaRelayEnabled = getConfig().getBoolean("arena-relay.enabled", false);
             if (arenaRelayEnabled && !relaySettings.enabled())
                 throw new IllegalArgumentException("arena-relay.enabled requires an enabled protocol-relay peer configuration");
-            ArenaNetworkPolicy arenaNetworkPolicy = ArenaNetworkPolicy.from(arenaRelayEnabled, relaySettings,
-                    getConfig().get("arena-relay.authority-server"));
+            ArenaClusterSettings arenaCluster;
+            try { arenaCluster = ArenaClusterSettings.from(getConfig(), relaySettings, arenaRelayEnabled, getDataFolder().toPath()); }
+            catch (IOException failure) { throw new IllegalStateException("Cannot configure arena cluster", failure); }
+            ArenaNetworkPolicy arenaNetworkPolicy = arenaCluster == null
+                    ? ArenaNetworkPolicy.from(arenaRelayEnabled, relaySettings, getConfig().get("arena-relay.authority-server"))
+                    : ArenaNetworkPolicy.clustered(arenaCluster);
             protocolNetwork = new ProtocolNetworkService(this, inboxStore, relaySettings);
             protocolNetwork.start((player, packet) -> protocolMenu != null && protocolMenu.receiveRelay(player, packet));
             protocolMenu = new ProtocolMenu(this, protocolNetwork, protocolInboxMenu, playerStates);
@@ -186,7 +190,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                     publishedDesigns, arenaReviewTrust);
             arenaReviewCommands = new ArenaReviewCommands(arenaReviews);
             arenaReviewRecoveryCommands = new ArenaReviewRecoveryCommands(arenaReviews);
-            arenaMatches = new ArenaMatchService(this, publishedDesigns, arenaNetworkPolicy);
+            arenaMatches = new ArenaMatchService(this, publishedDesigns, arenaNetworkPolicy, arenaCluster);
             arenaRulesetMenu = new ArenaRulesetMenu(this, publishedDesigns, arenaReviews, arenaMatches, playerStates);
             try {
                 arenaRulesetMenu.seedBundledRelease();
@@ -198,7 +202,8 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             protocolNetwork.setArenaCommandRelay(arenaCommandRelay);
             arenaMatches.setRemoteNotifications(arenaCommandRelay::notifyParticipant);
             getLogger().info("Arena room network | authority=" + (arenaNetworkPolicy.authorityServer().isEmpty()
-                    ? "independent" : arenaNetworkPolicy.authorityServer()) + " | hosts-rooms=" + arenaNetworkPolicy.hostsRooms());
+                    ? "independent" : arenaNetworkPolicy.authorityServer()) + " | hosts-rooms=" + arenaNetworkPolicy.hostsRooms()
+                    + " | cluster=" + arenaNetworkPolicy.clustered());
             getServer().getPluginManager().registerEvents(arenaRulesetMenu, this);
             PluginCommand command = Objects.requireNonNull(getCommand("genesis"), "Missing genesis command");
             command.setExecutor((sender, cmd, label, args) -> {

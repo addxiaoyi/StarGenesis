@@ -1,0 +1,212 @@
+{
+  "passed": true,
+  "scope": "Three real etcd members and two production store probes on a shared local host; not Minecraft, human, physical power-loss or isolated performance acceptance.",
+  "checks": {
+    "mutual_tls_rejects_client_without_certificate": true,
+    "one_owner_only": true,
+    "replicated_room_includes_complete_dependency_closure": true,
+    "partitioned_owner_cannot_commit": true,
+    "automatic_takeover_preserves_exact_roster_pending_action_and_world": true,
+    "old_owner_discovers_successor": true,
+    "old_owner_is_fenced_after_network_recovery": true,
+    "successor_can_finish_preserved_round": true,
+    "lost_commit_response_changes_authoritative_state_and_revokes_local_authority": true,
+    "uncertain_commit_is_reloaded_before_any_retry": true,
+    "same_action_retry_preserves_checkpoint_bytes": true,
+    "no_quorum_stops_both_writers": true,
+    "quorum_recovery_does_not_invent_uncommitted_action": true,
+    "one_etcd_member_failure_retains_quorum_progress": true,
+    "deletion_is_replicated": true,
+    "deleted_room_cannot_resurrect_on_takeover": true
+  },
+  "plugin_sha256": "276636543e2edfdecfba0aa2b956e43b615c44b90eeec398d821c42b77e4c793",
+  "script_sha256": "416753f853a3c470bf451cc74b0ebf0f0f9ce8fad8fc5669d179b155b9443ec4",
+  "started_at": 1795617236.4511259,
+  "fixture_sha256": "89a36f1cd853366fdf8218b7ae54b540c5f23b1983f0bdb9af1b31aeda9dac6c",
+  "cluster": {
+    "cluster_id": "9084674140091832426",
+    "tls_directory": "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls",
+    "endpoints": {
+      "hub_a": "https://127.0.0.1:11163",
+      "hub_b": "https://127.0.0.1:24671"
+    },
+    "members": [
+      {
+        "pid": 2046129,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+          "--name",
+          "m0",
+          "--data-dir",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/m0",
+          "--listen-client-urls",
+          "https://127.0.0.1:41989",
+          "--advertise-client-urls",
+          "https://127.0.0.1:41989",
+          "--listen-peer-urls",
+          "https://127.0.0.1:49945",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:49945",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:49945,m1=https://127.0.0.1:32647,m2=https://127.0.0.1:13999",
+          "--initial-cluster-token",
+          "3bfc71c8-5d02-4ce3-bb17-ccce6c49210b",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      },
+      {
+        "pid": 2046130,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+          "--name",
+          "m1",
+          "--data-dir",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/m1",
+          "--listen-client-urls",
+          "https://127.0.0.1:20475",
+          "--advertise-client-urls",
+          "https://127.0.0.1:20475",
+          "--listen-peer-urls",
+          "https://127.0.0.1:32647",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:32647",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:49945,m1=https://127.0.0.1:32647,m2=https://127.0.0.1:13999",
+          "--initial-cluster-token",
+          "3bfc71c8-5d02-4ce3-bb17-ccce6c49210b",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      },
+      {
+        "pid": 2046131,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+          "--name",
+          "m2",
+          "--data-dir",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/m2",
+          "--listen-client-urls",
+          "https://127.0.0.1:51911",
+          "--advertise-client-urls",
+          "https://127.0.0.1:51911",
+          "--listen-peer-urls",
+          "https://127.0.0.1:13999",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:13999",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:49945,m1=https://127.0.0.1:32647,m2=https://127.0.0.1:13999",
+          "--initial-cluster-token",
+          "3bfc71c8-5d02-4ce3-bb17-ccce6c49210b",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      }
+    ],
+    "etcd_sha256": "6fcf4a133e477a2340c59a287461b4988f0ed5c7559ff4750a8695ac41ae5a2a"
+  },
+  "probes": [
+    {
+      "pid": 2046492,
+      "exit_code": 0
+    },
+    {
+      "pid": 2046573,
+      "exit_code": 0
+    }
+  ],
+  "faults": [
+    {
+      "at": 1795617241.2444103,
+      "action": "partition",
+      "server": "hub_a"
+    },
+    {
+      "at": 1795617261.2677383,
+      "action": "heal",
+      "server": "hub_a"
+    },
+    {
+      "at": 1795617261.425084,
+      "action": "drop-room-response",
+      "server": "hub_b"
+    },
+    {
+      "at": 1795617281.7948709,
+      "action": "lose-quorum"
+    },
+    {
+      "at": 1795617285.7997315,
+      "action": "restore-quorum"
+    },
+    {
+      "at": 1795617302.2489746,
+      "action": "stop-member",
+      "index": 2
+    }
+  ],
+  "members": [
+    {
+      "pid": 2046129,
+      "exit_code": -15,
+      "log": "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/m0.log",
+      "sha256": "42e896aaa5515913870f990158498b76d47e73951591eb9d4e531abab464547b"
+    },
+    {
+      "pid": 2046130,
+      "exit_code": -15,
+      "log": "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/m1.log",
+      "sha256": "837bb0c4dd2b52fe2d4a310a87d7dd21b67a2744966f03ed7d8c1a47757a9e07"
+    },
+    {
+      "pid": 2046131,
+      "exit_code": -15,
+      "log": "/home/add/stargenesis/.work/p8-cluster-store-tls-final-01/etcd/m2.log",
+      "sha256": "2d9b6825410cefa36cbdae3ea1d8bfcc470117243ce247013a5452445a9f47ca"
+    }
+  ],
+  "finished_at": 1795617305.0041173
+}

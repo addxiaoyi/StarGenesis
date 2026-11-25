@@ -29,20 +29,52 @@ final class ArenaMatchService {
     private final PublishedDesignStore releases;
     private final ArenaRoomStore store;
     private final ArenaNetworkPolicy networkPolicy;
+    private final ArenaClusterStore cluster;
+    private final java.util.concurrent.ThreadPoolExecutor clusterWorker;
+    private final java.util.concurrent.atomic.AtomicBoolean maintenanceQueued = new java.util.concurrent.atomic.AtomicBoolean();
+    private long lastClusterWarning;
     private final Map<UUID, ArenaRoom> rooms = new HashMap<>();
     private volatile String restoreError;
     private volatile boolean restored;
     private volatile boolean closing;
-    private java.util.function.BiConsumer<UUID, String> remoteNotifications = (player, message) -> { };
+    private volatile java.util.function.BiConsumer<UUID, String> remoteNotifications = (player, message) -> { };
 
     ArenaMatchService(JavaPlugin plugin, PublishedDesignStore releases, ArenaNetworkPolicy networkPolicy) {
+        this(plugin, releases, networkPolicy, null);
+    }
+
+    ArenaMatchService(JavaPlugin plugin, PublishedDesignStore releases, ArenaNetworkPolicy networkPolicy,
+                      ArenaClusterSettings clusterSettings) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.releases = Objects.requireNonNull(releases, "releases");
         store = new ArenaRoomStore(Path.of(plugin.getDataFolder().getPath()));
         this.networkPolicy = Objects.requireNonNull(networkPolicy);
+        cluster = clusterSettings == null ? null : new ArenaClusterStore(clusterSettings);
+        clusterWorker = cluster == null ? null : new java.util.concurrent.ThreadPoolExecutor(1, 1, 0,
+                java.util.concurrent.TimeUnit.MILLISECONDS, new java.util.concurrent.ArrayBlockingQueue<>(256),
+                Thread.ofPlatform().daemon().name("StarGenesis-arena-cluster").factory(),
+                new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
     }
 
     void start() {
+        if (cluster != null) {
+            clusterWorker.execute(() -> {
+                try { networkPolicy.requireStoredRoomsAllowed(store.loadAll().size()); restored = true; }
+                catch (IOException | IllegalArgumentException | IllegalStateException failure) {
+                    restoreError = failure.getMessage(); restored = true;
+                    plugin.getLogger().severe("Cannot enable arena cluster with local room state: " + restoreError);
+                }
+            });
+            plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin, task -> {
+                if (closing || !maintenanceQueued.compareAndSet(false, true)) return;
+                try { clusterWorker.execute(() -> {
+                    try { if (restoreError == null && !closing) { refreshCluster(); expireTurns(); } }
+                    catch (IOException failure) { clusterUnavailable(failure); }
+                    finally { maintenanceQueued.set(false); }
+                }); } catch (java.util.concurrent.RejectedExecutionException ignored) { maintenanceQueued.set(false); }
+            }, 1, 20);
+            return;
+        }
         CompletableFuture.supplyAsync(this::readPendingRooms).whenComplete((pending, failure) ->
                 plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> restore(pending, failure)));
         plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin, task -> expireTurns(), 20, 20);
@@ -65,7 +97,7 @@ final class ArenaMatchService {
             if (rooms.size() >= ArenaRoomStore.MAX_ROOMS)
                 throw new IllegalStateException("服务器竞技房间达到存档上限，请先停止已结束的房间");
             ArenaRoom room = new ArenaRoom(UUID.randomUUID(), host, published);
-            store.save(room.checkpoint());
+            saveRoom(room);
             rooms.put(room.id(), room);
             return "竞技房间已创建 " + room.id() + "，规则 " + reference.id().value() + "@"
                     + reference.version() + "。其他玩家可用 /genesis arena join 加入。";
@@ -93,7 +125,7 @@ final class ArenaMatchService {
         ArenaRoom room = requireRoom(roomId);
         if (room.host().equals(player)) {
             if (room.started()) throw new IllegalStateException("房主需等待对局结束，或使用 stop 停止对局");
-            store.delete(roomId);
+            deleteRoom(roomId);
             rooms.remove(roomId);
             return "房间已关闭。";
         }
@@ -175,7 +207,7 @@ final class ArenaMatchService {
     private String stopNow(UUID roomId, UUID host) throws IOException {
         ArenaRoom room = requireRoom(roomId);
         room.requireHost(host);
-        store.delete(roomId);
+        deleteRoom(roomId);
         rooms.remove(roomId);
         notifyParticipants(room, host, "竞技房间已停止。");
         return "竞技房间已停止并删除。";
@@ -183,6 +215,40 @@ final class ArenaMatchService {
 
     void closeAll() {
         closing = true;
+        if (clusterWorker != null) {
+            networkPolicy.updateCluster("", false);
+            clusterWorker.getQueue().clear();
+            clusterWorker.execute(() -> { networkPolicy.updateCluster("", false); cluster.close(); });
+            clusterWorker.shutdown();
+        }
+    }
+
+    private void refreshCluster() throws IOException {
+        List<PendingRoom> pending = cluster.poll();
+        if (pending != null) {
+            Map<UUID, ArenaRoom> recovered = restoreRooms(pending, System.nanoTime());
+            rooms.clear(); rooms.putAll(recovered);
+            plugin.getLogger().info("Arena cluster takeover | server=" + networkPolicy.serverId() + " | rooms=" + rooms.size());
+        } else if (!cluster.ownsRooms()) rooms.clear();
+        networkPolicy.updateCluster(cluster.owner(), cluster.ownsRooms());
+        restored = true;
+    }
+
+    private void clusterUnavailable(IOException failure) {
+        cluster.abandon(); rooms.clear(); restored = false;
+        networkPolicy.updateCluster("", false);
+        if (System.nanoTime() - lastClusterWarning >= 10_000_000_000L) {
+            plugin.getLogger().warning("Arena cluster paused; ownership/state must be reloaded: " + failure.getMessage());
+            lastClusterWarning = System.nanoTime();
+        }
+    }
+
+    private void saveRoom(ArenaRoom room) throws IOException {
+        if (cluster == null) store.save(room.checkpoint()); else cluster.save(room.checkpoint(), releases);
+    }
+
+    private void deleteRoom(UUID id) throws IOException {
+        if (cluster == null) store.delete(id); else cluster.delete(id);
     }
 
     private List<PendingRoom> readPendingRooms() {
@@ -247,6 +313,7 @@ final class ArenaMatchService {
             } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
                 plugin.getLogger().warning("Arena turn timeout was not committed for " + room.id()
                         + ": " + failure.getMessage());
+                if (cluster != null && failure instanceof IOException io) { clusterUnavailable(io); break; }
             }
         }
     }
@@ -268,7 +335,7 @@ final class ArenaMatchService {
     }
 
     private void persist(ArenaRoom room) throws IOException {
-        store.save(room.checkpoint());
+        saveRoom(room);
         rooms.put(room.id(), room);
     }
 
@@ -298,30 +365,64 @@ final class ArenaMatchService {
     }
 
     private void execute(Consumer<String> reply, Operation operation, boolean relayed) {
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+        long enqueued = System.nanoTime();
+        Runnable work = () -> {
+            if (cluster != null && System.nanoTime() - enqueued >= 30_000_000_000L) {
+                callback(() -> reply.accept("竞技请求在队列中已过期，请查询房间状态后重试。"));
+                return;
+            }
             String message;
+            if (cluster != null && !closing && restoreError == null) {
+                try { refreshCluster(); }
+                catch (IOException failure) { clusterUnavailable(failure); }
+            }
             if (closing) {
                 message = "竞技房间服务正在关闭。";
             } else if (!restored) {
                 message = relayed ? null : "竞技房间仍在恢复，请稍后重试。";
             } else if (restoreError != null) {
                 message = "竞技房间未能恢复：" + restoreError;
+            } else if (relayed && cluster != null && !networkPolicy.hostsRooms()) {
+                message = null;
             } else {
                 try {
                     networkPolicy.requireHosting();
                     message = operation.run();
                 } catch (IOException failure) {
                     plugin.getLogger().warning("Arena room state was not committed: " + failure.getMessage());
-                    message = relayed ? null : "竞技房间未保存，旧状态仍有效：" + failure.getMessage();
+                    if (cluster != null) clusterUnavailable(failure);
+                    message = relayed ? null : cluster != null
+                            ? "竞技集群提交结果待复核；恢复后请先查询房间状态。"
+                            : "竞技房间未保存，旧状态仍有效：" + failure.getMessage();
                 } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
                     message = "竞技操作未完成：" + failure.getMessage();
                 }
             }
-            reply.accept(message);
-        });
+            if (cluster == null) reply.accept(message);
+            else { String completed = message; callback(() -> reply.accept(completed)); }
+        };
+        if (clusterWorker == null) plugin.getServer().getGlobalRegionScheduler().execute(plugin, work);
+        else {
+            try { clusterWorker.execute(work); }
+            catch (java.util.concurrent.RejectedExecutionException failure) {
+                callback(() -> reply.accept(relayed ? null : "竞技请求队列繁忙，请稍后重试。"));
+            }
+        }
+    }
+
+    private void callback(Runnable work) {
+        if (!closing) {
+            try { plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> { if (!closing) work.run(); }); }
+            catch (org.bukkit.plugin.IllegalPluginAccessException ignored) { /* Plugin stopped during IO completion. */ }
+        }
     }
 
     private void notifyParticipants(ArenaRoom room, UUID caller, String message) {
+        if (cluster != null) { callback(() -> notifyParticipantsNow(room, caller, message)); return; }
+        notifyParticipantsNow(room, caller, message);
+    }
+
+    private void notifyParticipantsNow(ArenaRoom room, UUID caller, String message) {
         for (UUID playerId : room.participants()) {
             if (playerId.equals(caller)) continue;
             remoteNotifications.accept(playerId, message);

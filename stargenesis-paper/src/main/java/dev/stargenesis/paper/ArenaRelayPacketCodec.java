@@ -65,7 +65,7 @@ final class ArenaRelayPacketCodec {
             if (input.readInt() != MAGIC)
                 throw new IllegalArgumentException("Unsupported arena relay packet format");
             int version = input.readInt();
-            if (version != 1 && version != VERSION)
+            if (version != 1 && version != VERSION && version != 3)
                 throw new IllegalArgumentException("Unsupported arena relay packet version");
             int kindValue = input.readUnsignedByte();
             if (kindValue >= ArenaRelayPacket.Kind.values().length)
@@ -91,7 +91,7 @@ final class ArenaRelayPacketCodec {
                 packet = new ArenaRelayPacket(kind, source, target, requestId, actorId, java.util.List.of(),
                         readText(input, ArenaRelayPacket.MAX_RESPONSE_BYTES), createdAtMillis, expiresAtMillis);
             }
-            packet = packet.coordinatedBy(authority);
+            packet = version == 3 ? packet.inCluster(authority) : packet.coordinatedBy(authority);
             if (input.available() != 0) throw new IllegalArgumentException("Trailing arena relay packet data");
             if (!packet.targetServer().equals(expectedTarget) || !trustedSources.contains(packet.sourceServer()))
                 throw new IllegalArgumentException("Arena relay server is not trusted for this destination");
@@ -115,7 +115,7 @@ final class ArenaRelayPacketCodec {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(bytes)) {
             output.writeInt(MAGIC);
-            output.writeInt(packet.authorityServer().isEmpty() ? 1 : VERSION);
+            output.writeInt(packet.clustered() ? 3 : packet.authorityServer().isEmpty() ? 1 : VERSION);
             output.writeByte(packet.kind().ordinal());
             writeText(output, packet.sourceServer(), 32);
             writeText(output, packet.targetServer(), 32);

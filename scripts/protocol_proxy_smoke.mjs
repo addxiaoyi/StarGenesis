@@ -6,6 +6,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import net from 'node:net'
 import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
 import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
+import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
 import {
   findNewJavaProcesses,
   parseJvmProcessList,
@@ -19,7 +20,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'arena-only', 'arena-authority', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'arena-only', 'arena-authority', 'arena-cluster', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -63,6 +64,8 @@ function parseArguments(arguments_) {
     factoryOnly: values.has('factory-only'),
     arenaOnly: values.has('arena-only'),
     arenaAuthority: values.has('arena-authority'),
+    arenaCluster: values.has('arena-cluster'),
+    etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
     reuseDirectory: values.has('reuse-directory'),
     playerStateFaults: values.has('player-state-faults'),
     factoryStateFaults: values.has('factory-state-faults')
@@ -76,6 +79,7 @@ if (options.detach) {
   console.log(JSON.stringify({ worker_pid: workerPid, result: options.result }))
   process.exit(0)
 }
+let arenaTestCluster
 const startedAt = Date.now()
 const result = {
   phase: `${options.arenaOnly ? 'P8 arena' : options.factoryOnly ? 'P6 factory' : 'P4 protocol'} ${options.kind} and Velocity relay`,
@@ -226,6 +230,8 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
       'arena-relay:\n  enabled: true', 'arena-relay')
   if (options.arenaAuthority)
     pluginConfig = replaceExactlyOnce(pluginConfig, "  authority-server: ''", "  authority-server: 'hub_b'", 'arena authority')
+  if (options.arenaCluster)
+    pluginConfig = pluginConfig.slice(0, pluginConfig.indexOf('arena-cluster:')) + arenaTestCluster.config(serverId)
   writeFileSync(join(pluginData, 'config.yml'), pluginConfig)
   writeFileSync(join(directory, 'eula.txt'), 'eula=true\n')
   writeFileSync(join(directory, 'server.properties'), [
@@ -682,6 +688,8 @@ async function testPlayerStateFaults(source, target, serverADirectory, serverBDi
 }
 
 async function main() {
+  if (options.arenaCluster && (!options.arenaOnly || options.arenaAuthority || !options.etcd))
+    throw new Error('--arena-cluster requires --arena-only, --etcd, and no static authority')
   if (options.arenaAuthority && !options.arenaOnly) throw new Error('--arena-authority requires --arena-only')
   result.arena_authority = options.arenaAuthority ? 'hub_b' : null
   if (options.arenaOnly && (options.factoryOnly || options.playerStateFaults || options.factoryStateFaults
@@ -703,7 +711,9 @@ async function main() {
     throw new Error(`Runtime directory is missing config/paper-global.yml: ${options.runtimeDirectory}`)
 
   result.benchmark_script_sha256 = sha256(resolve(process.argv[1]))
-  if (options.arenaOnly) result.arena_scenario_sha256 = sha256(resolve('scripts/arena_proxy_smoke_scenario.mjs'))
+  if (options.arenaOnly) result.arena_scenario_sha256 = sha256(resolve(options.arenaCluster
+    ? 'scripts/arena_cluster_runtime.mjs' : 'scripts/arena_proxy_smoke_scenario.mjs'))
+  if (options.arenaCluster) result.etcd_harness_sha256 = sha256(resolve('scripts/arena_cluster_faults.py'))
   const availableSpace = statfsSync(dirname(options.directory))
   const availableBytes = availableSpace.bavail * availableSpace.bsize
   result.runtime_environment.available_bytes_before_start = availableBytes
@@ -738,6 +748,7 @@ async function main() {
   } else {
     requireEmptyDirectory(options.directory)
   }
+  if (options.arenaCluster) arenaTestCluster = await startArenaTestCluster(options)
   const relaySecret = randomBytes(32).toString('base64')
   const serverADirectory = prepareBackend('hub_a', 'hub_b', options.serverAPort, relaySecret)
   const serverBDirectory = prepareBackend('hub_b', 'hub_a', options.serverBPort, relaySecret)
@@ -787,6 +798,11 @@ async function main() {
     return
   }
   if (options.arenaOnly) {
+    if (options.arenaCluster) {
+      await testArenaCluster({ options, result, source, target, children, cluster: arenaTestCluster, connectBot, commandReply,
+        waitFor, waitForMessage, waitForChildText, launchProcess, stopProcess, crashOwnedTarget })
+      return
+    }
     await testArenaRelay({ options, result, source, target, children, connectBot, commandReply,
       waitFor, waitForMessage, waitForChildText, launchProcess, stopProcess, crashOwnedTarget, recordTargetExit })
     return
@@ -861,6 +877,10 @@ try {
   await stopProcess('hub_a', ['stop'])
   await stopProcess('hub_b', ['stop'])
   await stopProcess('velocity', ['shutdown', 'end'])
+  if (arenaTestCluster) {
+    try { result.cluster_cleanup = await arenaTestCluster.close() }
+    catch (error) { result.error ??= error.stack ?? String(error) }
+  }
   result.duration_seconds = Math.round((Date.now() - startedAt) / 100) / 10
   result.runtime_environment.java_processes_at_end = (() => {
     try { return listJavaProcesses() } catch (failure) { return [{ error: failure.message }] }
@@ -887,7 +907,9 @@ try {
       && result.intentional_restarts[0].signal === 'SIGKILL'))
     && (!options.factoryStateFaults || (result.intentional_restarts.length === 2
       && result.intentional_restarts[0].signal === 'SIGKILL' && result.intentional_restarts[1].exit_code === 0))
-    && (!options.arenaOnly || (result.intentional_restarts.length === (options.arenaAuthority ? 4 : 2)
+    && (!options.arenaCluster || (result.intentional_restarts.length === 1 && result.intentional_restarts[0].signal === 'SIGKILL'
+      && result.cluster_cleanup?.closed?.length === 3 && result.cluster_cleanup.process_exit_code === 0))
+    && (!options.arenaOnly || options.arenaCluster || (result.intentional_restarts.length === (options.arenaAuthority ? 4 : 2)
       && result.intentional_restarts[0].signal === 'SIGKILL' && result.intentional_restarts[1].exit_code === 0))
     && (!options.arenaAuthority || result.intentional_restarts.slice(2).every(run => run.exit_code === 0 && run.signal === null))
   writeFileSync(options.result, `${JSON.stringify(result, null, 2)}\n`)
