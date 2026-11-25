@@ -1,0 +1,136 @@
+TAP version 13
+# Subtest: a named-pipe lock fails shutdown without blocking and permits explicit owned recovery
+ok 1 - a named-pipe lock fails shutdown without blocking and permits explicit owned recovery
+  ---
+  duration_ms: 666.493477
+  type: 'test'
+  ...
+# {"namedPipeFault":"lock","processPid":3485483,"exitCode":1,"originalLockPreserved":true,"explicitOwnedRecovery":true,"recoveryProcessPid":3485534}
+# Subtest: a readable-link audit directory refuses access until its original identity is restored
+ok 2 - a readable-link audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 1240.221794
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"readable-link","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a dangling-link audit directory refuses access until its original identity is restored
+ok 3 - a dangling-link audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 1166.964364
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"dangling-link","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a file audit directory refuses access until its original identity is restored
+ok 4 - a file audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 1201.17674
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"file","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a missing audit directory refuses access until its original identity is restored
+ok 5 - a missing audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 1373.8936
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"missing","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a empty-replacement audit directory refuses access until its original identity is restored
+ok 6 - a empty-replacement audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 1343.041286
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"empty-replacement","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a copied-replacement audit directory refuses access until its original identity is restored
+ok 7 - a copied-replacement audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 1474.043754
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"copied-replacement","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a relaxed-permissions audit directory refuses access until its original identity is restored
+ok 8 - a relaxed-permissions audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 1154.662137
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"relaxed-permissions","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a unreadable audit directory refuses access until its original identity is restored
+ok 9 - a unreadable audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 1402.584429
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"unreadable","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a absent signing lock refuses requests until the original owned lock returns
+ok 10 - a absent signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 1261.240687
+  type: 'test'
+  ...
+# {"auditLockFault":"absent","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a readable-link signing lock refuses requests until the original owned lock returns
+ok 11 - a readable-link signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 1060.242112
+  type: 'test'
+  ...
+# {"auditLockFault":"readable-link","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a dangling-link signing lock refuses requests until the original owned lock returns
+ok 12 - a dangling-link signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 721.91213
+  type: 'test'
+  ...
+# {"auditLockFault":"dangling-link","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a directory signing lock refuses requests until the original owned lock returns
+ok 13 - a directory signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 720.981416
+  type: 'test'
+  ...
+# {"auditLockFault":"directory","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a changed signing lock refuses requests until the original owned lock returns
+ok 14 - a changed signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 710.733056
+  type: 'test'
+  ...
+# {"auditLockFault":"changed","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a unreadable signing lock refuses requests until the original owned lock returns
+ok 15 - a unreadable signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 733.60308
+  type: 'test'
+  ...
+# {"auditLockFault":"unreadable","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a directory change while Java validation is running is checked again before commit
+ok 16 - a directory change while Java validation is running is checked again before commit
+  ---
+  duration_ms: 1188.722059
+  type: 'test'
+  ...
+# {"validationOwnershipFault":"directory","originalHeadRetained":true,"nextSequence":2}
+# Subtest: a lock change while Java validation is running is checked again before commit
+ok 17 - a lock change while Java validation is running is checked again before commit
+  ---
+  duration_ms: 1158.515618
+  type: 'test'
+  ...
+# {"validationOwnershipFault":"lock","originalHeadRetained":true,"nextSequence":2}
+# Subtest: shutdown through an audit-directory link preserves the original lock and receipts
+ok 18 - shutdown through an audit-directory link preserves the original lock and receipts
+  ---
+  duration_ms: 432.064902
+  type: 'test'
+  ...
+# {"auditDirectoryShutdown":true,"originalFilesPreserved":true,"processPid":3487349,"exitCode":1,"recoveryProcessPid":3487399,"exactRetryRecovered":true}
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19342.815209

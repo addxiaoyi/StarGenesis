@@ -1,0 +1,160 @@
+TAP version 13
+# Subtest: a copied-replacement audit directory refuses access until its original identity is restored
+not ok 1 - a copied-replacement audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 1678.584844
+  type: 'test'
+  location: '/home/add/stargenesis/.work/signer-audit-directory-20261125/before-source/organization_signer.test.mjs:526:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        body: {
+    +     client: 'a5b0516742d9f4f4141a612bcbbbcc66c0719d8a469700578afe0888c1cf0ed1',
+    +     configurationSha256: '478f8940bd2c37fc9db7a7c8b5cd2fc60b7594ceae1f215483e090bbd17ce859',
+    +     previous: '0000000000000000000000000000000000000000000000000000000000000000',
+    +     receiptSha256: '0622b3d0e5c005706b048d780ed0f792a50ac8aca856ec6b047bdbdc4cd8a5a9',
+    +     requestHash: 'c71f11f7f152baf163bca72840698aeb9a2f9c087e7291c67e9fe6f4ce2bf0aa',
+    +     requestId: '457f8461-d64f-4ae0-9ef1-f801d0365b23',
+    +     result: {
+    +       artifactBase64: 'U0dEMQEAAAAAAAAAAAAAAAAAAAABNzY4YzBkMjY4NmU1Mjc5ODU0ODg0Y2I0NmE3NTU1ZDI0YjdiNTRhMDZhNWJlNjRhMzI1MmNhZjkzNzdiNjk2MgAsMCowBQYDK2VwAyEAXDVO5d8z2JQu7XU4Kcwb22PeLIHaIVdT21c/+o2qZ4UAAAG6eyJjb21wb25lbnRzIjpbeyJpZCI6ImNvcmUiLCJyb3RhdGlvbiI6MCwidHlwZSI6ImdlbmVzaXM6Y29yZSIsIngiOjAsInkiOjAsInoiOjB9XSwiY29ubmVjdGlvbnMiOltdLCJraW5kIjoiQkxVRVBSSU5UIiwibWV0YWRhdGEiOnsiYXV0aG9yIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwiZGVwZW5kZW5jaWVzIjpbXSwiaGFzaCI6IjNhMTA5YTUzNTRmMDI2NjBiNjYwMTY0NTRiMTIxOTc2NDQ5MzNlZDZhMDdlZjRmMGQ2MjYzM2FlZWQ4YTBiMGUiLCJpZCI6eyJ2YWx1ZSI6ImdlbmVzaXM6Ymx1ZXByaW50In0sInBlcm1pc3Npb25zIjp7ImFsbG93Q2xvbmUiOnRydWUsImVkaXRvcnMiOltdLCJwdWJsaWNSZWFkIjp0cnVlfSwic2NoZW1hVmVyc2lvbiI6MSwic291cmNlIjoiZ2VuZXNpczpwdWJsaWMtc3RhcnRlciIsInZlcnNpb24iOiIxLjAuMCJ9fTm6gXNJNMjJOhdrfKS/hVNL4HCQcSBj28JNNqUGjgDoGRzwjzyFswjJA12U9uZl6Gl8T3zLBYu56TRasa8LEgc=',
+    +       designId: 'genesis:blueprint',
+    +       documentHash: '3a109a5354f02660b66016454b12197644933ed6a07ef4f0d62633aeed8a0b0e',
+    +       keyFingerprint: '768c0d2686e5279854884cb46a7555d24b7b54a06a5be64a3252caf9377b6962',
+    +       kind: 'BLUEPRINT',
+    +       publicKeyBase64: 'MCowBQYDK2VwAyEAXDVO5d8z2JQu7XU4Kcwb22PeLIHaIVdT21c/+o2qZ4U=',
+    +       role: 'author',
+    +       subject: '00000000-0000-0000-0000-000000000001'
+    +     },
+    +     sequence: 1,
+    +     signedAt: 1795641393481,
+    +     version: 1
+    -     error: 'SIGNING_UNAVAILABLE'
+        },
+        noStore: 'no-store',
+    +   status: 200
+    -   status: 503
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    status: 503
+    body:
+      error: 'SIGNING_UNAVAILABLE'
+    noStore: 'no-store'
+  actual:
+    status: 200
+    body:
+      version: 1
+      sequence: 1
+      previous: '0000000000000000000000000000000000000000000000000000000000000000'
+      client: 'a5b0516742d9f4f4141a612bcbbbcc66c0719d8a469700578afe0888c1cf0ed1'
+      requestId: '457f8461-d64f-4ae0-9ef1-f801d0365b23'
+      requestHash: 'c71f11f7f152baf163bca72840698aeb9a2f9c087e7291c67e9fe6f4ce2bf0aa'
+      signedAt: 1795641393481
+      configurationSha256: '478f8940bd2c37fc9db7a7c8b5cd2fc60b7594ceae1f215483e090bbd17ce859'
+      result:
+        role: 'author'
+        subject: '00000000-0000-0000-0000-000000000001'
+        keyFingerprint: '768c0d2686e5279854884cb46a7555d24b7b54a06a5be64a3252caf9377b6962'
+        publicKeyBase64: 'MCowBQYDK2VwAyEAXDVO5d8z2JQu7XU4Kcwb22PeLIHaIVdT21c/+o2qZ4U='
+        documentHash: '3a109a5354f02660b66016454b12197644933ed6a07ef4f0d62633aeed8a0b0e'
+        designId: 'genesis:blueprint'
+        kind: 'BLUEPRINT'
+        artifactBase64: 'U0dEMQEAAAAAAAAAAAAAAAAAAAABNzY4YzBkMjY4NmU1Mjc5ODU0ODg0Y2I0NmE3NTU1ZDI0YjdiNTRhMDZhNWJlNjRhMzI1MmNhZjkzNzdiNjk2MgAsMCowBQYDK2VwAyEAXDVO5d8z2JQu7XU4Kcwb22PeLIHaIVdT21c/+o2qZ4UAAAG6eyJjb21wb25lbnRzIjpbeyJpZCI6ImNvcmUiLCJyb3RhdGlvbiI6MCwidHlwZSI6ImdlbmVzaXM6Y29yZSIsIngiOjAsInkiOjAsInoiOjB9XSwiY29ubmVjdGlvbnMiOltdLCJraW5kIjoiQkxVRVBSSU5UIiwibWV0YWRhdGEiOnsiYXV0aG9yIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwiZGVwZW5kZW5jaWVzIjpbXSwiaGFzaCI6IjNhMTA5YTUzNTRmMDI2NjBiNjYwMTY0NTRiMTIxOTc2NDQ5MzNlZDZhMDdlZjRmMGQ2MjYzM2FlZWQ4YTBiMGUiLCJpZCI6eyJ2YWx1ZSI6ImdlbmVzaXM6Ymx1ZXByaW50In0sInBlcm1pc3Npb25zIjp7ImFsbG93Q2xvbmUiOnRydWUsImVkaXRvcnMiOltdLCJwdWJsaWNSZWFkIjp0cnVlfSwic2NoZW1hVmVyc2lvbiI6MSwic291cmNlIjoiZ2VuZXNpczpwdWJsaWMtc3RhcnRlciIsInZlcnNpb24iOiIxLjAuMCJ9fTm6gXNJNMjJOhdrfKS/hVNL4HCQcSBj28JNNqUGjgDoGRzwjzyFswjJA12U9uZl6Gl8T3zLBYu56TRasa8LEgc='
+      receiptSha256: '0622b3d0e5c005706b048d780ed0f792a50ac8aca856ec6b047bdbdc4cd8a5a9'
+    noStore: 'no-store'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/add/stargenesis/.work/signer-audit-directory-20261125/before-source/organization_signer.test.mjs:549:18)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: a changed signing lock refuses requests until the original owned lock returns
+not ok 2 - a changed signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 685.859839
+  type: 'test'
+  location: '/home/add/stargenesis/.work/signer-audit-directory-20261125/before-source/organization_signer.test.mjs:581:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        body: {
+    +     client: 'a5b0516742d9f4f4141a612bcbbbcc66c0719d8a469700578afe0888c1cf0ed1',
+    +     configurationSha256: '13cd0fac8c35dcb8113fc281aae7813f27dddfbde92208c170ff0f21f45c1b51',
+    +     previous: '0000000000000000000000000000000000000000000000000000000000000000',
+    +     receiptSha256: 'bbb09138d219b6c9350815961955da3219c7a1feb44c5379650dfc2cbb13eba9',
+    +     requestHash: '0389c0dbabe24f0929766b1cc32bf49db20e4a670813926254ab16028fb8b08d',
+    +     requestId: '9231e656-93ff-4e3a-835a-636258107c32',
+    +     result: {
+    +       artifactBase64: 'U0dEMQEAAAAAAAAAAAAAAAAAAAABNzY4YzBkMjY4NmU1Mjc5ODU0ODg0Y2I0NmE3NTU1ZDI0YjdiNTRhMDZhNWJlNjRhMzI1MmNhZjkzNzdiNjk2MgAsMCowBQYDK2VwAyEAXDVO5d8z2JQu7XU4Kcwb22PeLIHaIVdT21c/+o2qZ4UAAAG6eyJjb21wb25lbnRzIjpbeyJpZCI6ImNvcmUiLCJyb3RhdGlvbiI6MCwidHlwZSI6ImdlbmVzaXM6Y29yZSIsIngiOjAsInkiOjAsInoiOjB9XSwiY29ubmVjdGlvbnMiOltdLCJraW5kIjoiQkxVRVBSSU5UIiwibWV0YWRhdGEiOnsiYXV0aG9yIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwiZGVwZW5kZW5jaWVzIjpbXSwiaGFzaCI6IjNhMTA5YTUzNTRmMDI2NjBiNjYwMTY0NTRiMTIxOTc2NDQ5MzNlZDZhMDdlZjRmMGQ2MjYzM2FlZWQ4YTBiMGUiLCJpZCI6eyJ2YWx1ZSI6ImdlbmVzaXM6Ymx1ZXByaW50In0sInBlcm1pc3Npb25zIjp7ImFsbG93Q2xvbmUiOnRydWUsImVkaXRvcnMiOltdLCJwdWJsaWNSZWFkIjp0cnVlfSwic2NoZW1hVmVyc2lvbiI6MSwic291cmNlIjoiZ2VuZXNpczpwdWJsaWMtc3RhcnRlciIsInZlcnNpb24iOiIxLjAuMCJ9fTm6gXNJNMjJOhdrfKS/hVNL4HCQcSBj28JNNqUGjgDoGRzwjzyFswjJA12U9uZl6Gl8T3zLBYu56TRasa8LEgc=',
+    +       designId: 'genesis:blueprint',
+    +       documentHash: '3a109a5354f02660b66016454b12197644933ed6a07ef4f0d62633aeed8a0b0e',
+    +       keyFingerprint: '768c0d2686e5279854884cb46a7555d24b7b54a06a5be64a3252caf9377b6962',
+    +       kind: 'BLUEPRINT',
+    +       publicKeyBase64: 'MCowBQYDK2VwAyEAXDVO5d8z2JQu7XU4Kcwb22PeLIHaIVdT21c/+o2qZ4U=',
+    +       role: 'author',
+    +       subject: '00000000-0000-0000-0000-000000000001'
+    +     },
+    +     sequence: 1,
+    +     signedAt: 1795641394172,
+    +     version: 1
+    -     error: 'SIGNING_UNAVAILABLE'
+        },
+        noStore: 'no-store',
+    +   status: 200
+    -   status: 503
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    status: 503
+    body:
+      error: 'SIGNING_UNAVAILABLE'
+    noStore: 'no-store'
+  actual:
+    status: 200
+    body:
+      version: 1
+      sequence: 1
+      previous: '0000000000000000000000000000000000000000000000000000000000000000'
+      client: 'a5b0516742d9f4f4141a612bcbbbcc66c0719d8a469700578afe0888c1cf0ed1'
+      requestId: '9231e656-93ff-4e3a-835a-636258107c32'
+      requestHash: '0389c0dbabe24f0929766b1cc32bf49db20e4a670813926254ab16028fb8b08d'
+      signedAt: 1795641394172
+      configurationSha256: '13cd0fac8c35dcb8113fc281aae7813f27dddfbde92208c170ff0f21f45c1b51'
+      result:
+        role: 'author'
+        subject: '00000000-0000-0000-0000-000000000001'
+        keyFingerprint: '768c0d2686e5279854884cb46a7555d24b7b54a06a5be64a3252caf9377b6962'
+        publicKeyBase64: 'MCowBQYDK2VwAyEAXDVO5d8z2JQu7XU4Kcwb22PeLIHaIVdT21c/+o2qZ4U='
+        documentHash: '3a109a5354f02660b66016454b12197644933ed6a07ef4f0d62633aeed8a0b0e'
+        designId: 'genesis:blueprint'
+        kind: 'BLUEPRINT'
+        artifactBase64: 'U0dEMQEAAAAAAAAAAAAAAAAAAAABNzY4YzBkMjY4NmU1Mjc5ODU0ODg0Y2I0NmE3NTU1ZDI0YjdiNTRhMDZhNWJlNjRhMzI1MmNhZjkzNzdiNjk2MgAsMCowBQYDK2VwAyEAXDVO5d8z2JQu7XU4Kcwb22PeLIHaIVdT21c/+o2qZ4UAAAG6eyJjb21wb25lbnRzIjpbeyJpZCI6ImNvcmUiLCJyb3RhdGlvbiI6MCwidHlwZSI6ImdlbmVzaXM6Y29yZSIsIngiOjAsInkiOjAsInoiOjB9XSwiY29ubmVjdGlvbnMiOltdLCJraW5kIjoiQkxVRVBSSU5UIiwibWV0YWRhdGEiOnsiYXV0aG9yIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAxIiwiZGVwZW5kZW5jaWVzIjpbXSwiaGFzaCI6IjNhMTA5YTUzNTRmMDI2NjBiNjYwMTY0NTRiMTIxOTc2NDQ5MzNlZDZhMDdlZjRmMGQ2MjYzM2FlZWQ4YTBiMGUiLCJpZCI6eyJ2YWx1ZSI6ImdlbmVzaXM6Ymx1ZXByaW50In0sInBlcm1pc3Npb25zIjp7ImFsbG93Q2xvbmUiOnRydWUsImVkaXRvcnMiOltdLCJwdWJsaWNSZWFkIjp0cnVlfSwic2NoZW1hVmVyc2lvbiI6MSwic291cmNlIjoiZ2VuZXNpczpwdWJsaWMtc3RhcnRlciIsInZlcnNpb24iOiIxLjAuMCJ9fTm6gXNJNMjJOhdrfKS/hVNL4HCQcSBj28JNNqUGjgDoGRzwjzyFswjJA12U9uZl6Gl8T3zLBYu56TRasa8LEgc='
+      receiptSha256: 'bbb09138d219b6c9350815961955da3219c7a1feb44c5379650dfc2cbb13eba9'
+    noStore: 'no-store'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/add/stargenesis/.work/signer-audit-directory-20261125/before-source/organization_signer.test.mjs:598:18)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2578.089948
