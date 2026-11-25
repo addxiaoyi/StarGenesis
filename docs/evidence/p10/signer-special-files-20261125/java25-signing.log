@@ -1,0 +1,280 @@
+TAP version 13
+# Subtest: Node-signed blueprint passes Java canonical/schema/hash checks and pinned verification
+ok 1 - Node-signed blueprint passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 782.050073
+  type: 'test'
+  ...
+# Subtest: Node-signed program passes Java canonical/schema/hash checks and pinned verification
+ok 2 - Node-signed program passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 597.464505
+  type: 'test'
+  ...
+# Subtest: Node-signed protocol passes Java canonical/schema/hash checks and pinned verification
+ok 3 - Node-signed protocol passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 569.77314
+  type: 'test'
+  ...
+# Subtest: Node-signed contract passes Java canonical/schema/hash checks and pinned verification
+ok 4 - Node-signed contract passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 566.676689
+  type: 'test'
+  ...
+# Subtest: Node-signed arena_ruleset passes Java canonical/schema/hash checks and pinned verification
+ok 5 - Node-signed arena_ruleset passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 571.418189
+  type: 'test'
+  ...
+# Subtest: Node-signed arena_ruleset-v2 passes Java canonical/schema/hash checks and pinned verification
+ok 6 - Node-signed arena_ruleset-v2 passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 600.459114
+  type: 'test'
+  ...
+# Subtest: OpenSSL independently decrypts the standard PKCS8 key and confirms the documented work factor
+ok 7 - OpenSSL independently decrypts the standard PKCS8 key and confirms the documented work factor
+  ---
+  duration_ms: 93.476381
+  type: 'test'
+  ...
+# Subtest: seals new Unicode designs explicitly, and refuses stale hashes or the wrong author without creating output
+ok 8 - seals new Unicode designs explicitly, and refuses stale hashes or the wrong author without creating output
+  ---
+  duration_ms: 1462.060238
+  type: 'test'
+  ...
+# Subtest: a cryptographically valid but noncanonical or invalid design cannot pass full CLI verification
+ok 9 - a cryptographically valid but noncanonical or invalid design cannot pass full CLI verification
+  ---
+  duration_ms: 276.545204
+  type: 'test'
+  ...
+# Subtest: the actual Node CLI verifies using the packaged Java tool and emits no key or passphrase
+ok 10 - the actual Node CLI verifies using the packaged Java tool and emits no key or passphrase
+  ---
+  duration_ms: 200.341672
+  type: 'test'
+  ...
+# Subtest: mTLS author signing returns a Java-verified artifact only with a durable receipt
+ok 11 - mTLS author signing returns a Java-verified artifact only with a durable receipt
+  ---
+  duration_ms: 846.277124
+  type: 'test'
+  ...
+# Subtest: review signatures bind the validated candidate and exact Unicode reason
+ok 12 - review signatures bind the validated candidate and exact Unicode reason
+  ---
+  duration_ms: 198.253646
+  type: 'test'
+  ...
+# Subtest: no certificate fails TLS and a CA-issued but ungranted client gets no key access
+ok 13 - no certificate fails TLS and a CA-issued but ungranted client gets no key access
+  ---
+  duration_ms: 12.996057
+  type: 'test'
+  ...
+# Subtest: author identity, design namespace and kind grants are enforced after schema validation
+ok 14 - author identity, design namespace and kind grants are enforced after schema validation
+  ---
+  duration_ms: 818.188449
+  type: 'test'
+  ...
+# Subtest: self approval, changed signing pins and invalid design hashes produce no signature
+ok 15 - self approval, changed signing pins and invalid design hashes produce no signature
+  ---
+  duration_ms: 312.12304
+  type: 'test'
+  ...
+# Subtest: concurrent retries share one receipt and conflicting reuse of its ID is refused
+ok 16 - concurrent retries share one receipt and conflicting reuse of its ID is refused
+  ---
+  duration_ms: 363.701853
+  type: 'test'
+  ...
+# Subtest: capacity preserves replay records and never evicts a signature receipt
+ok 17 - capacity preserves replay records and never evicts a signature receipt
+  ---
+  duration_ms: 371.281304
+  type: 'test'
+  ...
+# Subtest: an unwritable audit directory withholds signatures and repaired storage can retry
+ok 18 - an unwritable audit directory withholds signatures and repaired storage can retry
+  ---
+  duration_ms: 718.653782
+  type: 'test'
+  ...
+# Subtest: restart replays exact receipts and corruption blocks startup
+ok 19 - restart replays exact receipts and corruption blocks startup
+  ---
+  duration_ms: 387.145551
+  type: 'test'
+  ...
+# Subtest: failure after receipt publication returns no signature and retry synchronizes the original record
+ok 20 - failure after receipt publication returns no signature and retry synchronizes the original record
+  ---
+  duration_ms: 725.442721
+  type: 'test'
+  ...
+# Subtest: a failed commit cannot forget an earlier receipt missing from disk
+ok 21 - a failed commit cannot forget an earlier receipt missing from disk
+  ---
+  duration_ms: 1071.542795
+  type: 'test'
+  ...
+# Subtest: reload refuses a shorter-prefix until the known receipts are restored
+ok 22 - reload refuses a shorter-prefix until the known receipts are restored
+  ---
+  duration_ms: 1073.9315
+  type: 'test'
+  ...
+# Subtest: reload refuses a valid-divergent-chain until the known receipts are restored
+ok 23 - reload refuses a valid-divergent-chain until the known receipts are restored
+  ---
+  duration_ms: 1078.263146
+  type: 'test'
+  ...
+# Subtest: narrowing namespace or kind grants also revokes access to earlier receipts
+ok 24 - narrowing namespace or kind grants also revokes access to earlier receipts
+  ---
+  duration_ms: 369.585693
+  type: 'test'
+  ...
+# Subtest: offline audit verification needs an external anchor and detects a truncated backup
+ok 25 - offline audit verification needs an external anchor and detects a truncated backup
+  ---
+  duration_ms: 939.983496
+  type: 'test'
+  ...
+# Subtest: client revocation and key rotation take effect at a controlled restart
+ok 26 - client revocation and key rotation take effect at a controlled restart
+  ---
+  duration_ms: 1264.69188
+  type: 'test'
+  ...
+# Subtest: bounded requests, fixed endpoints and client rate limits reject excess input
+ok 27 - bounded requests, fixed endpoints and client rate limits reject excess input
+  ---
+  duration_ms: 30.142477
+  type: 'test'
+  ...
+# Subtest: a second service cannot concurrently use the same audit ledger
+ok 28 - a second service cannot concurrently use the same audit ledger
+  ---
+  duration_ms: 478.559478
+  type: 'test'
+  ...
+# Subtest: validator pinning rejects changed JARs at startup and before new signing
+ok 29 - validator pinning rejects changed JARs at startup and before new signing
+  ---
+  duration_ms: 12.31973
+  type: 'test'
+  ...
+# Subtest: the signing queue is bounded under concurrent authorized submissions
+ok 30 - the signing queue is bounded under concurrent authorized submissions
+  ---
+  duration_ms: 4751.588778
+  type: 'test'
+  ...
+# Subtest: a killed owned process retains its lock and its durable receipt can be explicitly recovered
+ok 31 - a killed owned process retains its lock and its durable receipt can be explicitly recovered
+  ---
+  duration_ms: 631.558315
+  type: 'test'
+  ...
+# Subtest: named pipes in provisioned inputs reject startup without waiting for a writer
+ok 32 - named pipes in provisioned inputs reject startup without waiting for a writer
+  ---
+  duration_ms: 155.29287
+  type: 'test'
+  ...
+# {"namedPipeStartupInputs":["configuration","tls-key","tls-certificate","client-ca","author-key","validator"],"allRejectedWithoutTimeout":true}
+# Subtest: a named-pipe receipt withholds signing while mTLS stays responsive and exact retry recovers
+ok 33 - a named-pipe receipt withholds signing while mTLS stays responsive and exact retry recovers
+  ---
+  duration_ms: 917.926134
+  type: 'test'
+  ...
+# {"namedPipeFault":"receipt","processPid":3467360,"rejectedStatus":503,"keysStatusDuringFault":200,"exactRetryRecovered":true,"nextSequence":2,"exitCode":0}
+# Subtest: a named-pipe validator withholds signing while mTLS stays responsive and exact retry recovers
+ok 34 - a named-pipe validator withholds signing while mTLS stays responsive and exact retry recovers
+  ---
+  duration_ms: 1193.783682
+  type: 'test'
+  ...
+# {"namedPipeFault":"validator","processPid":3467464,"rejectedStatus":503,"keysStatusDuringFault":200,"exactRetryRecovered":true,"nextSequence":2,"exitCode":0}
+# Subtest: a named-pipe lock fails shutdown without blocking and permits explicit owned recovery
+ok 35 - a named-pipe lock fails shutdown without blocking and permits explicit owned recovery
+  ---
+  duration_ms: 457.38487
+  type: 'test'
+  ...
+# {"namedPipeFault":"lock","processPid":3467576,"exitCode":1,"originalLockPreserved":true,"explicitOwnedRecovery":true,"recoveryProcessPid":3467625}
+# Subtest: a absent receipt withholds replay and restoring it returns the original result
+ok 36 - a absent receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 487.37002
+  type: 'test'
+  ...
+# Subtest: a unreadable receipt withholds replay and restoring it returns the original result
+ok 37 - a unreadable receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 507.006054
+  type: 'test'
+  ...
+# Subtest: a readable-link receipt withholds replay and restoring it returns the original result
+ok 38 - a readable-link receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 477.065629
+  type: 'test'
+  ...
+# Subtest: a dangling-link receipt withholds replay and restoring it returns the original result
+ok 39 - a dangling-link receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 443.754235
+  type: 'test'
+  ...
+# Subtest: a directory receipt withholds replay and restoring it returns the original result
+ok 40 - a directory receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 584.36938
+  type: 'test'
+  ...
+# Subtest: a checksum receipt withholds replay and restoring it returns the original result
+ok 41 - a checksum receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 452.394652
+  type: 'test'
+  ...
+# Subtest: a resealed receipt withholds replay and restoring it returns the original result
+ok 42 - a resealed receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 628.894435
+  type: 'test'
+  ...
+# Subtest: large receipt commits and restart verification fit a 64 MiB old-space limit
+ok 43 - large receipt commits and restart verification fit a 64 MiB old-space limit
+  ---
+  duration_ms: 3314.016392
+  type: 'test'
+  ...
+# [{"mode":"commit","count":512,"documentBytes":114767,"heapBefore":5585640,"heapUsed":5843744,"rss":66179072,"maxRssKiB":79432,"auditHead":"f00fcb3ea000b11f62aa6cacb91e7b80693aacf68439b7b3babdaa498e77ea50","indexedBytes":166805,"firstAndLastVerified":true,"capacityAndConflictVerified":true},{"mode":"reload","count":512,"documentBytes":114767,"heapBefore":5589752,"heapUsed":5615008,"rss":85446656,"maxRssKiB":101132,"auditHead":"f00fcb3ea000b11f62aa6cacb91e7b80693aacf68439b7b3babdaa498e77ea50","indexedBytes":166805,"firstAndLastVerified":true,"capacityAndConflictVerified":true}]
+# Subtest: a full 4096-record ledger preserves mTLS retries and its anchored offline audit
+ok 44 - a full 4096-record ledger preserves mTLS retries and its anchored offline audit
+  ---
+  duration_ms: 35013.07035
+  type: 'test'
+  ...
+# {"seededReceipts":4095,"realMtlSSigningRequests":1,"replayedSequences":[1,2048,4096],"documentBytes":114767,"auditHead":"8d13ff13ec2a4ebb5f22c1cbc3ef4211c70797e74045de1d061bea55ea9181ae","anchoredOfflineAuditOldSpaceMiB":64,"invalidMiddleSignatureRejected":true}
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 61390.556602

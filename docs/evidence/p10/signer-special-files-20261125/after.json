@@ -1,0 +1,67 @@
+{
+  "mode": "fixed",
+  "created_at": "2026-11-25T21:09:11.683970+00:00",
+  "source_sha256": {
+    "design_archive_smoke.mjs": "509c5290bb1a2ec1599691e896f4d75f12749716189e2b46e89b3fdd58cc24b9",
+    "protocol_proxy_smoke_helpers.test.mjs": "7ecdd87dacfc7d986779ac94bdb8b022d63ac1f26db6451ae38d40621c368323",
+    "arena_proxy_smoke_scenario.mjs": "310f68326fc4c8f0d77504611f9ca03d63e55e26ebccddaafede9b9949f23334",
+    "arena_review_path_scenario.mjs": "db2d01da2c958440dab044caec268a9cb9a3e9014da1bbb8552a42ea01beef1e",
+    "arena_cluster_runtime.mjs": "f9b8f5f792729724fdf15174b6ff64a7b79a542d86ac80adf8e2c3f0b2cfadef",
+    "server_benchmark.mjs": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+    "shared_ecology_recovery_smoke.mjs": "82e912b660fe53df1410660ced65781269b44b1f0058b9c07cf2eb9c8bda56b6",
+    "arena_match_recovery_smoke.mjs": "4b39fa4dcebf154a38f0178b2ef055d7b034967d586fff74b855bb8dfa3a5965",
+    "extension_provider_smoke.mjs": "9d601a07ba5c8965a171191141ee71926e6117331926ce1e3e7f9b9b3c6e93f8",
+    "design_exchange_interop.test.mjs": "faabee5fc7f68854724df850803d24b3e90dc369bcd3650b563cbef4ea19b15b",
+    "design_exchange.test.mjs": "90bec0ba62ba0498b549271b452aa5c31658eec59e8b4ecd9a39ed60d4587e36",
+    "arena_recovery_smoke.mjs": "036620a80d7f9dd13326edbf2df4d792bd009a7f4c673fd6719abf36f69068ee",
+    "player_state_recovery_smoke.mjs": "60f9f389a29baa893c8e88f59be32ddc081fdfa28345e79dc9bfc4e4b0095891",
+    "organization_signer.mjs": "3c980b112c957d48f9929ddd7f4f5a7ea385fadf2ff89720a0b5773a2c06c978",
+    "server_benchmark.test.mjs": "f1689f4a63b6020bb1c350912368664531d5099dafcd96fe51a3c898c6326073",
+    "arena_review_sign.mjs": "7c196e4c09c9d9cb81a0c99a219db84e8701fd08048d168163bbf593fa2eff71",
+    "organization_signer.test.mjs": "7c91ea52998cb0fe1fca0eee4e717b6bc9093f4a3313d8158d3e7414bd5438cb",
+    "protocol_proxy_smoke.mjs": "526391e5d2c1c8682704773ef2a71cb582e91a038066820f475a020951fc5629",
+    "design_exchange.mjs": "13694b62d2d8b91a18773f28bfad3089d6c279e007c7293d1913aef08d307282",
+    "relay_outbox_path_scenario.mjs": "27af6a678a6d559b16915c265435165d1ef0435c9cf3eb17a0d6df41351d7c29",
+    "shared_ecology_smoke.mjs": "8bb5f7f956dd1eb994692193e8b682310c7c39f31095fbfad925cf48feffde02",
+    "arena_review_sign.test.mjs": "9e084aa16038c860fa827f6e9fab3ae6573a0cdee705d6c5187676fd782b3f6f",
+    "settlement_recovery_smoke.mjs": "f15a3b8ce1984d9645eed571091c3b89334335fc4fcee559de58bd162bf0f926",
+    "protocol_proxy_smoke_helpers.mjs": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+    "factory_production_smoke.mjs": "76fd806dc59be56a84a8d1f4df10a320e6bcefeb8f0b7b78d765e869a86bc8da"
+  },
+  "scenarios": [
+    {
+      "scenario": "bounded-file-read",
+      "pid": 3458048,
+      "timeout_seconds": 2,
+      "timed_out": false,
+      "elapsed_seconds": 0.017818146850913763,
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "file:///home/add/stargenesis/scripts/design_exchange.mjs:92\n    if (!stat.isFile() || stat.size > limit) throw new Error('Input must be a regular file within its byte budget')\n                                                   ^\n\nError: Input must be a regular file within its byte budget\n    at readBoundedFile (file:///home/add/stargenesis/scripts/design_exchange.mjs:92:52)\n    at file:///home/add/stargenesis/[eval1]:1:90\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:272:26)\n    at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:268:20)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)\n\nNode.js v22.22.2\n",
+      "owned_process_exited": true
+    },
+    {
+      "scenario": "signer-configuration",
+      "pid": 3458068,
+      "timeout_seconds": 2,
+      "timed_out": false,
+      "elapsed_seconds": 0.02076019626110792,
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Organization signer failed: Input must be a regular file within its byte budget\n",
+      "owned_process_exited": true
+    },
+    {
+      "scenario": "offline-audit-receipt",
+      "pid": 3458085,
+      "timeout_seconds": 2,
+      "timed_out": false,
+      "elapsed_seconds": 0.021501366049051285,
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Organization signer failed: Input must be a regular file within its byte budget\n",
+      "owned_process_exited": true
+    }
+  ],
+  "temporary_fixtures_removed": true
+}

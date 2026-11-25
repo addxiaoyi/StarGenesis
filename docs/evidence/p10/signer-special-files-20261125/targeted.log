@@ -1,0 +1,50 @@
+TAP version 13
+# Subtest: a named pipe without a writer is rejected before a bounded read can block
+ok 1 - a named pipe without a writer is rejected before a bounded read can block
+  ---
+  duration_ms: 20.885181
+  type: 'test'
+  ...
+# Subtest: a killed owned process retains its lock and its durable receipt can be explicitly recovered
+ok 2 - a killed owned process retains its lock and its durable receipt can be explicitly recovered
+  ---
+  duration_ms: 531.811514
+  type: 'test'
+  ...
+# Subtest: named pipes in provisioned inputs reject startup without waiting for a writer
+ok 3 - named pipes in provisioned inputs reject startup without waiting for a writer
+  ---
+  duration_ms: 191.265799
+  type: 'test'
+  ...
+# {"namedPipeStartupInputs":["configuration","tls-key","tls-certificate","client-ca","author-key","validator"],"allRejectedWithoutTimeout":true}
+# Subtest: a named-pipe receipt withholds signing while mTLS stays responsive and exact retry recovers
+ok 4 - a named-pipe receipt withholds signing while mTLS stays responsive and exact retry recovers
+  ---
+  duration_ms: 892.096898
+  type: 'test'
+  ...
+# {"namedPipeFault":"receipt","processPid":3458257,"rejectedStatus":503,"keysStatusDuringFault":200,"exactRetryRecovered":true,"nextSequence":2,"exitCode":0}
+# Subtest: a named-pipe validator withholds signing while mTLS stays responsive and exact retry recovers
+ok 5 - a named-pipe validator withholds signing while mTLS stays responsive and exact retry recovers
+  ---
+  duration_ms: 906.872236
+  type: 'test'
+  ...
+# {"namedPipeFault":"validator","processPid":3458351,"rejectedStatus":503,"keysStatusDuringFault":200,"exactRetryRecovered":true,"nextSequence":2,"exitCode":0}
+# Subtest: a named-pipe lock fails shutdown without blocking and permits explicit owned recovery
+ok 6 - a named-pipe lock fails shutdown without blocking and permits explicit owned recovery
+  ---
+  duration_ms: 470.08727
+  type: 'test'
+  ...
+# {"namedPipeFault":"lock","processPid":3458446,"exitCode":1,"originalLockPreserved":true,"explicitOwnedRecovery":true,"recoveryProcessPid":3458500}
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3235.238723
