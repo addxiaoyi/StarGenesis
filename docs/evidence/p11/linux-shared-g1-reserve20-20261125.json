@@ -1,0 +1,213 @@
+{
+  "date": "2026-11-25",
+  "scope": "One 30-minute Folia shared-host run with explicit G1 reserve 20 percent and GC logging. Same plugin, heap cap, clients, workload, duration, sampling and numeric gates as the failed default Folia run. Isolated-host acceptance is deferred by the user; not a matched-GC Paper/Folia comparison, human acceptance or release approval.",
+  "real_settlement_enabled": false,
+  "default_run_evidence": "docs/evidence/p11/linux-shared-long-20261125.json",
+  "default_folia_passed": false,
+  "benchmark_harness_commit": "5827955",
+  "hardware": {
+    "cpu_model": "AMD Ryzen 9 9950X 16-Core Processor",
+    "logical_processors": 32,
+    "total_memory_bytes": 98710425600,
+    "cpu_resource_quota": null,
+    "memory_resource_quota": null,
+    "note": "ActiveProcessorCount=4 is a JVM sizing option; this shared machine does not reproduce the initial four-core, 8 GiB release host."
+  },
+  "node_tests": 39,
+  "run": {
+    "passed": true,
+    "benchmark_started_at": "2026-11-25T09:42:38.807Z",
+    "measured_duration_seconds": 1800,
+    "server": {
+      "kind": "folia",
+      "build": "1.21.11-14-ver/1.21.11@529aabc"
+    },
+    "server_exit": {
+      "process_id": 1390387,
+      "code": 0,
+      "signal": null,
+      "observed_at": "2026-11-25T10:12:39.541Z",
+      "elapsed_seconds": 1801
+    },
+    "jvm_arguments": [
+      "-Xms128M",
+      "-Xmx512M",
+      "-XX:ActiveProcessorCount=4",
+      "-XX:+UseG1GC",
+      "-XX:G1ReservePercent=20",
+      "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+      "-jar",
+      "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+      "--nogui"
+    ],
+    "g1_reserve_percent": 20,
+    "workload": {
+      "connected_clients": 4,
+      "status_commands": 3600,
+      "advance_commands": 720,
+      "simulated_ticks": 72000,
+      "total_client_commands": 4329
+    },
+    "performance": {
+      "tps": {
+        "count": 119,
+        "min": 20,
+        "mean": 20,
+        "p50": 20,
+        "p95": 20,
+        "max": 20
+      },
+      "tick_duration_mean_ms": {
+        "count": 119,
+        "min": 0.19,
+        "mean": 0.31075630252100833,
+        "p50": 0.3,
+        "p95": 0.39,
+        "max": 1.08
+      },
+      "tick_duration_median_ms": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "max": null
+      },
+      "tick_duration_p95_ms": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "max": null
+      },
+      "tick_duration_max_ms": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "max": null
+      },
+      "cpu_percent_of_one_core": {
+        "count": 118,
+        "min": 0,
+        "mean": 1.8646464362963364,
+        "p50": 0,
+        "p95": 6.7558438048912315,
+        "max": 6.756756756756756
+      },
+      "available_memory_mib": {
+        "count": 119,
+        "min": 27121.45703125,
+        "mean": 29560.38146664916,
+        "p50": 30257.30078125,
+        "p95": 30850.5859375,
+        "max": 31244.58203125
+      },
+      "rss_mib": {
+        "count": 119,
+        "min": 942.89453125,
+        "mean": 955.22524947479,
+        "p50": 957.45703125,
+        "p95": 957.70703125,
+        "max": 957.7109375
+      },
+      "private_mib": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "max": null
+      },
+      "heap_used_mib": {
+        "count": 30,
+        "min": 261.9921875,
+        "mean": 336.95690104166664,
+        "p50": 326.52734375,
+        "p95": 426.951171875,
+        "max": 432.056640625
+      }
+    },
+    "performance_gate": {
+      "passed": true,
+      "limits": {
+        "minimumTpsP50": 19,
+        "maximumTickDurationP95Milliseconds": 50,
+        "minimumAvailableMemoryMebibytes": 1024,
+        "maximumRssMebibytes": 1536,
+        "maximumHeapUsedMebibytes": 480,
+        "minimumMetricSampleCoverage": 0.8,
+        "minimumHeapSampleCoverage": 0.8
+      },
+      "checks": {
+        "metric_sample_coverage": {
+          "passed": true,
+          "actual": {
+            "tps": 119,
+            "tickDuration": 119,
+            "availableMemory": 119,
+            "rss": 119
+          },
+          "minimum": 96
+        },
+        "heap_sample_coverage": {
+          "passed": true,
+          "actual": 30,
+          "minimum": 24
+        },
+        "median_tps": {
+          "passed": true,
+          "actual": 20,
+          "minimum": 19
+        },
+        "tick_duration_p95_ms": {
+          "passed": true,
+          "actual": 0.39,
+          "maximum": 50,
+          "source": "sampled MSPT mean"
+        },
+        "available_memory_mib": {
+          "passed": true,
+          "actual_minimum": 27121.45703125,
+          "minimum": 1024
+        },
+        "rss_mib": {
+          "passed": true,
+          "actual_maximum": 957.7109375,
+          "maximum": 1536
+        },
+        "heap_used_mib": {
+          "passed": true,
+          "actual_maximum": 432.056640625,
+          "maximum": 480
+        }
+      }
+    },
+    "plugin_jar_sha256": "488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f",
+    "benchmark_script_sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92"
+  },
+  "files": {
+    "audit.json": "c9410945d7ff653aaae8cd4cec69187843c93d9c89a1f12c9c48b811e674516a",
+    "cgroup-limits.json": "b5947fdfada9402925a4167f7e36b9d8a38d11bc01af96b55281f5f89bc5fc3e",
+    "folia-gc.log": "b1ff5d6801d972090c157b047706d4f10a1ec68cf61b5f42c1fb324ad5c5bdc0",
+    "folia.json": "f9cff7982b1da2dd466efd52a1a4a1158aa83d7416435f7059b6c5a790dcb632",
+    "folia.log": "460ecfd5e9a46affd8d737c291688771fad783ddc389c6206225fd3f3b1abfb2",
+    "gc-review.json": "7dd406c2a0ccfc44a4eac5b5e79993f73856d37e054f4011090004abd9a08b0b",
+    "node-tests.log": "cf5ae499d29f80e0f5a0d7a224aa7812fac45a0970aa4fa5adc4c499e3edf3d7",
+    "vm-flags.log": "131535efc919b038650432a66f930330a2060e61113666807a1bb85538444f94"
+  },
+  "heap_plot": {
+    "path": "docs/evidence/p11/linux-shared-heap-20261125.png",
+    "sha256": "c44d36d264378d7a242b7a07ec9e95471955e11a4876144d79aa2b354f90f8af",
+    "source": "docs/evidence/p11/linux-shared-heap-20261125.py",
+    "source_sha256": "b86ab72333156f0f81385c7aa9f2d72c76271491db5dffc2933b42ef3f958c96",
+    "reproduce": "python3 docs/evidence/p11/linux-shared-heap-20261125.py (requires matplotlib)",
+    "inputs": [
+      "docs/evidence/p11/linux-shared-long-20261125/paper.json",
+      "docs/evidence/p11/linux-shared-long-20261125/folia.json",
+      "docs/evidence/p11/linux-shared-g1-reserve20-20261125/folia.json"
+    ]
+  }
+}

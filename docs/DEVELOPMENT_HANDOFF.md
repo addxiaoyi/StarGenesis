@@ -2,7 +2,7 @@
 
 当前版本为 **4.0.0-SNAPSHOT**，代码同步目标为 `addxiaoyi/StarGenesis` 的 `main`。P0 基础验收已通过；P1–P8 已有主要实现及不同程度的自动化验证；P9、P10、P11 仍有生产接入或阶段验收缺口。当前没有正式稳定版发布。
 
-本轮已补齐 P7 已签名批准的 Paper/Folia 实服成功恢复，各 19 项检查通过；正在推进 P11 共享主机性能验证。用户确认仅使用当前主机，隔离长测保留待办。换设备后先阅读本文和 [PHASE_STATUS.md](PHASE_STATUS.md)，再接着完成下列优先事项。本文于 2026-11-25 更新。
+本轮已补齐 P7 已签名批准的 Paper/Folia 实服成功恢复，各 19 项检查通过。P11 本机共享主机 30 分钟结果为：Paper 默认配置通过；Folia 默认堆门失败，显式 G1 reserve 20% 加 GC 日志的复测通过，原失败证据保留。用户确认仅使用当前主机，隔离长测保留待办。换设备后先阅读本文和 [PHASE_STATUS.md](PHASE_STATUS.md)，再接着完成下列优先事项。本文于 2026-11-25 更新。
 
 ## 阶段进度
 
@@ -19,7 +19,7 @@
 | P8 多人竞技 | 固定规则版本、UUID 席位、锁步回合、超时、只读观战、原子检查点；Paper/Folia 离线客户端流程通过 | 真人体验、反作弊、跨服、长期故障测试 |
 | P9 结算 | 有界 saga、分步幂等键、逆序补偿、UNKNOWN 复核、持久日志；nation-resource bridge 合同测试 | 稳定上游依赖、生产 adapter、授权、人工恢复与实服故障验收；真实结算关闭 |
 | P10 交换与扩展 | Ed25519 `.sgdesign`、作者信任表、签名归档、按精确版本和 JAR 哈希授权的扩展 SDK | 生产密钥管理、第三方互操作、真人验收；扩展默认关闭 |
-| P11 工程与发布 | Java 21/25 构建、性能采样脚本、CI、SBOM 与发布流程 | Paper/Folia 各 30 分钟性能门、正式发布及真人留存数据 |
+| P11 工程与发布 | Java 21/25 构建、性能采样脚本、CI、SBOM 与发布流程；Paper 默认与 Folia 显式调参各通过本机 30 分钟门 | 隔离主机与目标硬件验收、Folia 默认堆门、正式发布及真人留存数据 |
 
 阶段中的“离线客户端”指自动化 Minecraft 客户端，不等同于真人验收；模拟 provider 测试不等同于真实经济适配器。
 
@@ -46,11 +46,19 @@
 
 上次交接的摘要与构件哈希：[review-recovery-20261125.json](evidence/p7/review-recovery-20261125.json)。换设备可读取的原始日志与哈希索引见 [handoff-log-index-20261125.json](evidence/p7/handoff-log-index-20261125.json)。此前阶段证据保留在 `docs/evidence/`；失败记录也保留。
 
-本次 Linux 环境 Java 21/25 全仓验证仍各 392 项通过，Node 回归现在为 38 项。当前构建的插件 SHA-256（Java 25 构建、Java 21 目标）：`488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f`；Paper/Folia P7 实服恢复使用此同一构件。JAR 位于本机 `stargenesis-paper/target/`，新设备应重新构建；它不是已发布的稳定版本。
+本次 Linux 环境 Java 21/25 全仓验证仍各 392 项通过，Node 回归现在为 39 项。当前构建的插件 SHA-256（Java 25 构建、Java 21 目标）：`488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f`；Paper/Folia P7 实服恢复使用此同一构件。JAR 位于本机 `stargenesis-paper/target/`，新设备应重新构建；它不是已发布的稳定版本。
 
-## 当前长测句柄
+## 本次 P11 长测结果
 
-Paper 共享主机 30 分钟长测于 `2026-11-25T08:41:37.994Z` 开始负载，worker PID `1285385`、server PID `1285413`，结果位于 `.work/p11-paper-shared-long-01.json`。后续应先核对结果中的 `lifecycle` 与实际 PID/命令，再决定是否启动下一项；不能因工具观察超时重启仍运行的测试。本机串行监控进程 PID `1295415`（`.work/p11-sequential-monitor.py`）会在确认 Paper 的原 worker/server 均结束且结果为 `completed` 后启动 Folia 一次。监控状态为 `.work/p11-sequential-state.json`，Folia 结果将写入 `.work/p11-folia-shared-long-01.json`；不要另行启动重复长测。同一时刻只运行本项目的一台 benchmark 服务器。此处是本机运行记录，进程是否仍活跃以实时 OS 状态为准。
+Paper 共享主机 30 分钟长测已经完成并通过：负载开始于 `2026-11-25T08:41:37.994Z`，测量时长 1,800 秒，服务端退出码 0；119 组常规指标、30 组堆指标满足覆盖门。TPS P50 为 20，tick P95 为 1.3 ms，RSS 峰值 1,041.3 MiB，堆峰值 469.7 MiB。证据已归档到 `docs/evidence/p11/linux-shared-long-20261125/`。
+
+Folia 默认配置的 30 分钟长测也已完成，119 组常规指标与 30 组堆指标齐全，正常退出码 0；仅 heap 峰值 483.8 MiB 超过 480 MiB 门槛，其余门通过。两端默认结果与日志均在 `docs/evidence/p11/linux-shared-long-20261125/`，不能把 Folia 默认运行记为通过。
+
+Folia 显式 G1 reserve 20% 加 GC 日志的复测已完成并通过：测量时长 1,800 秒，TPS P50 20、最高利用率区域 MSPT 采样 P95 0.39 ms、RSS 峰值 957.7 MiB、heap 峰值 432.1 MiB；119 组常规样本和 30 组堆样本，正常退出码 0。四客户端完成 3,600 次状态查询、720 次持久化推进及 72,000 tick，退出事件仅为测试结束。完整证据、实际 JVM 参数、GC 日志和独立复算见 [linux-shared-g1-reserve20-20261125.json](evidence/p11/linux-shared-g1-reserve20-20261125.json)。新的 `--g1-reserve-percent`、`--gc-log` 仅影响显式调参运行，默认参数、512 MiB 堆上限、原负载和验收阈值不变。
+
+三次长测进程均已退出，没有待继续观察的本轮后台任务。测试主机为 Ryzen 9 9950X、32 逻辑处理器、约 91.9 GiB RAM 的共享 Linux 主机；`ActiveProcessorCount=4` 不是四核资源限额，不能据此声称已验证四核/8 GiB 目标机器。Paper 与 Folia 的 tick 指标来源也不同。负载范围、可复核命令与堆曲线见 [P11_BENCHMARKS.md](P11_BENCHMARKS.md)。
+
+本轮代码已在本地提交：`162049d` 为 P7 实服恢复与 Linux 进程监测，`5827955` 为显式 G1/GC 日志参数。本轮没有推送 GitHub，也没有新的远端 CI 通过声明；推送前应核对 `git status` 与提交记录。
 
 ## 新设备继续开发
 
@@ -80,11 +88,11 @@ $env:MAVEN_OPTS='-Xmx384m -XX:MaxMetaspaceSize=192m -XX:ActiveProcessorCount=2'
 ## 下一步优先事项
 
 1. P7 实服成功恢复已完成：Paper/Folia 各 19 项检查、每端三次正常启停通过。真实审核命令先持久化签名批准，POSIX 目录权限故障阻止发布；重启后控制台恢复验证原决议字节不变、候选清理、唯一发布、两次重启幂等，并覆盖错误 reviewer/签名、ACL 撤销、缺失依赖及写入失败重试。复现方法与边界见 [P7_RECOVERY_ACCEPTANCE.md](P7_RECOVERY_ACCEPTANCE.md)，证据见 [signed-recovery-runtime-20261125.json](evidence/p7/signed-recovery-runtime-20261125.json)。这是离线客户端和正常重启验收，真人与断电验收仍待做。
-2. 用户已确认本轮仅使用当前 Linux 共享主机，隔离性能验收保留待办。先采集明确标记的共享主机结果；之后仍需在资源充足、无其他 Java 工作负载的主机分别运行 P11 30 分钟门。两端都要满足 TPS P50≥19、tick P95≤50 ms、可用内存≥1,024 MiB、RSS≤1,536 MiB、heap≤480 MiB、五类指标样本覆盖率≥80%；不能用短测或失败记录代替。见 [P11_BENCHMARKS.md](P11_BENCHMARKS.md)。
+2. 用户已确认本轮仅使用当前 Linux 共享主机；上述三次 30 分钟结果已归档，隔离性能验收保留待办。后续具备环境时，在无其他 Java 工作负载的目标硬件分别运行 P11 30 分钟门；保留默认配置与显式调参配置的区别，继续调查 Folia 默认堆峰值超限。两端都要满足 TPS P50≥19、tick P95≤50 ms、可用内存≥1,024 MiB、RSS≤1,536 MiB、heap≤480 MiB、五类指标样本覆盖率≥80%；不能用共享主机结果、短测或失败记录代替隔离验收。见 [P11_BENCHMARKS.md](P11_BENCHMARKS.md)。
 3. 按 P1–P8 的缺口补真人多人可用性和异常保存流程；若继续 P9，先固定已发布上游 API，再实现生产 adapter 与授权/处置流程。此前 StarCore nation-resource 候选 API 不是稳定依赖，不应直接接入生产。
 
 继续保持 `integrations.allow-real-settlement: false`；模拟资源不兑付真实物品或货币。保留历史 codec/决议读取兼容、固定版本/哈希依赖、原子保存与去重记录。每次有行为变更时完成相应测试与正式 verify，再更新阶段证据。
 
 可在新设备直接交给 Codex：
 
-> 继续 StarGenesis 代码开发。先读 docs/DEVELOPMENT_HANDOFF.md、docs/PHASE_STATUS.md 和 docs/PRODUCT_CONTRACT.md，确认 Git 状态。P7 已签名批准的 Paper/Folia 实服恢复各 19 项通过；继续核对 P11 共享主机长测进程与结果，避免因观察超时重启仍存活的测试。用户本轮仅使用本机，隔离验收保留待办。不要把离线客户端当作真人验收。真实结算保持关闭。
+> 继续 StarGenesis 代码开发。先读 docs/DEVELOPMENT_HANDOFF.md、docs/PHASE_STATUS.md 和 docs/PRODUCT_CONTRACT.md，确认 Git 状态。P7 已签名批准的 Paper/Folia 实服恢复各 19 项通过。P11 三次本机 30 分钟长测已结束：Paper 默认通过，Folia 默认 heap 483.8 MiB 超限，Folia 显式 G1 reserve 20% 加 GC 日志复测通过；失败证据保留。用户当前仅使用本机，隔离验收保留待办。按阶段缺口推进真人体验、持久化与故障验收，不要把离线客户端或共享主机结果当作完整阶段验收。真实结算保持关闭。

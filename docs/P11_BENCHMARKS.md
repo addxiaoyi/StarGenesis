@@ -39,3 +39,58 @@ If a run stops after collecting samples, the result still includes summary stati
 ## Linux validation on 2026-11-25
 
 Paper and Folia each completed a 90-second shared-host pilot with four clients and all numeric/coverage checks passing for that requested interval. These pilots validate collection only. See `docs/evidence/p11/linux-shared-pilots-20261125.json`. The Linux OS inventory also passed a real default-mode preflight: it detected concurrent Java workloads, including JVMs with disabled performance shared memory, and rejected startup with no benchmark JVM, clients or samples. See `docs/evidence/p11/linux-process-isolation-20261125.json`. The operator requested local-only measurements and deferred isolated-host acceptance; shared-host measurements must retain that distinction.
+
+## Linux 30-minute shared-host results
+
+Three runs completed sequentially on 2026-11-25. [Default-profile results and file hashes](evidence/p11/linux-shared-long-20261125.json) retain both original outcomes. The [Folia G1 reserve 20% result](evidence/p11/linux-shared-g1-reserve20-20261125.json) separately records the subsequent pass, full samples, server and GC logs, actual JVM flags and an independent audit. Folia's default heap failure is preserved.
+
+| Profile | Duration | TPS P50 | Tick gate value | RSS maximum | Observed heap maximum | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper 1.21.11-132, default G1 | 1,800 s | 20 | 1.3 ms | 1,041.3 MiB | 469.7 MiB | Pass on shared host |
+| Folia 1.21.11-14, default G1 | 1,800 s | 20 | 0.5 ms | 1,015.9 MiB | 483.8 MiB | Fail: heap exceeds 480 MiB |
+| Folia 1.21.11-14, G1 reserve 20% + GC log | 1,800 s | 20 | 0.39 ms | 957.7 MiB | 432.1 MiB | Pass on shared host |
+
+Each run collected 119 of 120 expected regular samples and all 30 expected heap samples, exceeding the 80% coverage requirement. All four clients remained connected until intentional cleanup; each run completed 3,600 status queries, 720 persisted advances and 72,000 simulation ticks, then shut down normally with exit code 0 and no cleanup errors. Advances stop at the existing 72,000-tick simulation limit (about minute 24); status queries continue for the full 30 minutes. This exercises the P6 factory workload, not all plugin features simultaneously.
+
+![Heap observations for the three completed shared-host runs, with the unchanged 480 MiB gate](evidence/p11/linux-shared-heap-20261125.png)
+
+The machine is an AMD Ryzen 9 9950X with 32 logical processors and 98,710,425,600 bytes of RAM, running Linux 7.0.0-28 and Ubuntu OpenJDK 21.0.10. The JVM uses `-Xms128M -Xmx512M -XX:ActiveProcessorCount=4 -XX:+UseG1GC`; `ActiveProcessorCount` controls JVM sizing, not CPU affinity or a four-core resource quota. Other Minecraft services and builds remained active. This larger shared machine does not validate the initial four-core, 8 GiB release host. The common plugin SHA-256 is `488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f`; the default-run harness is the version in commit `162049d` (SHA-256 `66bb12553907d57d2da734b38f9bfff6812f2854146beda1f080071b52b1d9ee`).
+
+Paper's table value is the nearest-rank P95 of the sampled Spark window P95 values. Folia's value is the nearest-rank P95 of sampled highest-utilization-region mean MSPT; it is not a per-tick P95 distribution. These sources and the shared-host activity prevent a direct speed comparison. Heap values are the original periodic `jcmd GC.heap_info` observations; no forced GC or post-GC substitution is used for the gate. The system-memory field uses Node's `os.freemem()` (free RAM on Linux), without adding reclaimable filesystem cache. Isolated-host acceptance, human acceptance and formal release remain open; real settlement remains disabled.
+
+To recheck the archived sample summaries and gate decisions without starting a server:
+
+```sh
+node --input-type=module - <<'JS'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { summarizeBenchmarkSamples, evaluatePerformanceGate } from './scripts/server_benchmark.mjs'
+for (const path of [
+  'docs/evidence/p11/linux-shared-long-20261125/paper.json',
+  'docs/evidence/p11/linux-shared-long-20261125/folia.json',
+  'docs/evidence/p11/linux-shared-g1-reserve20-20261125/folia.json'
+]) {
+  const result = JSON.parse(readFileSync(path))
+  const summary = summarizeBenchmarkSamples(result.samples)
+  assert.deepEqual(summary.performance, result.performance)
+  assert.deepEqual(evaluatePerformanceGate(summary.performance, {
+    durationSeconds: result.requested_duration_seconds,
+    sampleSeconds: result.sample_interval_seconds,
+    memorySampleSeconds: result.memory_sample_interval_seconds
+  }), result.performance_gate)
+  console.log(path, 'recorded outcome:', result.passed)
+}
+JS
+```
+
+Matching the recorded failure is a successful evidence check; it does not turn that run into a pass. The accompanying audit also independently recomputed the nearest-rank statistics and checked continuous client participation, workload completion, normal exit and disabled settlement.
+
+## Explicit G1 memory tuning
+
+`--g1-reserve-percent 20` sets `-XX:G1ReservePercent=20` for a recorded tuning run. The default omits this flag and retains the JVM default. Allowed explicit values are 10..50. `--gc-log` writes JVM GC events to `benchmark-gc.log` in the new server directory. Neither option changes `-Xmx512M`, workload, duration, sampling or any performance threshold. Keep default failures and tuned results separately; a tuned pass does not retroactively pass the default profile. JVM arguments and the explicit reserve percentage are recorded in every result.
+
+The first Linux Folia 30-minute default run observed 483.8 MiB of heap at 1,155 seconds, above the unchanged 480 MiB gate. Later samples returned to lower heap usage; that alone does not establish a memory leak or its absence. The subsequent explicit reserve-space run with GC logging passed the same gates with a 432.1 MiB observed heap peak. It ran from `2026-11-25T09:42:38.807Z` for 1,800 seconds and exited normally at `10:12:39.541Z`. Its harness is commit `5827955`, SHA-256 `61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92`.
+
+During the measured workload, the GC log contains 109 young-collection summaries, no full collections, and no `To-space exhausted` messages. The largest rounded pre-collection heap in those summaries is 434 MiB; young-collection pause P95 is 3.051 ms. These supplementary GC observations do not replace the periodic heap gate and do not establish long-term leak freedom. See [GC review](evidence/p11/linux-shared-g1-reserve20-20261125/gc-review.json). The two Folia runs used different explicit JVM settings and encountered different shared-host activity; this single tuned pass establishes only the recorded local outcome.
+
+To reproduce that explicit profile, use the normal Folia command with `--duration-seconds 1800 --g1-reserve-percent 20 --gc-log`, a new directory and result path. Add `--allow-concurrent-java` only when intentionally recording a shared-host result, with an accurate environment note. Keep the default and tuned profiles distinct during later isolated acceptance; the script's default remains unchanged. Node regression tests covering the new options pass all 39 cases; their log is included with the tuned evidence.
