@@ -1,0 +1,731 @@
+{
+  "phase": "P6 factory folia and Velocity relay",
+  "kind": "folia",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "526391e5d2c1c8682704773ef2a71cb582e91a038066820f475a020951fc5629",
+  "server_jar_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "backend_jar_sha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "1ef1ed79b576116ccc63e4463b8449347033a42b6d9043d5e846adf60ee33608",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 3243769,
+        "description": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp clean spotless:apply verify"
+      },
+      {
+        "pid": 3246024,
+        "description": "/home/add/starcore/target/surefire/surefirebooter-20261125201342744_3.jar /home/add/starcore/target/surefire 2026-11-25T20-13-42_639-jvmRun1 surefire-20261125201342744_1tmp surefire_0-20261125201342744_2tmp"
+      },
+      {
+        "pid": 3301322,
+        "description": "paper.jar nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 3304081,
+        "jvm": "dev.starcore.starcore.module.treasury.TreasuryTransferDecisionProcessTest$Probe /tmp/junit-5730732729837008038 sql capacity before recover",
+        "first_observed_at": "2026-11-25T20:25:04.878Z"
+      },
+      {
+        "pid": 3305133,
+        "jvm": "dev.starcore.starcore.foundation.economy.insurance.InsuranceProcessTest$Probe /tmp/junit-1073648277669566323 crash debit",
+        "first_observed_at": "2026-11-25T20:25:19.887Z"
+      },
+      {
+        "pid": 3305665,
+        "jvm": "dev.starcore.starcore.foundation.economy.insurance.InsuranceProcessTest$Probe /tmp/junit-14591903292387982938 crash premium-fabric",
+        "first_observed_at": "2026-11-25T20:25:24.892Z"
+      },
+      {
+        "pid": 3306115,
+        "jvm": "dev.starcore.starcore.foundation.economy.insurance.InsuranceProcessTest$Probe /tmp/junit-10692216419797685986 crash PREMIUM_DECLINED",
+        "first_observed_at": "2026-11-25T20:25:29.879Z"
+      },
+      {
+        "pid": 3306563,
+        "jvm": "dev.starcore.starcore.foundation.economy.insurance.InsuranceProcessTest$Probe /tmp/junit-14704109895740210172 crash credit",
+        "first_observed_at": "2026-11-25T20:25:34.887Z"
+      },
+      {
+        "pid": 3307044,
+        "jvm": "dev.starcore.starcore.foundation.economy.insurance.InsuranceProcessTest$Probe /tmp/junit-11074695844195121428 crash domain",
+        "first_observed_at": "2026-11-25T20:25:39.866Z"
+      },
+      {
+        "pid": 3307504,
+        "jvm": "dev.starcore.starcore.foundation.economy.insurance.InsuranceProcessTest$Probe /tmp/junit-16849734946723256885 crash CLAIMED",
+        "first_observed_at": "2026-11-25T20:25:44.884Z"
+      },
+      {
+        "pid": 3310106,
+        "jvm": "paper.jar nogui",
+        "first_observed_at": "2026-11-25T20:26:29.826Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 487069405184,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write/search denial and SIGKILL of the owned target JVM, not machine power loss. Console-only trusted diagnostics hold production admission permits; real signed requests still travel through Velocity and the source outbox. No admission or chat limit is disabled. Local submission diagnostics invoke the production shared queue, then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood. Factory diagnostics exercise local, peer and menu admission together, then hold actor quotas while real client commands and signed Velocity retries reach the target service. Owned source data, relay and outbox directories and pending records are temporarily replaced with links or a record directory. The trusted fixture sends each captured original packet through the real carrier to test response rejection, packet retention, restoration and replay. This does not test concurrent path replacement attacks.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 3302883,
+      "version": "1.21.11-14-ver/1.21.11@529aabc",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "89888668e293665fafe41847f390c540c80c4c7a4ddb57467fd5ecb9098d36d2",
+      "log_file": "hub_a-1795638293796-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 3310771,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "d968e47ebb400dbaebf6438b5fdb0e4ffc2c2c8fac06896296786007c6d3b80e",
+      "log_file": "hub_b-1795638293796-4.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 3304815,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "65fcea8c4b57bc4e736392cdbb7b2e1abe496feb45160e81c9df812b8ae8d76b",
+      "log_file": "velocity-1795638293796-1.log"
+    }
+  },
+  "intentional_restarts": [
+    {
+      "name": "hub_b",
+      "pid": 3304248,
+      "reason": "intentional process crash",
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "log_file": "hub_b-1795638293796-1.log",
+      "log_sha256": "0333689a7451b7e41768b956f53a24d77c537e58bd1f14881210c5a2e59241ec"
+    },
+    {
+      "name": "hub_b",
+      "pid": 3310333,
+      "reason": "normal stop after expected relay-search startup refusal",
+      "exit_code": 0,
+      "signal": null,
+      "log_file": "hub_b-1795638293796-2.log",
+      "log_sha256": "eb545861c29046d0b9417be7189516cbfae2c7a90a5d8349df928b096aea4017"
+    },
+    {
+      "name": "hub_b",
+      "pid": 3310576,
+      "reason": "normal stop after expected receipt-write startup refusal",
+      "exit_code": 0,
+      "signal": null,
+      "log_file": "hub_b-1795638293796-3.log",
+      "log_sha256": "55c06797f694dcbc6f67025186ca729fe0c52fe5e352d72f1eb0625b063595c7"
+    }
+  ],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=bdd7ff82-7b01-4fec-8fb2-392473d7c892。等待目标服务器处理。",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=c394858f-76fb-4874-95c5-68d01a74cc4e。等待目标服务器处理。",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=70b356bd-cb2d-4dcb-a1af-e99dec12b8cf。等待目标服务器处理。",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=d7f99a22-8e06-4991-9ac4-4cd6355bea08。等待目标服务器处理。",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=1dffe7ce-fab2-41bb-aa4b-9cecf29d5827。等待目标服务器处理。",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=42dc1fa0-dabc-45c3-a798-03e5daecd87e。等待目标服务器处理。",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=52400053-a10c-40bf-89b4-e6ec8f29cfb0。等待目标服务器处理。",
+        "生产任务已排入 factory:frame，预计 tick 2 完成。",
+        "跨服工厂请求已持久排队，requestId=75923d21-d2d6-4c34-bc41-61c47aa78839。等待目标服务器处理。",
+        "已领取 2 个组件到成员虚拟库存。",
+        "已领取 2 个组件到成员虚拟库存。",
+        "跨服工厂请求已持久排队，requestId=9ba332a0-21ee-4ca6-bf43-7c20a1cbe85d。等待目标服务器处理。",
+        "生产任务已排入 factory:frame，预计 tick 5 完成。",
+        "跨服工厂请求已持久排队，requestId=d841c919-44e4-46e4-a052-cce99674b95d。等待目标服务器处理。",
+        "已领取 2 个组件到成员虚拟库存。",
+        "生产任务已排入 factory:frame，预计 tick 5 完成。",
+        "已领取 2 个组件到成员虚拟库存。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgFactoryOne": {
+      "username": "SgFactoryOne",
+      "host": "localhost",
+      "uuid": "d6b7d6f7-225b-3ed7-a40f-7996963f4ecf",
+      "messages": [
+        "SgFactoryOne joined the game",
+        "SgFactoryTwo joined the game",
+        "SgFactoryGuest joined the game",
+        "跨服工厂请求已持久排队，requestId=8cbeea49-f6a0-42a1-b781-52b9c8054aed。等待目标服务器处理。",
+        "工厂已推进 2 步，当前 tick 2。",
+        "跨服工厂请求已持久排队，requestId=3e17f7e7-7377-4ab9-9704-7be1c3b35c87。等待目标服务器处理。",
+        "工厂已推进 2 步，当前 tick 5。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgFactoryTwo": {
+      "username": "SgFactoryTwo",
+      "host": "localhost",
+      "uuid": "604fe399-b183-3ad4-80d7-7424f69ce3f4",
+      "messages": [
+        "SgFactoryTwo joined the game",
+        "SgFactoryGuest joined the game",
+        "跨服工厂请求已持久排队，requestId=3819776f-4ca4-488e-8315-755c68b376da。等待目标服务器处理。",
+        "工厂已推进 1 步，当前 tick 3。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgFactoryGuest": {
+      "username": "SgFactoryGuest",
+      "host": "localhost",
+      "uuid": "af4707d9-abf5-3759-a65d-a5b3b9dd8a77",
+      "messages": [
+        "SgFactoryGuest joined the game",
+        "跨服工厂请求已持久排队，requestId=9066ef5f-5f3e-4f1d-906e-10541791f0d6。等待目标服务器处理。",
+        "工厂操作未完成：玩家不属于此服务器的工厂四人名册。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "four_client_factory_created": true,
+    "submission_flood_bounded_before_global_scheduling": true,
+    "submission_other_actor_admitted_and_all_permits_released": true,
+    "submission_real_command_rejected_before_persistence": true,
+    "submission_capacity_released_for_normal_relay": true,
+    "remote_member_status": true,
+    "non_member_rejected_without_mutation": true,
+    "factory_outbox_path_data-link_rejects_response_and_dispatch": true,
+    "factory_outbox_path_data-link_retains_original_packet": true,
+    "factory_outbox_path_data-link_repair_and_replay_preserve_target": true,
+    "factory_outbox_path_data-dangling_rejects_response_and_dispatch": true,
+    "factory_outbox_path_data-dangling_retains_original_packet": true,
+    "factory_outbox_path_data-dangling_repair_and_replay_preserve_target": true,
+    "factory_outbox_path_relay-link_rejects_response_and_dispatch": true,
+    "factory_outbox_path_relay-link_retains_original_packet": true,
+    "factory_outbox_path_relay-link_repair_and_replay_preserve_target": true,
+    "factory_outbox_path_relay-dangling_rejects_response_and_dispatch": true,
+    "factory_outbox_path_relay-dangling_retains_original_packet": true,
+    "factory_outbox_path_relay-dangling_repair_and_replay_preserve_target": true,
+    "factory_outbox_path_outbox-link_rejects_response_and_dispatch": true,
+    "factory_outbox_path_outbox-link_retains_original_packet": true,
+    "factory_outbox_path_outbox-link_repair_and_replay_preserve_target": true,
+    "factory_outbox_path_outbox-dangling_rejects_response_and_dispatch": true,
+    "factory_outbox_path_outbox-dangling_retains_original_packet": true,
+    "factory_outbox_path_outbox-dangling_repair_and_replay_preserve_target": true,
+    "factory_outbox_path_packet-link_rejects_response_and_dispatch": true,
+    "factory_outbox_path_packet-link_retains_original_packet": true,
+    "factory_outbox_path_packet-link_repair_and_replay_preserve_target": true,
+    "factory_outbox_path_packet-dangling_rejects_response_and_dispatch": true,
+    "factory_outbox_path_packet-dangling_retains_original_packet": true,
+    "factory_outbox_path_packet-dangling_repair_and_replay_preserve_target": true,
+    "factory_outbox_path_packet-directory_rejects_response_and_dispatch": true,
+    "factory_outbox_path_packet-directory_retains_original_packet": true,
+    "factory_outbox_path_packet-directory_repair_and_replay_preserve_target": true,
+    "factory_mixed_entries_bounded_before_scheduling": true,
+    "factory_other_actor_progress_and_release": true,
+    "factory_target_overload_retains_original_outbox": true,
+    "factory_target_overload_changes_no_ledger_receipt_or_transaction": true,
+    "factory_target_overload_has_no_terminal_reply": true,
+    "factory_target_other_member_can_query_during_overload": true,
+    "factory_local_command_and_menu_share_target_quota": true,
+    "factory_menu_reopens_after_rejection": true,
+    "factory_original_request_commits_after_target_release": true,
+    "remote_production_and_collection": true,
+    "same_request_after_tick_change_preserves_checkpoint": true,
+    "replayed_factory_outbox_removed": true,
+    "factory_journal_completed": true,
+    "remote_backend_has_no_factory_ledger": true,
+    "factory_failed_commit_preserves_prior_ledger": true,
+    "factory_failed_commit_preserves_prepared_transaction": true,
+    "factory_failed_commit_sends_no_final_reply": true,
+    "factory_prepared_transaction_survives_crash": true,
+    "factory_unsearchable_relay_blocks_plugin_startup": true,
+    "factory_unsearchable_relay_preserves_ledger_receipts_and_wal": true,
+    "factory_receipt_fault_blocks_plugin_startup": true,
+    "factory_ledger_committed_before_failed_receipt": true,
+    "factory_startup_applies_exact_prepared_state": true,
+    "factory_recovery_ack_removes_outbox": true,
+    "recovered_factory_queue_replay_does_not_charge_materials": true,
+    "recovered_factory_collection_replay_does_not_duplicate_output": true,
+    "real_settlement_stays_disabled": true
+  },
+  "passed": true,
+  "arena_authority": null,
+  "relay_path_scenario_sha256": "27af6a678a6d559b16915c265435165d1ef0435c9cf3eb17a0d6df41351d7c29",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "admission_fixture": {
+    "jar_sha256": "82bc42a5bb5cc4f829c9898305e1f7b4d6fab631c2cf1cbcc3cc286e714a6f26",
+    "sources": {
+      "ArenaInputFixture.java": "5b7cfaff561ac9190fbbc1f846290ea8e33fa5437af91a11b73ee4d2e4b50208",
+      "plugin.yml": "4f983db74d83536cd9ea068557ef3b039b12a87f60f58b2eec80ca837532ec45"
+    }
+  },
+  "submission_admission": {
+    "actor_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "other_actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "executed_after_drain": 5,
+    "rejected_command": "/genesis factory remote hub_b status",
+    "outboxes_before": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    },
+    "outboxes_after": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    }
+  },
+  "relay_outbox_paths": {
+    "domain": "factory",
+    "carrier": "604fe399-b183-3ad4-80d7-7424f69ce3f4",
+    "faults": [
+      {
+        "name": "data-link",
+        "replacement": "link",
+        "message_id": "ecbc409a-a1ab-4633-b00e-f16aae1b0f34",
+        "packet": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2LsvECaoatGM7AO8WquGw807XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1c2teHfoopCyiakHq3xMPH9pTh10N0WZjSm4rlT2qyMuH",
+        "packet_sha256": "be42ac0ee9905c4a1341bc4ddf776e5dcf1876eb6af7160479cb6a77a794e0f5",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/factory-data-link-before.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/factory-data-link-blocked.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/factory-data-link-repaired.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/factory-data-link-before-replay.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/factory-data-link-replayed.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:25:41.339Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "replayed_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "finished_at": "2026-11-25T20:25:44.039Z"
+      },
+      {
+        "name": "data-dangling",
+        "replacement": "dangling",
+        "message_id": "4335fce7-433d-47f3-b430-871ee5e6a92d",
+        "packet": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2JDNfznQz1H87Qwhx7l5qkt7XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1c2zGhYe2D/BPJwLbRn1usZtdTeJlLbLleV2pVvaX6Dx9",
+        "packet_sha256": "189f80da648e5c46ede0acfc3bc06c5893cb85b3d454f20051f6178d1a21338b",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/factory-data-dangling-before.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/factory-data-dangling-blocked.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/factory-data-dangling-repaired.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/factory-data-dangling-before-replay.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/factory-data-dangling-replayed.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:25:45.438Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "replayed_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "finished_at": "2026-11-25T20:25:48.039Z"
+      },
+      {
+        "name": "relay-link",
+        "replacement": "link",
+        "message_id": "e1c53973-907a-4bd9-917d-801e64e9b61f",
+        "packet": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2LhxTlzkHpL2ZF9gB5k6bYf7XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1cw1F426DZ2BuYtV7Bhe9hg0WSGgsnWT/q5h8VxUX9SQj",
+        "packet_sha256": "3c0c0446fd69fccf021c4b203da2e65b0b6304750f708fc3acba41afde764883",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/factory-relay-link-before.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/factory-relay-link-blocked.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/factory-relay-link-repaired.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/factory-relay-link-before-replay.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/factory-relay-link-replayed.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:25:49.438Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "replayed_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "finished_at": "2026-11-25T20:25:52.039Z"
+      },
+      {
+        "name": "relay-dangling",
+        "replacement": "dangling",
+        "message_id": "bdd7ff82-7b01-4fec-8fb2-392473d7c892",
+        "packet": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2K91/+CewFP7I+yOSRz18iS7XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1c8i3anMCfnd0l/GViPuEIBtSzrL80b7/o4i9sN6tiKYJ",
+        "packet_sha256": "bf8440834a62be2c5c4a093efc71c17f7cc822720d660fa5d8879ef902579864",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/factory-relay-dangling-before.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/factory-relay-dangling-blocked.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/factory-relay-dangling-repaired.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/factory-relay-dangling-before-replay.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/factory-relay-dangling-replayed.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:25:53.438Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "replayed_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "finished_at": "2026-11-25T20:25:56.039Z"
+      },
+      {
+        "name": "outbox-link",
+        "replacement": "link",
+        "message_id": "c394858f-76fb-4874-95c5-68d01a74cc4e",
+        "packet": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2LDlIWPdvtIdJXFaNAadMxO7XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1c74gn5Ca8uTSt+b1DPBopgZm8DuL8CzU7C1FvcNPAWET",
+        "packet_sha256": "a2966ea536b887f5887f292988bfafd6b884535b3cb898cd1c22dafe941a994b",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/factory-outbox-link-before.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/factory-outbox-link-blocked.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/factory-outbox-link-repaired.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/factory-outbox-link-before-replay.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/factory-outbox-link-replayed.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:25:57.438Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "replayed_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "finished_at": "2026-11-25T20:26:00.039Z"
+      },
+      {
+        "name": "outbox-dangling",
+        "replacement": "dangling",
+        "message_id": "70b356bd-cb2d-4dcb-a1af-e99dec12b8cf",
+        "packet": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2Jws1a9yy1Ny6Gv6Z3sErjP7XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1c4xxLN4j4PmW7+FMKXCBnkOXa043vHpLMuXM4ySW5VM4",
+        "packet_sha256": "0b3ef0f356095ff21c5262a1671ac34621cf1be22968d64f0e5a5681ffec2a02",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/factory-outbox-dangling-before.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/factory-outbox-dangling-blocked.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/factory-outbox-dangling-repaired.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/factory-outbox-dangling-before-replay.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/factory-outbox-dangling-replayed.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:26:01.438Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "replayed_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "finished_at": "2026-11-25T20:26:04.039Z"
+      },
+      {
+        "name": "packet-link",
+        "replacement": "link",
+        "message_id": "d7f99a22-8e06-4991-9ac4-4cd6355bea08",
+        "packet": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2LX+ZoijgZJkZrETNY1W+oI7XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1c3re2X/+B7r4ANkLcImyzaUGKoOqYFjUDBXkMHIln2Fo",
+        "packet_sha256": "1927f1e707b0d67eda2e32c13e340699162c031d89942ac920dd4ae902fd91d5",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/factory-packet-link-before.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/factory-packet-link-blocked.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/factory-packet-link-repaired.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/factory-packet-link-before-replay.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/factory-packet-link-replayed.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:26:05.438Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "replayed_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "finished_at": "2026-11-25T20:26:08.051Z"
+      },
+      {
+        "name": "packet-dangling",
+        "replacement": "dangling",
+        "message_id": "1dffe7ce-fab2-41bb-aa4b-9cecf29d5827",
+        "packet": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2Id/+fO+rJBu6pLnOzynVgn7XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1c7yhu0xXUOQquqOjjvNha/h9IjDW1GkK11tpK6n2rLBL",
+        "packet_sha256": "155850119859988f15f6fcc8ca2754a2cfb8d2b05443301084fabff65f31bb76",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/factory-packet-dangling-before.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/factory-packet-dangling-blocked.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/factory-packet-dangling-repaired.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/factory-packet-dangling-before-replay.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/factory-packet-dangling-replayed.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:26:09.439Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "replayed_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "finished_at": "2026-11-25T20:26:12.038Z"
+      },
+      {
+        "name": "packet-directory",
+        "replacement": "directory",
+        "message_id": "42dc1fa0-dabc-45c3-a798-03e5daecd87e",
+        "packet": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2JC3B+g2rxFw6eYA+Xa7Nh+7XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1c4hjZS6S/uD59g140sh3bWjIecF3d9pf/FDtteDZPAK3",
+        "packet_sha256": "c4840ce8baea3bda59259d676b4d0ad19c1f6c3efb1d486943496394dc5a8953",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/factory-packet-directory-before.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/factory-packet-directory-blocked.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/factory-packet-directory-repaired.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/factory-packet-directory-before-replay.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/factory-packet-directory-replayed.checkpoint",
+            "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:26:13.438Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "replayed_response": "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-94a4-639a0a05eff3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\n真实物品和经济未启用。",
+        "finished_at": "2026-11-25T20:26:16.039Z"
+      }
+    ]
+  },
+  "factory_target_admission": {
+    "actor_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "other_actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "completed_after_drain": 5,
+    "first_retry_seen_nanos": "2551929023887472",
+    "next_retry_seen_nanos": "2551934773519558",
+    "request_id": "52400053-a10c-40bf-89b4-e6ec8f29cfb0",
+    "packet_base64": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2JSQABToQxAv4m05uyPKc+w7XL7kHQ5PlKUpGOaCgXv8wUAB3N0YXRpb24ABXF1ZXVlAA1mYWN0b3J5OmZyYW1lAAExAAExOawQ3wX/n1pl6o7EYvtSE8WQLzw7my5BfJ792AO4eSk=",
+    "packet_sha256": "3c0a2d1150939eb6115dcce8015dfba396c655d97383ee55d0d6fe46059a1143",
+    "checkpoint_before": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+    "checkpoint_after": "e282a48f19e4b385d24b771e4d1b90dbedb7f025bf5f9492127336e25d7131bd",
+    "receipt_before": "3fa071bf8b3cd47e19345ac415c3b6866e56c8429e3831f318817a7c7c6e8671"
+  },
+  "prepared_factory_transaction": {
+    "before": "f96bca9a5da9830e7e093e28ac616dfb227670af3073e341ea84765809e197a1",
+    "after": "a9ae94982f918a21f56911f8d47f8536128e03b1563b3e188f3f6d7f25a5eabe",
+    "transaction": "e346075fecab5e3da6206bfd25808baa0f5146a3fd9ab00c2542648c793566b5"
+  },
+  "factory_inaccessible_relay": {
+    "mode": "0600",
+    "checkpoint_before": "f96bca9a5da9830e7e093e28ac616dfb227670af3073e341ea84765809e197a1",
+    "checkpoint_after": "f96bca9a5da9830e7e093e28ac616dfb227670af3073e341ea84765809e197a1",
+    "receipt_before": "0381e79395f5e659a2d118a5085903f949fbc08caad1ec776fe5401835c8ff7d",
+    "receipt_after": "0381e79395f5e659a2d118a5085903f949fbc08caad1ec776fe5401835c8ff7d",
+    "transaction_before": "e346075fecab5e3da6206bfd25808baa0f5146a3fd9ab00c2542648c793566b5",
+    "transaction_after": "e346075fecab5e3da6206bfd25808baa0f5146a3fd9ab00c2542648c793566b5",
+    "organization_before": null,
+    "organization_after": null,
+    "source_packet_sha256": "d15fbe688a0dcaf844b664ccb74aef06bcd5113d600da7c6568321dc5f6d9c56"
+  },
+  "duration_seconds": 135
+}

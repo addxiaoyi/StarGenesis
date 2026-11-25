@@ -1,0 +1,686 @@
+{
+  "phase": "P8 arena folia and Velocity relay",
+  "kind": "folia",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "526391e5d2c1c8682704773ef2a71cb582e91a038066820f475a020951fc5629",
+  "server_jar_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "backend_jar_sha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "1ef1ed79b576116ccc63e4463b8449347033a42b6d9043d5e846adf60ee33608",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 3317080,
+        "description": "paper.jar nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 3320897,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -DskipTests spotless:apply compile",
+        "first_observed_at": "2026-11-25T20:32:59.816Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 486116839424,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 3320897,
+        "description": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -DskipTests spotless:apply compile"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write/search denial and SIGKILL of the owned target JVM, not machine power loss. Console-only trusted diagnostics hold production admission permits; real signed requests still travel through Velocity and the source outbox. No admission or chat limit is disabled. Local submission diagnostics invoke the production shared queue, then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood. Owned source data, relay and outbox directories and pending records are temporarily replaced with links or a record directory. The trusted fixture sends each captured original packet through the real carrier to test response rejection, packet retention, restoration and replay. This does not test concurrent path replacement attacks.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 3317862,
+      "version": "1.21.11-14-ver/1.21.11@529aabc",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "fcfb40b181f91f9651269c4ad59b77ae26f52eb3921751e29c58767619b65c6f",
+      "log_file": "hub_a-1795638633514-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 3320604,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "91f11d65dead2088955cd52b1f58245f9815383c5d6d569c54302bfc26f9b217",
+      "log_file": "hub_b-1795638633514-3.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 3318448,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "e8922f6fadb0016aaabf8056ed867ad0fd90615fc750cb253f33546cd049f148",
+      "log_file": "velocity-1795638633514-1.log"
+    }
+  },
+  "intentional_restarts": [
+    {
+      "name": "hub_b",
+      "pid": 3318090,
+      "reason": "intentional process crash",
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "log_file": "hub_b-1795638633514-1.log",
+      "log_sha256": "fb05651e86ad1a8b5de00256728bf00c2976641ca577a9bce648733174144a66"
+    },
+    {
+      "name": "hub_b",
+      "pid": 3319867,
+      "reason": "normal stop for expired arena request",
+      "exit_code": 0,
+      "signal": null,
+      "log_file": "hub_b-1795638633514-2.log",
+      "log_sha256": "5f0e18658de9e9ade4af21fce1f80105dedc36805fbcaeec0cfec385e4c5672d"
+    }
+  ],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "远程竞技结果 | 竞技操作未完成：Room revision is 2; query match before retrying a changed command",
+        "跨服竞技请求已持久排队，requestId=d5419a80-2f11-4271-b866-a697df891832。有效期 30 秒。",
+        "远程竞技结果 | 已离开竞技房间 c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19。",
+        "远程竞技结果 | 竞技操作未完成：Room revision is 3; query match before retrying a changed command",
+        "跨服竞技请求已持久排队，requestId=797c433b-1d2f-4dc3-ae42-5911cb4f99da。有效期 30 秒。",
+        "远程竞技结果 | 已加入竞技房间 c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 的 red:2。",
+        "跨服竞技请求已持久排队，requestId=1f2f8bff-9939-4d9f-b4d5-aaf2a496cdd0。有效期 30 秒。",
+        "远程竞技结果 | 竞技操作未完成：Only the match host can do this",
+        "竞技对局开始。使用 /genesis arena act c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 0 wait 提交单位动作；未提交动作将在 30 秒后视为等待。",
+        "跨服竞技请求已持久排队，requestId=a576406b-ac4c-41dc-9d48-d1a4f2223ec5。有效期 30 秒。",
+        "远程竞技结果 | tick 0/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(0,1)] | hash b6556a61aadb | revision 8 | 已提交本回合动作 1/4",
+        "远程竞技结果 | tick 0/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(0,1)] | hash b6556a61aadb | revision 8 | 已提交本回合动作 1/4",
+        "跨服竞技请求已持久排队，requestId=26925ff9-1d1c-4ea3-802e-27df2060b4b6。有效期 30 秒。",
+        "远程竞技结果 | 竞技操作未完成：An action is already locked for your slot and tick",
+        "c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 11 | 动作 0/4",
+        "远程竞技结果 | 竞技操作未完成：Current match tick is 1",
+        "跨服竞技请求已持久排队，requestId=36a8ec4a-0d70-4baf-99b5-d393afb31b7e。有效期 30 秒。",
+        "远程竞技结果 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 12 | 已提交本回合动作 1/4",
+        "跨服竞技请求已持久排队，requestId=fedfbbe2-7557-410a-a067-6d0fb7ff755d。有效期 30 秒。",
+        "远程竞技结果 | 你的座位 red:2 | 你的待提交动作 east | c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 12 | 动作 1/4",
+        "远程竞技结果 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 12 | 已提交本回合动作 1/4",
+        "跨服竞技请求已持久排队，requestId=63880299-dc9d-4da1-8567-1d86b6b2bcb9。有效期 30 秒。",
+        "远程竞技结果 | 你的座位 red:2 | 你的待提交动作 east | c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 12 | 动作 1/4",
+        "c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | tick 2/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(2,1)] | hash a463308f977f | revision 15 | 动作 0/4",
+        "跨服竞技请求已持久排队，requestId=046ec6ed-8899-4a44-aabb-cd2574639804。有效期 30 秒。",
+        "远程竞技结果 | 你的座位 red:2 | 你的待提交动作 无 | c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | tick 2/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(2,1)] | hash a463308f977f | revision 15 | 动作 0/4",
+        "SgRelayTarget joined the game",
+        "竞技房间已停止。",
+        "跨服竞技请求已持久排队，requestId=40a459d2-c456-4b3a-a8f4-b49fd5370f84。有效期 30 秒。",
+        "远程竞技结果 | 竞技操作未完成：找不到该竞技房间"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "localhost",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game",
+        "跨服竞技请求已持久排队，requestId=955658cd-a0f9-4788-aae4-1c9de6476d65。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间已停止并删除。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgArenaBlue": {
+      "username": "SgArenaBlue",
+      "host": "localhost",
+      "uuid": "c2f17ff2-e8bb-3ca6-baee-8ace54bc9ae2",
+      "messages": [
+        "SgArenaBlue joined the game",
+        "SgArenaPeer joined the game",
+        "SgArenaWatch joined the game",
+        "跨服竞技请求已持久排队，requestId=ccf27dc2-95ab-44e9-bcc8-c05fc32089ec。有效期 30 秒。",
+        "远程竞技结果 | 已加入竞技房间 c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 的 blue:1。",
+        "竞技对局开始。使用 /genesis arena act c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 0 wait 提交单位动作；未提交动作将在 30 秒后视为等待。",
+        "跨服竞技请求已持久排队，requestId=cf6b246f-4bc7-4a13-b9d9-015acc06d718。有效期 30 秒。",
+        "远程竞技结果 | tick 0/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(0,1)] | hash b6556a61aadb | revision 10 | 已提交本回合动作 3/4",
+        "c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 11 | 动作 0/4",
+        "跨服竞技请求已持久排队，requestId=44a7b721-ac45-42b1-a396-412624ad149e。有效期 30 秒。",
+        "远程竞技请求超时，结果未知；请查询房间当前状态后再提交新操作。",
+        "跨服竞技请求已持久排队，requestId=2946c8f1-2f13-49c3-b95b-73b5ed4a5fe8。有效期 30 秒。",
+        "远程竞技结果 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 14 | 已提交本回合动作 3/4",
+        "c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | tick 2/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(2,1)] | hash a463308f977f | revision 15 | 动作 0/4",
+        "SgRelayTarget joined the game",
+        "竞技房间已停止。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgArenaPeer": {
+      "username": "SgArenaPeer",
+      "host": "localhost",
+      "uuid": "655d5010-a2ec-39df-8ab7-4774bac695c5",
+      "messages": [
+        "SgArenaPeer joined the game",
+        "SgArenaWatch joined the game",
+        "跨服竞技请求已持久排队，requestId=ea7dc98d-d01c-4705-a70b-e4ead95888ad。有效期 30 秒。",
+        "远程竞技结果 | 已加入竞技房间 c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 的 blue:2。",
+        "竞技对局开始。使用 /genesis arena act c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 0 wait 提交单位动作；未提交动作将在 30 秒后视为等待。",
+        "跨服竞技请求已持久排队，requestId=7b9818d1-0598-4b5d-bd50-720a72363a92。有效期 30 秒。",
+        "远程竞技结果 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 11 | 已提交本回合动作 0/4",
+        "跨服竞技请求已持久排队，requestId=e7567017-47e9-4659-aeb9-22f2bc222f2c。有效期 30 秒。",
+        "远程竞技结果 | tick 2/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(2,1)] | hash a463308f977f | revision 15 | 已提交本回合动作 0/4",
+        "SgRelayTarget joined the game",
+        "竞技房间已停止。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgArenaWatch": {
+      "username": "SgArenaWatch",
+      "host": "localhost",
+      "uuid": "863b9b76-a791-3b59-a482-29a8002c9d58",
+      "messages": [
+        "SgArenaWatch joined the game",
+        "跨服竞技请求已持久排队，requestId=d94eb64e-de98-4fe9-9ac9-3e0732106e70。有效期 30 秒。",
+        "远程竞技结果 | 竞技操作未完成：Slot is already taken",
+        "跨服竞技请求已持久排队，requestId=f9aad13a-93a4-431c-97a6-3d84e43803cb。有效期 30 秒。",
+        "远程竞技结果 | 竞技操作未完成：Only the match host can do this",
+        "跨服竞技请求已持久排队，requestId=e4b273a6-1e00-4e5d-91c5-b30ee7368532。有效期 30 秒。",
+        "远程竞技结果 | 观战 | genesis:arena_ruleset@1.1.0 | tick 0/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(0,1)] | hash b6556a61aadb | revision 7 | 座位 4/4\n.....\n....B\n....B\n图例 . 空格 # 障碍 o 目标 r/b 单位",
+        "跨服竞技请求已持久排队，requestId=4f972626-b73d-4959-8724-45cfc19a62a8。有效期 30 秒。",
+        "远程竞技结果 | 竞技操作未完成：Spectators cannot submit match actions",
+        "跨服竞技请求已持久排队，requestId=6ed1c583-ebee-427e-a6f6-5be2f768bc10。有效期 30 秒。",
+        "远程竞技结果 | 你的座位 未入座 | 你的待提交动作 无 | c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 12 | 动作 1/4",
+        "SgRelayTarget joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgArenaCarrier": {
+      "username": "SgArenaCarrier",
+      "host": "127.0.0.1",
+      "uuid": "afbfaf13-e07e-321d-8b3b-03fbdc7510d2",
+      "messages": [
+        "SgArenaCarrier joined the game",
+        "SgRelayTarget left the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "submission_flood_bounded_before_global_scheduling": true,
+    "submission_other_actor_admitted_and_all_permits_released": true,
+    "submission_real_command_rejected_before_persistence": true,
+    "submission_capacity_released_for_normal_relay": true,
+    "remote_room_discovery": true,
+    "arena_outbox_path_data-link_rejects_response_and_dispatch": true,
+    "arena_outbox_path_data-link_retains_original_packet": true,
+    "arena_outbox_path_data-link_repair_and_replay_preserve_target": true,
+    "arena_outbox_path_data-dangling_rejects_response_and_dispatch": true,
+    "arena_outbox_path_data-dangling_retains_original_packet": true,
+    "arena_outbox_path_data-dangling_repair_and_replay_preserve_target": true,
+    "arena_outbox_path_relay-link_rejects_response_and_dispatch": true,
+    "arena_outbox_path_relay-link_retains_original_packet": true,
+    "arena_outbox_path_relay-link_repair_and_replay_preserve_target": true,
+    "arena_outbox_path_relay-dangling_rejects_response_and_dispatch": true,
+    "arena_outbox_path_relay-dangling_retains_original_packet": true,
+    "arena_outbox_path_relay-dangling_repair_and_replay_preserve_target": true,
+    "arena_outbox_path_outbox-link_rejects_response_and_dispatch": true,
+    "arena_outbox_path_outbox-link_retains_original_packet": true,
+    "arena_outbox_path_outbox-link_repair_and_replay_preserve_target": true,
+    "arena_outbox_path_outbox-dangling_rejects_response_and_dispatch": true,
+    "arena_outbox_path_outbox-dangling_retains_original_packet": true,
+    "arena_outbox_path_outbox-dangling_repair_and_replay_preserve_target": true,
+    "arena_outbox_path_packet-link_rejects_response_and_dispatch": true,
+    "arena_outbox_path_packet-link_retains_original_packet": true,
+    "arena_outbox_path_packet-link_repair_and_replay_preserve_target": true,
+    "arena_outbox_path_packet-dangling_rejects_response_and_dispatch": true,
+    "arena_outbox_path_packet-dangling_retains_original_packet": true,
+    "arena_outbox_path_packet-dangling_repair_and_replay_preserve_target": true,
+    "arena_outbox_path_packet-directory_rejects_response_and_dispatch": true,
+    "arena_outbox_path_packet-directory_retains_original_packet": true,
+    "arena_outbox_path_packet-directory_repair_and_replay_preserve_target": true,
+    "remote_uuid_takes_one_seat": true,
+    "join_packet_replay_preserves_checkpoint": true,
+    "delayed_join_cannot_restore_a_left_seat": true,
+    "remote_seat_and_host_checks_preserve_checkpoint": true,
+    "remote_participants_receive_start_notification": true,
+    "remote_spectator_cannot_act": true,
+    "same_pending_action_retry_does_not_rewrite": true,
+    "remote_locked_action_cannot_change": true,
+    "failed_remote_turn_keeps_previous_checkpoint_and_outbox": true,
+    "remote_turn_retry_advances_once": true,
+    "completed_action_replay_cannot_advance_again": true,
+    "room_revision_and_partial_input_survive_crash": true,
+    "remote_status_reports_callers_own_seat_and_locked_action": true,
+    "spectator_status_does_not_disclose_another_players_pending_action": true,
+    "replayed_partial_after_crash_is_idempotent": true,
+    "offline_request_expires_without_late_execution": true,
+    "expired_offline_action_did_not_enter_room": true,
+    "recovered_move_applies_once": true,
+    "room_has_one_authoritative_backend": true,
+    "remote_host_can_stop_using_current_revision": true,
+    "host_stop_removes_authoritative_room": true,
+    "real_settlement_stays_disabled": true
+  },
+  "passed": true,
+  "arena_authority": null,
+  "relay_path_scenario_sha256": "27af6a678a6d559b16915c265435165d1ef0435c9cf3eb17a0d6df41351d7c29",
+  "arena_scenario_sha256": "310f68326fc4c8f0d77504611f9ca03d63e55e26ebccddaafede9b9949f23334",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "admission_fixture": {
+    "jar_sha256": "43ee870065a0e4d8e8b7f97053e120ee251437406c519d615643fe2ecded1af9",
+    "sources": {
+      "ArenaInputFixture.java": "5b7cfaff561ac9190fbbc1f846290ea8e33fa5437af91a11b73ee4d2e4b50208",
+      "plugin.yml": "4f983db74d83536cd9ea068557ef3b039b12a87f60f58b2eec80ca837532ec45"
+    }
+  },
+  "submission_admission": {
+    "actor_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "other_actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "executed_after_drain": 5,
+    "rejected_command": "/genesis arena remote hub_b rooms",
+    "outboxes_before": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    },
+    "outboxes_after": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    }
+  },
+  "arena_room_id": "c4bf3b74-0380-41b1-aa3c-2ed2b6f86b19",
+  "relay_outbox_paths": {
+    "domain": "arena",
+    "carrier": "655d5010-a2ec-39df-8ab7-4774bac695c5",
+    "faults": [
+      {
+        "name": "data-link",
+        "replacement": "link",
+        "message_id": "1a4737f4-94c2-48dc-9f06-c0864225857e",
+        "packet": "U0dBQwAAAAEAAAVodWJfYQAFaHViX2IaRzf0lMJI3J8GwIZCJYV+7XL7kHQ5PlKUpGOaCgXv8wAAAaIUZ8lrAAABohRoPpsBAAVyb29tczpJP3w9YY4E3jSIVgeu8qaZLEVAAd8mr3xVz3OGYRqo",
+        "packet_sha256": "3daf3a627cae1384b4c882703426f7ca4709447b782491597087be6b8bbdb3b5",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/arena-data-link-before.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/arena-data-link-blocked.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/arena-data-link-repaired.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/arena-data-link-before-replay.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/arena-data-link-replayed.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:31:15.890Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "replayed_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "finished_at": "2026-11-25T20:31:18.440Z"
+      },
+      {
+        "name": "data-dangling",
+        "replacement": "dangling",
+        "message_id": "d4ae5ef3-c691-4d14-96ed-297272676820",
+        "packet": "U0dBQwAAAAEAAAVodWJfYQAFaHViX2LUrl7zxpFNFJbtKXJyZ2gg7XL7kHQ5PlKUpGOaCgXv8wAAAaIUZ9lvAAABohRoTp8BAAVyb29tc5LgqcxlffCeNoydaOgZIG1H1Dhf20+QgaJ0x2RYMQKJ",
+        "packet_sha256": "ca40850abd238ff66c9351d4c95e935ba0e931fb76bbf8bfceecde72b43cf6e7",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/arena-data-dangling-before.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/arena-data-dangling-blocked.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/arena-data-dangling-repaired.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/arena-data-dangling-before-replay.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/arena-data-dangling-replayed.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:31:19.940Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "replayed_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "finished_at": "2026-11-25T20:31:22.440Z"
+      },
+      {
+        "name": "relay-link",
+        "replacement": "link",
+        "message_id": "7122aa35-e5cc-4858-9513-dc78a496d05a",
+        "packet": "U0dBQwAAAAEAAAVodWJfYQAFaHViX2JxIqo15cxIWJUT3HikltBa7XL7kHQ5PlKUpGOaCgXv8wAAAaIUZ+irAAABohRoXdsBAAVyb29tc2jLGwGF7YvVVFW/bnZoXkTh4YzxTSTlqvmWwqzTQL11",
+        "packet_sha256": "f6a6d9404ddde1b47b72293d03d3f95d968e73c82a052749e2ca38991aa8e2a1",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/arena-relay-link-before.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/arena-relay-link-blocked.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/arena-relay-link-repaired.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/arena-relay-link-before-replay.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/arena-relay-link-replayed.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:31:23.890Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "replayed_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "finished_at": "2026-11-25T20:31:26.440Z"
+      },
+      {
+        "name": "relay-dangling",
+        "replacement": "dangling",
+        "message_id": "c186672b-5aa4-4a23-8bb7-df7504ba9a34",
+        "packet": "U0dBQwAAAAEAAAVodWJfYQAFaHViX2LBhmcrWqRKI4u333UEupo07XL7kHQ5PlKUpGOaCgXv8wAAAaIUZ/hLAAABohRobXsBAAVyb29tc7Gj2wqyjHUrWRXQZR2FMXQ0p9dIY0VovXOpN90GEooL",
+        "packet_sha256": "b5fd5cb47b2dd82c85783e650235e087b70cffa654e71d0ec56b955e635cf838",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/arena-relay-dangling-before.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/arena-relay-dangling-blocked.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/arena-relay-dangling-repaired.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/arena-relay-dangling-before-replay.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/arena-relay-dangling-replayed.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:31:28.090Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "replayed_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "finished_at": "2026-11-25T20:31:30.590Z"
+      },
+      {
+        "name": "outbox-link",
+        "replacement": "link",
+        "message_id": "0dc79010-c718-40ad-b842-839b2dbe036b",
+        "packet": "U0dBQwAAAAEAAAVodWJfYQAFaHViX2INx5AQxxhArbhCg5stvgNr7XL7kHQ5PlKUpGOaCgXv8wAAAaIUaAiBAAABohRofbEBAAVyb29tc5gXdQ1BeAjjkKe2ppv/EWT1DA39mpleaYvLdFg9J7mk",
+        "packet_sha256": "9f08f8492db6d211f894c5bd738890dcb3c168b3d6a2a1cb86458cb8f9ad117a",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/arena-outbox-link-before.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/arena-outbox-link-blocked.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/arena-outbox-link-repaired.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/arena-outbox-link-before-replay.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/arena-outbox-link-replayed.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:31:31.990Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "replayed_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "finished_at": "2026-11-25T20:31:34.590Z"
+      },
+      {
+        "name": "outbox-dangling",
+        "replacement": "dangling",
+        "message_id": "51ab94cf-0928-440b-8527-b52fba183c16",
+        "packet": "U0dBQwAAAAEAAAVodWJfYQAFaHViX2JRq5TPCShEC4UntS+6GDwW7XL7kHQ5PlKUpGOaCgXv8wAAAaIUaBghAAABohRojVEBAAVyb29tc/tVH16pUyKV54JA7qYlNvEqNw7OJ7vIR4aNNlzmBOnD",
+        "packet_sha256": "36184dae4b211cd5665fae5df97f753d66c14962ce9b7fb1ed8c1a7937e3fc6e",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/arena-outbox-dangling-before.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/arena-outbox-dangling-blocked.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/arena-outbox-dangling-repaired.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/arena-outbox-dangling-before-replay.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/arena-outbox-dangling-replayed.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:31:36.040Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "replayed_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "finished_at": "2026-11-25T20:31:38.590Z"
+      },
+      {
+        "name": "packet-link",
+        "replacement": "link",
+        "message_id": "e263999e-1ecd-4d84-b23a-630a58c03e67",
+        "packet": "U0dBQwAAAAEAAAVodWJfYQAFaHViX2LiY5meHs1NhLI6YwpYwD5n7XL7kHQ5PlKUpGOaCgXv8wAAAaIUaChXAAABohRonYcBAAVyb29tc1PZUv9Qt0zkAmNlY9MrT4QmTeYKjvbD1QeVYIJUOPo4",
+        "packet_sha256": "226344f766fa4578bbc8728de62bc9103ba64f2390a5698cb58d9a09639f6f8f",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/arena-packet-link-before.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/arena-packet-link-blocked.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/arena-packet-link-repaired.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/arena-packet-link-before-replay.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/arena-packet-link-replayed.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:31:40.139Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "replayed_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "finished_at": "2026-11-25T20:31:42.590Z"
+      },
+      {
+        "name": "packet-dangling",
+        "replacement": "dangling",
+        "message_id": "08510f59-039e-4b7d-a005-bc80deb000a1",
+        "packet": "U0dBQwAAAAEAAAVodWJfYQAFaHViX2IIUQ9ZA55LfaAFvIDesACh7XL7kHQ5PlKUpGOaCgXv8wAAAaIUaDdhAAABohRorJEBAAVyb29tc/Oqd1dAIJlyI3YkdwqrB9hq0DXDo5HwLPdfFWuhgPmb",
+        "packet_sha256": "cf0d5dcf4f4d567986d30ec3fc0ec759f70245c6f6f810f442c5188721b60211",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/arena-packet-dangling-before.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/arena-packet-dangling-blocked.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/arena-packet-dangling-repaired.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/arena-packet-dangling-before-replay.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/arena-packet-dangling-replayed.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:31:44.090Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "replayed_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "finished_at": "2026-11-25T20:31:46.590Z"
+      },
+      {
+        "name": "packet-directory",
+        "replacement": "directory",
+        "message_id": "48dce6c1-dba1-4744-b744-413a4a8d48a1",
+        "packet": "U0dBQwAAAAEAAAVodWJfYQAFaHViX2JI3ObB26FHRLdEQTpKjUih7XL7kHQ5PlKUpGOaCgXv8wAAAaIUaEcBAAABohRovDEBAAVyb29tc4Av9WNOCdcmhxjmn90/3oR43A48kymx+Vd8vREuNVOs",
+        "packet_sha256": "2883f7b9946a2ac9f420ae7e420b357841385e357cf83bfd2e16cd9e29f9ae2d",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/arena-packet-directory-before.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/arena-packet-directory-blocked.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/arena-packet-directory-repaired.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/arena-packet-directory-before-replay.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/arena-packet-directory-replayed.checkpoint",
+            "sha256": "dc5f2d092abf3cad20979c5b4b0fb7f26c9ebb5060577524b55c460fb37674b1"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-25T20:31:48.090Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "replayed_response": "远程竞技结果 | 竞技房间 1/1\nc4bf3b74-0380-41b1-aa3c-2ed2b6f86b19 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "finished_at": "2026-11-25T20:31:50.590Z"
+      }
+    ]
+  },
+  "duration_seconds": 152.1
+}

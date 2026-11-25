@@ -199,3 +199,5 @@ python3 docs/evidence/p11/protocol-task-build-shared-20261125/portable-auditor.p
   --gc-log docs/evidence/p11/protocol-task-build-shared-20261125/folia-reserve20-gc.log \
   --expected-plugin-sha256 eccf5e615a6f2a1a0289a1dfd985f058b96a05d396119a401c44b4a5ce70bc19
 ```
+
+The later shared-outbox path artifact `1ef1ed79b576116ccc63e4463b8449347033a42b6d9043d5e846adf60ee33608` passes 699 repository tests per JDK and 396 functional Paper/Folia checks across protocol, factory and standalone arena. Its [path-recovery evidence](evidence/p4/relay-storage-paths-20261125.json) is separate from the completed frozen performance queue. No benchmark outcome is transferred to this newer artifact.
