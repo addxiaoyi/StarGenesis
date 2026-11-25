@@ -23,7 +23,7 @@ final class ArenaRoomStore {
     }
 
     List<ArenaRoom.Data> loadAll() throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        if (BoundedFileReader.isAbsent(directory)) return List.of();
         if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Arena match checkpoint path is not a directory");
         List<Path> paths;
@@ -40,12 +40,14 @@ final class ArenaRoomStore {
         if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Arena match checkpoint path is not a directory");
         Path target = path(room.id());
-        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+        if (BoundedFileReader.isAbsent(target)) {
             try (var files = Files.list(directory)) {
                 long count = files.filter(candidate -> candidate.getFileName().toString().endsWith(".match"))
                         .limit(MAX_FILE_COUNT).count();
                 if (count >= MAX_ROOMS) throw new IOException("Arena server room limit reached");
             }
+        } else if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Arena checkpoint is not a regular file");
         }
         byte[] encoded;
         try {
@@ -73,19 +75,16 @@ final class ArenaRoomStore {
 
     synchronized void delete(UUID id) throws IOException {
         Path target = path(id);
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
+        if (!BoundedFileReader.isAbsent(target) && !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Arena checkpoint is not a regular file");
         Files.deleteIfExists(target);
     }
 
     private ArenaRoom.Data read(Path path) {
         try {
-            if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
-                throw new IOException("Arena checkpoint is not a regular file");
-            long size = Files.size(path);
-            if (size < 128 || size > ArenaRoomCheckpointCodec.MAX_ENCODED_BYTES)
-                throw new IOException("Arena checkpoint size is outside the finite bounds");
-            ArenaRoom.Data room = ArenaRoomCheckpointCodec.decode(Files.readAllBytes(path));
+            byte[] encoded = BoundedFileReader.readIfPresent(path, 128, ArenaRoomCheckpointCodec.MAX_ENCODED_BYTES,
+                    "Arena checkpoint").orElseThrow(() -> new IOException("Arena checkpoint disappeared during listing"));
+            ArenaRoom.Data room = ArenaRoomCheckpointCodec.decode(encoded);
             if (!path.getFileName().toString().equals(room.id() + ".match"))
                 throw new IOException("Arena checkpoint identity does not match its path");
             return room;

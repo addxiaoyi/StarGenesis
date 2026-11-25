@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync,
-  readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync,
+  readFileSync, readdirSync, renameSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import net from 'node:net'
 import { dirname, join, resolve } from 'node:path'
@@ -19,12 +19,13 @@ const { values: args } = parseArgs({ options: {
   'runtime-directory': { type: 'string' }, directory: { type: 'string' },
   result: { type: 'string' }, eula: { type: 'string' },
   'admission-checks': { type: 'boolean', default: false },
+  'storage-access-checks': { type: 'boolean', default: false },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/arena_match_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
-    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--admission-checks]')
+    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--admission-checks] [--storage-access-checks]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
@@ -151,7 +152,55 @@ function checkpoint(name, tick, pending) {
   assert.deepEqual(Object.keys(decoded.pending).sort(), [...pending].sort())
   assert.deepEqual(decoded.seats, Object.fromEntries(slots.map((slot, index) => [slot, players[index]])))
   result.checkpoints[name] = decoded
+  const snapshots = join(directory, 'room-checkpoints')
+  mkdirSync(snapshots, { recursive: true })
+  copyFileSync(roomPath, join(snapshots, `${name}.match`))
   return decoded
+}
+async function storageAccessChecks() {
+  const original = fileHash(roomPath)
+  const faults = []
+  result.storage_access = { original_checkpoint: original, faults }
+  for (const [name, path, mode] of [['room-directory', roomDirectory, 0o600], ['room-file', roomPath, 0o000]]) {
+    await stopServer()
+    permissions.set(path, statSync(path).mode & 0o777)
+    chmodSync(path, mode)
+    try {
+      assert.throws(() => readFileSync(roomPath), { code: 'EACCES' })
+      await startServer()
+      await until(() => output.includes('Cannot restore arena rooms:'), `${name} restoration rejected`)
+      for (const [operation, text] of [['list', 'rooms'], ['start', `ready ${roomId}`], ['delete', `stop ${roomId}`]]) {
+        await command(0, text, '竞技房间未能恢复')
+        check(`storage_${name}_${operation}_rejected`)
+      }
+      await stopServer()
+    } finally { restoreWrites() }
+    check(`storage_${name}_preserves_checkpoint`, fileHash(roomPath) === original
+      && readdirSync(roomDirectory).filter(name => name.endsWith('.match')).length === 1)
+    await startServer()
+    await status(0, 0)
+    const repaired = checkpoint(`storage_${name}_repaired`, 0, [])
+    check(`storage_${name}_repair_restores_exact_lobby`, repaired.file_sha256 === original && !repaired.started)
+    faults.push({ name, mode: mode.toString(8), checkpoint_after: repaired.file_sha256 })
+  }
+  const saved = join(directory, 'original-room.saved')
+  for (const dangling of [false, true]) {
+    const name = dangling ? 'dangling-link' : 'readable-link'
+    renameSync(roomPath, saved)
+    try {
+      symlinkSync(dangling ? join(directory, 'missing-room') : saved, roomPath)
+      await command(0, `ready ${roomId}`, '竞技房间未保存，旧状态仍有效')
+      await command(0, `stop ${roomId}`, '竞技房间未保存，旧状态仍有效')
+      await status(0, 0)
+      check(`storage_${name}_start_and_delete_rejected`, lstatSync(roomPath).isSymbolicLink()
+        && fileHash(saved) === original)
+    } finally {
+      unlinkSync(roomPath)
+      renameSync(saved, roomPath)
+    }
+    const repaired = checkpoint(`storage_${name}_repaired`, 0, [])
+    check(`storage_${name}_preserves_exact_lobby`, repaired.file_sha256 === original && !repaired.started)
+  }
 }
 async function startServer() {
   output = ''; bots = []; closing = false
@@ -266,6 +315,13 @@ try {
   await unchangedCommand('occupied_seat_rejected', 4, `join ${roomId} red:1`, 'Slot is already taken')
   await unchangedCommand('non_host_start_rejected', 1, `ready ${roomId}`, 'Only the match host can do this')
   await unchangedCommand('non_host_kick_rejected', 4, `kick ${roomId} ${players[1]}`, 'Only the match host can do this')
+  if (args['storage-access-checks']) {
+    result.scope += ' Read-access checks restart with an unsearchable room directory or unreadable record, '
+      + 'reject list/start/delete until repaired, and preserve the exact lobby. Live readable/dangling record '
+      + 'symlinks reject start and delete without replacing the original. Parent-directory false absence '
+      + 'and the gateway migration guard are covered by a separate local probe, not these server startups.'
+    await storageAccessChecks()
+  }
   denyWrites()
   try { await unchangedCommand('failed_start_preserves_lobby', 0, `ready ${roomId}`, '竞技房间未保存，旧状态仍有效') }
   finally { restoreWrites() }
@@ -366,8 +422,10 @@ try {
   check('delete_retry_removes_room_from_memory')
   check('real_settlement_disabled', /allow-real-settlement:\s*false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
   await stopServer()
-  check('expected_lifecycles_completed', result.lifecycles.length === 4 && result.lifecycles.every(run => run.ready)
-    && result.lifecycles.slice(0, 3).every(run => run.signal === 'SIGKILL') && result.lifecycles[3].exit_code === 0)
+  check('expected_lifecycles_completed', result.lifecycles.length === (args['storage-access-checks'] ? 8 : 4)
+    && result.lifecycles.every(run => run.ready)
+    && result.lifecycles.filter(run => run.signal === 'SIGKILL').length === 3
+    && result.lifecycles.every(run => run.signal === 'SIGKILL' || run.exit_code === 0))
   result.passed = Object.values(checks).every(Boolean)
 } catch (error) {
   result.error = error.stack ?? String(error)

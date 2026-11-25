@@ -80,6 +80,8 @@ Configure the role while all affected servers are stopped. A gateway with existi
 
 ## Room commit and crash verification
 
+Local room restoration treats only an explicit missing path as an empty store. A denied parent directory must fail the lookup, so it cannot satisfy the gateway/cluster guard against existing local rooms. Checkpoint reads enforce the 32 KiB budget and reject final-component symlinks; listed records disappearing during recovery fail the whole restoration. Saves and deletes also reject non-regular destinations instead of replacing a record symlink. The POSIX before/after probe reproduces false empty recovery and an incorrectly satisfied gateway guard in the old artifact, with unchanged original bytes. Twelve new tests cover permission faults, exact roster/pending-action recovery, symlinks, invalid sizes, identity mismatch and real absence. Java 21/25 each pass 550 repository tests and 28 signing/mTLS checks; 49 standalone Node and 51 focused Java checks pass. Paper/Folia runtime verification is tracked separately.
+
 Room requests share an admission limit per player UUID on the hosting backend, including local commands,
 spectator queries and authenticated peer requests. Each player has a burst of eight requests, refilling
 one request every 250 ms, and at most four queued or running operations. The service admits at most
