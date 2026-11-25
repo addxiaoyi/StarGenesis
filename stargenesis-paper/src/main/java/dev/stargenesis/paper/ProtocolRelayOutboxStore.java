@@ -31,12 +31,9 @@ final class ProtocolRelayOutboxStore {
             throw new IllegalArgumentException("Invalid protocol relay outbox record");
         ensureDirectory();
         Path target = recordPath(messageId);
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-            if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
-                throw new IOException("Protocol relay outbox record is not a regular file");
-            long size = Files.size(target);
-            if (size <= ProtocolRelayPacketCodec.MAX_PACKET_BYTES
-                    && Arrays.equals(Files.readAllBytes(target), packet)) return;
+        Optional<byte[]> existing = readRecord(target);
+        if (existing.isPresent()) {
+            if (Arrays.equals(existing.orElseThrow(), packet)) return;
             throw new IOException("Protocol relay message identity already has different content");
         }
         if (count() >= MAX_PENDING)
@@ -68,7 +65,8 @@ final class ProtocolRelayOutboxStore {
         for (Path path : paths) {
             String name = path.getFileName().toString();
             UUID id = UUID.fromString(name.substring(0, name.length() - 4));
-            records.add(readRecord(path, id));
+            records.add(new PendingRelay(id, readRecord(path).orElseThrow(
+                    () -> new IOException("Protocol relay outbox record disappeared during listing"))));
         }
         return List.copyOf(records);
     }
@@ -77,8 +75,7 @@ final class ProtocolRelayOutboxStore {
         if (messageId == null) throw new IllegalArgumentException("Missing relay message identity");
         ensureDirectory();
         Path path = recordPath(messageId);
-        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
-        return Optional.of(readRecord(path, messageId));
+        return readRecord(path).map(packet -> new PendingRelay(messageId, packet));
     }
 
     synchronized boolean remove(UUID messageId) throws IOException {
@@ -105,13 +102,9 @@ final class ProtocolRelayOutboxStore {
         return path;
     }
 
-    private static PendingRelay readRecord(Path path, UUID messageId) throws IOException {
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Invalid protocol relay outbox record: " + path.getFileName());
-        long size = Files.size(path);
-        if (size < 1 || size > ProtocolRelayPacketCodec.MAX_PACKET_BYTES)
-            throw new IOException("Invalid protocol relay outbox record: " + path.getFileName());
-        return new PendingRelay(messageId, Files.readAllBytes(path));
+    private static Optional<byte[]> readRecord(Path path) throws IOException {
+        return BoundedFileReader.readIfPresent(path, 1, ProtocolRelayPacketCodec.MAX_PACKET_BYTES,
+                "Protocol relay outbox record");
     }
 
     private static void writeAndForce(Path path, byte[] data) throws IOException {

@@ -20,7 +20,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'protocol-tasks', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'protocol-tasks', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -70,6 +70,7 @@ function parseArguments(arguments_) {
     relayIngress: values.has('relay-ingress'),
     relaySubmissions: values.has('relay-submissions'),
     protocolTasks: values.has('protocol-tasks'),
+    protocolStorageFaults: values.has('protocol-storage-faults'),
     etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
     reuseDirectory: values.has('reuse-directory'),
     playerStateFaults: values.has('player-state-faults'),
@@ -642,6 +643,84 @@ async function testProtocolTasks(source, target, sourceDirectory, targetDirector
   snapshot('carrier_committed')
   await commandReply(target, '/genesis protocol inbox clear', '协议收件箱已清空')
   snapshot('final_cleared')
+  if (options.protocolStorageFaults) {
+    // A trusted console fixture resends the exact captured packet through the real carrier.
+    // This lets a real target acknowledgement arrive while the source outbox is unreadable.
+    const faults = [], replies = [], listener = text => replies.push(text)
+    const storage = { faults, snapshots: {} }
+    result.protocol_storage_access = storage
+    await control('hub_a', 'forwarding', 'hold', sender)
+    let held = true, original
+    source.on('messagestr', listener)
+    try {
+      original = await pending(49)
+      storage.message_id = basename(original.path, '.bin')
+      storage.packet = original.packet.toString('base64')
+      storage.packet_sha256 = sha256(original.path)
+      for (const [name, path, faultMode] of [
+        ['outbox-directory', outbox, 0o600],
+        ['packet-file', original.path, 0o000],
+        ['relay-directory', dirname(outbox), 0o600]
+      ]) {
+        const mode = statSync(path).mode & 0o777
+        const before = sha256(checkpoint), offset = result.servers.hub_a.output.length
+        const replyOffset = replies.length
+        chmodSync(path, faultMode)
+        try {
+          let denied = false
+          try { readFileSync(original.path) } catch (error) { denied = error.code === 'EACCES' }
+          if (!denied) throw new Error(`Host did not enforce ${name} read fault`)
+          await control('hub_a', 'forwarding', 'release', sender); held = false
+          children.get('hub_a').stdin.write(`protocoloutboxsend hub_b ${storage.packet}\n`)
+          await waitFor(() => result.servers.hub_a.output.slice(offset)
+            .includes('SGPROTOCOL outbox retransmit | scheduled true'), 5_000, `${name} wire retransmission`)
+          await waitFor(() => result.servers.hub_a.output.slice(offset)
+            .includes('Could not acknowledge cross-server protocol packet:'), 8_000, `${name} acknowledgement read rejection`)
+          await waitFor(() => result.servers.hub_a.output.slice(offset)
+            .includes('Could not read cross-server protocol outbox:'), 8_000, `${name} dispatch read rejection`)
+          const inbox = await inboxMessages(target)
+          const after = sha256(checkpoint)
+          const unchangedAfterFirstDelivery = name === 'outbox-directory' ? after !== before : after === before
+          const noReply = !replies.slice(replyOffset).some(text => text.includes('跨服协议消息已写入目标收件箱')
+            || text.includes('目标服务器拒绝了跨服协议消息'))
+          if (inbox.length !== 1 || !inbox[0].includes('sequence=2:49') || !unchangedAfterFirstDelivery || !noReply)
+            throw new Error(`${name} produced duplicate delivery, unexpected state or a terminal reply`)
+          faults.push({ name, mode: faultMode.toString(8), target_before: before, target_after: after,
+            target_messages: inbox.length, no_terminal_reply: noReply,
+            acknowledgement_read_rejected: true, dispatch_read_rejected: true })
+          snapshot(`storage_${name}_blocked`)
+          storage.snapshots[name] = after
+          result.checks[`protocol_${name}_reports_read_failure_without_terminal_reply`] = true
+          // Prevent an automatic dispatch from deleting the request before its bytes are checked.
+          await control('hub_a', 'forwarding', 'hold', sender); held = true
+        } finally { chmodSync(path, mode) }
+        if (!readFileSync(original.path).equals(original.packet)) throw new Error(`${name} changed the original packet`)
+        result.checks[`protocol_${name}_preserves_exact_packet`] = true
+      }
+      const ack = waitForMessage(source, text => text.includes('跨服协议消息已写入目标收件箱'), 'outbox access repair acknowledgement')
+      await control('hub_a', 'forwarding', 'release', sender); held = false
+      await ack
+      const messages = await inboxMessages(target)
+      result.checks.protocol_outbox_access_repair_acknowledges_once = messages.length === 1
+        && messages[0].includes('sequence=2:49') && !existsSync(original.path)
+      if (!result.checks.protocol_outbox_access_repair_acknowledges_once) throw new Error('Outbox repair did not preserve single delivery')
+      snapshot('storage_repaired')
+      await commandReply(target, '/genesis protocol inbox clear', '协议收件箱已清空')
+      const cleared = sha256(checkpoint)
+      snapshot('storage_cleared')
+      const ackReplay = waitForMessage(source, text => text.includes('跨服协议消息已写入目标收件箱'), 'outbox access replay acknowledgement')
+      writeFileSync(original.path, original.packet)
+      await ackReplay
+      result.checks.protocol_outbox_access_replay_preserves_cleared_inbox = (await inboxMessages(target)).length === 0
+        && sha256(checkpoint) === cleared && !existsSync(original.path)
+      if (!result.checks.protocol_outbox_access_replay_preserves_cleared_inbox) throw new Error('Outbox fault replay resurrected a message')
+      snapshot('storage_replayed')
+      storage.final_checkpoint = sha256(checkpoint)
+    } finally {
+      source.removeListener('messagestr', listener)
+      if (held) await control('hub_a', 'forwarding', 'release', sender)
+    }
+  }
   local.quit('protocol task diagnostics complete')
 }
 
@@ -1007,6 +1086,8 @@ async function main() {
     throw new Error('--arena-only requires a separate non-root POSIX run')
   if (options.playerStateFaults && (process.platform === 'win32' || process.getuid?.() === 0 || options.factoryOnly))
     throw new Error('--player-state-faults requires a non-root POSIX protocol test')
+  if (options.protocolStorageFaults && (!options.protocolTasks || process.platform === 'win32' || process.getuid?.() === 0))
+    throw new Error('--protocol-storage-faults requires --protocol-tasks and a non-root POSIX run')
   if (options.factoryStateFaults && (process.platform === 'win32' || process.getuid?.() === 0 || !options.factoryOnly))
     throw new Error('--factory-state-faults requires a non-root POSIX --factory-only test')
   mkdirSync(dirname(options.result), { recursive: true })
@@ -1082,6 +1163,9 @@ async function main() {
       + 'then hold actor quotas while real client commands and signed Velocity retries reach the target service.'
     if (options.protocolTasks) result.scope += ' Protocol queue diagnostics use held callbacks to measure sender, recipient, '
       + 'carrier and feedback bounds; real same-server messages and signed peer retries then verify retained packets and recovery.'
+    if (options.protocolStorageFaults) result.scope += ' During source outbox access faults, a console-only fixture '
+      + 'retransmits the captured signed packet through the production carrier and Velocity. Real target acknowledgements '
+      + 'exercise unavailable source storage, followed by automatic retry, single delivery and cleared-inbox replay checks.'
   }
   if (options.arenaCluster) arenaTestCluster = await startArenaTestCluster(options)
   const relaySecret = randomBytes(32).toString('base64')

@@ -30,6 +30,7 @@ public final class ArenaInputFixture extends JavaPlugin {
         if (command.getName().equals("relayingress")) return ingress(sender, args);
         if (command.getName().equals("relaysubmission")) return submission(sender, args);
         if (command.getName().equals("protocoltasks")) return protocolTasks(sender, args);
+        if (command.getName().equals("protocoloutboxsend")) return protocolOutboxSend(sender, args);
         if (command.getName().equals("factoryinputquota")) {
             if (args.length == 3 && args[0].equals("flood")) return factoryFlood(sender, args);
             return quota(sender, args, "factoryService", "SGFACTORY QUOTA ", factoryHeld);
@@ -308,6 +309,24 @@ public final class ArenaInputFixture extends JavaPlugin {
             } catch (Exception failure) {
                 sender.sendMessage("SGINPUT ERROR " + failure);
                 getLogger().log(java.util.logging.Level.SEVERE, "Ecology input fixture failed", failure);
+            }
+        });
+        return true;
+    }
+
+    private boolean protocolOutboxSend(CommandSender sender, String[] args) {
+        if (args.length != 2 || args[1].length() > 11_000) return false;
+        byte[] packet = java.util.Base64.getDecoder().decode(args[1]);
+        if (packet.length < 100 || packet.length > 8192) return false;
+        getServer().getGlobalRegionScheduler().execute(this, () -> {
+            try {
+                Object network = field(getServer().getPluginManager().getPlugin("StarGenesis"), "protocolNetwork");
+                boolean sent = (boolean) method(network.getClass(), "forwardTrustedServer", String.class, byte[].class)
+                        .invoke(network, args[0], packet);
+                sender.sendMessage("SGPROTOCOL outbox retransmit | scheduled " + sent);
+            } catch (Exception failure) {
+                sender.sendMessage("SGINPUT ERROR " + failure);
+                getLogger().log(java.util.logging.Level.SEVERE, "Protocol outbox fixture failed", failure);
             }
         });
         return true;
