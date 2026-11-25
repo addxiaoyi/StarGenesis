@@ -1,0 +1,133 @@
+{
+  "date": "2026-11-25",
+  "scope": "90-second shared-host harness pilots only; not the 30-minute gate or isolated comparison",
+  "real_settlement_enabled": false,
+  "runs": {
+    "paper": {
+      "passed_for_requested_90_seconds": true,
+      "measured_seconds": 90,
+      "gate": {
+        "passed": true,
+        "limits": {
+          "minimumTpsP50": 19,
+          "maximumTickDurationP95Milliseconds": 50,
+          "minimumAvailableMemoryMebibytes": 1024,
+          "maximumRssMebibytes": 1536,
+          "maximumHeapUsedMebibytes": 480,
+          "minimumMetricSampleCoverage": 0.8,
+          "minimumHeapSampleCoverage": 0.8
+        },
+        "checks": {
+          "metric_sample_coverage": {
+            "passed": true,
+            "actual": {
+              "tps": 5,
+              "tickDuration": 5,
+              "availableMemory": 5,
+              "rss": 5
+            },
+            "minimum": 5
+          },
+          "heap_sample_coverage": {
+            "passed": true,
+            "actual": 2,
+            "minimum": 1
+          },
+          "median_tps": {
+            "passed": true,
+            "actual": 20,
+            "minimum": 19
+          },
+          "tick_duration_p95_ms": {
+            "passed": true,
+            "actual": 2.2,
+            "maximum": 50,
+            "source": "server p95"
+          },
+          "available_memory_mib": {
+            "passed": true,
+            "actual_minimum": 30036.62890625,
+            "minimum": 1024
+          },
+          "rss_mib": {
+            "passed": true,
+            "actual_maximum": 1026.4140625,
+            "maximum": 1536
+          },
+          "heap_used_mib": {
+            "passed": true,
+            "actual_maximum": 459.236328125,
+            "maximum": 480
+          }
+        }
+      },
+      "files": {
+        "paper.json": "edd34aaaf2d4d400ca594bf905f2d31abbbd5fccb10c58e4aaf2102c18bbe965",
+        "paper.log": "5fa7ebfc22f80c3c7be8b7f691b1e02a30bbf64e0c18f2afd3397f9ee9a37db1"
+      }
+    },
+    "folia": {
+      "passed_for_requested_90_seconds": true,
+      "measured_seconds": 90,
+      "gate": {
+        "passed": true,
+        "limits": {
+          "minimumTpsP50": 19,
+          "maximumTickDurationP95Milliseconds": 50,
+          "minimumAvailableMemoryMebibytes": 1024,
+          "maximumRssMebibytes": 1536,
+          "maximumHeapUsedMebibytes": 480,
+          "minimumMetricSampleCoverage": 0.8,
+          "minimumHeapSampleCoverage": 0.8
+        },
+        "checks": {
+          "metric_sample_coverage": {
+            "passed": true,
+            "actual": {
+              "tps": 5,
+              "tickDuration": 5,
+              "availableMemory": 5,
+              "rss": 5
+            },
+            "minimum": 5
+          },
+          "heap_sample_coverage": {
+            "passed": true,
+            "actual": 2,
+            "minimum": 1
+          },
+          "median_tps": {
+            "passed": true,
+            "actual": 20,
+            "minimum": 19
+          },
+          "tick_duration_p95_ms": {
+            "passed": true,
+            "actual": 1.14,
+            "maximum": 50,
+            "source": "sampled MSPT mean"
+          },
+          "available_memory_mib": {
+            "passed": true,
+            "actual_minimum": 30520.96484375,
+            "minimum": 1024
+          },
+          "rss_mib": {
+            "passed": true,
+            "actual_maximum": 982.12890625,
+            "maximum": 1536
+          },
+          "heap_used_mib": {
+            "passed": true,
+            "actual_maximum": 407.26953125,
+            "maximum": 480
+          }
+        }
+      },
+      "files": {
+        "folia.json": "8498ec46b6b05f7f9f16a935d1240c1293d70843986b8fdc2f48e25b4de4630a",
+        "folia.log": "37a22afbfd104258120b0ae31b13119b3008318347872275b089a799dd4612c9"
+      }
+    }
+  }
+}

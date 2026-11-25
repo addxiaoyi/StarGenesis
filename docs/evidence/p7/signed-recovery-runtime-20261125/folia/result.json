@@ -1,0 +1,83 @@
+{
+  "phase": "P7 signed approval recovery on a real server",
+  "lifecycle": "completed",
+  "passed": true,
+  "kind": "folia",
+  "started_at": "2026-11-25T08:33:17.509Z",
+  "checks": {
+    "success_signed_decision_persisted_before_failed_publication": true,
+    "success_pending_and_decision_unchanged": true,
+    "dependent_signed_decision_persisted_before_failed_publication": true,
+    "dependent_pending_and_decision_unchanged": true,
+    "acl_signed_decision_persisted_before_failed_publication": true,
+    "acl_pending_and_decision_unchanged": true,
+    "author_revocation_published": true,
+    "wrong_reviewer_and_signature_rejected": true,
+    "revoked_editor_recovery_rejected": true,
+    "missing_dependency_recovery_rejected": true,
+    "recovery_write_failure_retryable": true,
+    "success_published_exactly_once": true,
+    "same_boot_recovery_idempotent": true,
+    "dependent_published_exactly_once": true,
+    "restored_dependency_allows_retry": true,
+    "second_restart_recovery_idempotent": true,
+    "persisted_approval_survives_reviewer_trust_revocation": true,
+    "real_settlement_disabled": true,
+    "three_clean_server_lifecycles": true
+  },
+  "restarts": [
+    {
+      "pid": 1272451,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "pid": 1273098,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "pid": 1273288,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    }
+  ],
+  "approvals": {
+    "success": {
+      "decision_sha256": "ce8f266043f02e32470cb2d84d0514f08b2fa93ac7a4bfa1f784f5cee5490ce6",
+      "pending_sha256": "1d5288877bb6cc737bb5f2249082b5f4c9f84c8aa37ed182f047d75ea1c22707",
+      "candidate_hash": "e2aaca5b3aa95251164d9abf10e1d0cc4026cbb5cb129ddefa548d291abcb5cf",
+      "author_fingerprint": "34fbc3050e43fc8a9524cf82aca8e46be650b6ae41be53f00e9d786cf527d305",
+      "signature": "yCa37if/R4Izch86alOFVh7WyjJPWLsEOkL9N5wIlretTPYG5TQZm7OEh9X2s59lxgNsfXR8sUs8CcAZ/BdvCw=="
+    },
+    "dependent": {
+      "decision_sha256": "91ab0227d6cf79e0f26b902377ec971ef0fef6485369c2e77ad4b0886fcb5e78",
+      "pending_sha256": "5dd310cc005dc19b84b808eebaccb67ea52ae19b219b3fdf2ab9c0a192d78381",
+      "candidate_hash": "4f54fa7541e1c09b54621ab37804be4ebd71523216f9bb59e27b7b5ff6bb165f",
+      "author_fingerprint": "34fbc3050e43fc8a9524cf82aca8e46be650b6ae41be53f00e9d786cf527d305",
+      "signature": "YUuXPU4YGZp8dT0Hwdfcdj1d5r0WmCkiias9EPkh0xBw3vD50ZQJrOZr9uH4Xun3DsAMTWI3gSQ7wZ2CNu0jBw=="
+    },
+    "acl": {
+      "decision_sha256": "823a365a668b7c139c66d43b1e207a5db79d21bbaacb2184c293f2736a08a9f4",
+      "pending_sha256": "e8f5bad9067eeb9a2ad2b2da41a47062894d92b7728d91ca1593d28277e5322a",
+      "candidate_hash": "d9289e916e00530f6a16fa86d44e3e9a0c8953fd86c13561f165a1e5aa9fabc3",
+      "author_fingerprint": "",
+      "signature": "bqiYat4x/3eDciXheTcmZvo+8yKTEGZMb0UWLV01qEfSX/fvnXwc3YAt/p5cWXxbuQg64TNZacHfsfEZ8wWNDg=="
+    }
+  },
+  "plugin_sha256": "488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f",
+  "server_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "script_sha256": "94c0504244f9197e943d259a91d9fc0efcee21be82c50de82daf8ab483cde855",
+  "fixture_source_sha256": "d4d096fa8d068e924604a65f8fb0267b8a138ca4f4062280380c6718b73b73e5",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "reviewer": "26dcd5d4-8aa9-3e2d-904e-c454991ab93d",
+  "reviewer_fingerprint": "152e6d13734055944214a3454955e3b17a2b31b2acf0416bb0098ecf68e07b19",
+  "scope": "Real approve/import/query/recover commands, one offline Minecraft reviewer, POSIX write denial after decision persistence, and two normal restarts. Baseline releases and the editor submission are prepared offline through production storage APIs. No human, power-loss or real-settlement acceptance.",
+  "server_version": "1.21.11-14-ver/1.21.11@529aabc",
+  "completed_at": "2026-11-25T08:33:44.518Z",
+  "server_log_sha256": "b588330d89cd91fb09aceb81991791a03aeb90087e5093725873e224f02221ab",
+  "command_log_sha256": "e70b47f1fcaade60791d14fce7353ad04fbec6a57f5f07d0d2062b0f637f5395"
+}

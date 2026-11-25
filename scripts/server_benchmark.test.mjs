@@ -18,6 +18,7 @@ import {
   findNewJavaProcesses,
   parseArguments,
   parseJvmProcessList,
+  parseLinuxJavaProcessList,
   parseWindowsJavaProcessList,
   parsePerformanceLines,
   summarizeBenchmarkSamples,
@@ -281,6 +282,41 @@ test('parses JVM descriptions, removes duplicate PIDs, and excludes the jcmd pro
     { pid: 32492, description: 'C:\\servers\\paper.jar --nogui' }
   ])
   assert.deepEqual(parseJvmProcessList(''), [])
+})
+
+test('Linux inventory detects JVMs without perf data and keeps inaccessible command lines', () => {
+  const processes = parseLinuxJavaProcessList([
+    '      1 systemd /sbin/init',
+    '    902 java /opt/java/bin/java -XX:+PerfDisableSharedMem -jar paper.jar nogui',
+    '    211 java /opt/Java Runtime/bin/java -jar folia.jar',
+    '    300 java',
+    '    333 node node tool.mjs --java /opt/java/bin/java',
+    '    400 javac javac Example.java',
+    '    450 jcmd jcmd -l',
+    '    500 ps ps -ww -eo pid=,comm=,args=',
+    '    902 java /opt/java/bin/java -XX:+PerfDisableSharedMem -jar paper.jar nogui'
+  ].join('\n'))
+  assert.deepEqual(processes, [
+    { pid: 211, description: '/opt/Java Runtime/bin/java -jar folia.jar' },
+    { pid: 300, description: 'Linux Java process (command line unavailable)' },
+    { pid: 400, description: 'javac Example.java' },
+    { pid: 902, description: '/opt/java/bin/java -XX:+PerfDisableSharedMem -jar paper.jar nogui' }
+  ])
+  assert.equal(benchmarkStartupConflict(processes).java_processes.length, 4)
+  assert.deepEqual(parseLinuxJavaProcessList('1 systemd /sbin/init\n22 ps ps'), [])
+  for (const invalid of ['', 'ps: access denied', '0 java server', '9007199254740992 java server'])
+    assert.throws(() => parseLinuxJavaProcessList(invalid), /inventory/)
+})
+
+test('Linux inventory queries all OS processes without depending on jcmd discovery', () => {
+  const calls = []
+  const processes = readJavaProcesses('/missing/jcmd', 'linux', (command, args) => {
+    calls.push({ command, args })
+    return '1 systemd /sbin/init\n123 java java -XX:+PerfDisableSharedMem -jar server.jar'
+  })
+  assert.deepEqual(calls, [{ command: 'ps', args: ['-ww', '-eo', 'pid=,comm=,args='] }])
+  assert.deepEqual(processes, [{ pid: 123, description: 'java -XX:+PerfDisableSharedMem -jar server.jar' }])
+  assert.throws(() => readJavaProcesses('jcmd', 'linux', () => ''), /Could not enumerate Linux Java processes/)
 })
 
 test('parses Windows Java process fallback output as a single record, list or empty result', () => {

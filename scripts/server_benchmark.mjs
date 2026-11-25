@@ -263,6 +263,25 @@ export function parseJvmProcessList(output) {
   return [...processesByPid.values()].sort((left, right) => left.pid - right.pid)
 }
 
+/** Linux ps includes other users and JVMs using -XX:+PerfDisableSharedMem, unlike jcmd -l. */
+export function parseLinuxJavaProcessList(output) {
+  const lines = String(output ?? '').split(/\r?\n/).filter(line => line.trim())
+  if (lines.length === 0) throw new Error('Linux process inventory was empty')
+  const processes = []
+  for (const line of lines) {
+    const match = line.match(/^\s*(\d+)\s+(\S+)(?:\s+(.*))?$/)
+    if (!match || !Number.isSafeInteger(Number(match[1])) || Number(match[1]) < 1)
+      throw new Error('Malformed Linux process inventory')
+    // Standard JDK launchers also host Java workloads. Exclude the jcmd sampling probe.
+    if (!['java', 'javaw', 'javac', 'javadoc', 'jshell', 'jar', 'jlink', 'jmod', 'jdeps', 'jpackage']
+      .includes(match[2])) continue
+    processes.push({ pid: Number(match[1]), description: match[3]?.trim()
+      || 'Linux Java process (command line unavailable)' })
+  }
+  return [...new Map(processes.map(process => [process.pid, process])).values()]
+    .sort((left, right) => left.pid - right.pid)
+}
+
 export function findNewJavaProcesses(processes, knownProcessIds) {
   const known = new Set(knownProcessIds)
   return processes.filter(process => !known.has(process.pid))
@@ -411,6 +430,13 @@ export function writeBenchmarkResult(path, result) {
 }
 
 export function readJavaProcesses(jcmd, platform = process.platform, runCommand = createCommand) {
+  if (platform === 'linux') {
+    try {
+      return parseLinuxJavaProcessList(runCommand('ps', ['-ww', '-eo', 'pid=,comm=,args=']))
+    } catch (error) {
+      throw new Error(`Could not enumerate Linux Java processes: ${error.message}`)
+    }
+  }
   if (platform === 'win32') {
     try {
       const script = "$ErrorActionPreference='Stop'; $items=Get-CimInstance -ClassName Win32_Process -Filter \"Name='java.exe' OR Name='javaw.exe'\" -ErrorAction Stop | Select-Object @{N='pid';E={[int]$_.ProcessId}},@{N='description';E={[string]$_.CommandLine}}; if ($null -ne $items) { $items | ConvertTo-Json -Compress -Depth 3 }"
@@ -667,6 +693,7 @@ async function main() {
   ]
   const result = {
     phase: 'P11 Paper/Folia runtime load and memory benchmark',
+    worker_pid: process.pid,
     lifecycle: 'running',
     passed: false,
     kind: options.kind,
@@ -748,6 +775,7 @@ async function main() {
         serverExit.elapsed_seconds = Math.round((Date.now() - benchmarkStarted) / 1000)
       }
     })
+    writeBenchmarkResult(options.result, result)
     await waitFor(() => serverReady || serverExit !== null || asynchronousFailure !== null,
       180_000, `${options.kind} server startup`)
     throwIfFailed()
@@ -822,6 +850,8 @@ async function main() {
     await playerCommand(bots[0], '/genesis factory create', '四人虚拟工厂已创建并保存', 'status')
 
     benchmarkStarted = Date.now()
+    result.benchmark_started_at = new Date(benchmarkStarted).toISOString()
+    writeBenchmarkResult(options.result, result)
     let nextWork = benchmarkStarted
     let nextSample = benchmarkStarted + options.sampleSeconds * 1000
     let nextProcessPoll = benchmarkStarted + 5000
@@ -894,6 +924,8 @@ async function main() {
         }
         previousProcessSample = { ...processSample, at: wallSample }
         result.samples.push(sample)
+        result.measured_duration_seconds = Math.round((wallSample - benchmarkStarted) / 1000)
+        writeBenchmarkResult(options.result, result)
         nextSample += options.sampleSeconds * 1000
         if (nextSample < Date.now()) nextSample = Date.now() + options.sampleSeconds * 1000
       }

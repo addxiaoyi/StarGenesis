@@ -1,0 +1,685 @@
+{
+  "phase": "P11 Paper/Folia runtime load and memory benchmark",
+  "lifecycle": "completed",
+  "passed": true,
+  "kind": "paper",
+  "benchmark_script_sha256": "335b4e5a21e5d143f2204ac2a025298f79168d0e09fc6e7cbe93de67229254c4",
+  "requested_duration_seconds": 90,
+  "sample_interval_seconds": 15,
+  "work_interval_seconds": 2,
+  "advance_steps_per_write": 100,
+  "memory_sample_interval_seconds": 60,
+  "jvm_arguments": [
+    "-Xms128M",
+    "-Xmx512M",
+    "-XX:ActiveProcessorCount=4",
+    "-XX:+UseG1GC",
+    "-jar",
+    "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+    "--nogui"
+  ],
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": null,
+  "plugin_jar_sha256": "488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f",
+  "server_log": "/home/add/stargenesis/.work/p11-paper-pilot-01/benchmark-server.log",
+  "server_process": {
+    "pid": 1278395,
+    "spawned_at": "2026-11-25T08:36:11.490Z"
+  },
+  "samples": [
+    {
+      "elapsed_seconds": 15,
+      "tps": 20,
+      "tps_window": "5s",
+      "tick_duration_mean_ms": 1.1,
+      "tick_duration_min_ms": 0.4,
+      "tick_duration_median_ms": 1.1,
+      "tick_duration_p95_ms": 2.2,
+      "tick_duration_max_ms": 14.9,
+      "tick_duration_window": "10s",
+      "tick_metric": "spark tick-duration distribution",
+      "performance_lines": [
+        "[08:36:38 INFO]: [⚡] TPS from last 5s, 10s, 1m, 5m, 15m:",
+        "[08:36:38 INFO]: TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0",
+        "[08:36:38 INFO]: [⚡]  *20.0, *20.0, *20.0, *20.0, *20.0",
+        "[08:36:38 INFO]: [⚡]",
+        "[08:36:38 INFO]: [⚡] Tick durations (min/med/95%ile/max ms) from last 10s, 1m:",
+        "[08:36:38 INFO]: Server tick times (avg/min/max) from last 5s, 10s, 1m:",
+        "[08:36:38 INFO]: ◴ 1.1/0.4/14.4, 1.5/0.4/15.8, 4.2/0.4/312.9",
+        "[08:36:38 INFO]: [⚡]  0.4/1.1/2.2/14.9;  0.4/1.5/10.3/55.3",
+        "[08:36:38 INFO]: [⚡]",
+        "[08:36:38 INFO]: [⚡] CPU usage from last 10s, 1m, 15m:",
+        "[08:36:38 INFO]: [⚡]  14%, 15%, 15%  (system)",
+        "[08:36:38 INFO]: [⚡]  0%, 4%, 4%  (process)"
+      ],
+      "cpu_percent_of_one_core": null,
+      "available_memory_bytes": 32948871168,
+      "rss_bytes": 1069174784,
+      "private_bytes": null,
+      "heap_used_bytes": 481544192
+    },
+    {
+      "elapsed_seconds": 30,
+      "tps": 20,
+      "tps_window": "5s",
+      "tick_duration_mean_ms": 1,
+      "tick_duration_min_ms": 0.3,
+      "tick_duration_median_ms": 0.5,
+      "tick_duration_p95_ms": 1.3,
+      "tick_duration_max_ms": 14.3,
+      "tick_duration_window": "10s",
+      "tick_metric": "spark tick-duration distribution",
+      "performance_lines": [
+        "[08:36:53 INFO]: [⚡] TPS from last 5s, 10s, 1m, 5m, 15m:",
+        "[08:36:53 INFO]: TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0",
+        "[08:36:53 INFO]: [⚡]  20.0, 20.0, *20.0, *20.0, *20.0",
+        "[08:36:53 INFO]: [⚡]",
+        "[08:36:53 INFO]: [⚡] Tick durations (min/med/95%ile/max ms) from last 10s, 1m:",
+        "[08:36:53 INFO]: Server tick times (avg/min/max) from last 5s, 10s, 1m:",
+        "[08:36:53 INFO]: ◴ 1.0/0.4/14.7, 1.0/0.3/14.7, 2.6/0.3/312.9",
+        "[08:36:53 INFO]: [⚡]  0.3/0.5/1.3/14.3;  0.3/0.7/8.1/55.3",
+        "[08:36:53 INFO]: [⚡]",
+        "[08:36:53 INFO]: [⚡] CPU usage from last 10s, 1m, 15m:",
+        "[08:36:53 INFO]: [⚡]  1%, 8%, 8%  (system)",
+        "[08:36:53 INFO]: [⚡]  0%, 2%, 2%  (process)"
+      ],
+      "cpu_percent_of_one_core": 6.628222973420826,
+      "available_memory_bytes": 33068965888,
+      "rss_bytes": 1070919680,
+      "private_bytes": null,
+      "heap_used_bytes": null
+    },
+    {
+      "elapsed_seconds": 45,
+      "tps": 20,
+      "tps_window": "1m",
+      "tick_duration_mean_ms": 1.1,
+      "tick_duration_min_ms": 0.3,
+      "tick_duration_median_ms": 0.6,
+      "tick_duration_p95_ms": 1.3,
+      "tick_duration_max_ms": 16.8,
+      "tick_duration_window": "10s",
+      "tick_metric": "spark tick-duration distribution",
+      "performance_lines": [
+        "[08:37:08 INFO]: TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0",
+        "[08:37:08 INFO]: [⚡] TPS from last 5s, 10s, 1m, 5m, 15m:",
+        "[08:37:08 INFO]: [⚡]  *20.0, 20.0, *20.0, *20.0, *20.0",
+        "[08:37:08 INFO]: [⚡]",
+        "[08:37:08 INFO]: [⚡] Tick durations (min/med/95%ile/max ms) from last 10s, 1m:",
+        "[08:37:08 INFO]: Server tick times (avg/min/max) from last 5s, 10s, 1m:",
+        "[08:37:08 INFO]: ◴ 1.1/0.3/17.0, 1.0/0.3/17.0, 2.1/0.3/312.9",
+        "[08:37:08 INFO]: [⚡]  0.3/0.6/1.3/16.8;  0.3/0.6/5.5/55.3",
+        "[08:37:08 INFO]: [⚡]",
+        "[08:37:08 INFO]: [⚡] CPU usage from last 10s, 1m, 15m:",
+        "[08:37:08 INFO]: [⚡]  10%, 8%, 8%  (system)",
+        "[08:37:08 INFO]: [⚡]  0%, 1%, 1%  (process)"
+      ],
+      "cpu_percent_of_one_core": 0,
+      "available_memory_bytes": 33067216896,
+      "rss_bytes": 1071878144,
+      "private_bytes": null,
+      "heap_used_bytes": null
+    },
+    {
+      "elapsed_seconds": 60,
+      "tps": 20,
+      "tps_window": "5s",
+      "tick_duration_mean_ms": 0.9,
+      "tick_duration_min_ms": 0.3,
+      "tick_duration_median_ms": 0.5,
+      "tick_duration_p95_ms": 1.3,
+      "tick_duration_max_ms": 15.6,
+      "tick_duration_window": "10s",
+      "tick_metric": "spark tick-duration distribution",
+      "performance_lines": [
+        "[08:37:23 INFO]: [⚡] TPS from last 5s, 10s, 1m, 5m, 15m:",
+        "[08:37:23 INFO]: TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0",
+        "[08:37:23 INFO]: [⚡]  20.0, 20.0, *20.0, *20.0, *20.0",
+        "[08:37:23 INFO]: [⚡]",
+        "[08:37:23 INFO]: [⚡] Tick durations (min/med/95%ile/max ms) from last 10s, 1m:",
+        "[08:37:23 INFO]: Server tick times (avg/min/max) from last 5s, 10s, 1m:",
+        "[08:37:23 INFO]: ◴ 0.9/0.3/15.7, 0.9/0.3/15.7, 1.3/0.3/26.5",
+        "[08:37:23 INFO]: [⚡]  0.3/0.5/1.3/15.6;  0.3/0.6/2.6/22.3",
+        "[08:37:23 INFO]: [⚡]",
+        "[08:37:23 INFO]: [⚡] CPU usage from last 10s, 1m, 15m:",
+        "[08:37:23 INFO]: [⚡]  2%, 7%, 6%  (system)",
+        "[08:37:23 INFO]: [⚡]  0%, 0%, 1%  (process)"
+      ],
+      "cpu_percent_of_one_core": 6.629101756711965,
+      "available_memory_bytes": 32722173952,
+      "rss_bytes": 1076039680,
+      "private_bytes": null,
+      "heap_used_bytes": null
+    },
+    {
+      "elapsed_seconds": 75,
+      "tps": 20,
+      "tps_window": "5s",
+      "tick_duration_mean_ms": 1.1,
+      "tick_duration_min_ms": 0.3,
+      "tick_duration_median_ms": 0.6,
+      "tick_duration_p95_ms": 1.4,
+      "tick_duration_max_ms": 16.6,
+      "tick_duration_window": "10s",
+      "tick_metric": "spark tick-duration distribution",
+      "performance_lines": [
+        "[08:37:38 INFO]: [⚡] TPS from last 5s, 10s, 1m, 5m, 15m:",
+        "[08:37:38 INFO]: TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0",
+        "[08:37:38 INFO]: [⚡]  *20.0, 20.0, *20.0, *20.0, *20.0",
+        "[08:37:38 INFO]: [⚡]",
+        "[08:37:38 INFO]: [⚡] Tick durations (min/med/95%ile/max ms) from last 10s, 1m:",
+        "[08:37:38 INFO]: Server tick times (avg/min/max) from last 5s, 10s, 1m:",
+        "[08:37:38 INFO]: ◴ 1.1/0.3/17.0, 0.9/0.3/17.0, 0.9/0.2/22.6",
+        "[08:37:38 INFO]: [⚡]  0.3/0.6/1.4/16.6;  0.2/0.5/1.3/22.3",
+        "[08:37:38 INFO]: [⚡]",
+        "[08:37:38 INFO]: [⚡] CPU usage from last 10s, 1m, 15m:",
+        "[08:37:38 INFO]: [⚡]  11%, 5%, 7%  (system)",
+        "[08:37:38 INFO]: [⚡]  0%, 0%, 0%  (process)"
+      ],
+      "cpu_percent_of_one_core": 6.70510929328148,
+      "available_memory_bytes": 31495688192,
+      "rss_bytes": 1076273152,
+      "private_bytes": null,
+      "heap_used_bytes": 324773888
+    }
+  ],
+  "workload": {
+    "connected_clients": 4,
+    "status_commands": 180,
+    "advance_commands": 45,
+    "simulated_ticks": 4500,
+    "total_client_commands": 234
+  },
+  "runtime_environment": {
+    "os": "linux 7.0.0-28-generic",
+    "architecture": "x64",
+    "logical_processors": 32,
+    "total_memory_bytes": 98710425600,
+    "available_memory_bytes_at_start": 34657017856,
+    "other_server_workload": "Shared Linux development host with existing Minecraft services and other builds; existing project EULA reused; no isolated-host claim.",
+    "library_mode": "copied runtime",
+    "java_processes_at_start": [
+      {
+        "pid": 198314,
+        "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+      },
+      {
+        "pid": 1276074,
+        "description": "Java workload (command line redacted)"
+      },
+      {
+        "pid": 1277525,
+        "description": "Java workload (command line redacted)"
+      },
+      {
+        "pid": 1277542,
+        "description": "Java workload (command line redacted)"
+      },
+      {
+        "pid": 1278117,
+        "description": "Java workload (command line redacted)"
+      },
+      {
+        "pid": 2015054,
+        "description": "Java workload (command line redacted)"
+      },
+      {
+        "pid": 3948563,
+        "description": "Java workload (command line redacted)"
+      },
+      {
+        "pid": 3948568,
+        "description": "Java workload (command line redacted)"
+      },
+      {
+        "pid": 3974911,
+        "description": "Java workload (command line redacted)"
+      },
+      {
+        "pid": 3975849,
+        "description": "Java workload (command line redacted)"
+      },
+      {
+        "pid": 4135029,
+        "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+      },
+      {
+        "pid": 4135544,
+        "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+      },
+      {
+        "pid": 4135876,
+        "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+      },
+      {
+        "pid": 4136206,
+        "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+      },
+      {
+        "pid": 4136532,
+        "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 1278547,
+        "jvm": "Java workload (command line redacted)",
+        "first_observed_elapsed_seconds": 5
+      },
+      {
+        "pid": 1278778,
+        "jvm": "Java workload (command line redacted)",
+        "first_observed_elapsed_seconds": 5
+      },
+      {
+        "pid": 1279724,
+        "jvm": "Java workload (command line redacted)",
+        "first_observed_elapsed_seconds": 62
+      }
+    ],
+    "java_process_probe_errors": [],
+    "java_process_observations": [
+      {
+        "elapsed_seconds": 5,
+        "newly_observed_count": 2,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 10,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 16,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 21,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 26,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 31,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 36,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 41,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 46,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 52,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 57,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 62,
+        "newly_observed_count": 1,
+        "java_processes_started_during_run_count": 3
+      },
+      {
+        "elapsed_seconds": 67,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 3
+      },
+      {
+        "elapsed_seconds": 72,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 3
+      },
+      {
+        "elapsed_seconds": 78,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 3
+      },
+      {
+        "elapsed_seconds": 83,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 3
+      },
+      {
+        "elapsed_seconds": 88,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 3
+      },
+      {
+        "elapsed_seconds": 90,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 3
+      }
+    ],
+    "measurement_mode": "shared-host"
+  },
+  "scope": "Four offline Mineflayer clients exercise the persisted P6 factory on a shared host. Concurrent Java processes are observed and recorded; measurements are not an isolated-host comparison.",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "concurrent_java_processes_at_start": [
+    {
+      "pid": 198314,
+      "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+    },
+    {
+      "pid": 1276074,
+      "description": "Java workload (command line redacted)"
+    },
+    {
+      "pid": 1277525,
+      "description": "Java workload (command line redacted)"
+    },
+    {
+      "pid": 1277542,
+      "description": "Java workload (command line redacted)"
+    },
+    {
+      "pid": 1278117,
+      "description": "Java workload (command line redacted)"
+    },
+    {
+      "pid": 2015054,
+      "description": "Java workload (command line redacted)"
+    },
+    {
+      "pid": 3948563,
+      "description": "Java workload (command line redacted)"
+    },
+    {
+      "pid": 3948568,
+      "description": "Java workload (command line redacted)"
+    },
+    {
+      "pid": 3974911,
+      "description": "Java workload (command line redacted)"
+    },
+    {
+      "pid": 3975849,
+      "description": "Java workload (command line redacted)"
+    },
+    {
+      "pid": 4135029,
+      "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+    },
+    {
+      "pid": 4135544,
+      "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+    },
+    {
+      "pid": 4135876,
+      "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+    },
+    {
+      "pid": 4136206,
+      "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+    },
+    {
+      "pid": 4136532,
+      "description": "Java workload (command line redacted) -XX:+PerfDisableSharedMem"
+    }
+  ],
+  "measured_duration_seconds": 90,
+  "server": {
+    "kind": "paper",
+    "build": "1.21.11-132-ver/1.21.11@c5eb079"
+  },
+  "cleanup_errors": [],
+  "client_diagnostics": {
+    "SgBenchP1": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "虚拟工厂 factory-main | tick 3900/72000 | 订单 0/64\n状态哈希 0fb551529a293049\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4000/72000 | 订单 0/64\n状态哈希 b3efb9e5dcb8283b\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "工厂已推进 100 步，当前 tick 4100。",
+        "虚拟工厂 factory-main | tick 4100/72000 | 订单 0/64\n状态哈希 825baec896b2a8be\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4200/72000 | 订单 0/64\n状态哈希 ecc8a362295fdf62\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4300/72000 | 订单 0/64\n状态哈希 4ba68fd89ec4dcd8\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4400/72000 | 订单 0/64\n状态哈希 da3b33909e822bc7\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "工厂已推进 100 步，当前 tick 4500。"
+      ]
+    },
+    "SgBenchP2": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "虚拟工厂 factory-main | tick 3800/72000 | 订单 0/64\n状态哈希 61c2aaa2877bfb39\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 3900/72000 | 订单 0/64\n状态哈希 0fb551529a293049\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4000/72000 | 订单 0/64\n状态哈希 b3efb9e5dcb8283b\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4100/72000 | 订单 0/64\n状态哈希 825baec896b2a8be\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "工厂已推进 100 步，当前 tick 4200。",
+        "虚拟工厂 factory-main | tick 4200/72000 | 订单 0/64\n状态哈希 ecc8a362295fdf62\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4300/72000 | 订单 0/64\n状态哈希 4ba68fd89ec4dcd8\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4400/72000 | 订单 0/64\n状态哈希 da3b33909e822bc7\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-"
+      ]
+    },
+    "SgBenchP3": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "工厂已推进 100 步，当前 tick 3900。",
+        "虚拟工厂 factory-main | tick 3900/72000 | 订单 0/64\n状态哈希 0fb551529a293049\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4000/72000 | 订单 0/64\n状态哈希 b3efb9e5dcb8283b\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4100/72000 | 订单 0/64\n状态哈希 825baec896b2a8be\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4200/72000 | 订单 0/64\n状态哈希 ecc8a362295fdf62\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "工厂已推进 100 步，当前 tick 4300。",
+        "虚拟工厂 factory-main | tick 4300/72000 | 订单 0/64\n状态哈希 4ba68fd89ec4dcd8\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4400/72000 | 订单 0/64\n状态哈希 da3b33909e822bc7\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-"
+      ]
+    },
+    "SgBenchP4": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "虚拟工厂 factory-main | tick 3900/72000 | 订单 0/64\n状态哈希 0fb551529a293049\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "工厂已推进 100 步，当前 tick 4000。",
+        "虚拟工厂 factory-main | tick 4000/72000 | 订单 0/64\n状态哈希 b3efb9e5dcb8283b\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4100/72000 | 订单 0/64\n状态哈希 825baec896b2a8be\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4200/72000 | 订单 0/64\n状态哈希 ecc8a362295fdf62\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "虚拟工厂 factory-main | tick 4300/72000 | 订单 0/64\n状态哈希 4ba68fd89ec4dcd8\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-",
+        "工厂已推进 100 步，当前 tick 4400。",
+        "虚拟工厂 factory-main | tick 4400/72000 | 订单 0/64\n状态哈希 da3b33909e822bc7\n四人固定名册与虚拟余额\n9ef63657-ff3d-3b02-9d11-b3a7126121d3 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nb1143e12-e313-30cc-8048-36d9bf9ca10d | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd5c1238a-4e60-34d0-8256-"
+      ]
+    }
+  },
+  "commands": {
+    "status_latency_ms": {
+      "count": 189,
+      "min": 8.278517999999167,
+      "mean": 24.050413206349138,
+      "p50": 24.173095999998623,
+      "p95": 27.24747000000025,
+      "max": 69.56499900000017
+    },
+    "advance_latency_ms": {
+      "count": 45,
+      "min": 54.96039500000188,
+      "mean": 60.44398315555623,
+      "p50": 61.52524000000267,
+      "p95": 64.19405900000129,
+      "max": 70.00790699999925
+    }
+  },
+  "performance": {
+    "tps": {
+      "count": 5,
+      "min": 20,
+      "mean": 20,
+      "p50": 20,
+      "p95": 20,
+      "max": 20
+    },
+    "tick_duration_mean_ms": {
+      "count": 5,
+      "min": 0.9,
+      "mean": 1.0400000000000003,
+      "p50": 1.1,
+      "p95": 1.1,
+      "max": 1.1
+    },
+    "tick_duration_median_ms": {
+      "count": 5,
+      "min": 0.5,
+      "mean": 0.66,
+      "p50": 0.6,
+      "p95": 1.1,
+      "max": 1.1
+    },
+    "tick_duration_p95_ms": {
+      "count": 5,
+      "min": 1.3,
+      "mean": 1.5,
+      "p50": 1.3,
+      "p95": 2.2,
+      "max": 2.2
+    },
+    "tick_duration_max_ms": {
+      "count": 5,
+      "min": 14.3,
+      "mean": 15.64,
+      "p50": 15.6,
+      "p95": 16.8,
+      "max": 16.8
+    },
+    "cpu_percent_of_one_core": {
+      "count": 4,
+      "min": 0,
+      "mean": 4.990608505853568,
+      "p50": 6.628222973420826,
+      "p95": 6.70510929328148,
+      "max": 6.70510929328148
+    },
+    "available_memory_mib": {
+      "count": 5,
+      "min": 30036.62890625,
+      "mean": 31147.559375,
+      "p50": 31422.4921875,
+      "p95": 31537.0234375,
+      "max": 31537.0234375
+    },
+    "rss_mib": {
+      "count": 5,
+      "min": 1019.64453125,
+      "mean": 1023.15625,
+      "p50": 1022.22265625,
+      "p95": 1026.4140625,
+      "max": 1026.4140625
+    },
+    "private_mib": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "heap_used_mib": {
+      "count": 2,
+      "min": 309.728515625,
+      "mean": 384.482421875,
+      "p50": 309.728515625,
+      "p95": 459.236328125,
+      "max": 459.236328125
+    }
+  },
+  "telemetry_complete": true,
+  "performance_gate": {
+    "passed": true,
+    "limits": {
+      "minimumTpsP50": 19,
+      "maximumTickDurationP95Milliseconds": 50,
+      "minimumAvailableMemoryMebibytes": 1024,
+      "maximumRssMebibytes": 1536,
+      "maximumHeapUsedMebibytes": 480,
+      "minimumMetricSampleCoverage": 0.8,
+      "minimumHeapSampleCoverage": 0.8
+    },
+    "checks": {
+      "metric_sample_coverage": {
+        "passed": true,
+        "actual": {
+          "tps": 5,
+          "tickDuration": 5,
+          "availableMemory": 5,
+          "rss": 5
+        },
+        "minimum": 5
+      },
+      "heap_sample_coverage": {
+        "passed": true,
+        "actual": 2,
+        "minimum": 1
+      },
+      "median_tps": {
+        "passed": true,
+        "actual": 20,
+        "minimum": 19
+      },
+      "tick_duration_p95_ms": {
+        "passed": true,
+        "actual": 2.2,
+        "maximum": 50,
+        "source": "server p95"
+      },
+      "available_memory_mib": {
+        "passed": true,
+        "actual_minimum": 30036.62890625,
+        "minimum": 1024
+      },
+      "rss_mib": {
+        "passed": true,
+        "actual_maximum": 1026.4140625,
+        "maximum": 1536
+      },
+      "heap_used_mib": {
+        "passed": true,
+        "actual_maximum": 459.236328125,
+        "maximum": 480
+      }
+    }
+  },
+  "server_exit": {
+    "process_id": 1278395,
+    "code": 0,
+    "signal": null,
+    "observed_at": "2026-11-25T08:37:53.965Z",
+    "elapsed_seconds": 91
+  },
+  "redactions": [
+    "Unrelated JVM command lines; original raw result retained in .work."
+  ]
+}
