@@ -181,11 +181,19 @@ export class SigningAuditLedger {
     if (create) mkdirSync(directory, { recursive: true, mode: 0o700 })
     this.reload()
   }
+  checkDirectory() {
+    try {
+      const stat = lstatSync(this.directory, { bigint: true })
+      if (!stat.isDirectory() || stat.isSymbolicLink() || (process.platform !== 'win32' && (stat.mode & 0o077n) !== 0n))
+        throw new Error('Audit directory must be a private regular directory')
+      if (this.directoryIdentity && (stat.dev !== this.directoryIdentity.dev || stat.ino !== this.directoryIdentity.ino))
+        throw new Error('Audit directory changed after loading')
+      this.directoryIdentity ??= { dev: stat.dev, ino: stat.ino }
+    } catch (error) { this.unavailable = true; throw error }
+  }
   reload() {
     this.unavailable = true
-    const stat = lstatSync(this.directory)
-    if (!stat.isDirectory() || stat.isSymbolicLink() || (process.platform !== 'win32' && (stat.mode & 0o077) !== 0))
-      throw new Error('Audit directory must be a private regular directory')
+    this.checkDirectory()
     const entries = [], directory = opendirSync(this.directory)
     try {
       let entry
@@ -217,6 +225,7 @@ export class SigningAuditLedger {
     this.unavailable = false
   }
   readReceipt(name) {
+    this.checkDirectory()
     const envelope = parseJson(readBoundedFile(join(this.directory, name), MAX_RECEIPT, true))
     object(envelope, ['payload', 'checksum'])
     const { payload, checksum } = envelope
@@ -236,6 +245,7 @@ export class SigningAuditLedger {
   }
   id(client, requestId) { return sha(Buffer.from(`${client}\n${requestId}`)) }
   find(client, requestId, requestHash) {
+    this.checkDirectory()
     if (this.unavailable) this.reload()
     const entry = this.records.get(this.id(client, requestId))
     if (!entry) return undefined
@@ -245,6 +255,7 @@ export class SigningAuditLedger {
     return record
   }
   synchronize() {
+    this.checkDirectory()
     // POSIX directory fsync makes the receipt's new name durable as well as its contents.
     // Node does not expose directory fsync on Windows; Windows power-loss durability is not claimed.
     if (process.platform === 'win32') return
@@ -252,6 +263,7 @@ export class SigningAuditLedger {
     try { fsyncSync(fd) } finally { closeSync(fd) }
   }
   commit(client, requestId, requestHash, result, configurationSha256) {
+    this.checkDirectory()
     if (this.unavailable) this.reload()
     if (this.records.size >= this.maxRecords) reject(503, 'AUDIT_CAPACITY_REACHED')
     const payload = { version: 1, sequence: this.records.size + 1, previous: this.head, client, requestId,
@@ -323,10 +335,14 @@ export async function startSigningService(configPath) {
   const audit = new SigningAuditLedger(config.auditDirectory, config.maxRecords)
   const lockPath = join(config.auditDirectory, '.signer.lock')
   const lock = json({ version: 1, token: randomUUID(), pid: process.pid, startedAt: Date.now() })
-  try { writeNewFile(lockPath, lock) }
+  try { audit.checkDirectory(); writeNewFile(lockPath, lock) }
   catch { throw new Error('Signing audit lock exists or cannot be created; verify process ownership before recovering a stale lock') }
-  const releaseLock = () => {
+  const assertLock = () => {
+    audit.checkDirectory()
     if (!readBoundedFile(lockPath, 1024, true).equals(lock)) throw new Error('Signing audit lock ownership changed')
+  }
+  const releaseLock = () => {
+    assertLock()
     unlinkSync(lockPath)
   }
   try {
@@ -349,6 +365,7 @@ export async function startSigningService(configPath) {
     const requestHash = sha(canonicalReceiptJson({ endpoint, requestId: body.requestId, subject: body.subject,
       expectedFingerprint: body.expectedFingerprint, documentBase64: body.documentBase64,
       ...(role === 'reviewer' ? { decision: body.decision, reason: body.reason ?? '' } : {}) }))
+    assertLock()
     const existing = audit.find(clientId, body.requestId, requestHash)
     const assertScope = (kind, designId) => {
       if (!grant.kinds.has(kind) || !grant.namespaces.has(designId.split(':')[0])) reject(403, 'DESIGN_SCOPE_NOT_GRANTED')
@@ -377,6 +394,8 @@ export async function startSigningService(configPath) {
       result.decision = statement.decision; result.reason = statement.reason
       result.signatureBase64 = sign(null, arenaReviewPayload(statement), key.privateKey).toString('base64')
     }
+    // Java validation yields to other work; recheck ownership before publishing a new receipt.
+    assertLock()
     return audit.commit(clientId, body.requestId, requestHash, result, config.configurationSha256)
   }
   const server = createServer({ ...config.tls, minVersion: 'TLSv1.3', requestCert: true, rejectUnauthorized: true,

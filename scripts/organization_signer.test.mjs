@@ -504,6 +504,9 @@ test('a named-pipe lock fails shutdown without blocking and permits explicit own
     renameSync(lock, saved)
     try {
       namedPipe(lock)
+      assert.deepEqual(await call(port, tls.author, '/v1/sign/design', request),
+        { status: 503, body: { error: 'SIGNING_UNAVAILABLE' }, noStore: 'no-store' })
+      assert.equal((await call(port, tls.author, '/v1/keys')).status, 200)
       await stopChild(child, 1)
       assert.equal(lstatSync(lock).isFIFO(), true); assert.deepEqual(readFileSync(saved), original)
     } finally { unlinkSync(lock); renameSync(saved, lock) }
@@ -516,6 +519,183 @@ test('a named-pipe lock fails shutdown without blocking and permits explicit own
     await stopChild(recovered.child)
     t.diagnostic(JSON.stringify({ namedPipeFault: 'lock', processPid: child.pid, exitCode: child.exitCode,
       originalLockPreserved: true, explicitOwnedRecovery: true, recoveryProcessPid: recovered.child.pid }))
+  })
+
+for (const fault of ['readable-link', 'dangling-link', 'file', 'missing', 'empty-replacement',
+  'copied-replacement', 'relaxed-permissions', 'unreadable']) {
+  test(`a ${fault} audit directory refuses access until its original identity is restored`,
+    { skip: process.platform === 'win32' && ['readable-link', 'dangling-link', 'relaxed-permissions', 'unreadable'].includes(fault)
+      || fault === 'unreadable' && process.getuid?.() === 0 }, async t => {
+      const f = await fixture(t), request = designRequest(), next = designRequest()
+      const first = await call(f, tls.author, '/v1/sign/design', request)
+      assert.equal(first.status, 200)
+      const path = f.config.audit.directory, saved = join(f.directory, 'original-audit')
+      const originals = new Map(readdirSync(path).map(name => [name, readFileSync(join(path, name))]))
+      const index = f.audit.records
+      const modeFault = ['relaxed-permissions', 'unreadable'].includes(fault)
+      if (modeFault) chmodSync(path, fault === 'unreadable' ? 0o000 : 0o755)
+      else {
+        renameSync(path, saved)
+        if (fault.endsWith('link')) symlinkSync(fault === 'readable-link' ? saved : join(f.directory, 'missing'), path)
+        else if (fault === 'file') privateWrite(path, 'directory replacement')
+        else if (fault.endsWith('replacement')) {
+          mkdirSync(path, { mode: 0o700 })
+          if (fault === 'copied-replacement')
+            for (const [name, bytes] of originals) privateWrite(join(path, name), bytes)
+        }
+      }
+      try {
+        for (const body of [request, next, { ...request, documentBase64: arena.toString('base64') }]) {
+          assert.deepEqual(await call(f, tls.author, '/v1/sign/design', body),
+            { status: 503, body: { error: 'SIGNING_UNAVAILABLE' }, noStore: 'no-store' })
+          assert.equal(f.audit.records, index); assert.equal(f.audit.records.size, 1)
+          assert.equal(f.audit.head, first.body.receiptSha256)
+        }
+        assert.equal((await call(f, tls.author, '/v1/keys')).status, 200)
+        if (fault.endsWith('replacement')) {
+          assert.deepEqual(readdirSync(path).sort(), fault === 'copied-replacement' ? [...originals.keys()].sort() : [])
+          for (const name of readdirSync(path)) assert.deepEqual(readFileSync(join(path, name)), originals.get(name))
+        } else if (fault === 'file') assert.equal(readFileSync(path, 'utf8'), 'directory replacement')
+        else if (fault.endsWith('link')) assert.equal(lstatSync(path).isSymbolicLink(), true)
+        else if (fault === 'missing') assert.equal(existsSync(path), false)
+      } finally {
+        if (modeFault) chmodSync(path, 0o700)
+        else {
+          if (fault.endsWith('replacement')) rmSync(path, { recursive: true })
+          else if (fault !== 'missing') unlinkSync(path)
+          renameSync(saved, path)
+        }
+      }
+      assert.deepEqual(readdirSync(path).sort(), [...originals.keys()].sort())
+      for (const [name, bytes] of originals) assert.deepEqual(readFileSync(join(path, name)), bytes)
+      assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request), first)
+      const conflict = await call(f, tls.author, '/v1/sign/design', { ...request, documentBase64: arena.toString('base64') })
+      assert.equal(conflict.status, 409); assert.equal(conflict.body.error, 'REQUEST_ID_CONFLICT')
+      const recovered = await call(f, tls.author, '/v1/sign/design', next)
+      assert.equal(recovered.status, 200); assert.equal(recovered.body.sequence, 2)
+      assert.equal(recovered.body.previous, first.body.receiptSha256)
+      t.diagnostic(JSON.stringify({ auditDirectoryFault: fault, filesUnchanged: true, exactRetryRecovered: true, nextSequence: 2 }))
+    })
+}
+for (const fault of ['absent', 'readable-link', 'dangling-link', 'directory', 'changed', 'unreadable']) {
+  test(`a ${fault} signing lock refuses requests until the original owned lock returns`,
+    { skip: process.platform === 'win32' && ['readable-link', 'dangling-link', 'unreadable'].includes(fault)
+      || fault === 'unreadable' && process.getuid?.() === 0 }, async t => {
+      const f = await fixture(t), request = designRequest(), next = designRequest()
+      const first = await call(f, tls.author, '/v1/sign/design', request)
+      assert.equal(first.status, 200)
+      const path = join(f.config.audit.directory, '.signer.lock'), saved = join(f.directory, 'original.lock')
+      const bytes = readFileSync(path), index = f.audit.records
+      const receipt = join(f.config.audit.directory, `${f.audit.id(tls.author.fingerprint, request.requestId)}.receipt`)
+      const originalReceipt = readFileSync(receipt)
+      renameSync(path, saved)
+      try {
+        if (fault.endsWith('link')) symlinkSync(fault === 'readable-link' ? saved : join(f.directory, 'missing'), path)
+        else if (fault === 'directory') mkdirSync(path)
+        else if (fault === 'changed') privateWrite(path, JSON.stringify({ ...JSON.parse(bytes), token: randomUUID() }))
+        else if (fault === 'unreadable') { privateWrite(path, bytes); chmodSync(path, 0o000) }
+        for (const body of [request, next])
+          assert.deepEqual(await call(f, tls.author, '/v1/sign/design', body),
+            { status: 503, body: { error: 'SIGNING_UNAVAILABLE' }, noStore: 'no-store' })
+        assert.equal((await call(f, tls.author, '/v1/keys')).status, 200)
+        assert.equal(f.audit.records, index); assert.equal(f.audit.records.size, 1)
+        assert.equal(f.audit.head, first.body.receiptSha256)
+        assert.deepEqual(readFileSync(saved), bytes); assert.deepEqual(readFileSync(receipt), originalReceipt)
+        assert.equal(readdirSync(f.config.audit.directory).filter(name => name.endsWith('.receipt')).length, 1)
+      } finally {
+        if (fault === 'directory') rmdirSync(path)
+        else if (fault !== 'absent') unlinkSync(path)
+        renameSync(saved, path)
+      }
+      assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request), first)
+      const recovered = await call(f, tls.author, '/v1/sign/design', next)
+      assert.equal(recovered.status, 200); assert.equal(recovered.body.sequence, 2)
+      assert.equal(recovered.body.previous, first.body.receiptSha256)
+      t.diagnostic(JSON.stringify({ auditLockFault: fault, originalReceiptUnchanged: true, exactRetryRecovered: true, nextSequence: 2 }))
+    })
+}
+for (const fault of ['directory', 'lock']) {
+  test(`a ${fault} change while Java validation is running is checked again before commit`,
+    { skip: process.platform === 'win32', timeout: 15_000 }, async t => {
+      const directory = mkdtempSync(join(root, 'validation-gate-')), wrapper = join(directory, 'java')
+      const marker = join(directory, 'waiting'), gate = join(directory, 'continue')
+      privateWrite(gate, 'continue')
+      privateWrite(wrapper, `#!/usr/bin/env node
+import { existsSync, writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+const start = () => {
+  const child = spawn(${JSON.stringify(java)}, process.argv.slice(2), { stdio: 'inherit' })
+  child.once('error', () => { process.exitCode = 1 })
+  child.once('exit', code => { process.exitCode = code ?? 1 })
+}
+if (existsSync(${JSON.stringify(gate)})) start()
+else {
+  writeFileSync(${JSON.stringify(marker)}, 'waiting')
+  const timer = setInterval(() => {
+    if (existsSync(${JSON.stringify(gate)})) { clearInterval(timer); start() }
+  }, 10)
+}
+`)
+      chmodSync(wrapper, 0o700)
+      const f = await fixture(t, config => { config.validator.java = wrapper })
+      const request = designRequest(), next = designRequest(), first = await call(f, tls.author, '/v1/sign/design', request)
+      assert.equal(first.status, 200)
+      unlinkSync(gate)
+      const pending = call(f, tls.author, '/v1/sign/design', next)
+      const saved = join(f.directory, 'original-audit'), path = f.config.audit.directory
+      const lock = join(path, '.signer.lock'), originalLock = readFileSync(lock)
+      let changed = false
+      try {
+        const deadline = Date.now() + 3_000
+        while (!existsSync(marker) && Date.now() < deadline) await new Promise(resolvePromise => setTimeout(resolvePromise, 10))
+        assert.equal(existsSync(marker), true)
+        if (fault === 'directory') { renameSync(path, saved); mkdirSync(path, { mode: 0o700 }) }
+        else privateWrite(lock, JSON.stringify({ ...JSON.parse(originalLock), token: randomUUID() }))
+        changed = true
+        privateWrite(gate, 'continue')
+        assert.deepEqual(await pending, { status: 503, body: { error: 'SIGNING_UNAVAILABLE' }, noStore: 'no-store' })
+        assert.equal(f.audit.records.size, 1); assert.equal(f.audit.head, first.body.receiptSha256)
+        if (fault === 'directory') assert.deepEqual(readdirSync(path), [])
+        else assert.equal(readdirSync(path).filter(name => name.endsWith('.receipt')).length, 1)
+      } finally {
+        privateWrite(gate, 'continue')
+        await pending.catch(() => {})
+        if (changed) {
+          if (fault === 'directory') { rmSync(path, { recursive: true }); renameSync(saved, path) }
+          else privateWrite(lock, originalLock)
+        }
+      }
+      assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request), first)
+      const recovered = await call(f, tls.author, '/v1/sign/design', next)
+      assert.equal(recovered.status, 200); assert.equal(recovered.body.sequence, 2)
+      assert.equal(recovered.body.previous, first.body.receiptSha256)
+      t.diagnostic(JSON.stringify({ validationOwnershipFault: fault, originalHeadRetained: true, nextSequence: 2 }))
+    })
+}
+test('shutdown through an audit-directory link preserves the original lock and receipts',
+  { skip: process.platform === 'win32', timeout: 15_000 }, async t => {
+    const f = configuration(), { child, port } = await childService(t, f.path)
+    const request = designRequest(), first = await call(port, tls.author, '/v1/sign/design', request)
+    assert.equal(first.status, 200)
+    const path = f.config.audit.directory, saved = join(f.directory, 'original-audit')
+    const originals = new Map(readdirSync(path).map(name => [name, readFileSync(join(path, name))]))
+    renameSync(path, saved)
+    try {
+      symlinkSync(saved, path)
+      await stopChild(child, 1)
+      assert.equal(lstatSync(path).isSymbolicLink(), true)
+      assert.deepEqual(readdirSync(saved).sort(), [...originals.keys()].sort())
+      for (const [name, bytes] of originals) assert.deepEqual(readFileSync(join(saved, name)), bytes)
+    } finally { unlinkSync(path); renameSync(saved, path) }
+    const lock = join(path, '.signer.lock')
+    assert.equal(JSON.parse(readFileSync(lock)).pid, child.pid)
+    await assert.rejects(startSigningService(f.path), /lock exists/)
+    unlinkSync(lock)
+    const recovered = await childService(t, f.path)
+    assert.deepEqual(await call(recovered.port, tls.author, '/v1/sign/design', request), first)
+    await stopChild(recovered.child)
+    t.diagnostic(JSON.stringify({ auditDirectoryShutdown: true, originalFilesPreserved: true,
+      processPid: child.pid, exitCode: child.exitCode, recoveryProcessPid: recovered.child.pid, exactRetryRecovered: true }))
   })
 
 for (const fault of ['absent', 'unreadable', 'readable-link', 'dangling-link', 'directory', 'checksum', 'resealed']) {
