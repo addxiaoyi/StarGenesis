@@ -8,6 +8,7 @@ import dev.stargenesis.design.ArenaRulesetValidator;
 import dev.stargenesis.design.DesignCodec;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
@@ -91,8 +92,10 @@ final class PublishedDesignStore {
     }
 
     synchronized Optional<DesignDocument> findExact(DesignDependency dependency) throws IOException {
+        if (!catalogPresent() || !identityPresent(identityDirectory(dependency.id().value())))
+            return Optional.empty();
         Path path = releasePath(dependency.id().value(), dependency.version(), dependency.hash());
-        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
+        if (BoundedFileReader.isAbsent(path)) return Optional.empty();
         DesignDocument document = read(path);
         if (!document.metadata().id().equals(dependency.id())
                 || !document.metadata().version().equals(dependency.version())
@@ -129,44 +132,50 @@ final class PublishedDesignStore {
     }
 
     synchronized List<DesignDocument> list(DesignKind kind) throws IOException {
-        if (!Files.exists(root)) return List.of();
-        List<Path> paths;
-        try (Stream<Path> files = Files.walk(root, 2)) {
-            paths = files.filter(path -> path.getFileName().toString().endsWith(".json"))
-                    .limit(MAX_RELEASES + 1L).sorted(Comparator.comparing(Path::toString)).toList();
+        if (!catalogPresent()) return List.of();
+        List<Path> identities;
+        try (Stream<Path> files = Files.list(root)) {
+            identities = files.limit(MAX_RELEASES + 1L).sorted(Comparator.comparing(Path::toString)).toList();
+        } catch (UncheckedIOException failure) {
+            throw failure.getCause();
         }
-        if (paths.size() > MAX_RELEASES) throw new IOException("Published release catalog exceeds its finite file budget");
+        if (identities.size() > MAX_RELEASES)
+            throw new IOException("Published release catalog exceeds its finite directory budget");
         List<DesignDocument> result = new ArrayList<>();
-        for (Path path : paths) {
-            DesignDocument document = read(path);
-            if (document.kind() == kind) result.add(document);
+        int records = 0;
+        for (Path identity : identities) {
+            if (!identity.getFileName().toString().matches("[0-9a-f]{64}") || !identityPresent(identity))
+                throw new IOException("Published design identity directory is invalid or disappeared");
+            for (Path path : versionPaths(identity)) {
+                if (++records > MAX_RELEASES)
+                    throw new IOException("Published release catalog exceeds its finite file budget");
+                DesignDocument document = read(path);
+                if (document.kind() == kind) result.add(document);
+            }
         }
         return List.copyOf(result);
     }
 
     private DesignDocument writeImmutable(DesignDocument document, String encoded) throws IOException {
+        catalogPresent();
         Path identityDirectory = identityDirectory(document.metadata().id().value());
-        if (Files.exists(identityDirectory)) {
-            if (!Files.isDirectory(identityDirectory, LinkOption.NOFOLLOW_LINKS))
-                throw new IOException("Published design identity path is not a directory");
-            List<Path> versions;
-            try (Stream<Path> files = Files.list(identityDirectory)) {
-                versions = files.filter(path -> path.getFileName().toString().endsWith(".json"))
-                        .limit(MAX_VERSIONS_PER_DESIGN + 1L).toList();
-            }
-            if (versions.size() >= MAX_VERSIONS_PER_DESIGN)
-                throw new IOException("Published design has reached its version limit");
+        if (identityPresent(identityDirectory)) {
+            List<Path> versions = versionPaths(identityDirectory);
             for (Path versionPath : versions) {
                 DesignDocument existing = read(versionPath);
                 if (!existing.metadata().version().equals(document.metadata().version())) continue;
                 if (existing.metadata().hash().equals(document.metadata().hash())) return existing;
                 throw new IOException("Published versions are immutable; increment the patch version before publishing changes");
             }
+            if (versions.size() >= MAX_VERSIONS_PER_DESIGN)
+                throw new IOException("Published design has reached its version limit");
         }
 
         Path target = releasePath(document.metadata().id().value(), document.metadata().version(), document.metadata().hash());
         Files.createDirectories(target.getParent());
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+        if (!catalogPresent() || !identityPresent(identityDirectory))
+            throw new IOException("Published release directory disappeared during publication");
+        if (!BoundedFileReader.isAbsent(target)) {
             DesignDocument existing = read(target);
             if (existing.metadata().hash().equals(document.metadata().hash())) return existing;
             throw new IOException("Published release path is already occupied");
@@ -202,17 +211,10 @@ final class PublishedDesignStore {
     }
 
     private Optional<ArenaRuleset> latestArenaRelease(String id) throws IOException {
+        if (!catalogPresent()) return Optional.empty();
         Path identityDirectory = identityDirectory(id);
-        if (!Files.exists(identityDirectory, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
-        if (!Files.isDirectory(identityDirectory, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Published design identity path is not a directory");
-        List<Path> versions;
-        try (Stream<Path> files = Files.list(identityDirectory)) {
-            versions = files.filter(path -> path.getFileName().toString().endsWith(".json"))
-                    .limit(MAX_VERSIONS_PER_DESIGN + 1L).toList();
-        }
-        if (versions.size() > MAX_VERSIONS_PER_DESIGN)
-            throw new IOException("Published design has exceeded its finite version budget");
+        if (!identityPresent(identityDirectory)) return Optional.empty();
+        List<Path> versions = versionPaths(identityDirectory);
         ArenaRuleset latest = null;
         for (Path path : versions) {
             DesignDocument document = read(path);
@@ -222,6 +224,33 @@ final class PublishedDesignStore {
                 latest = arena;
         }
         return Optional.ofNullable(latest);
+    }
+
+    private boolean catalogPresent() throws IOException {
+        if (BoundedFileReader.isAbsent(root)) return false;
+        if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Published release catalog is not a directory");
+        return true;
+    }
+
+    private static boolean identityPresent(Path path) throws IOException {
+        if (BoundedFileReader.isAbsent(path)) return false;
+        if (!Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Published design identity path is not a directory");
+        return true;
+    }
+
+    private static List<Path> versionPaths(Path identityDirectory) throws IOException {
+        List<Path> versions;
+        try (Stream<Path> files = Files.list(identityDirectory)) {
+            versions = files.filter(path -> path.getFileName().toString().endsWith(".json"))
+                    .limit(MAX_VERSIONS_PER_DESIGN + 1L).sorted(Comparator.comparing(Path::toString)).toList();
+        } catch (UncheckedIOException failure) {
+            throw failure.getCause();
+        }
+        if (versions.size() > MAX_VERSIONS_PER_DESIGN)
+            throw new IOException("Published design has exceeded its finite version budget");
+        return versions;
     }
 
     private static int compareVersions(String first, String second) {
@@ -235,17 +264,17 @@ final class PublishedDesignStore {
     }
 
     private DesignDocument read(Path path) throws IOException {
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Published release is not a regular file");
-        long size = Files.size(path);
-        if (size < 2 || size > DesignCodec.MAX_DOCUMENT_BYTES)
-            throw new IOException("Published release exceeds its finite byte budget");
-        byte[] bytes = Files.readAllBytes(path);
+        byte[] bytes = BoundedFileReader.readIfPresent(path, 2, DesignCodec.MAX_DOCUMENT_BYTES, "Published release")
+                .orElseThrow(() -> new IOException("Published release disappeared during the read"));
         String json = new String(bytes, StandardCharsets.UTF_8);
         if (!java.util.Arrays.equals(bytes, json.getBytes(StandardCharsets.UTF_8)))
             throw new IOException("Published release contains invalid UTF-8");
         try {
-            return codec.load(json);
+            DesignDocument document = codec.load(json);
+            if (!path.equals(releasePath(document.metadata().id().value(), document.metadata().version(),
+                    document.metadata().hash())))
+                throw new IOException("Published release identity does not match its path");
+            return document;
         } catch (IllegalArgumentException failure) {
             throw new IOException("Published release failed design validation", failure);
         }

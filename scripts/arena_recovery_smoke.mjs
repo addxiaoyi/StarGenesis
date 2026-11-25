@@ -20,13 +20,14 @@ const { values: args } = parseArgs({ options: {
   result: { type: 'string' }, eula: { type: 'string' },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' },
   'trust-storage-access-checks': { type: 'boolean', default: false },
-  'review-storage-access-checks': { type: 'boolean', default: false }, help: { type: 'boolean' }
+  'review-storage-access-checks': { type: 'boolean', default: false },
+  'published-storage-access-checks': { type: 'boolean', default: false }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/arena_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
     + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] '
-    + '[--trust-storage-access-checks] [--review-storage-access-checks]')
+    + '[--trust-storage-access-checks] [--review-storage-access-checks] [--published-storage-access-checks]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
@@ -79,6 +80,7 @@ const result = {
   script_sha256: fileHash(fileURLToPath(import.meta.url)),
   trust_storage_access_checks: args['trust-storage-access-checks'],
   review_storage_access_checks: args['review-storage-access-checks'],
+  published_storage_access_checks: args['published-storage-access-checks'],
   fixture_source_sha256: fileHash(join(scriptDirectory, 'fixtures', 'ArenaRecoveryFixtures.java')),
   java: `${javaVersion.stdout}${javaVersion.stderr}`.trim(),
   reviewer, reviewer_fingerprint: reviewerKey.keyFingerprint,
@@ -307,6 +309,74 @@ async function verifyReviewStorageAccess(document) {
   copyFileSync(decision, join(snapshots, 'restored.decision'))
   copyFileSync(pending, join(snapshots, 'restored.submission'))
 }
+
+async function verifyPublishedStorageAccess(document, dependency) {
+  const snapshots = join(fixtures, 'published-snapshots')
+  mkdirSync(snapshots)
+  const catalog = join(data, 'published-designs'), dependencyPath = releasePath(dependency)
+  const identity = dirname(dependencyPath), hash = document.metadata.hash
+  const original = readFileSync(dependencyPath)
+  copyFileSync(dependencyPath, join(snapshots, 'dependency-before.json'))
+  copyFileSync(decisionPath(hash), join(snapshots, 'approved.decision'))
+  copyFileSync(pendingPath(hash), join(snapshots, 'approved.submission'))
+  async function denied(label) {
+    const listed = await playerCommand('genesis arena releases', '无法读取竞技规则集发布目录：')
+    const inspected = await consoleCommand(`genesis arena decision ${hash}`,
+      'Arena review archive could not be read; no decision state is available.')
+    const recovered = await consoleCommand(`genesis arena recover ${hash} ${reviewer} ${signature(document)}`,
+      'Arena approval recovery failed:')
+    check(`${label}_queries_and_recovery_report_errors`,
+      !listed.some(line => line.includes('已发布竞技规则集 0'))
+      && !inspected.includes('publication=') && !recovered.includes('Recovered approved arena release'))
+    const imported = await consoleCommand('genesis design import dependent', 'Design signing operation failed:')
+    check(`${label}_exact_dependency_import_rejected`, !imported.includes('规则集已提交审核')
+      && !imported.includes('Missing exact published dependency'))
+  }
+  async function preserved(label) {
+    check(`${label}_original_dependency_preserved`, readFileSync(dependencyPath).equals(original))
+    check(`${label}_original_approval_preserved`, fileHash(decisionPath(hash)) === result.approvals.dependent.decision_sha256
+      && fileHash(pendingPath(hash)) === result.approvals.dependent.pending_sha256
+      && !existsSync(releasePath(document)))
+    await playerCommand('genesis arena releases', '已发布竞技规则集 4')
+    await consoleCommand(`genesis arena decision ${hash}`, 'publication=APPROVED_AWAITING_PUBLICATION')
+  }
+  for (const [name, path, mode] of [['catalog', catalog, 0o600], ['identity', identity, 0o000],
+    ['record', dependencyPath, 0o000]]) {
+    const originalMode = statSync(path).mode & 0o777
+    try {
+      chmodSync(path, mode)
+      assert.throws(() => readFileSync(dependencyPath), { code: 'EACCES' })
+      await denied(`published_${name}_denied`)
+    } finally { chmodSync(path, originalMode) }
+    await preserved(`published_${name}_repaired`)
+  }
+  for (const [name, path] of [['catalog', catalog], ['identity', identity], ['record', dependencyPath]]) {
+    for (const dangling of [false, true]) {
+      const label = `published_${name}_${dangling ? 'dangling' : 'readable'}_link`
+      const saved = join(snapshots, `${name}-backup`)
+      renameSync(path, saved)
+      try {
+        symlinkSync(dangling ? join(snapshots, 'missing-path') : saved, path)
+        await denied(label)
+        check(`${label}_kept_as_link`, lstatSync(path).isSymbolicLink())
+      } finally { unlinkSync(path); renameSync(saved, path) }
+      await preserved(`${label}_repaired`)
+    }
+  }
+  const wrongName = join(identity, `0.0.0-${'0'.repeat(64)}.json`)
+  renameSync(dependencyPath, wrongName)
+  try {
+    await playerCommand('genesis arena releases', '无法读取竞技规则集发布目录：Published release identity does not match its path')
+    await consoleCommand(`genesis arena decision ${hash}`, 'Arena review archive could not be read; no decision state is available.')
+    await consoleCommand(`genesis arena recover ${hash} ${reviewer} ${signature(document)}`,
+      'Arena approval recovery failed: Published release identity does not match its path')
+    check('published_renamed_record_rejected', readFileSync(wrongName).equals(original))
+  } finally { renameSync(wrongName, dependencyPath) }
+  await preserved('published_name_repaired')
+  copyFileSync(dependencyPath, join(snapshots, 'dependency-after.json'))
+  copyFileSync(decisionPath(hash), join(snapshots, 'restored.decision'))
+  copyFileSync(pendingPath(hash), join(snapshots, 'restored.submission'))
+}
 function releasePath(document) {
   const metadata = document.metadata
   return join(data, 'published-designs', sha(metadata.id.value), `${metadata.version}-${metadata.hash}.json`)
@@ -486,6 +556,7 @@ try {
   }
   restoreWrites()
   if (args['review-storage-access-checks']) await verifyReviewStorageAccess(success)
+  if (args['published-storage-access-checks']) await verifyPublishedStorageAccess(dependent, dependency)
   // Publish the author's revocation through the same real import and signed approval path.
   await consoleCommand('genesis design import revoked', revoked.metadata.hash)
   await playerCommand(`genesis arena approve ${revoked.metadata.hash} ${signature(revoked)}`, '已审核并发布')
