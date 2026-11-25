@@ -34,12 +34,9 @@ class PeerCommandOutboxStore {
             throw new IllegalArgumentException("Invalid peer command outbox record");
         ensureDirectory();
         Path target = recordPath(requestId);
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-            if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
-                throw new IOException("Peer command outbox record is not a regular file");
-            long size = Files.size(target);
-            if (size <= maximumPacketBytes
-                    && Arrays.equals(Files.readAllBytes(target), packet)) return;
+        Optional<byte[]> existing = readRecord(target);
+        if (existing.isPresent()) {
+            if (Arrays.equals(existing.orElseThrow(), packet)) return;
             throw new IOException("Peer command request identity already has different content");
         }
         if (count() >= MAX_PENDING) throw new IllegalStateException("Peer command outbox is full");
@@ -70,7 +67,8 @@ class PeerCommandOutboxStore {
         for (Path path : paths) {
             String name = path.getFileName().toString();
             UUID requestId = UUID.fromString(name.substring(0, name.length() - 4));
-            records.add(readRecord(path, requestId));
+            records.add(new PendingRequest(requestId, readRecord(path).orElseThrow(
+                    () -> new IOException("Peer command outbox record disappeared during listing"))));
         }
         return List.copyOf(records);
     }
@@ -79,8 +77,7 @@ class PeerCommandOutboxStore {
         if (requestId == null) throw new IllegalArgumentException("Missing peer command request identity");
         ensureDirectory();
         Path path = recordPath(requestId);
-        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
-        return Optional.of(readRecord(path, requestId));
+        return readRecord(path).map(packet -> new PendingRequest(requestId, packet));
     }
 
     synchronized boolean remove(UUID requestId) throws IOException {
@@ -107,13 +104,8 @@ class PeerCommandOutboxStore {
         return path;
     }
 
-    private PendingRequest readRecord(Path path, UUID requestId) throws IOException {
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Peer command outbox record is not a regular file");
-        long size = Files.size(path);
-        if (size < 1 || size > maximumPacketBytes)
-            throw new IOException("Peer command outbox record size is invalid");
-        return new PendingRequest(requestId, Files.readAllBytes(path));
+    private Optional<byte[]> readRecord(Path path) throws IOException {
+        return BoundedFileReader.readIfPresent(path, 1, maximumPacketBytes, "Peer command outbox record");
     }
 
     private static void writeAndForce(Path path, byte[] data) throws IOException {

@@ -38,13 +38,11 @@ final class FactoryCheckpointStore {
     }
 
     Optional<FactoryCheckpoint> load() throws IOException {
-        if (!Files.exists(checkpointPath)) return Optional.empty();
-        long size = fileSizeReader.size(checkpointPath);
-        if (size < 8 || size > FactoryCheckpointCodec.MAX_ENCODED_BYTES) {
-            throw new IOException("Factory checkpoint file size is outside the finite bounds");
-        }
+        Optional<byte[]> encoded = BoundedFileReader.readIfPresent(checkpointPath, 8,
+                FactoryCheckpointCodec.MAX_ENCODED_BYTES, "Factory checkpoint file", fileSizeReader::size);
+        if (encoded.isEmpty()) return Optional.empty();
         try {
-            return Optional.of(FactoryCheckpointCodec.decode(Files.readAllBytes(checkpointPath)));
+            return Optional.of(FactoryCheckpointCodec.decode(encoded.orElseThrow()));
         } catch (IllegalArgumentException failure) {
             throw new IOException("Factory checkpoint failed validation", failure);
         }

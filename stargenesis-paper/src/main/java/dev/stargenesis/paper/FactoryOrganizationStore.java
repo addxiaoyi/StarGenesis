@@ -19,13 +19,11 @@ final class FactoryOrganizationStore {
     }
 
     Optional<FactoryOrganization> load() throws IOException {
-        if (!Files.exists(checkpointPath)) return Optional.empty();
-        long size = Files.size(checkpointPath);
-        if (size < 44 || size > FactoryOrganizationCodec.MAX_ENCODED_BYTES) {
-            throw new IOException("Organization checkpoint file size is outside the finite bounds");
-        }
+        Optional<byte[]> encoded = BoundedFileReader.readIfPresent(checkpointPath, 44,
+                FactoryOrganizationCodec.MAX_ENCODED_BYTES, "Organization checkpoint file");
+        if (encoded.isEmpty()) return Optional.empty();
         try {
-            return Optional.of(FactoryOrganizationCodec.decode(Files.readAllBytes(checkpointPath)));
+            return Optional.of(FactoryOrganizationCodec.decode(encoded.orElseThrow()));
         } catch (IllegalArgumentException failure) {
             throw new IOException("Organization checkpoint failed validation", failure);
         }

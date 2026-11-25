@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -35,7 +34,7 @@ final class FactoryRelayTransactionStore {
 
     void prepare(FactoryCheckpoint before, FactoryCheckpoint after,
                  UUID requestId, String requestDigest, String response) throws IOException {
-        if (Files.exists(path, LinkOption.NOFOLLOW_LINKS))
+        if (!BoundedFileReader.isAbsent(path))
             throw new IOException("A factory relay transaction still requires recovery");
         FactoryRelayReceiptStore.Receipt receipt = new FactoryRelayReceiptStore.Receipt(
                 requestId, requestDigest, FactoryRelayReceiptStore.State.DONE, response);
@@ -73,11 +72,10 @@ final class FactoryRelayTransactionStore {
 
     Optional<FactoryCheckpoint> recover(FactoryCheckpointStore factory,
                                         FactoryRelayReceiptStore receipts) throws IOException {
-        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)
-                || Files.size(path) < 64 || Files.size(path) > MAX_BYTES)
-            throw new IOException("Invalid factory relay transaction file");
-        Transaction transaction = decode(Files.readAllBytes(path));
+        Optional<byte[]> encoded = BoundedFileReader.readIfPresent(path, 64, MAX_BYTES,
+                "Factory relay transaction file");
+        if (encoded.isEmpty()) return Optional.empty();
+        Transaction transaction = decode(encoded.orElseThrow());
         FactoryCheckpoint current = factory.load().orElseThrow(
                 () -> new IOException("Factory relay transaction has no factory checkpoint"));
         byte[] currentBytes = FactoryCheckpointCodec.encode(current);

@@ -12,7 +12,6 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -93,14 +92,11 @@ final class FactoryRelayReceiptStore {
     }
 
     private Map<UUID, Receipt> load() throws IOException {
-        if (!Files.exists(checkpointPath, LinkOption.NOFOLLOW_LINKS)) return Map.of();
-        if (!Files.isRegularFile(checkpointPath, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Factory relay receipt path is not a regular file");
-        long size = Files.size(checkpointPath);
-        if (size < 44 || size > MAX_ENCODED_BYTES)
-            throw new IOException("Factory relay receipt checkpoint size is outside the finite bounds");
+        Optional<byte[]> encoded = BoundedFileReader.readIfPresent(checkpointPath, 44,
+                MAX_ENCODED_BYTES, "Factory relay receipt checkpoint");
+        if (encoded.isEmpty()) return Map.of();
         try {
-            return decode(Files.readAllBytes(checkpointPath));
+            return decode(encoded.orElseThrow());
         } catch (IllegalArgumentException failure) {
             throw new IOException("Factory relay receipt checkpoint failed validation", failure);
         }

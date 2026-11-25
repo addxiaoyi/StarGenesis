@@ -102,7 +102,7 @@ const result = {
     java_process_probe_errors: []
   },
   scope: 'Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. '
-    + 'Offline clients are not human acceptance. Optional storage faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss.',
+    + 'Offline clients are not human acceptance. Optional storage faults use directory write/search denial and SIGKILL of the owned target JVM, not machine power loss.',
   servers: {},
   intentional_restarts: [],
   clients: {},
@@ -859,6 +859,39 @@ async function testFactoryStateFaults(source, target, member, outbox, checkpoint
   const relayMode = statSync(relayDirectory).mode & 0o777
   const receiptPath = join(relayDirectory, 'inbox-v1.checkpoint')
   const pendingReceiptHash = sha256(receiptPath)
+  // An inaccessible relay directory must not look like an empty inbox and absent WAL.
+  // Keep the fault in place until the disabled-plugin JVM exits, then inspect all bytes.
+  const organizationPath = join(pluginData, 'factory-organization-v1.checkpoint')
+  const organizationHash = existsSync(organizationPath) ? sha256(organizationPath) : null
+  chmodSync(relayDirectory, 0o600)
+  try {
+    let denied = false
+    try { readFileSync(transaction) }
+    catch (error) { if (error.code !== 'EACCES') throw error; denied = true }
+    if (!denied) throw new Error('Host did not enforce the relay directory search fault')
+    launchProcess('hub_b', options.serverJar, serverDirectory, '512M')
+    await waitForChildText('Done (', 'hub_b')
+    result.checks.factory_unsearchable_relay_blocks_plugin_startup = result.servers.hub_b.output
+      .includes('Cannot load virtual factory or relay checkpoints') && !result.servers.hub_b.output.includes('StarGenesis ready')
+    await stopProcess('hub_b', ['stop'])
+    if (children.get('hub_b').exitCode !== 0) throw new Error('Inaccessible relay test did not stop cleanly')
+    recordTargetExit(result.servers.hub_b, children.get('hub_b'), 'normal stop after expected relay-search startup refusal')
+  } finally { chmodSync(relayDirectory, relayMode) }
+  result.factory_inaccessible_relay = {
+    mode: '0600', checkpoint_before: before, checkpoint_after: sha256(checkpoint),
+    receipt_before: pendingReceiptHash, receipt_after: sha256(receiptPath),
+    transaction_before: prepared.transaction, transaction_after: sha256(transaction),
+    organization_before: organizationHash,
+    organization_after: existsSync(organizationPath) ? sha256(organizationPath) : null,
+    source_packet_sha256: createHash('sha256').update(packet).digest('hex')
+  }
+  result.checks.factory_unsearchable_relay_preserves_ledger_receipts_and_wal = sha256(checkpoint) === before
+    && sha256(receiptPath) === pendingReceiptHash && sha256(transaction) === prepared.transaction
+    && (existsSync(organizationPath) ? sha256(organizationPath) : null) === organizationHash
+    && existsSync(pendingPath) && readFileSync(pendingPath).equals(packet)
+  if (!result.checks.factory_unsearchable_relay_blocks_plugin_startup
+    || !result.checks.factory_unsearchable_relay_preserves_ledger_receipts_and_wal)
+    throw new Error('Inaccessible factory relay directory was treated as empty or mutated recovery state')
   chmodSync(relayDirectory, 0o555)
   try {
     launchProcess('hub_b', options.serverJar, serverDirectory, '512M')
@@ -1220,8 +1253,9 @@ try {
     && Object.values(result.servers).every(server => server.exit_code === 0)
     && (!options.playerStateFaults || (result.intentional_restarts.length === 1
       && result.intentional_restarts[0].signal === 'SIGKILL'))
-    && (!options.factoryStateFaults || (result.intentional_restarts.length === 2
-      && result.intentional_restarts[0].signal === 'SIGKILL' && result.intentional_restarts[1].exit_code === 0))
+    && (!options.factoryStateFaults || (result.intentional_restarts.length === 3
+      && result.intentional_restarts[0].signal === 'SIGKILL'
+      && result.intentional_restarts.slice(1).every(run => run.exit_code === 0 && run.signal === null)))
     && (!options.arenaCluster || (result.intentional_restarts.length === 1 && result.intentional_restarts[0].signal === 'SIGKILL'
       && result.cluster_cleanup?.closed?.length === 3 && result.cluster_cleanup.process_exit_code === 0))
     && (!options.arenaOnly || options.arenaCluster || (result.intentional_restarts.length === (options.arenaAuthority ? 4 : 2)
