@@ -20,7 +20,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -66,6 +66,7 @@ function parseArguments(arguments_) {
     arenaAuthority: values.has('arena-authority'),
     arenaCluster: values.has('arena-cluster'),
     arenaAdmission: values.has('arena-admission'),
+    relayIngress: values.has('relay-ingress'),
     etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
     reuseDirectory: values.has('reuse-directory'),
     playerStateFaults: values.has('player-state-faults'),
@@ -204,7 +205,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.kind === 'folia')
     writeFileSync(join(configDirectory, 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
   copyFileSync(options.pluginJar, join(plugins, 'StarGenesis.jar'))
-  if (options.arenaAdmission)
+  if (options.arenaAdmission || options.relayIngress)
     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
   mkdirSync(pluginData, { recursive: true })
   const defaultPluginConfig = readFileSync('stargenesis-paper/src/main/resources/config.yml', 'utf8')
@@ -692,6 +693,7 @@ async function testPlayerStateFaults(source, target, serverADirectory, serverBDi
 
 async function main() {
   if (options.arenaAdmission && !options.arenaCluster) throw new Error('--arena-admission requires --arena-cluster')
+  if (options.relayIngress && !options.arenaCluster) throw new Error('--relay-ingress requires --arena-cluster')
   if (options.arenaCluster && (!options.arenaOnly || options.arenaAuthority || !options.etcd))
     throw new Error('--arena-cluster requires --arena-only, --etcd, and no static authority')
   if (options.arenaAuthority && !options.arenaOnly) throw new Error('--arena-authority requires --arena-only')
@@ -752,7 +754,7 @@ async function main() {
   } else {
     requireEmptyDirectory(options.directory)
   }
-  if (options.arenaAdmission) {
+  if (options.arenaAdmission || options.relayIngress) {
     const sources = resolve('scripts/fixtures/arena-input')
     const classes = join(options.directory, 'arena-input-fixture-classes')
     mkdirSync(classes)
@@ -768,6 +770,8 @@ async function main() {
       ['ArenaInputFixture.java', 'plugin.yml'].map(name => [name, sha256(join(sources, name))])) }
     result.scope += ' Console-only trusted diagnostics hold production admission permits; real signed requests '
       + 'still travel through Velocity and the source outbox. No admission or chat limit is disabled.'
+    if (options.relayIngress) result.scope += ' The fixture also floods the production plugin-message callback with '
+      + 'invalid HMAC frames and holds ingress slots to observe real wire retries. This is not a network-level denial-of-service test.'
   }
   if (options.arenaCluster) arenaTestCluster = await startArenaTestCluster(options)
   const relaySecret = randomBytes(32).toString('base64')

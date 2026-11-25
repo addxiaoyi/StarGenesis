@@ -9,7 +9,7 @@ import java.io.IOException;
 final class ProtocolRelayProxyFrame {
     static final String CHANNEL = "sg:relay";
     static final String BUNGEE_CHANNEL = "BungeeCord";
-    private static final int MAX_FRAME_BYTES = ProtocolRelayPacketCodec.MAX_PACKET_BYTES + 32;
+    static final int MAX_FRAME_BYTES = ProtocolRelayPacketCodec.MAX_PACKET_BYTES + 32;
 
     private ProtocolRelayProxyFrame() { }
 

@@ -180,6 +180,58 @@ export async function testArenaCluster(context) {
         original_packet: packet.toString('base64'), observations, elapsed_millis: elapsed }
     } finally { if (held) await quota('release') }
   }
+  async function ingressControl(verb, arguments_ = '') {
+    const start = result.servers.hub_a.output.length
+    const marker = `SGINGRESS ${verb === 'hold' || verb === 'release' ? verb.toUpperCase() : verb}`
+    children.get('hub_a').stdin.write(`relayingress ${verb} ${arguments_}\n`)
+    await waitFor(() => result.servers.hub_a.output.slice(start).includes(marker), 5_000, marker)
+    const message = result.servers.hub_a.output.slice(start).split('\n').find(line => line.includes(marker))
+    if (verb !== 'status') return message
+    const values = message.match(/pending (\d+) \| seen (-?\d+)/)
+    assert.ok(values, message)
+    return { pending: Number(values[1]), seen: values[2] }
+  }
+  async function ingressChecks(room, key, other) {
+    const frozen = await bytes(key)
+    const start = result.servers.hub_a.output.length
+    const flood = await ingressControl('flood', `${offlinePlayerUuid(source.username)} ${offlinePlayerUuid(other.username)}`)
+    check('ingress_two_thousand_invalid_frames_bound_first_carrier', flood.includes('firstPending 16 | totalPending 17'))
+    await waitFor(() => result.servers.hub_a.output.slice(start).includes('SGINGRESS drained | pending 0'), 5_000, 'ingress drain')
+    check('ingress_other_carrier_admitted_and_all_permits_released')
+    const warnings = result.servers.hub_a.output.slice(start).split('\n')
+      .filter(line => line.includes('relay rejection warnings limited to one per 10 seconds'))
+    check('ingress_rejection_warnings_bounded', warnings.length >= 1 && warnings.length <= 1)
+    check('ingress_invalid_hmac_flood_cannot_mutate_checkpoint', (await bytes(key)).equals(frozen))
+    await pause(1_200)
+    await ingressControl('hold')
+    let held = true
+    try {
+      const observations = [await ingressControl('status')]
+      const queued = await remote(target, `match ${room}`, '跨服竞技请求已持久排队')
+      const requestId = queued.match(/requestId=([0-9a-f-]{36})/)[1]
+      const path = join(gatewayOutbox, requestId + '.bin'), packet = readFileSync(path)
+      for (let i = 0; i < 3; i++) {
+        await pause(1_200)
+        const current = await ingressControl('status')
+        assert.equal(current.pending, observations[0].pending)
+        assert.ok(BigInt(current.seen) > BigInt(observations.at(-1).seen))
+        assert.ok(readFileSync(path).equals(packet))
+        assert.ok((await bytes(key)).equals(frozen))
+        observations.push(current)
+      }
+      check('ingress_real_signed_retries_keep_original_outbox_and_room')
+      await command(source, `match ${room}`, '你的座位 red:1')
+      check('ingress_transport_pressure_preserves_local_query')
+      const replied = waitForMessage(target, value => value.includes('远程竞技结果 | 你的座位 未入座'),
+        'wire retry recovers after ingress capacity release', 10_000)
+      await ingressControl('release'); held = false
+      await replied
+      check('ingress_release_allows_original_request_and_removes_outbox', !existsSync(path) && (await bytes(key)).equals(frozen))
+      result.ingress_retry = { request_id: requestId, original_packet: packet.toString('base64'),
+        packet_sha256: createHash('sha256').update(packet).digest('hex'), observations,
+        flood_frames: 2000, first_carrier_pending: 16, total_pending_with_other_carrier: 17, rejection_warnings: warnings.length }
+    } finally { if (held) await ingressControl('release') }
+  }
   await owner('hub_a')
   check('authenticated_cluster_bootstraps_one_owner')
   const blue = await connectBot('SgClusterBlue', 'localhost')
@@ -191,6 +243,7 @@ export async function testArenaCluster(context) {
   result.arena_room_id = room
   await remote(target, 'rooms', room)
   await command(source, `join ${room} red:1`, '已加入竞技房间')
+  if (options.relayIngress) await ingressChecks(room, key, watcher)
   if (options.arenaAdmission) await limitedJoin(room, key)
   else await remote(target, `join ${room} 1 red:2`, '已加入竞技房间')
   await command(blue, `join ${room} blue:1`, '已加入竞技房间')

@@ -24,7 +24,7 @@ P10 增加服务器固定 author UUID→Ed25519 公钥的签名设计交换。Pa
 | stargenesis-integrations | 只读插件清单、版本审计描述符、能力逐项验证和失效隔离 | P9/P10 |
 | stargenesis-paper | 生命周期、命令、权限、配置硬限制、设计加载自检 | 玩家入口/区域调度 |
 
-仅创建有代码和测试的模块。Program 文档通过格式验证不代表其算法已经编译/执行。Protocol/Contract 文档本身不提供网络或交易；ArenaRuleset schema-2、`arena/1` 和审核/房间服务提供只读观战与受信 peer 命令转发，但仍不代表完整反作弊、房间复制/接管或真人验收已交付。
+仅创建有代码和测试的模块。Program 文档通过格式验证不代表其算法已经编译/执行。Protocol/Contract 文档本身不提供网络或交易；ArenaRuleset schema-2、`arena/1` 和审核/房间服务提供只读观战与受信 peer 命令转发，可选 etcd 房间复制/接管已有单独实现与证据，仍不代表完整反作弊、机器级故障或真人验收已通过。
 
 公共 API 位于 `dev.stargenesis.api`。设计实现位于 `dev.stargenesis.design`；第三方类型不得进入上述 API 或纯模拟。`DesignExchange` 通过 Ed25519 验证签名与受信公钥，验证后的 JSON 仍经过严格 `DesignCodec` 校验。服务器只存储 OP 明确固定的 author UUID→公钥，不信任签名包自行携带的公钥。变更使用提案→增加兼容/迁移测试→合并队列→整仓 verify 的顺序，不由并行工作者随意改签名。
 
@@ -35,6 +35,7 @@ P10 增加服务器固定 author UUID→Ed25519 公钥的签名设计交换。Pa
 - 当前持久格式为 schemaVersion=1。只有显式 v0→v1 迁移；未知版本拒绝，不自动覆盖原文。迁移保留前后哈希，参见 MIGRATIONS.md。
 - SHA-256 用于内容完整性和密钥指纹。Ed25519 只证明已知 author UUID 的签名私钥对指定设计签名，不自动授权依赖或发布；P10 服务器信任表仍由 OP 设置和撤销。
 - 玩家只能组合服务端审核的有限原语；不接收 Java、命令、反射、文件/网络 IO、任意脚本或无界递归。P0 不执行玩家程序。
+- P4/P6/P8 代理消息在复制载荷、提交调度和 HMAC 验证前共用有界传输准入；按实际承载连接限量，不信任包内尚未认证的玩家 ID。过载丢包不产生成功或终止回执，持久发件箱只在原期限内重试；具体限制见 [PROTOCOL_ENGINE.md](PROTOCOL_ENGINE.md)。
 
 ## 确定性与线程模型
 

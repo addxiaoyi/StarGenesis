@@ -1,0 +1,145 @@
+{
+  "phase": "P4 protocol folia and Velocity relay",
+  "kind": "folia",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "d369881576e8a23711f1d554b462406370f625ad87d0752bc2c06093dbae5568",
+  "server_jar_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "backend_jar_sha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "deb6b69295102eec15e9dbbab5ed19948133bd7e6a9ceabe2d8fe48594b583e8",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 2397592,
+        "description": "paper.jar nogui"
+      },
+      {
+        "pid": 2398450,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 527047090176,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 2398450,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 2399026,
+      "version": "1.21.11-14-ver/1.21.11@529aabc",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "9d866fde02f0c4a000dd96574a4edc58207f4ec787299701d3dc28e0fb7506cc",
+      "log_file": "hub_a-1795622563266-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 2399395,
+      "version": "1.21.11-14-ver/1.21.11@529aabc",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "77df49a9858712b5eac2ac8fbb7e5b889bc79c0de9cdfe93d786c466ed8dfc43",
+      "log_file": "hub_b-1795622563266-1.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 2399784,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "2c043a8d8ab30255deff5097380454e637f701bb18dfd58d7c337f7e12ea411f",
+      "log_file": "velocity-1795622563266-1.log"
+    }
+  },
+  "intentional_restarts": [],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "SgRelaySource joined the game",
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game",
+        "协议收件箱已清空。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "both_clients_equipped_starter_protocol": true,
+    "source_received_authenticated_target_acknowledgement": true,
+    "target_inbox_contains_relayed_message": true,
+    "cross_server_payload_and_ack_via_proxy": true,
+    "outbox_retained_after_40_seconds": true,
+    "delayed_delivery_after_reconnect": true,
+    "acknowledged_outbox_removed": true,
+    "cleared_inbox_suppresses_same_signed_packet": true,
+    "replayed_outbox_removed": true
+  },
+  "passed": true,
+  "arena_authority": null,
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "duration_seconds": 80.3
+}

@@ -71,6 +71,13 @@ etcd、其 CA/客户端证书和所有 Minecraft 后端管理员属于同一受�
 Paper/Folia 上各通过 29 项，原始包、独立 HMAC/期限复核和日志见
 [relay-admission-20261125.json](evidence/p8/relay-admission-20261125.json)。
 
+代理消息还受调度前的传输准入约束：全服务 128 个、每个载体连接 16 个未完成任务，64 帧/秒每载体、
+256 帧/秒全服务，等待 5 秒后丢弃。该限制与房间玩家配额独立；被丢弃的请求不收到终止回包，仍由原
+outbox 按原期限重试。`--relay-ingress` 在此集群夹具中增加伪造 HMAC 帧批量回调和传输槽位耗尽时的真实重试
+检查；详见 [代理入口说明](PROTOCOL_ENGINE.md#跨服务器代理)。两端各 36 项通过，六个原始请求另经独立
+验签及期限复核，见 [relay-ingress-20261125.json](evidence/p8/relay-ingress-20261125.json)。夹具直接调用生产
+消息回调，此结果不代表网络或代理层洪泛测试。
+
 ## 可复现验证
 
 测试工具固定使用 etcd 3.7.4 Linux/amd64，下载地址及归档/二进制 SHA-256 固定在 `scripts/fetch_test_etcd.py`；运行 `python3 scripts/fetch_test_etcd.py --directory .work/etcd-tools` 只下载并校验，不启动服务。其他平台由管理员提供已经核验的二进制。

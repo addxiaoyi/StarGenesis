@@ -16,10 +16,12 @@ import java.util.function.Consumer;
 /** Test-only trusted plugin. Never install on a live server. */
 public final class ArenaInputFixture extends JavaPlugin {
     private final Map<UUID, List<AutoCloseable>> held = new HashMap<>();
+    private final Map<UUID, List<Runnable>> ingressHeld = new HashMap<>();
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof ConsoleCommandSender)) return false;
         if (command.getName().equals("arenainputquota")) return quota(sender, args);
+        if (command.getName().equals("relayingress")) return ingress(sender, args);
         if (args.length != 4) return false;
         UUID room = UUID.fromString(args[0]), actor = UUID.fromString(args[1]), other = UUID.fromString(args[2]);
         long tick = Long.parseLong(args[3]);
@@ -44,6 +46,72 @@ public final class ArenaInputFixture extends JavaPlugin {
             } catch (Exception failure) {
                 sender.sendMessage("SGINPUT ERROR " + failure);
                 getLogger().log(java.util.logging.Level.SEVERE, "Arena input fixture failed", failure);
+            }
+        });
+        return true;
+    }
+
+    private boolean ingress(CommandSender sender, String[] args) {
+        if (args.length < 1 || !List.of("flood", "hold", "status", "release").contains(args[0])) return false;
+        getServer().getGlobalRegionScheduler().execute(this, () -> {
+            Map<UUID, List<Runnable>> acquired = new HashMap<>();
+            try {
+                Object genesis = getServer().getPluginManager().getPlugin("StarGenesis");
+                Object network = field(genesis, "protocolNetwork"), gate = field(network, "relayIngress");
+                Class<?> frame = Class.forName("dev.stargenesis.paper.ProtocolRelayProxyFrame", true, genesis.getClass().getClassLoader());
+                byte[] payload = new byte[8192];
+                java.nio.ByteBuffer.wrap(payload).putInt(0x53474143); // Arena prefix, deliberately invalid HMAC.
+                byte[] encoded = (byte[]) method(frame, "encode", byte[].class).invoke(null, (Object) payload);
+                Method submit = method(gate.getClass(), "submit", UUID.class, byte[].class, Consumer.class, Consumer.class);
+                if (args[0].equals("flood")) {
+                    if (args.length != 3 || (int) field(gate, "pending") != 0) throw new IllegalStateException("Flood requires idle ingress and two carriers");
+                    var first = getServer().getPlayer(UUID.fromString(args[1]));
+                    var other = getServer().getPlayer(UUID.fromString(args[2]));
+                    if (first == null || other == null || first.equals(other)) throw new IllegalStateException("Two live carriers required");
+                    Method receive = method(network.getClass(), "onPluginMessageReceived", String.class, org.bukkit.entity.Player.class, byte[].class);
+                    for (int i = 0; i < 2_000; i++) receive.invoke(network, "BungeeCord", first, encoded);
+                    int firstPending = (int) field(gate, "pending");
+                    receive.invoke(network, "BungeeCord", other, encoded);
+                    sender.sendMessage("SGINGRESS flood | firstPending " + firstPending + " | totalPending " + field(gate, "pending"));
+                    getServer().getGlobalRegionScheduler().runDelayed(this, task -> {
+                        try { sender.sendMessage("SGINGRESS drained | pending " + field(gate, "pending")); }
+                        catch (Exception failure) { sender.sendMessage("SGINPUT ERROR " + failure); }
+                    }, 3);
+                } else if (args[0].equals("hold")) {
+                    if (!ingressHeld.isEmpty()) throw new IllegalStateException("Ingress permits already held");
+                    var players = List.copyOf(getServer().getOnlinePlayers());
+                    if (players.isEmpty() || players.size() > 8) throw new IllegalStateException("Fixture carrier count out of bounds");
+                    for (var player : players) {
+                        List<Runnable> tasks = new ArrayList<>();
+                        acquired.put(player.getUniqueId(), tasks);
+                        for (int i = 0; i < 16; i++) {
+                            boolean accepted = (boolean) submit.invoke(gate, player.getUniqueId(), encoded,
+                                    (Consumer<Runnable>) tasks::add, (Consumer<byte[]>) ignored -> { });
+                            if (!accepted) throw new IllegalStateException("Could not hold 16 ingress permits per carrier");
+                        }
+                    }
+                    ingressHeld.putAll(acquired);
+                    sender.sendMessage("SGINGRESS HOLD | carriers " + ingressHeld.size());
+                } else if (args[0].equals("release")) {
+                    ingressHeld.values().forEach(tasks -> tasks.forEach(Runnable::run));
+                    ingressHeld.clear();
+                    sender.sendMessage("SGINGRESS RELEASE | pending " + field(gate, "pending"));
+                } else {
+                    synchronized (gate) {
+                        long seen = Long.MIN_VALUE;
+                        int count = 0;
+                        for (UUID carrier : ingressHeld.keySet()) {
+                            Object state = ((Map<?, ?>) field(gate, "carriers")).get(carrier);
+                            count += (int) field(state, "pending");
+                            seen = Math.max(seen, (long) field(state, "lastSeen"));
+                        }
+                        sender.sendMessage("SGINGRESS status | pending " + count + " | seen " + seen);
+                    }
+                }
+            } catch (Exception failure) {
+                acquired.values().forEach(tasks -> tasks.forEach(Runnable::run));
+                sender.sendMessage("SGINPUT ERROR " + failure);
+                getLogger().log(java.util.logging.Level.SEVERE, "Relay ingress fixture failed", failure);
             }
         });
         return true;
@@ -90,6 +158,8 @@ public final class ArenaInputFixture extends JavaPlugin {
     }
 
     @Override public void onDisable() {
+        ingressHeld.values().forEach(tasks -> tasks.forEach(Runnable::run));
+        ingressHeld.clear();
         for (List<AutoCloseable> permits : held.values())
             for (AutoCloseable permit : permits) try { permit.close(); } catch (Exception ignored) { }
         held.clear();

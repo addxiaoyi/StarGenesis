@@ -92,7 +92,7 @@ final class FactoryCommandRelayService {
         try {
             authenticated = authenticate(encoded);
         } catch (IllegalArgumentException failure) {
-            plugin.getLogger().warning("Rejected cross-server factory packet: " + failure.getMessage());
+            transport.warnRejectedRelay("Rejected cross-server factory packet: " + failure.getMessage());
             return;
         }
         FactoryRelayPacket packet = authenticated.packet();

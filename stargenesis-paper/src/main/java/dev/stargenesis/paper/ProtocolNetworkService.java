@@ -37,6 +37,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
     private final Map<MessageIdentity, String> senderNames = new HashMap<>();
     private final Set<AgentId> flushing = new HashSet<>();
     private final Map<UUID, Long> lastRelayAttempts = new HashMap<>();
+    private final RelayIngressQueue relayIngress = new RelayIngressQueue();
     private ProtocolMailboxHub hub;
     private BiPredicate<Player, ProtocolRelayPacket> relayReceiver;
     private FactoryCommandRelayService factoryCommandRelay;
@@ -61,6 +62,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     void stop() {
+        relayIngress.close();
         if (!relaySettings.enabled()) return;
         plugin.getServer().getMessenger().unregisterIncomingPluginChannel(plugin, BUNGEE_CHANNEL, this);
         plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
@@ -179,11 +181,16 @@ final class ProtocolNetworkService implements PluginMessageListener {
     public void onPluginMessageReceived(String channel, Player carrier, byte[] message) {
         if (!BUNGEE_CHANNEL.equals(channel) || !relaySettings.enabled()) return;
         try {
-            byte[] payload = ProtocolRelayProxyFrame.decode(message);
-            plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> receiveRelay(payload));
-        } catch (IllegalArgumentException failure) {
-            plugin.getLogger().warning("Rejected cross-server protocol proxy frame: " + failure.getMessage());
+            if (!relayIngress.submit(carrier.getUniqueId(), message,
+                    task -> plugin.getServer().getGlobalRegionScheduler().execute(plugin, task), this::receiveRelay))
+                warnRejectedRelay("Dropped relay frame before scheduling (invalid frame or ingress capacity)");
+        } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
+            // Admission is released even if shutdown races with scheduling. The source can retry.
         }
+    }
+
+    void warnRejectedRelay(String reason) {
+        if (relayIngress.shouldWarn()) plugin.getLogger().warning(reason + " (relay rejection warnings limited to one per 10 seconds)");
     }
 
     private void receiveRelay(byte[] encoded) {
@@ -196,7 +203,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
         } else if (ArenaRelayPacketCodec.isPacket(encoded) && arenaCommandRelay != null) {
             arenaCommandRelay.receive(encoded);
         } else {
-            plugin.getLogger().warning("Rejected unknown cross-server protocol message frame");
+            warnRejectedRelay("Rejected unknown cross-server protocol message frame");
         }
     }
 
@@ -205,7 +212,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
         try {
             packet = decodeFromTrustedPeer(encoded, System.currentTimeMillis());
         } catch (IllegalArgumentException failure) {
-            plugin.getLogger().warning("Rejected cross-server protocol packet: " + failure.getMessage());
+            warnRejectedRelay("Rejected cross-server protocol packet: " + failure.getMessage());
             return;
         }
         Player recipient = onlinePlayers.get(new AgentId(packet.recipientId()));
@@ -265,7 +272,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
         try {
             acknowledgement = decodeAcknowledgementFromTrustedPeer(encoded, System.currentTimeMillis());
         } catch (IllegalArgumentException failure) {
-            plugin.getLogger().warning("Rejected cross-server protocol acknowledgement: " + failure.getMessage());
+            warnRejectedRelay("Rejected cross-server protocol acknowledgement: " + failure.getMessage());
             return;
         }
         try {

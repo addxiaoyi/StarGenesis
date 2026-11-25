@@ -103,7 +103,7 @@ final class ArenaCommandRelayService {
                 break;
             } catch (IllegalArgumentException ignored) { }
         }
-        if (packet == null) { plugin.getLogger().warning("Rejected unauthenticated arena relay packet"); return; }
+        if (packet == null) { transport.warnRejectedRelay("Rejected unauthenticated arena relay packet"); return; }
         if (packet.kind() != ArenaRelayPacket.Kind.REQUEST) {
             try { networkPolicy.requirePacket(packet); }
             catch (IllegalArgumentException | IllegalStateException ignored) { return; }
