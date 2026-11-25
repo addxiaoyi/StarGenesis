@@ -131,8 +131,17 @@ public final class ConservingResourceLedger implements ResourceLedger {
     }
 
     private static void validateName(String value) {
-        if (value == null || !value.matches("[a-z0-9][a-z0-9_.:/-]{0,127}")) {
+        if (value == null || value.isEmpty() || value.length() > 128) {
             throw new IllegalArgumentException("Invalid bounded account or resource ID");
+        }
+        // Preserve the ASCII storage grammar without compiling a pattern for every ledger read/copy.
+        for (int index = 0; index < value.length(); index++) {
+            char character = value.charAt(index);
+            boolean alphanumeric = character >= 'a' && character <= 'z' || character >= '0' && character <= '9';
+            if (!alphanumeric && (index == 0 || character != '_' && character != '.' && character != ':'
+                    && character != '/' && character != '-')) {
+                throw new IllegalArgumentException("Invalid bounded account or resource ID");
+            }
         }
     }
 

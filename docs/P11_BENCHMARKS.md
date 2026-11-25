@@ -125,3 +125,24 @@ The first Linux Folia 30-minute default run observed 483.8 MiB of heap at 1,155 
 During the measured workload, the GC log contains 109 young-collection summaries, no full collections, and no `To-space exhausted` messages. The largest rounded pre-collection heap in those summaries is 434 MiB; young-collection pause P95 is 3.051 ms. These supplementary GC observations do not replace the periodic heap gate and do not establish long-term leak freedom. See [GC review](evidence/p11/linux-shared-g1-reserve20-20261125/gc-review.json). The two Folia runs used different explicit JVM settings and encountered different shared-host activity; this single tuned pass establishes only the recorded local outcome.
 
 To reproduce that explicit profile, use the normal Folia command with `--duration-seconds 1800 --g1-reserve-percent 20 --gc-log`, a new directory and result path. Add `--allow-concurrent-java` only when intentionally recording a shared-host result, with an accurate environment note. Keep the default and tuned profiles distinct during later isolated acceptance; the script's default remains unchanged. Node regression tests covering the new options pass all 39 cases; their log is included with the tuned evidence.
+
+## Ledger identifier allocation diagnostic (2026-11-25)
+
+Repeated `String.matches` calls compiled the same identifier pattern during ledger reads, initialization and checkpoint copies. The current implementation checks the same bounded ASCII grammar directly. Grammar equivalence, Unicode and length boundaries, invalid-transfer atomicity and restore/replay behavior are covered; Java 21/25 each pass 454 tests and 28 signing/interoperability checks. Each JDK's old/new JAR entry comparison changes only `ConservingResourceLedger.class`.
+
+The [diagnostic archive](evidence/p11/ledger-name-allocation-20261125.json) pairs frozen Java 21 JAR `1173b8e10591520e3493a561e5b072a970532817e7b0b831063ed3c90d759d94` with optimized JAR `b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4`. Each Paper run lasts 300 seconds with the same four clients, 150 advances, 15,000 ticks, 600 status requests, JVM settings, server/backend and JFR profile. Only allocation events within the measured workload are analyzed. Extraction prints up to 128 frames; the JFR tool's default five-frame display hides deeper plugin callers.
+
+| Observation | Before | After |
+|---|---:|---:|
+| Allocation samples | 10,856 | 3,716 |
+| All sampled allocation weight | 4,425,331,216 bytes | 1,701,180,640 bytes |
+| Weight with a plugin stack frame | 3,039,336,280 bytes | 404,711,112 bytes |
+| Weight first attributed to ledger name validation | 2,680,431,856 bytes | 0 bytes |
+| Periodic heap maximum | 464.8 MiB | 414.6 MiB |
+| Rounded pre-GC heap maximum | 484 MiB | 484 MiB |
+
+These weights are JFR sampling estimates, not exact allocated bytes or retained heap. The observed plugin-frame weight drops by about 86.7%, and the replaced validation hotspot no longer appears in the after sample. This is one short pair on a shared host with different background activity, including the ongoing frozen P9 benchmark; it does not establish a general performance percentage, a fixed default heap gate, leak freedom or isolated acceptance. Both runs exit normally and pass their periodic numeric checks, while the independent auditor rejects full-duration acceptance and reports GC observations above 480 MiB.
+
+The archive preserves build/signing logs, source files, JAR hashes and entry differences, JFR settings/launchers, measured allocation CSVs, server/GC logs and independent audits. Original recordings and full JFR JSON remain local. The initial diagnostic analyzer incorrectly expected 120 advances; its failure and correction to the actual 150-advance workload are retained. The benchmark and recorded workload were unchanged. The archived `audit-allocation-csv.py` accepts explicit `--csv`, `--analysis`, `--result` and new `--output` paths and independently recomputes the allocation totals without JFR or the original host. It also rejects a deliberately altered aggregate.
+
+The optimized Java 21 JAR now has a separate four-profile 30-minute queue in `.work/p11-ledger-names-sequence-20261125.json`, waiting for the frozen P9 queue to finish and archive. The queue uses frozen script copies, runs Paper/Folia default and reserve20 sequentially, and will write `docs/evidence/p11/ledger-name-build-shared-20261125.json`. At this update it has not started measuring; older JAR results do not certify this artifact.

@@ -1,0 +1,328 @@
+{
+  "recorded_at": "2026-11-25T15:40:41.887325+00:00",
+  "change": "Replace repeated ledger identifier regex compilation with equivalent bounded ASCII validation. No storage grammar or transfer semantics change.",
+  "scope": "One sequential pair of five-minute shared-host Paper JFR diagnostics. Four offline clients, 150 advances, 15000 simulation ticks and 600 status requests in each run. Background workloads differ. JFR weights are sampling estimates, not exact allocations or retained heap; no isolated comparison, 30-minute acceptance, leak-freedom or general performance-gain claim.",
+  "builds": {
+    "21": {
+      "java": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+      "counts": {
+        "tests": 454,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4",
+      "signing_checks": 28,
+      "signing_exit_code": 0
+    },
+    "25": {
+      "java": "/opt/java/zulu25/bin/java",
+      "counts": {
+        "tests": 454,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "2753c7d149a84615de5082f885e2ffce6f51aded544c3cdd68644f46c94870c0",
+      "signing_checks": 28,
+      "signing_exit_code": 0
+    }
+  },
+  "before_plugin_sha256": "1173b8e10591520e3493a561e5b072a970532817e7b0b831063ed3c90d759d94",
+  "after_plugin_sha256": "b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4",
+  "matched_configuration_fields": [
+    "requested_duration_seconds",
+    "sample_interval_seconds",
+    "work_interval_seconds",
+    "advance_steps_per_write",
+    "memory_sample_interval_seconds",
+    "g1_reserve_percent",
+    "jvm_arguments",
+    "server_jar_sha256",
+    "backend_jar_sha256",
+    "benchmark_script_sha256",
+    "java",
+    "workload",
+    "measured_duration_seconds"
+  ],
+  "jfr_profile_sha256": "9ce4e421b1e34bd08a5a4f12d49ac1605d86bdfd25d1b5b312b6556f45e198b2",
+  "printed_stack_depth": 128,
+  "analysis_notes": "Original analyzer expected 120 advances incorrectly and stopped before producing a summary. Its source and correction are preserved. Final extraction prints up to 128 frames; the jfr print default of five frames omits deeper plugin callers. Only the final full-stack extraction is used for this comparison.",
+  "observations": {
+    "sample_count": {
+      "before": 10856,
+      "after": 3716,
+      "relative_change": -0.6577008106116433
+    },
+    "sampled_weight_bytes": {
+      "before": 4425331216,
+      "after": 1701180640,
+      "relative_change": -0.6155811719020491
+    },
+    "sampled_plugin_frame_weight_bytes": {
+      "before": 3039336280,
+      "after": 404711112,
+      "relative_change": -0.866842272550374
+    },
+    "ledger_name_validation_weight_bytes": {
+      "before": 2680431856,
+      "after": 0,
+      "relative_change": -1.0
+    },
+    "sampled_heap_max_mib": {
+      "before": 464.8115234375,
+      "after": 414.642578125,
+      "relative_change": -0.10793395340433265
+    }
+  },
+  "raw_recording_policy": "Original .jfr recordings and full JFR JSON stay in local .work. Archive retains their hashes plus selected allocation fields and method names, with an independent portable CSV audit.",
+  "runtime_checks": {
+    "before": {
+      "normal_exit": true,
+      "owned_processes_confirmed_exited": [
+        2237493,
+        2237519
+      ],
+      "periodic_gate_passed": true,
+      "full_workload_sample_gate_passed": false,
+      "all_observed_heap_at_most_480_mib": false,
+      "maximum_before_gc_mib_rounded": 484
+    },
+    "after": {
+      "normal_exit": true,
+      "owned_processes_confirmed_exited": [
+        2280174,
+        2280214
+      ],
+      "periodic_gate_passed": true,
+      "full_workload_sample_gate_passed": false,
+      "all_observed_heap_at_most_480_mib": false,
+      "maximum_before_gc_mib_rounded": 484
+    }
+  },
+  "overlap": "Before: frozen P9 Paper reserve20 benchmark, unrelated Minecraft services and later Maven/signing checks. After: frozen P9 Folia reserve20 benchmark and unrelated Minecraft services. Other host activity can influence observations.",
+  "base_commit": "c72f3b0fca1e8d6d7eccd076b2f6702243acacf6",
+  "files": [
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/ConservingResourceLedger.java",
+      "bytes": 8350,
+      "sha256": "2a1f43706d60419b4f5d2505e939bfda68e58a0c6762251804bc643807f976d1"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/SimulationContractsTest.java",
+      "bytes": 18370,
+      "sha256": "36c82174e07cf35c571329d852a8784999e05ff839b8728580345ffcb2c4e3bf"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/after-allocation-audit.json",
+      "bytes": 418,
+      "sha256": "4c6d4fdc2bb814a658d3c05aaa1c09af39abac48b3cad5f41455c393b788a3f8"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/after-allocations.csv.gz",
+      "bytes": 308062,
+      "sha256": "c9e377afdd8925726ade80af045b203d9b4aeeea628c93cf04f5c61966439f3a"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/after-analysis.json",
+      "bytes": 6063,
+      "sha256": "6086028a21090003feb99ca879bdcf815e654891d1bbf20b4a66784d13519e27"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/after-benchmark-audit.json",
+      "bytes": 7975,
+      "sha256": "7287fd4d466398e6707288c7f9b2f80dcedb462302b95afabc614115070f4f4a"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/after-gc.log",
+      "bytes": 149748,
+      "sha256": "ce97b26be4583c19e78cdda125968932f531ea89ec6b0941dc9a0af76e220323"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/after-java-launcher.sh",
+      "bytes": 367,
+      "sha256": "f85e7f2f1b86bd63f1bd3a8c34a5a1307a0e6fe2143eee74da58bcd47a561637"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/after-metadata.json",
+      "bytes": 2289,
+      "sha256": "f7266edcb47f0ed7c27d33a2c2e63e47544b688eb5260f07c89c609cadb264b3"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/after-server.log",
+      "bytes": 96611,
+      "sha256": "e8fac8df98d14370b14f96cfa53fa46dd39a397851b7fa3296b6497315f02fed"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/after.json",
+      "bytes": 351086,
+      "sha256": "5eff7e13ad39411b3ab6e54035c33c88757fd44895d183fd46b9a0e114753023"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/allocation-auditor-check.json",
+      "bytes": 174,
+      "sha256": "bd6b073ea63fe97d73c70248bd321c41dbd1093cf419d0f712cc3f594ac7c3d5"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/allocation-profile.jfc",
+      "bytes": 37062,
+      "sha256": "9ce4e421b1e34bd08a5a4f12d49ac1605d86bdfd25d1b5b312b6556f45e198b2"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/analysis-correction.json",
+      "bytes": 899,
+      "sha256": "60b9f3715c3705fbfcb814d32818dbda8f7ba79e3abc376286d6d6784bbe917b"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/analyze-profile.py",
+      "bytes": 4940,
+      "sha256": "57b329faa83b3edb817c98ded75ed18a404f6db8020b16e1a26df4ec77bd3a0e"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/archive-evidence.py",
+      "bytes": 8983,
+      "sha256": "666137349c0e99a85e0b701f22d068c27133757746c6346a9c00ca5355a2fcd1"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/audit-allocation-csv.py",
+      "bytes": 4203,
+      "sha256": "d36038b323d9b24fbab223e069608ff62afeaa99b3a67e1b7e168aafbfb6066d"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/audit-benchmark-evidence.py",
+      "bytes": 13236,
+      "sha256": "1509a5509542943e538767046d46bb2898b176d3f2158c49af10dca5f4cf3e86"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/before-allocation-audit.json",
+      "bytes": 429,
+      "sha256": "50920f6aeedbf8c845e9118900a3f246fcbb5bd1f75d27d6ff5f6bdff44dc6bc"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/before-allocations.csv.gz",
+      "bytes": 857786,
+      "sha256": "67bff800b4fbfd6df04a70cfff9a229e05faa4d7ead38c2ff6917e7dd97642d9"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/before-analysis.json",
+      "bytes": 6058,
+      "sha256": "208f12e74180783975f57c882f7551c82cc2165d370d4d41a8643cb76c825874"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/before-benchmark-audit.json",
+      "bytes": 13174,
+      "sha256": "b6bf3bf38f45589ca4d8dfb811001d2728feca5a24c25bc1e6f8ab8c08312a6f"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/before-gc.log",
+      "bytes": 192374,
+      "sha256": "e85fa334acd6175e45d056d906dd4f32c9c4c7f6ef1b1035a4f47440219df3a0"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/before-java-launcher.sh",
+      "bytes": 355,
+      "sha256": "744394e2e4641566007b56adfb3fe841fda2319429f0a40f168a924d1788f47c"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/before-metadata.json",
+      "bytes": 2061,
+      "sha256": "d12522fe7820dec5db2497ee95fd6d6780bc9eead123312d197104b66d888850"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/before-server.log",
+      "bytes": 96632,
+      "sha256": "8a2d3735de901378c56d4c9483cdcc8f1e52567123752c4c23287cedb4fe23fa"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/before.json",
+      "bytes": 376506,
+      "sha256": "d591cf9f1654ef2d5832ca45dffe42efbd761c7113f8b1da9641fde8566d6eb7"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/benchmark-script.mjs",
+      "bytes": 47107,
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/initial-failed-analyzer.py",
+      "bytes": 4523,
+      "sha256": "d0ceb5cfa5889ce8f2f8df18be2ed712f329f33cbd4180a310d6ef105bb98f05"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/jar-entry-diff.json",
+      "bytes": 645,
+      "sha256": "24ee594faa74080f01224c1d80df8d8d18f7eadc4f4efb3884d7f4cf8d53d29f"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/java21-signing.log",
+      "bytes": 6749,
+      "sha256": "eb9a319ae6af0bdca263072cdcc67c565949176fa0c1f9bb68d552f6c8f89f06"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/java21-verify.log",
+      "bytes": 28754,
+      "sha256": "a284a752ebdb2f21d9a19101835e720344d04ea902ae06a666f20cacbfda19d2"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/java21.json",
+      "bytes": 287,
+      "sha256": "cf2e4bccaa555ac6a12299c64a07ea07833b4851ce8ef52a1d532f93a21fc19e"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/java25-signing.log",
+      "bytes": 6754,
+      "sha256": "a315e7086bbfd81264466d5047940c7f013ad4b3b56683d2efcfa425aa9f8780"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/java25-verify.log",
+      "bytes": 28266,
+      "sha256": "b5b906821cdeabf91e61d652eb4451da1de441f61e7880b8c08e4ea327af876f"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/java25.json",
+      "bytes": 269,
+      "sha256": "e0a62ba750380acb273fc080609e24d2b468e447bde94a1b26779275e396dac6"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/long-benchmark-archiver.py",
+      "bytes": 8040,
+      "sha256": "d538eb77be9510f0bac04820be4132e85660eba290901bb31c1e630d250c2050"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/long-benchmark-queue-at-launch.json",
+      "bytes": 1152,
+      "sha256": "cdbd22935873e85774a40c4c7dc402e29dad298b19a298f2ee580f717d17eeeb"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/long-benchmark-sequence.py",
+      "bytes": 6501,
+      "sha256": "e771f5f579424f7cdb55c0c452a3ec7c785ed4505d04287a97a8d953600bc1cf"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/targeted-tests.log",
+      "bytes": 5297,
+      "sha256": "c565f4a404b769d44d6d0bfdd8a37d5a66c8a205da7a70d31bf65406f5368831"
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-allocation-20261125/verify-builds.py",
+      "bytes": 1804,
+      "sha256": "4732a65e3897d2e76885808d227ea009f344b9aedfeec96655f568ebdd38a96e"
+    }
+  ],
+  "long_benchmark_queue": {
+    "lifecycle_at_capture": "waiting",
+    "worker_pid": 2300716,
+    "predecessor_worker_pid": 2001246,
+    "state_file": ".work/p11-ledger-names-sequence-20261125.json",
+    "plugin_sha256": "b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4",
+    "profiles": [
+      "paper/default",
+      "folia/default",
+      "paper/reserve20",
+      "folia/reserve20"
+    ],
+    "duration_seconds_per_profile": 1800,
+    "planned_archive": "docs/evidence/p11/ledger-name-build-shared-20261125.json",
+    "scope": "Starts after the existing P9 sequence has exited and completed its portable evidence audits. Frozen benchmark and audit scripts, frozen plugin. Pending, no result claimed."
+  }
+}

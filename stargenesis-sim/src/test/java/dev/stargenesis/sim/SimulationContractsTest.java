@@ -88,6 +88,53 @@ class SimulationContractsTest {
         assertEquals(before, ledger.checkpoint());
     }
 
+    @Test void ledgerNamesPreserveThePersistedAsciiGrammarAndLengthBoundaries() {
+        var grammar = java.util.regex.Pattern.compile("[a-z0-9][a-z0-9_.:/-]{0,127}");
+        var names = new ArrayList<>(List.of("", "a", "0", "z9_.:/-", "a".repeat(127), "a".repeat(128),
+                "a".repeat(129), "a\u0100", "\u4e2d", "a\u2028", "a\ud800", "a\udc00", "a\ud83d\ude00"));
+        names.add(null);
+        for (int character = 0; character <= 255; character++) {
+            names.add(Character.toString(character));
+            names.add("a" + (char) character);
+        }
+        var ledger = new ConservingResourceLedger(Map.of());
+        for (String name : names) {
+            boolean valid = name != null && grammar.matcher(name).matches();
+            if (valid) {
+                assertEquals(0, ledger.balance(name, "ore"));
+                assertEquals(0, ledger.balance("mine", name));
+                var initialized = new ConservingResourceLedger(Map.of(name, Map.of(name, 1L)));
+                assertEquals(1, ConservingResourceLedger.restore(initialized.checkpoint()).balance(name, name));
+            } else {
+                assertThrows(IllegalArgumentException.class, () -> ledger.balance(name, "ore"));
+                assertThrows(IllegalArgumentException.class, () -> ledger.balance("mine", name));
+            }
+        }
+    }
+
+    @Test void invalidIdentifiersDoNotMutateTheLedgerOrReserveTransferEvidence() {
+        var ledger = ledger();
+        var before = ledger.checkpoint();
+        for (String invalid : java.util.Arrays.asList(null, "", "-mine", "Mine", "ore\\iron", "ore\niron",
+                "ore\u0000iron", "\u4e2d", "a".repeat(129))) {
+            assertThrows(IllegalArgumentException.class, () -> ledger.transfer(key(0), invalid, "base", "ore:iron", 1));
+            assertThrows(IllegalArgumentException.class, () -> ledger.transfer(key(0), "mine", invalid, "ore:iron", 1));
+            assertThrows(IllegalArgumentException.class, () -> ledger.transfer(key(0), "mine", "base", invalid, 1));
+            assertEquals(before, ledger.checkpoint());
+            if (invalid != null) {
+                assertThrows(IllegalArgumentException.class,
+                        () -> new ConservingResourceLedger(Map.of(invalid, Map.of("ore", 1L))));
+                assertThrows(IllegalArgumentException.class,
+                        () -> new ConservingResourceLedger.Checkpoint(Map.of("mine", Map.of(invalid, 1L)), List.of(), 10));
+            }
+        }
+        assertEquals(TransferResult.APPLIED, ledger.transfer(key(0), "mine", "base", "ore:iron", 1));
+        var restored = ConservingResourceLedger.restore(ledger.checkpoint());
+        assertEquals(TransferResult.ALREADY_APPLIED, restored.transfer(key(0), "mine", "base", "ore:iron", 1));
+        assertEquals(99, restored.balance("mine", "ore:iron"));
+        assertEquals(1, restored.balance("base", "ore:iron"));
+    }
+
     @Test void initializationAndSnapshotsAreDeeplyCopiedAndImmutable() {
         var resources = new HashMap<>(Map.of("ore", 10L));
         var initial = new HashMap<String, Map<String, Long>>(); initial.put("mine", resources);

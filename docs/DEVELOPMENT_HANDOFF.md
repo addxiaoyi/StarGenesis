@@ -4,9 +4,15 @@
 
 ## 当前继续开发状态
 
-P8 已补齐房间请求入口限流：同一 UUID 的本地、观战和受信 peer 请求共享突发 8 次、每 250 ms 补 1 次的额度；每人最多 4 个、全服务最多 256 个未完成请求。被拒绝的动作不进入房间调度或存储；peer 拒绝保持原 outbox 可重试，期限仍为 30 秒。配额有界且仅存于当前承载节点内存，不构成完整反作弊。Java 21/25 各 452 项全仓测试、Node 49 项、每 JDK 28 项签名互操作/mTLS 检查通过；两端各 50 项本地提交/崩溃/限流及各 29 项集群接管/真实转发限流检查通过，测试 JVM 均已退出。构建和原本地检查见 [input-admission-20261125.json](evidence/p8/input-admission-20261125.json)；最新 [relay-admission-20261125.json](evidence/p8/relay-admission-20261125.json) 验证了原包保留、多次签名重试、另一玩家查询、释放配额后单次提交、过期及重放拒绝。四个原始请求另经独立 HMAC、UUID、参数与 30 秒期限复核；本轮仅扩展诊断夹具和测试脚本，生产 JAR 未变。
+账本名称校验已移除每次读取/复制时重复编译正则的分配热点，改为等价的 1–128 字符 ASCII 校验。新增语法边界、恢复及非法名称不占用转账证据检查，Java 21/25 全仓各 454 项、每 JDK 28 项签名互操作/mTLS 检查通过。两套 JDK 的新旧 JAR 解包后均只有 `ConservingResourceLedger.class` 内容变化。当前 Java 21 冻结构件 `.work/p11-ledger-names-java21.jar` 为 `b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4`，Java 25 构件 `.work/p11-ledger-names-java25.jar` 为 `2753c7d149a84615de5082f885e2ffce6f51aded544c3cdd68644f46c94870c0`；target 保留 Java 21 版。
 
-当前 Java 21 构件 `.work/p8-input-java21.jar` SHA-256 为 `1173b8e10591520e3493a561e5b072a970532817e7b0b831063ed3c90d759d94`，Java 25 构件 `.work/p8-input-java25.jar` 为 `c09edb77d066b12905c70a3bbebf7b6633f8b3ca21ab2dbcf44812b55bbec055`。两套 JDK 从当前源码重新构建均复现原哈希，target 保留 Java 21 版；此构件没有性能验收结果。
+同配置 Paper 五分钟 JFR 前后诊断各完成四客户端、150 次推进、15,000 tick 和 600 次查询。完整栈分析中，名称校验的分配采样权重由 2,680,431,856 降至 0 字节，带插件帧的权重下降约 86.7%；采样权重不是精确分配量。两次均正常退出并通过独立复核，但 GC 均观察到 484 MiB，默认 480 MiB 堆裕量问题仍在；不构成长测、泄漏或隔离验收。脱敏 CSV、完整构建日志、修正过的诊断分析器及便携复核见 [ledger-name-allocation-20261125.json](evidence/p11/ledger-name-allocation-20261125.json)，原始 JFR 只留本机 `.work`。当前构件不继承下列旧 P8/P9 JAR 的实服或性能声明。
+
+新构件四组串行 30 分钟长测已排队：`.work/p11-ledger-names-sequence-20261125.json`，等待 worker PID 2300716。它确认原 P9 队列完成便携审计且退出后，再运行 Paper/Folia 默认与 reserve20，并归档到 `docs/evidence/p11/ledger-name-build-shared-20261125.json`。新队列使用冻结的 benchmark/审计脚本副本及 JAR，当前尚未开始测量；用状态文件和 `/proc` 核对，不重复启动或修改运行中的序列脚本。
+
+P8 已补齐房间请求入口限流：同一 UUID 的本地、观战和受信 peer 请求共享突发 8 次、每 250 ms 补 1 次的额度；每人最多 4 个、全服务最多 256 个未完成请求。被拒绝的动作不进入房间调度或存储；peer 拒绝保持原 outbox 可重试，期限仍为 30 秒。配额有界且仅存于当前承载节点内存，不构成完整反作弊。Java 21/25 各 452 项全仓测试、Node 49 项、每 JDK 28 项签名互操作/mTLS 检查通过；两端各 50 项本地提交/崩溃/限流及各 29 项集群接管/真实转发限流检查通过，测试 JVM 均已退出。构建和原本地检查见 [input-admission-20261125.json](evidence/p8/input-admission-20261125.json)；最新 [relay-admission-20261125.json](evidence/p8/relay-admission-20261125.json) 验证了原包保留、多次签名重试、另一玩家查询、释放配额后单次提交、过期及重放拒绝。四个原始请求另经独立 HMAC、UUID、参数与 30 秒期限复核；该轮仅扩展诊断夹具和测试脚本，生产 JAR 未变。
+
+前一批 P8 Java 21 构件 `.work/p8-input-java21.jar` SHA-256 为 `1173b8e10591520e3493a561e5b072a970532817e7b0b831063ed3c90d759d94`，Java 25 构件 `.work/p8-input-java25.jar` 为 `c09edb77d066b12905c70a3bbebf7b6633f8b3ca21ab2dbcf44812b55bbec055`。该批两套 JDK 当时重新构建均复现原哈希；旧构件的五分钟基线见上文，仍无其长测性能验收结果。
 
 P8 现已实现默认关闭的 etcd 房间复制与自动接管：完整规则依赖随房间提交，事务同时比较租约/令牌/所有权与房间版本，结果不明立即暂停并重新恢复。`remote auto` 跟随当前服务器，持久请求不延长原 30 秒期限。默认双向 TLS，集群网络 IO 在有界专用线程；已有本地房间和不同 manifest 均拒绝隐式迁移。配置和信任边界见 [ARENA_CLUSTER.md](ARENA_CLUSTER.md)。
 
@@ -24,7 +30,7 @@ P8 现已实现默认关闭的 etcd 房间复制与自动接管：完整规则�
 
 前一批 `ac0058...` 构件的队列已全部完成：Paper/Folia SDK 各 117 项、各 17 次正常启停；普通代理各 26 项，统一房间模式各 32 项；测试 JVM 均已退出。证据已归档到 [extension-lifecycle-20261125.json](evidence/p10/extension-lifecycle-20261125.json) 与 [network-authority-20261125.json](evidence/p8/network-authority-20261125.json)。这些结果验证了跨后端单一入场、网关拒绝本地房间、错误角色配置保留存档、动态服务失效、崩溃/过期/写入失败恢复；仍不构成自动复制接管或真人验收。
 
-冻结 P9 `7fb115...` 构件已另启动四组串行本机 30 分钟长测（Paper/Folia 默认与 reserve20），冻结输入为 `.work/p9-recovery-v3-java21.jar`。队列状态 `.work/p11-recovery-sequence-20261125.json`，worker PID 见该文件并用 `/proc` 确认；不要重复启动、替换冻结 JAR 或修改运行中的 benchmark 脚本。完成后自动归档到 `docs/evidence/p11/recovery-build-shared-20261125.json` 并运行便携审计。该批 Paper/Folia 默认组均已完成，分别仅 heap 峰值 483.9/481.9 MiB 超过 480 MiB；各 119 常规/30 堆样本完整且正常退出。后续两组显式 reserve20 仍在串行队列中。完成后核对原始结果、默认失败和 GC 补充观测后更新阶段状态。
+冻结 P9 `7fb115...` 构件已另启动四组串行本机 30 分钟长测（Paper/Folia 默认与 reserve20），冻结输入为 `.work/p9-recovery-v3-java21.jar`。队列状态 `.work/p11-recovery-sequence-20261125.json`，worker PID 见该文件并用 `/proc` 确认；不要重复启动、替换冻结 JAR 或修改运行中的 benchmark 脚本。完成后自动归档到 `docs/evidence/p11/recovery-build-shared-20261125.json` 并运行便携审计。该批 Paper/Folia 默认组均已完成，分别仅 heap 峰值 483.9/481.9 MiB 超过 480 MiB；各 119 常规/30 堆样本完整且正常退出。Paper reserve20 现已完成并通过周期采样门，堆峰值 432.7 MiB、119 常规/30 堆样本、正常退出；Folia reserve20 正在运行。完成后核对原始结果、默认失败和 GC 补充观测后更新阶段状态。
 
 ## 历史开发记录
 
@@ -65,7 +71,7 @@ P10 独立组织签名服务已实现：TLS 1.3 双向证书验证、按指纹�
 | P8 多人竞技 | 固定规则、UUID 席位、锁步、观战、检查点和 peer 命令；新增 etcd 多数派复制与自动接管，双 JDK 各 16 项存储故障、Paper/Folia 各 20 项实服接管通过；新增共享请求额度，两端各 50 项本地限流/保存检查通过；冻结集群构件 60 轮连续接管及便携复核通过 | 真人体验、完整反作弊、更长时间及机器级故障测试 |
 | P9 结算 | 有界 saga、精确回执 bridge、只读 provider 复核、操作员审计及两端各 25 项实服故障/恢复检查 | 稳定上游依赖、生产 adapter、业务授权、真实 provider 处置和经济故障验收；真实结算关闭 |
 | P10 交换与扩展 | Ed25519 `.sgdesign`、作者信任表、签名归档、mTLS 组织签名服务、离线加密工具；精确授权 SDK 两端各 117 项验证通过 | 组织身份/密钥保管验收、第三方发布者及真人验收；扩展默认关闭 |
-| P11 工程与发布 | Java 21/25 构建、性能采样脚本、CI、SBOM 与发布流程；冻结 P5 构件 Paper/Folia reserve20 均通过本机 30 分钟门，默认超限观测保留 | 隔离主机与目标硬件验收、Folia 默认堆门、正式发布及真人留存数据 |
+| P11 工程与发布 | 当前账本优化构件 Java 21/25 各 454 项通过，五分钟分配诊断完成、长测已排队；性能脚本、CI、SBOM 与发布流程已实现；冻结 P5 构件 Paper/Folia reserve20 均通过本机 30 分钟门，默认超限观测保留 | 隔离主机与目标硬件验收、Folia 默认堆门、正式发布及真人留存数据 |
 
 阶段中的“离线客户端”指自动化 Minecraft 客户端，不等同于真人验收；模拟 provider 测试不等同于真实经济适配器。
 

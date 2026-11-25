@@ -14,5 +14,7 @@ docs/evidence/**/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-
 docs/evidence/**/*.xml -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # Keep plotting output byte-exact; Matplotlib emits spaces inside SVG paths.
 docs/evidence/**/*.svg -text whitespace=-blank-at-eol
+# Retain the JDK flight recorder profile exactly as used, including its spacing.
+docs/evidence/**/*.jfc -text whitespace=-blank-at-eol
 # JAR manifest main sections end with a blank line; preserve fixture hashes.
 **/MANIFEST.MF -text whitespace=-blank-at-eof

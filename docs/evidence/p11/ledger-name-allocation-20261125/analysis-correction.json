@@ -1,0 +1,14 @@
+{
+  "recorded_at": "2026-11-25T15:35:45.030238+00:00",
+  "failed_analyzer": "/home/add/stargenesis/.work/analyze_allocations_20261125.py",
+  "failed_analyzer_sha256": "d0ceb5cfa5889ce8f2f8df18be2ed712f329f33cbd4180a310d6ef105bb98f05",
+  "failure": "AssertionError: original diagnostic analyzer incorrectly required 120 advances and 12000 ticks for the completed 300-second run.",
+  "actual_workload": {
+    "connected_clients": 4,
+    "status_commands": 600,
+    "advance_commands": 150,
+    "simulated_ticks": 15000,
+    "total_client_commands": 759
+  },
+  "correction": "Require exactly 300 seconds, two-second interval, 100 steps per write, four clients, 150 advances, 15000 ticks, 600 status requests and 759 total client commands. Preserve original analyzer and output; regenerate allocation events in a distinct v2 file. Benchmark script, run results, recording and workload are unchanged."
+}
