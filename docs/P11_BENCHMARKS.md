@@ -201,3 +201,5 @@ python3 docs/evidence/p11/protocol-task-build-shared-20261125/portable-auditor.p
 ```
 
 The later shared-outbox path artifact `1ef1ed79b576116ccc63e4463b8449347033a42b6d9043d5e846adf60ee33608` passes 699 repository tests per JDK and 396 functional Paper/Folia checks across protocol, factory and standalone arena. Its [path-recovery evidence](evidence/p4/relay-storage-paths-20261125.json) is separate from the completed frozen performance queue. No benchmark outcome is transferred to this newer artifact.
+
+The later review-path artifact `1190f247a064c376f879d4e63eb50b25f12783fbdcc9c4c662de03a1c569cdca` passes 740 repository tests per JDK and 416 functional Paper/Folia checks. Its [review-path evidence](evidence/p7/review-storage-paths-20261125.json) covers preserved submissions/decisions and retry after directory or record replacement, with six normal server lifecycles. The frozen P11 runs had already completed; this artifact has no performance result.

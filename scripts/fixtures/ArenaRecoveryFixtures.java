@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Offline test inputs only. Decisions are always produced by the running server's approve command. */
+/** Offline test inputs only. Decisions are produced by the running server's approve/reject commands. */
 public final class ArenaRecoveryFixtures {
     public static void main(String[] args) throws Exception {
         Path data = Path.of(args[0]);
