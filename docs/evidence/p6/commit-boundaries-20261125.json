@@ -1,0 +1,199 @@
+{
+  "date": "2026-11-25",
+  "phase": "P6",
+  "passed": true,
+  "scope": "Real Paper/Folia + Velocity commands and commit-boundary recovery on the shared local host. Four factory members and a non-member automated offline client.",
+  "checks_per_final_runtime": 22,
+  "runtime": [
+    {
+      "kind": "paper",
+      "result": "docs/evidence/p6/commit-boundaries-20261125/paper/result.json",
+      "checks": 22,
+      "passed": true,
+      "final_scenario": true,
+      "plugin_sha256": "529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d",
+      "script_sha256": "8661f45762637395dd5a856b77ba9aa9e579f4307899f48837d0684a5179d352",
+      "duration_seconds": 70.9,
+      "intentional_restarts": [
+        {
+          "name": "hub_b",
+          "pid": 1556742,
+          "reason": "intentional process crash",
+          "exit_code": null,
+          "signal": "SIGKILL",
+          "log_file": "hub_b-1795604737821-1.log",
+          "log_sha256": "256ce0c31362ccb46a02a0fca1b41d9c603f269d5c9c2abd7219227a6b79d555"
+        },
+        {
+          "name": "hub_b",
+          "pid": 1557773,
+          "reason": "normal stop after expected receipt-write startup refusal",
+          "exit_code": 0,
+          "signal": null,
+          "log_file": "hub_b-1795604737821-2.log",
+          "log_sha256": "64a22da545413aba78bdc6fd84a13fda9ca644197b7f10b04611fa5a4be2a9ad"
+        }
+      ]
+    },
+    {
+      "kind": "folia",
+      "result": "docs/evidence/p6/commit-boundaries-20261125/folia/result.json",
+      "checks": 22,
+      "passed": true,
+      "final_scenario": true,
+      "plugin_sha256": "529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d",
+      "script_sha256": "8661f45762637395dd5a856b77ba9aa9e579f4307899f48837d0684a5179d352",
+      "duration_seconds": 66.9,
+      "intentional_restarts": [
+        {
+          "name": "hub_b",
+          "pid": 1559122,
+          "reason": "intentional process crash",
+          "exit_code": null,
+          "signal": "SIGKILL",
+          "log_file": "hub_b-1795604834498-1.log",
+          "log_sha256": "ed8d298b611ef33d7aac759be70ef86bc3703624e7b41d30a87b2321589a8c82"
+        },
+        {
+          "name": "hub_b",
+          "pid": 1560120,
+          "reason": "normal stop after expected receipt-write startup refusal",
+          "exit_code": 0,
+          "signal": null,
+          "log_file": "hub_b-1795604834498-2.log",
+          "log_sha256": "8942398a22f1e30da6a3d566ede0380004a39aef1605fa9e7219b927faed28c2"
+        }
+      ]
+    },
+    {
+      "kind": "paper",
+      "result": "docs/evidence/p6/commit-boundaries-20261125/paper-pre-ledger-only/result.json",
+      "checks": 20,
+      "passed": true,
+      "final_scenario": false,
+      "plugin_sha256": "529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d",
+      "script_sha256": "a91e783d27f7f3d848e166a1450b5cf3f5303136853648c9605e464b268ff052",
+      "duration_seconds": 63.8,
+      "intentional_restarts": [
+        {
+          "name": "hub_b",
+          "pid": 1553637,
+          "exit_code": null,
+          "signal": "SIGKILL",
+          "log_file": "hub_b-1795604597904-1.log",
+          "log_sha256": "e0210d5e519d986cabfc779f4e8c382dabff4e08af2c2bdecae081eca620b254"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    "Factory checkpoint denied after durable prepared transaction and PENDING receipt; repeated retries preserve the old ledger, transaction and source outbox; only the owned target JVM is killed.",
+    "Restart with receipt directory denied: exact prepared ledger commits, receipt completion fails, plugin refuses startup. PENDING receipt and transaction remain byte-identical; the target server then exits normally.",
+    "Healthy restart accepts the already-committed ledger, completes the receipt and clears the transaction. Source retries receive the original response. Replays after advancing tick do not repeat material debit or collection."
+  ],
+  "validation": {
+    "node_helper_tests": 4,
+    "node_helper_tests_passed": 4,
+    "production_java_changed": false,
+    "java_build_reference": "docs/evidence/p10/offline-tools-20261125.json"
+  },
+  "limits": [
+    "SIGKILL and POSIX directory permissions, not machine power loss. No parent directory fsync certification.",
+    "Four members and one non-member are automated offline clients, not human acceptance.",
+    "Shared-host functional result only; isolated/target-hardware performance remains deferred.",
+    "Only queue/collection relay commit boundaries are exercised here; this is not exhaustive operation or filesystem failure coverage.",
+    "Real settlement stays disabled."
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/folia/hub_a-1795604834498-1.log",
+      "bytes": 13889,
+      "sha256": "83dcb60067919d6cf1379bd02cfa1dda1cbc48d23d5aab145ac65b2d78973d25"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/folia/hub_b-1795604834498-1.log",
+      "bytes": 9037,
+      "sha256": "ed8d298b611ef33d7aac759be70ef86bc3703624e7b41d30a87b2321589a8c82"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/folia/hub_b-1795604834498-2.log",
+      "bytes": 9411,
+      "sha256": "8942398a22f1e30da6a3d566ede0380004a39aef1605fa9e7219b927faed28c2"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/folia/hub_b-1795604834498-3.log",
+      "bytes": 11576,
+      "sha256": "5c2602314688dc6f35303db8fe786c29f190a3087a8776ae238d91d865774b66"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/folia/result.json",
+      "bytes": 9622,
+      "sha256": "810de33f7dfdf7ff0b84cafe5a840cce9e0a88d524dd577251c07208bce192ab"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/folia/velocity-1795604834498-1.log",
+      "bytes": 3390,
+      "sha256": "51fff8b57c997632c4ba993987fb3c8da0e3b3f213b76051d20a47d7ea205a74"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/helper-tests.log",
+      "bytes": 828,
+      "sha256": "fba6d93628d3dda08e77a09028f0b32bd3bd3530ac717446d240145b4c97533f"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper/hub_a-1795604737821-1.log",
+      "bytes": 13720,
+      "sha256": "60b35ed83c22d48e1f6bc3cb24afede1c97df396c34b0cab696394a8cb6cae6b"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper/hub_b-1795604737821-1.log",
+      "bytes": 9269,
+      "sha256": "256ce0c31362ccb46a02a0fca1b41d9c603f269d5c9c2abd7219227a6b79d555"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper/hub_b-1795604737821-2.log",
+      "bytes": 7949,
+      "sha256": "64a22da545413aba78bdc6fd84a13fda9ca644197b7f10b04611fa5a4be2a9ad"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper/hub_b-1795604737821-3.log",
+      "bytes": 10956,
+      "sha256": "0eda135693e40e64761872776b22c735e5473c1aa9bc93f066a9530e4fd645ff"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper/result.json",
+      "bytes": 9445,
+      "sha256": "5fd62b0f818c40152df30d34cf04eafb84e91b8f6aca68acb27d2a08c6dc2fd2"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper/velocity-1795604737821-1.log",
+      "bytes": 3390,
+      "sha256": "9b68502446bd8cb2d67127d63a25090c276b694c000c813b69ee2c8327e10d8d"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper-pre-ledger-only/hub_a-1795604597904-1.log",
+      "bytes": 13723,
+      "sha256": "d1a2cafff875ebf1827d636ba70fb3c8d7c1bf43b038b72c04f4a8dec409607a"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper-pre-ledger-only/hub_b-1795604597904-1.log",
+      "bytes": 9269,
+      "sha256": "e0210d5e519d986cabfc779f4e8c382dabff4e08af2c2bdecae081eca620b254"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper-pre-ledger-only/hub_b-1795604597904-2.log",
+      "bytes": 11516,
+      "sha256": "a445280c72bb0f8d6f090238329e4524d189e0971af40c2a663b84dd666d6ae0"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper-pre-ledger-only/result.json",
+      "bytes": 9840,
+      "sha256": "02ad0a0ebff88b621d0cb12b17a147f6034e4ed35cab4560a91a49d0e6fbb6c2"
+    },
+    {
+      "path": "docs/evidence/p6/commit-boundaries-20261125/paper-pre-ledger-only/velocity-1795604597904-1.log",
+      "bytes": 3390,
+      "sha256": "827f6184ecd42ae95f1d16016d68b8e92bb2f55a35e0c9196d3a72e2d1e31f3d"
+    }
+  ]
+}

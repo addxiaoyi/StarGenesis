@@ -18,7 +18,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'reuse-directory', 'player-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -61,7 +61,8 @@ function parseArguments(arguments_) {
     detach: values.has('detach'),
     factoryOnly: values.has('factory-only'),
     reuseDirectory: values.has('reuse-directory'),
-    playerStateFaults: values.has('player-state-faults')
+    playerStateFaults: values.has('player-state-faults'),
+    factoryStateFaults: values.has('factory-state-faults')
   }
 }
 
@@ -476,6 +477,136 @@ async function testFactoryRelay(source, target) {
     'StarGenesis', 'factory-relay', 'transaction-v1.checkpoint'))
   result.checks.remote_backend_has_no_factory_ledger = !existsSync(join(options.directory, 'hub_a',
     'plugins', 'StarGenesis', 'factory-v1.checkpoint'))
+  if (options.factoryStateFaults) await testFactoryStateFaults(source, target, memberOne, outbox, checkpoint)
+}
+
+function preparedFactoryState(path) {
+  const encoded = readFileSync(path)
+  const payload = encoded.subarray(0, -32)
+  const hash = bytes => createHash('sha256').update(bytes).digest('hex')
+  if (hash(payload) !== encoded.subarray(-32).toString('hex')) throw new Error('Invalid transaction checksum')
+  let offset = 0
+  const take = count => {
+    if (offset + count > payload.length) throw new Error('Truncated transaction')
+    const bytes = payload.subarray(offset, offset + count); offset += count; return bytes
+  }
+  if (take(4).readUInt32BE() !== 0x53474654 || take(4).readUInt32BE() !== 1)
+    throw new Error('Unknown transaction format')
+  take(16) // Request UUID.
+  take(take(2).readUInt16BE()) // Request digest.
+  take(take(2).readUInt16BE()) // Response encoded with Java modified UTF-8.
+  const before = take(32).toString('hex')
+  const after = take(take(4).readUInt32BE())
+  if (offset !== payload.length) throw new Error('Trailing transaction bytes')
+  return { before, after: hash(after), transaction: hash(encoded) }
+}
+
+async function crashOwnedTarget() {
+  const child = children.get('hub_b')
+  if (!child || child.exitCode !== null || child.signalCode !== null) throw new Error('Owned target JVM is not running')
+  await new Promise((resolvePromise, reject) => {
+    const timer = setTimeout(() => reject(new Error('Owned target JVM did not exit after SIGKILL')), 10_000)
+    child.once('exit', (_code, signal) => {
+      clearTimeout(timer)
+      if (signal !== 'SIGKILL') reject(new Error(`Unexpected target exit: ${signal}`))
+      else resolvePromise()
+    })
+    child.kill('SIGKILL')
+  })
+  const previous = result.servers.hub_b
+  recordTargetExit(previous, child)
+}
+
+function recordTargetExit(previous, child, reason = 'intentional process crash') {
+  result.intentional_restarts.push({ name: 'hub_b', pid: previous.pid,
+    reason, exit_code: child.exitCode, signal: child.signalCode, log_file: previous.logPath.slice(options.directory.length + 1),
+    log_sha256: sha256(previous.logPath) })
+}
+
+async function testFactoryStateFaults(source, target, member, outbox, checkpoint) {
+  const pluginData = dirname(checkpoint)
+  const transaction = join(pluginData, 'factory-relay', 'transaction-v1.checkpoint')
+  const mode = statSync(pluginData).mode & 0o777
+  const before = sha256(checkpoint)
+  const replies = []
+  const record = message => replies.push(String(message))
+  source.on('messagestr', record)
+  let pendingPath, packet, prepared
+  chmodSync(pluginData, 0o555)
+  try {
+    let denied = false
+    try { writeFileSync(join(pluginData, 'write-probe.tmp'), '') }
+    catch (error) { if (error.code !== 'EACCES') throw error; denied = true }
+    if (!denied) throw new Error('Host did not enforce the factory checkpoint fault')
+    const start = result.servers.hub_b.output.length
+    await commandReply(source, '/genesis factory remote hub_b station queue factory:frame 3 1', '跨服工厂请求已持久排队')
+    const pending = readdirSync(outbox).filter(name => name.endsWith('.bin'))
+    if (pending.length !== 1) throw new Error(`Expected one pending factory request, got ${pending.length}`)
+    pendingPath = join(outbox, pending[0]); packet = readFileSync(pendingPath)
+    await waitFor(() => (result.servers.hub_b.output.slice(start)
+      .match(/Relayed factory operation requires retry or recovery:/g) ?? []).length >= 2,
+    20_000, 'repeated factory commit failure with prepared transaction')
+    prepared = preparedFactoryState(transaction)
+    result.prepared_factory_transaction = prepared
+    result.checks.factory_failed_commit_preserves_prior_ledger = sha256(checkpoint) === before && prepared.before === before
+    result.checks.factory_failed_commit_preserves_prepared_transaction = prepared.after !== before
+      && existsSync(pendingPath) && readFileSync(pendingPath).equals(packet)
+    result.checks.factory_failed_commit_sends_no_final_reply = !replies.some(message => message.includes('生产任务已排入'))
+    if (!result.checks.factory_failed_commit_preserves_prior_ledger
+      || !result.checks.factory_failed_commit_preserves_prepared_transaction
+      || !result.checks.factory_failed_commit_sends_no_final_reply)
+      throw new Error('Failed factory commit lost its previous state or pending recovery evidence')
+    // Keep the fault active until the JVM exits; no background retry may commit before the crash.
+    await crashOwnedTarget()
+    target.quit('reconnect after factory commit failure')
+    result.checks.factory_prepared_transaction_survives_crash = sha256(transaction) === prepared.transaction
+      && sha256(checkpoint) === before && existsSync(pendingPath)
+  } finally {
+    chmodSync(pluginData, mode)
+    source.removeListener('messagestr', record)
+  }
+  const serverDirectory = join(options.directory, 'hub_b')
+  // The receipt is now PENDING, so begin() is read-only on recovery. Denying the relay directory
+  // allows the prepared ledger to commit, then prevents complete() from committing its receipt.
+  const relayDirectory = join(pluginData, 'factory-relay')
+  const relayMode = statSync(relayDirectory).mode & 0o777
+  const receiptPath = join(relayDirectory, 'inbox-v1.checkpoint')
+  const pendingReceiptHash = sha256(receiptPath)
+  chmodSync(relayDirectory, 0o555)
+  try {
+    launchProcess('hub_b', options.serverJar, serverDirectory, '512M')
+    await waitForChildText('Done (', 'hub_b')
+    result.checks.factory_receipt_fault_blocks_plugin_startup = result.servers.hub_b.output
+      .includes('Cannot load virtual factory or relay checkpoints') && !result.servers.hub_b.output.includes('StarGenesis ready')
+    result.checks.factory_ledger_committed_before_failed_receipt = sha256(checkpoint) === prepared.after
+      && sha256(receiptPath) === pendingReceiptHash && sha256(transaction) === prepared.transaction
+      && existsSync(pendingPath)
+    if (!result.checks.factory_receipt_fault_blocks_plugin_startup || !result.checks.factory_ledger_committed_before_failed_receipt)
+      throw new Error('Receipt write fault did not preserve the exact post-ledger recovery boundary')
+    await stopProcess('hub_b', ['stop'])
+    if (children.get('hub_b').exitCode !== 0) throw new Error('Disabled-plugin recovery test did not stop cleanly')
+    recordTargetExit(result.servers.hub_b, children.get('hub_b'), 'normal stop after expected receipt-write startup refusal')
+  } finally { chmodSync(relayDirectory, relayMode) }
+  launchProcess('hub_b', options.serverJar, serverDirectory, '512M')
+  await waitForChildText('Done (', 'hub_b')
+  if (!result.servers.hub_b.output.includes('StarGenesis ready')) throw new Error('Factory recovery prevented plugin startup')
+  result.checks.factory_startup_applies_exact_prepared_state = sha256(checkpoint) === prepared.after && !existsSync(transaction)
+  const reply = waitForMessage(source, message => message.includes('生产任务已排入 factory:frame'), 'recovered factory response')
+  await connectBot(target.username, '127.0.0.1')
+  await reply
+  result.checks.factory_recovery_ack_removes_outbox = !existsSync(pendingPath) && sha256(checkpoint) === prepared.after
+  await factoryRelayCommand(member, 'advance 3 2', '当前 tick 5', outbox)
+  const collected = await factoryRelayCommand(source, 'station collect 4 2', '已领取 2 个组件', outbox)
+  const completed = sha256(checkpoint)
+  const replay = waitForMessage(source, message => message.includes('生产任务已排入 factory:frame'), 'replay recovered queue receipt')
+  writeFileSync(pendingPath, packet)
+  await replay
+  result.checks.recovered_factory_queue_replay_does_not_charge_materials = sha256(checkpoint) === completed && !existsSync(pendingPath)
+  const replayCollection = waitForMessage(source, message => message.includes('已领取 2 个组件'), 'replay collection after recovery')
+  writeFileSync(collected.path, collected.packet)
+  await replayCollection
+  result.checks.recovered_factory_collection_replay_does_not_duplicate_output = sha256(checkpoint) === completed && !existsSync(collected.path)
+  result.checks.real_settlement_stays_disabled = /allow-real-settlement:\s*false/.test(readFileSync(join(pluginData, 'config.yml'), 'utf8'))
 }
 
 async function testPlayerStateFaults(source, target, serverADirectory, serverBDirectory) {
@@ -524,22 +655,8 @@ async function testPlayerStateFaults(source, target, serverADirectory, serverBDi
   const clearedHash = sha256(checkpoint)
   result.checks.clear_persists_receipts_before_crash = clearedHash !== originalHash
 
-  const child = children.get('hub_b')
-  if (!child || child.exitCode !== null || child.signalCode !== null) throw new Error('Owned target JVM is not running')
-  await new Promise((resolvePromise, reject) => {
-    const timer = setTimeout(() => reject(new Error('Owned target JVM did not exit after SIGKILL')), 10_000)
-    child.once('exit', (_code, signal) => {
-      clearTimeout(timer)
-      if (signal !== 'SIGKILL') reject(new Error(`Unexpected target exit: ${signal}`))
-      else resolvePromise()
-    })
-    child.kill('SIGKILL')
-  })
+  await crashOwnedTarget()
   target.quit('reconnect after target process crash')
-  const previous = result.servers.hub_b
-  result.intentional_restarts.push({ name: 'hub_b', pid: previous.pid,
-    exit_code: child.exitCode, signal: child.signalCode, log_file: previous.logPath.slice(options.directory.length + 1),
-    log_sha256: sha256(previous.logPath) })
   result.checks.receipts_file_survives_target_process_crash = sha256(checkpoint) === clearedHash
   launchProcess('hub_b', options.serverJar, serverBDirectory, '512M')
   await waitForChildText('Done (', 'hub_b')
@@ -559,6 +676,8 @@ async function testPlayerStateFaults(source, target, serverADirectory, serverBDi
 async function main() {
   if (options.playerStateFaults && (process.platform === 'win32' || process.getuid?.() === 0 || options.factoryOnly))
     throw new Error('--player-state-faults requires a non-root POSIX protocol test')
+  if (options.factoryStateFaults && (process.platform === 'win32' || process.getuid?.() === 0 || !options.factoryOnly))
+    throw new Error('--factory-state-faults requires a non-root POSIX --factory-only test')
   mkdirSync(dirname(options.result), { recursive: true })
   if (existsSync(options.result)) throw new Error(`Result file already exists: ${options.result}`)
   for (const path of [options.serverJar, options.velocityJar, options.pluginJar,
@@ -747,6 +866,8 @@ try {
     && Object.values(result.servers).every(server => server.exit_code === 0)
     && (!options.playerStateFaults || (result.intentional_restarts.length === 1
       && result.intentional_restarts[0].signal === 'SIGKILL'))
+    && (!options.factoryStateFaults || (result.intentional_restarts.length === 2
+      && result.intentional_restarts[0].signal === 'SIGKILL' && result.intentional_restarts[1].exit_code === 0))
   writeFileSync(options.result, `${JSON.stringify(result, null, 2)}\n`)
   console.log(JSON.stringify(result, null, 2))
 }

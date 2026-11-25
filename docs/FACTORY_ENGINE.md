@@ -82,6 +82,10 @@ factory-relay:
 
 2026-11-24 故障注入测试覆盖工厂检查点写入失败、检查点成功但回执写入失败、恢复后推进 tick、状态冲突和日志损坏。已有 v1 工厂、组织和回执格式继续读取。旧版 `PENDING` 回执缺少事务日志时无法判定副作用是否已提交，自动重试返回需要管理员核查的请求 ID。
 
+2026-11-25 在本机 Paper/Folia 双后端、Velocity 3.5.1-615、四名工厂成员和一名非成员离线客户端上，各通过 22 项检查。真实远程生产命令先持久化事务和 `PENDING` 回执，再用 POSIX 目录权限阻止工厂检查点写入；连续重试没有提前响应成功，旧账本、事务和源端发件箱保持不变。保持故障时仅对测试目标 JVM 执行 SIGKILL。第一次重启改为阻止回执目录写入，使目标账本提交成功而回执完成失败；插件按预期拒绝启用，原事务和 `PENDING` 回执保留。解除故障再次启动，恢复接受已经提交的目标账本、补全原回执并清除事务。随后推进 tick、领取产物、重放原生产与领取包，检查点字节不变，没有重复扣料或领取。摘要及全部生命周期日志见 [commit-boundaries-20261125.json](evidence/p6/commit-boundaries-20261125.json)。
+
+复现时给 `scripts/protocol_proxy_smoke.mjs` 提供正常的 server/Velocity/plugin JAR、已引导运行库目录、空测试目录、结果路径和空闲端口，并加 `--factory-only --factory-state-faults --accept-eula`；`--kind paper|folia` 选择服务端。写权限故障要求非 root POSIX 用户。测试仅使用本机独立目录和自身启动的 JVM，保留默认关闭的真实结算。该证据覆盖进程崩溃及两处提交边界，不证明机器断电耐久性，也不代替真人或隔离性能验收。
+
 `fulfill` 本身也支持恢复后重复调用：已交付且调用者仍是中标者时返回成功，不再执行账本转账。`FactorySessionTest.fulfillmentRetryAfterCheckpointRecoveryDoesNotChangeTheLedgerAgain` 覆盖了检查点恢复、重放交付和检查点不变断言。该单元测试验证模型层恢复行为，不能替代进程在 Paper 持久写入与 relay 回执写入之间被强制终止的验收。
 
 竞价/贡献/工位操作命令要求每个成员提供 0 到 250,000,000 范围内的未使用 `action-sequence`。同一 tick 使用相同序号和参数可安全重试，参数冲突会被拒绝；推进 tick 后相同序号代表新动作。推进命令要求填写当前预期 tick，保存成功后的重试会因 tick 不匹配而拒绝，避免重复推进。逻辑步由成员手动推进，不依赖后台计时任务。
@@ -90,4 +94,4 @@ factory-relay:
 
 ## P6 尚缺
 
-当前纵向实现覆盖开厂前组织创建/成员变更与持久名册、开厂后冻结、共享订单竞价、虚拟组件交付、生产配方与工位、组织 Inventory 管理菜单、Paper/Folia 命令入口、单服务器原子检查点及经受信 peer 转发的跨服成员操作。离线 Mineflayer 客户端已在 Paper/Folia 验证组织菜单的权限、成员加入/移除、所有者保护和名册冻结，也验证两种配方、手动推进、工位领取、正常停服重启和确认保存后的强制进程终止恢复，证据见 `docs/evidence/p6/paper-production-result.json` 与 `folia-production-result.json`。Java 21 测试覆盖完整 72,000 tick 场景并每 10,000 tick 及终点执行编码/恢复，共 8 次，状态哈希和质量账本一致。2026-11-24 Paper/Folia 双后端、Velocity 3.5.1-615 和四名离线客户端各通过 11 项 peer relay 检查，证据见 `docs/evidence/p6/paper-proxy-transaction-03-20261124.json` 与 `folia-proxy-transaction-01-20261124.json`。仍缺真人四人联机、机器断电和提交前后故障验收。模拟信用、组件与原料不能兑换真实库存或经济余额，P6 仍处于开发中。
+当前纵向实现覆盖开厂前组织创建/成员变更与持久名册、开厂后冻结、共享订单竞价、虚拟组件交付、生产配方与工位、组织 Inventory 管理菜单、Paper/Folia 命令入口、单服务器原子检查点及经受信 peer 转发的跨服成员操作。离线 Mineflayer 客户端已在 Paper/Folia 验证组织菜单的权限、成员加入/移除、所有者保护和名册冻结，也验证两种配方、手动推进、工位领取、正常停服重启和确认保存后的强制进程终止恢复，证据见 `docs/evidence/p6/paper-production-result.json` 与 `folia-production-result.json`。Java 21 测试覆盖完整 72,000 tick 场景并每 10,000 tick 及终点执行编码/恢复，共 8 次，状态哈希和质量账本一致。2026-11-24 两端各 11 项 peer relay 检查保留为历史证据；2026-11-25 两端各 22 项检查补齐上述提交前后故障、重试和进程崩溃恢复。仍缺真人四人联机、机器断电和更长时间故障验收。模拟信用、组件与原料不能兑换真实库存或经济余额，P6 仍处于开发中。
