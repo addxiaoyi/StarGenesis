@@ -59,6 +59,13 @@ public final class ArenaRecoveryFixtures {
             if (i == 0 || i == 1 || i == 3)
                 Files.write(fixtures.resolve(names[i] + ".sgdesign"), exchange.sign(json, authorKey).encode());
         }
+        if (args.length > 4 && args[4].equals("review-paths")) {
+            for (String name : List.of("paths-published", "paths-rejected", "paths-fresh", "paths-new")) {
+                String json = codec.write(arena(codec, starter, author, name, "1.0.0", publicUse, List.of()));
+                Files.writeString(fixtures.resolve(name + ".json"), json);
+                Files.write(fixtures.resolve(name + ".sgdesign"), exchange.sign(json, authorKey).encode());
+            }
+        }
     }
 
     private static ArenaRuleset arena(DesignCodec codec, ArenaRuleset starter, UUID author, String name,

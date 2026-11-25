@@ -10,6 +10,7 @@ import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { arenaReviewerKeyInfo, signArenaReview, verifyArenaReview } from './arena_review_sign.mjs'
+import { verifyArenaReviewPaths } from './arena_review_path_scenario.mjs'
 import { captureBenchmarkServerIo, cleanupBenchmarkResources, monitorBenchmarkBot,
   waitForBenchmarkBot, writeBenchmarkResult } from './server_benchmark.mjs'
 
@@ -21,13 +22,15 @@ const { values: args } = parseArgs({ options: {
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' },
   'trust-storage-access-checks': { type: 'boolean', default: false },
   'review-storage-access-checks': { type: 'boolean', default: false },
+  'review-path-checks': { type: 'boolean', default: false },
   'published-storage-access-checks': { type: 'boolean', default: false }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/arena_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
     + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] '
-    + '[--trust-storage-access-checks] [--review-storage-access-checks] [--published-storage-access-checks]')
+    + '[--trust-storage-access-checks] [--review-storage-access-checks] [--published-storage-access-checks] '
+    + '[--review-path-checks]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
@@ -80,6 +83,7 @@ const result = {
   script_sha256: fileHash(fileURLToPath(import.meta.url)),
   trust_storage_access_checks: args['trust-storage-access-checks'],
   review_storage_access_checks: args['review-storage-access-checks'],
+  review_path_checks: args['review-path-checks'],
   published_storage_access_checks: args['published-storage-access-checks'],
   fixture_source_sha256: fileHash(join(scriptDirectory, 'fixtures', 'ArenaRecoveryFixtures.java')),
   java: `${javaVersion.stdout}${javaVersion.stderr}`.trim(),
@@ -528,7 +532,8 @@ try {
   const classes = join(directory, 'fixture-classes')
   execFileSync(javac, ['-cp', pluginJar, '-d', classes, join(scriptDirectory, 'fixtures', 'ArenaRecoveryFixtures.java')])
   execFileSync(java, ['-Xmx128M', '-XX:ActiveProcessorCount=2', '-cp', [classes, pluginJar].join(delimiter),
-    'dev.stargenesis.paper.ArenaRecoveryFixtures', data, fixtures, author, editor])
+    'dev.stargenesis.paper.ArenaRecoveryFixtures', data, fixtures, author, editor,
+    ...(args['review-path-checks'] ? ['review-paths'] : [])])
   const documents = Object.fromEntries(['success', 'dependent', 'acl', 'revoked', 'dependency'].map(name =>
     [name, JSON.parse(readFileSync(join(fixtures, `${name}.json`), 'utf8'))]))
   const { success, dependent, acl, revoked, dependency } = documents
@@ -557,6 +562,8 @@ try {
   restoreWrites()
   if (args['review-storage-access-checks']) await verifyReviewStorageAccess(success)
   if (args['published-storage-access-checks']) await verifyPublishedStorageAccess(dependent, dependency)
+  if (args['review-path-checks']) await verifyArenaReviewPaths({ data, fixtures, consoleCommand, playerCommand,
+    check, result, reviewer, reviewerPem, pendingPath, decisionPath, releasePath, document: success })
   // Publish the author's revocation through the same real import and signed approval path.
   await consoleCommand('genesis design import revoked', revoked.metadata.hash)
   await playerCommand(`genesis arena approve ${revoked.metadata.hash} ${signature(revoked)}`, '已审核并发布')
