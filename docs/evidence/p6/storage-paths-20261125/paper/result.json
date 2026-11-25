@@ -1,0 +1,436 @@
+{
+  "phase": "P6 factory paper and Velocity relay",
+  "kind": "paper",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "546222bf971a8172c123d3c57ea7d73f4bee971ed527baea41f1653402e6113c",
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": "3a73f0cc4020a5eb45629a67629b14263331c68de45552f8505df8060fa8ed43",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "73508c2dd52643973b840af5e6a8ff43c21c0c7743eb2aa4b4f5b70644d203db",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 3119657,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar --nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 3224028,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dstarcore.mysql.settlement.it=true -Dtest=MySqlNationSettlementIntegrationTest test",
+        "first_observed_at": "2026-11-25T20:02:56.410Z"
+      },
+      {
+        "pid": 3224494,
+        "jvm": "/home/add/starcore-mysql-settlement/target/surefire/surefirebooter-20261125200306737_3.jar /home/add/starcore-mysql-settlement/target/surefire 2026-11-25T20-03-06_702-jvmRun1 surefire-20261125200306737_1tmp surefire_0-20261125200306737_2tmp",
+        "first_observed_at": "2026-11-25T20:03:11.399Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 490295656448,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 3119657,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar --nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write/search denial and SIGKILL of the owned target JVM, not machine power loss. Console-only trusted diagnostics hold production admission permits; real signed requests still travel through Velocity and the source outbox. No admission or chat limit is disabled. Local submission diagnostics invoke the production shared queue, then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood. Factory diagnostics exercise local, peer and menu admission together, then hold actor quotas while real client commands and signed Velocity retries reach the target service.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 3222215,
+      "version": "1.21.11-132-ver/1.21.11@c5eb079",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "b8a4de0c3e8716ca063fb932338c632b6b069058b01f6ebef8601e9b58848f30",
+      "log_file": "hub_a-1795636905426-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 3225254,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "157ab4188bfb569634e03a213b06a1c51fdd795abc0f5c60eb8d4e91de56b451",
+      "log_file": "hub_b-1795636905426-4.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 3222851,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "055473d272394a2287a6492ed5e84c92661a2f78359baf892fa0671c63c0985e",
+      "log_file": "velocity-1795636905426-1.log"
+    }
+  },
+  "intentional_restarts": [
+    {
+      "name": "hub_b",
+      "pid": 3222497,
+      "reason": "intentional process crash",
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "log_file": "hub_b-1795636905426-1.log",
+      "log_sha256": "7335011a6330808c6136dbfe7f2ea881506bedf97a086a3d1156f19e825b13f3"
+    },
+    {
+      "name": "hub_b",
+      "pid": 3224724,
+      "reason": "normal stop after expected relay-search startup refusal",
+      "exit_code": 0,
+      "signal": null,
+      "log_file": "hub_b-1795636905426-2.log",
+      "log_sha256": "7b353cfc0251130ff54f8440fb50cb713734c26bb1146f5cf1c8e2f0b3c63385"
+    },
+    {
+      "name": "hub_b",
+      "pid": 3224990,
+      "reason": "normal stop after expected receipt-write startup refusal",
+      "exit_code": 0,
+      "signal": null,
+      "log_file": "hub_b-1795636905426-3.log",
+      "log_sha256": "cdb364e3c7852bf9ffe511478635475492cfd0b836f110ad1b2666e62fbb13da"
+    }
+  ],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "SgRelaySource joined the game",
+        "SgFactoryOne joined the game",
+        "SgFactoryTwo joined the game",
+        "SgFactoryGuest joined the game",
+        "跨服请求过于频繁或队列繁忙，未进入发件箱；请稍后重试。",
+        "跨服工厂请求已持久排队，requestId=4f7fbb1d-3288-4b91-a621-96ea7eaa1d99。等待目标服务器处理。",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=73a5bb98-3d2c-428d-9ca9-6e63d93faadd。等待目标服务器处理。",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=70044a3e-b0da-4b02-aa72-a18da4a9b775。等待目标服务器处理。",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=28387e9f-6f61-4d03-be2e-848f7b2dfba8。等待目标服务器处理。",
+        "生产任务已排入 factory:frame，预计 tick 2 完成。",
+        "跨服工厂请求已持久排队，requestId=0c86e892-ab70-48fe-9d15-b3fbd5fd31d1。等待目标服务器处理。",
+        "已领取 2 个组件到成员虚拟库存。",
+        "已领取 2 个组件到成员虚拟库存。",
+        "跨服工厂请求已持久排队，requestId=993ffc39-818c-4826-bf94-386cd12228aa。等待目标服务器处理。",
+        "生产任务已排入 factory:frame，预计 tick 5 完成。",
+        "跨服工厂请求已持久排队，requestId=ceb3bc6d-20cf-43cd-9d13-646562e86cca。等待目标服务器处理。",
+        "已领取 2 个组件到成员虚拟库存。",
+        "生产任务已排入 factory:frame，预计 tick 5 完成。",
+        "已领取 2 个组件到成员虚拟库存。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgFactoryOne": {
+      "username": "SgFactoryOne",
+      "host": "localhost",
+      "uuid": "d6b7d6f7-225b-3ed7-a40f-7996963f4ecf",
+      "messages": [
+        "SgFactoryOne joined the game",
+        "SgFactoryTwo joined the game",
+        "SgFactoryGuest joined the game",
+        "跨服工厂请求已持久排队，requestId=1b099fda-7486-47a2-86f4-f366f16aae10。等待目标服务器处理。",
+        "工厂已推进 2 步，当前 tick 2。",
+        "跨服工厂请求已持久排队，requestId=083af536-5ebf-4163-8ec5-35a7b8d096a9。等待目标服务器处理。",
+        "工厂已推进 2 步，当前 tick 5。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgFactoryTwo": {
+      "username": "SgFactoryTwo",
+      "host": "localhost",
+      "uuid": "604fe399-b183-3ad4-80d7-7424f69ce3f4",
+      "messages": [
+        "SgFactoryTwo joined the game",
+        "SgFactoryGuest joined the game",
+        "跨服工厂请求已持久排队，requestId=6ceff00f-3ee0-4189-855e-d49609aca191。等待目标服务器处理。",
+        "工厂已推进 1 步，当前 tick 3。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgFactoryGuest": {
+      "username": "SgFactoryGuest",
+      "host": "localhost",
+      "uuid": "af4707d9-abf5-3759-a65d-a5b3b9dd8a77",
+      "messages": [
+        "SgFactoryGuest joined the game",
+        "跨服工厂请求已持久排队，requestId=65d5f562-6ec3-4caf-9f05-8aeec424fa1f。等待目标服务器处理。",
+        "工厂操作未完成：玩家不属于此服务器的工厂四人名册。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "factory_roster_readable_link_preserved": true,
+    "factory_roster_dangling_link_preserved": true,
+    "factory_roster_repair_accepts_original_members": true,
+    "four_client_factory_created": true,
+    "submission_flood_bounded_before_global_scheduling": true,
+    "submission_other_actor_admitted_and_all_permits_released": true,
+    "submission_real_command_rejected_before_persistence": true,
+    "submission_capacity_released_for_normal_relay": true,
+    "remote_member_status": true,
+    "non_member_rejected_without_mutation": true,
+    "factory_checkpoint_readable_link_preserved": true,
+    "factory_relay_readable_link_preserved": true,
+    "factory_checkpoint_dangling_link_preserved": true,
+    "factory_relay_dangling_link_preserved": true,
+    "factory_receipt_readable_link_retains_retry": true,
+    "factory_receipt_readable_repair_commits_once": true,
+    "factory_receipt_readable_replay_preserves_state": true,
+    "factory_receipt_dangling_link_retains_retry": true,
+    "factory_receipt_dangling_repair_commits_once": true,
+    "factory_receipt_dangling_replay_preserves_state": true,
+    "factory_mixed_entries_bounded_before_scheduling": true,
+    "factory_other_actor_progress_and_release": true,
+    "factory_target_overload_retains_original_outbox": true,
+    "factory_target_overload_changes_no_ledger_receipt_or_transaction": true,
+    "factory_target_overload_has_no_terminal_reply": true,
+    "factory_target_other_member_can_query_during_overload": true,
+    "factory_local_command_and_menu_share_target_quota": true,
+    "factory_menu_reopens_after_rejection": true,
+    "factory_original_request_commits_after_target_release": true,
+    "remote_production_and_collection": true,
+    "same_request_after_tick_change_preserves_checkpoint": true,
+    "replayed_factory_outbox_removed": true,
+    "factory_journal_completed": true,
+    "remote_backend_has_no_factory_ledger": true,
+    "factory_failed_commit_preserves_prior_ledger": true,
+    "factory_failed_commit_preserves_prepared_transaction": true,
+    "factory_failed_commit_sends_no_final_reply": true,
+    "factory_prepared_transaction_survives_crash": true,
+    "factory_unsearchable_relay_blocks_plugin_startup": true,
+    "factory_unsearchable_relay_preserves_ledger_receipts_and_wal": true,
+    "factory_receipt_fault_blocks_plugin_startup": true,
+    "factory_ledger_committed_before_failed_receipt": true,
+    "factory_startup_applies_exact_prepared_state": true,
+    "factory_recovery_ack_removes_outbox": true,
+    "recovered_factory_queue_replay_does_not_charge_materials": true,
+    "recovered_factory_collection_replay_does_not_duplicate_output": true,
+    "real_settlement_stays_disabled": true
+  },
+  "passed": true,
+  "arena_authority": null,
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "admission_fixture": {
+    "jar_sha256": "4c970a3bf5a40e451e8949703dbb9429ff444405ed37cd6d61d03a50c45601bc",
+    "sources": {
+      "ArenaInputFixture.java": "115c08a1f75656b4d531ca3ee54d17c77a3f9c1a57825a137a8c186571ed9987",
+      "plugin.yml": "4f983db74d83536cd9ea068557ef3b039b12a87f60f58b2eec80ca837532ec45"
+    }
+  },
+  "factory_path_snapshots": {
+    "roster-before": {
+      "roster": {
+        "file": "factory-path-snapshots/roster-before-roster.checkpoint",
+        "sha256": "e11022fd9d597ee313d2e3ef669b2247c0e48e2db28ec7d8879a32b7ca989517"
+      }
+    },
+    "roster-repaired": {
+      "roster": {
+        "file": "factory-path-snapshots/roster-repaired-roster.checkpoint",
+        "sha256": "16e4c61a86fa44d49fd79b719c517a498a1c9b107c76320410d684542e114899"
+      }
+    },
+    "paths-before": {
+      "factory": {
+        "file": "factory-path-snapshots/paths-before-factory.checkpoint",
+        "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+      },
+      "receipts": {
+        "file": "factory-path-snapshots/paths-before-receipts.checkpoint",
+        "sha256": "7faa28c5ce61c49084a256cfb4e93125dfdcd046cc1c97df69e01cecc02c7d6a"
+      }
+    },
+    "receipt-readable-failed": {
+      "factory": {
+        "file": "factory-path-snapshots/receipt-readable-failed-factory.checkpoint",
+        "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+      },
+      "receipts": {
+        "file": "factory-path-snapshots/receipt-readable-failed-receipts.checkpoint",
+        "sha256": "7faa28c5ce61c49084a256cfb4e93125dfdcd046cc1c97df69e01cecc02c7d6a"
+      },
+      "transaction": {
+        "file": "factory-path-snapshots/receipt-readable-failed-transaction.checkpoint",
+        "sha256": "96bbdfb938e16815b492577a5b0f834b6d0eddde814828821aa396ea10181c20"
+      }
+    },
+    "receipt-readable-repaired": {
+      "factory": {
+        "file": "factory-path-snapshots/receipt-readable-repaired-factory.checkpoint",
+        "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+      },
+      "receipts": {
+        "file": "factory-path-snapshots/receipt-readable-repaired-receipts.checkpoint",
+        "sha256": "69c4d5ed06a04f7354cee23257a330cb190eb8f42c1cd21db8b735d3f4c4d77e"
+      }
+    },
+    "receipt-dangling-failed": {
+      "factory": {
+        "file": "factory-path-snapshots/receipt-dangling-failed-factory.checkpoint",
+        "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+      },
+      "receipts": {
+        "file": "factory-path-snapshots/receipt-dangling-failed-receipts.checkpoint",
+        "sha256": "69c4d5ed06a04f7354cee23257a330cb190eb8f42c1cd21db8b735d3f4c4d77e"
+      },
+      "transaction": {
+        "file": "factory-path-snapshots/receipt-dangling-failed-transaction.checkpoint",
+        "sha256": "53449ce9a5af3d234f4e3c4232f80741060eb62d743ae0a435c8ba68cf3bab22"
+      }
+    },
+    "receipt-dangling-repaired": {
+      "factory": {
+        "file": "factory-path-snapshots/receipt-dangling-repaired-factory.checkpoint",
+        "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d"
+      },
+      "receipts": {
+        "file": "factory-path-snapshots/receipt-dangling-repaired-receipts.checkpoint",
+        "sha256": "40497516a544486dd4ee3ace88bd2df0b1a29f44d7f4dda12050629782f77efd"
+      }
+    }
+  },
+  "submission_admission": {
+    "actor_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "other_actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "executed_after_drain": 5,
+    "rejected_command": "/genesis factory remote hub_b status",
+    "outboxes_before": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    },
+    "outboxes_after": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    }
+  },
+  "factory_path_requests": [
+    {
+      "request_id": "73a5bb98-3d2c-428d-9ca9-6e63d93faadd",
+      "dangling": false,
+      "packet_base64": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2JzpbuYPSxCjZypbmPZP6rd7XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1c/99xMwWZ6iIMeIa480xrV8U5P0TOG+gMIVd5qKsd3pc",
+      "packet_sha256": "84a3464c22a1f63a511ec2c51254783313901f174be3e4b21cad68d931332efa",
+      "receipt_before": "7faa28c5ce61c49084a256cfb4e93125dfdcd046cc1c97df69e01cecc02c7d6a",
+      "receipt_after": "69c4d5ed06a04f7354cee23257a330cb190eb8f42c1cd21db8b735d3f4c4d77e"
+    },
+    {
+      "request_id": "70044a3e-b0da-4b02-aa72-a18da4a9b775",
+      "dangling": true,
+      "packet_base64": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2JwBEo+sNpLAqpyoY2kqbd17XL7kHQ5PlKUpGOaCgXv8wEABnN0YXR1c83+b1uF9i7rrQ3OGV8wO6UDgRo9HjgFd/7Rm9a2B9Zb",
+      "packet_sha256": "a5bd1b0ff980eff274fb8a7d3e0c7cfa18e9b8455a52fa917c086754f3e70b03",
+      "receipt_before": "69c4d5ed06a04f7354cee23257a330cb190eb8f42c1cd21db8b735d3f4c4d77e",
+      "receipt_after": "40497516a544486dd4ee3ace88bd2df0b1a29f44d7f4dda12050629782f77efd"
+    }
+  ],
+  "factory_target_admission": {
+    "actor_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "other_actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "completed_after_drain": 5,
+    "first_retry_seen_nanos": "2550528112327027",
+    "next_retry_seen_nanos": "2550533162275877",
+    "request_id": "28387e9f-6f61-4d03-be2e-848f7b2dfba8",
+    "packet_base64": "U0dGQwAAAAEAAAVodWJfYQAFaHViX2IoOH6fb2FNA74uhI97Lfuo7XL7kHQ5PlKUpGOaCgXv8wUAB3N0YXRpb24ABXF1ZXVlAA1mYWN0b3J5OmZyYW1lAAExAAExvgI7vEFJf2aU6H9oftj+AeYYUYXj6KKRO+0/1ycaSko=",
+    "packet_sha256": "d32d9bd060f401326685763009838ffef01b0db5ff6a65f94bd0abda243e1df8",
+    "checkpoint_before": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+    "checkpoint_after": "e282a48f19e4b385d24b771e4d1b90dbedb7f025bf5f9492127336e25d7131bd",
+    "receipt_before": "1fbafbded4516e338620e68f9b2e695299a058f306b59552ce2f5f16fa3fe99b"
+  },
+  "prepared_factory_transaction": {
+    "before": "f96bca9a5da9830e7e093e28ac616dfb227670af3073e341ea84765809e197a1",
+    "after": "a9ae94982f918a21f56911f8d47f8536128e03b1563b3e188f3f6d7f25a5eabe",
+    "transaction": "5955d9fc2dee517b80108ba175ae2043028fe597010d379bc3f52eafe42625a9"
+  },
+  "factory_inaccessible_relay": {
+    "mode": "0600",
+    "checkpoint_before": "f96bca9a5da9830e7e093e28ac616dfb227670af3073e341ea84765809e197a1",
+    "checkpoint_after": "f96bca9a5da9830e7e093e28ac616dfb227670af3073e341ea84765809e197a1",
+    "receipt_before": "c5d8807e32135ae72cf82eece25ad8323657e65393a330e1437b969496ffc1c1",
+    "receipt_after": "c5d8807e32135ae72cf82eece25ad8323657e65393a330e1437b969496ffc1c1",
+    "transaction_before": "5955d9fc2dee517b80108ba175ae2043028fe597010d379bc3f52eafe42625a9",
+    "transaction_after": "5955d9fc2dee517b80108ba175ae2043028fe597010d379bc3f52eafe42625a9",
+    "organization_before": "16e4c61a86fa44d49fd79b719c517a498a1c9b107c76320410d684542e114899",
+    "organization_after": "16e4c61a86fa44d49fd79b719c517a498a1c9b107c76320410d684542e114899",
+    "source_packet_sha256": "631fafb8708abd50e25c936f7bc73ca5cba2bd4eb13180b25abde20db4a75f76"
+  },
+  "duration_seconds": 121.5
+}
