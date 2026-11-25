@@ -1,0 +1,214 @@
+{
+  "phase": "P4 protocol folia and Velocity relay",
+  "kind": "folia",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "2d51edea31d350d52b76a18194c95f67c6c0b554f8770398dcff845ad1038f50",
+  "server_jar_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "backend_jar_sha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "b68dbafda2713ef0f7c45921a4d56cd35fffca91282d554c9ef09adc61a94539",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 2398450,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      },
+      {
+        "pid": 2431849,
+        "description": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dtest=SimpleMarketOrderBookServiceTest,MarketOrderConcurrencyTest -Dcyclonedx.skip=true spotless:apply package"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 2432438,
+        "jvm": "/home/add/starcore/target/surefire/surefirebooter-20261125161821692_3.jar /home/add/starcore/target/surefire 2026-11-25T16-18-21_652-jvmRun1 surefire-20261125161821692_1tmp surefire_0-20261125161821692_2tmp",
+        "first_observed_at": "2026-11-25T16:18:26.463Z"
+      },
+      {
+        "pid": 2433520,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true clean spotless:apply verify",
+        "first_observed_at": "2026-11-25T16:19:01.467Z"
+      },
+      {
+        "pid": 2434132,
+        "jvm": "/home/add/starcore/target/surefire/surefirebooter-20261125161913495_3.jar /home/add/starcore/target/surefire 2026-11-25T16-19-13_422-jvmRun1 surefire-20261125161913495_1tmp surefire_0-20261125161913495_2tmp",
+        "first_observed_at": "2026-11-25T16:19:16.587Z"
+      },
+      {
+        "pid": 2434766,
+        "jvm": "paper.jar --nogui",
+        "first_observed_at": "2026-11-25T16:19:31.467Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 525612277760,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 2398450,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      },
+      {
+        "pid": 2433520,
+        "description": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true clean spotless:apply verify"
+      },
+      {
+        "pid": 2434132,
+        "description": "/home/add/starcore/target/surefire/surefirebooter-20261125161913495_3.jar /home/add/starcore/target/surefire 2026-11-25T16-19-13_422-jvmRun1 surefire-20261125161913495_1tmp surefire_0-20261125161913495_2tmp"
+      },
+      {
+        "pid": 2434766,
+        "description": "paper.jar --nogui"
+      },
+      {
+        "pid": 2435459,
+        "description": "dev.starcore.starcore.module.resource.MarketOrderProcessTest$Probe /tmp/junit-3960745388537826411 recover buy-debit"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss. Console-only trusted diagnostics hold production admission permits; real signed requests still travel through Velocity and the source outbox. No admission or chat limit is disabled. Local submission diagnostics invoke the production shared queue, then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 2432392,
+      "version": "1.21.11-14-ver/1.21.11@529aabc",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "3655d75bc7d98de82412d11bdd2a3391dd2e21d40eac4ef7a335f5db190e8b0f",
+      "log_file": "hub_a-1795623500491-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 2432788,
+      "version": "1.21.11-14-ver/1.21.11@529aabc",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "afa4b8cf6d753f2d3bf70587a0134b55abd2595d0c7dbad5706a9b3c634e39df",
+      "log_file": "hub_b-1795623500491-1.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 2433137,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "5c33959033ecb5cdf602f249e49e73eea60be706f6dc2f2a2c316a7e7fad9251",
+      "log_file": "velocity-1795623500491-1.log"
+    }
+  },
+  "intentional_restarts": [],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "SgRelaySource joined the game",
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol",
+        "跨服请求过于频繁或队列繁忙，未进入发件箱；请稍后重试。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game",
+        "协议收件箱已清空。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "both_clients_equipped_starter_protocol": true,
+    "submission_flood_bounded_before_global_scheduling": true,
+    "submission_other_actor_admitted_and_all_permits_released": true,
+    "submission_real_command_rejected_before_persistence": true,
+    "submission_capacity_released_for_normal_relay": true,
+    "source_received_authenticated_target_acknowledgement": true,
+    "target_inbox_contains_relayed_message": true,
+    "cross_server_payload_and_ack_via_proxy": true,
+    "outbox_retained_after_40_seconds": true,
+    "delayed_delivery_after_reconnect": true,
+    "acknowledged_outbox_removed": true,
+    "cleared_inbox_suppresses_same_signed_packet": true,
+    "replayed_outbox_removed": true
+  },
+  "passed": true,
+  "arena_authority": null,
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "admission_fixture": {
+    "jar_sha256": "d4178457ce7aa02f5f72def1209fa26845d43b964ddb55b2fd8fdda353684179",
+    "sources": {
+      "ArenaInputFixture.java": "0e901ca68af44600a1e02e8b5391cf7a6f49ea3e4381c6b98e293066c0de3941",
+      "plugin.yml": "6cc206f36141024c26c8229c41cade20f1db46685c37188d63ddc2b2b3088ed5"
+    }
+  },
+  "submission_admission": {
+    "actor_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "other_actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "executed_after_drain": 5,
+    "rejected_command": "/genesis protocol relay hub_b d0b5e70c-681a-3409-b706-b8dcb1ff5dce 41",
+    "outboxes_before": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    },
+    "outboxes_after": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    }
+  },
+  "duration_seconds": 82.3
+}

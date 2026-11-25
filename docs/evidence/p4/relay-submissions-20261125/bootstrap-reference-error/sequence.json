@@ -1,0 +1,59 @@
+{
+  "source_sha256": {
+    "scripts/protocol_proxy_smoke.mjs": "d017dfc3f0074619834de430ad046825bd431c16a8102b572f700ca35524004f",
+    "scripts/arena_cluster_runtime.mjs": "f9b8f5f792729724fdf15174b6ff64a7b79a542d86ac80adf8e2c3f0b2cfadef",
+    "scripts/arena_cluster_faults.py": "1ca7335e25b7429e258c611f6ffd75889dc14d9a535bea4487f911d021ebc050",
+    "scripts/fixtures/arena-input/ArenaInputFixture.java": "0e901ca68af44600a1e02e8b5391cf7a6f49ea3e4381c6b98e293066c0de3941",
+    "scripts/fixtures/arena-input/plugin.yml": "6cc206f36141024c26c8229c41cade20f1db46685c37188d63ddc2b2b3088ed5"
+  },
+  "plugin_sha256": "b68dbafda2713ef0f7c45921a4d56cd35fffca91282d554c9ef09adc61a94539",
+  "lifecycle": "failed",
+  "worker_pid": 2475649,
+  "runs": [
+    {
+      "mode": "arena",
+      "kind": "paper",
+      "command": [
+        "node",
+        "scripts/protocol_proxy_smoke.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--jcmd",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/jcmd",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--backend-jar",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper/versions/1.21.11/paper-1.21.11.jar",
+        "--velocity-jar",
+        "/home/add/stargenesis/.work/server-artifacts/velocity-3.5.1-615.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/relay-submissions-java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125",
+        "--result",
+        "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125.json",
+        "--port",
+        "15607",
+        "--accept-eula",
+        "--relay-submissions",
+        "--arena-only",
+        "--arena-cluster",
+        "--arena-admission",
+        "--relay-ingress",
+        "--etcd",
+        "/home/add/stargenesis/.work/etcd-3.7.4/etcd"
+      ],
+      "worker_pid": 2475657,
+      "exit_code": 1,
+      "passed": false
+    }
+  ],
+  "started_at": "2026-11-25T16:27:24.996199+00:00",
+  "passed": false,
+  "error": "AssertionError('relay-submissions-runtime-arena-paper-retry-20261125')",
+  "finished_at": "2026-11-25T16:27:47.846183+00:00"
+}

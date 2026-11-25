@@ -1,0 +1,267 @@
+{
+  "phase": "P8 arena paper and Velocity relay",
+  "kind": "paper",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "d017dfc3f0074619834de430ad046825bd431c16a8102b572f700ca35524004f",
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": "3a73f0cc4020a5eb45629a67629b14263331c68de45552f8505df8060fa8ed43",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "b68dbafda2713ef0f7c45921a4d56cd35fffca91282d554c9ef09adc61a94539",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 2398450,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      },
+      {
+        "pid": 2433520,
+        "description": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true clean spotless:apply verify"
+      },
+      {
+        "pid": 2434132,
+        "description": "/home/add/starcore/target/surefire/surefirebooter-20261125161913495_3.jar /home/add/starcore/target/surefire 2026-11-25T16-19-13_422-jvmRun1 surefire-20261125161913495_1tmp surefire_0-20261125161913495_2tmp"
+      },
+      {
+        "pid": 2475605,
+        "description": "dev.starcore.starcore.module.treasury.PeriodicTaxProcessTest$Probe /tmp/junit-6156548001286963106 recover nation-reversed"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 2476981,
+        "jvm": "dev.starcore.starcore.module.treasury.TreasuryFileProcessTest$Probe /tmp/junit-2207739092835827953 verify refund",
+        "first_observed_at": "2026-11-25T16:27:34.163Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 524479025152,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 2398450,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      },
+      {
+        "pid": 2433520,
+        "description": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true clean spotless:apply verify"
+      },
+      {
+        "pid": 2434132,
+        "description": "/home/add/starcore/target/surefire/surefirebooter-20261125161913495_3.jar /home/add/starcore/target/surefire 2026-11-25T16-19-13_422-jvmRun1 surefire-20261125161913495_1tmp surefire_0-20261125161913495_2tmp"
+      },
+      {
+        "pid": 2477660,
+        "description": "dev.starcore.starcore.foundation.economy.insurance.InsuranceProcessTest$Probe /tmp/junit-13485803535336738077 recover PREMIUM_PENDING"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss. Console-only trusted diagnostics hold production admission permits; real signed requests still travel through Velocity and the source outbox. No admission or chat limit is disabled. The fixture also floods the production plugin-message callback with invalid HMAC frames and holds ingress slots to observe real wire retries. This is not a network-level denial-of-service test. Local submission diagnostics invoke the production shared queue, then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 2476291,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "992819b03433f2ced550d6a00124a5e38856e7a61d499d7943ca29f9da4a49ee",
+      "log_file": "hub_a-1795624045104-1.log"
+    }
+  },
+  "intentional_restarts": [],
+  "clients": {},
+  "checks": {},
+  "passed": false,
+  "arena_authority": null,
+  "arena_scenario_sha256": "f9b8f5f792729724fdf15174b6ff64a7b79a542d86ac80adf8e2c3f0b2cfadef",
+  "etcd_harness_sha256": "1ca7335e25b7429e258c611f6ffd75889dc14d9a535bea4487f911d021ebc050",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "admission_fixture": {
+    "jar_sha256": "49e7a98c8304aff07092666713efd81a70e6d23cba7c4c6efe5ad19eb97b3f6d",
+    "sources": {
+      "ArenaInputFixture.java": "0e901ca68af44600a1e02e8b5391cf7a6f49ea3e4381c6b98e293066c0de3941",
+      "plugin.yml": "6cc206f36141024c26c8229c41cade20f1db46685c37188d63ddc2b2b3088ed5"
+    }
+  },
+  "error": "ReferenceError: assert is not defined\n    at main (file:///home/add/stargenesis/scripts/protocol_proxy_smoke.mjs:839:5)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async file:///home/add/stargenesis/scripts/protocol_proxy_smoke.mjs:948:3",
+  "cluster_cleanup": {
+    "closed": [
+      {
+        "pid": 2475979,
+        "exit_code": -15,
+        "log": "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/m0.log",
+        "sha256": "c411c9a68844b9fb40ca539a6885ef8378ec8d58063704192eaeafd1ad4e3cf8"
+      },
+      {
+        "pid": 2475980,
+        "exit_code": -15,
+        "log": "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/m1.log",
+        "sha256": "d018d6d1bfe86a84b9be3bf531abc8b9133beeacdb0d3ecfe541490ccfab1061"
+      },
+      {
+        "pid": 2475981,
+        "exit_code": -15,
+        "log": "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/m2.log",
+        "sha256": "54c77f30e1a58e7d7c4a2b403fc7705dbf1d37193018f08d1ca08acf403bb90c"
+      }
+    ],
+    "faults": [
+      {
+        "at": 1795624059.4485085,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      }
+    ],
+    "process_exit_code": 0,
+    "metadata": {
+      "cluster_id": "4204740943279947417",
+      "tls_directory": "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls",
+      "endpoints": {
+        "hub_a": "https://127.0.0.1:37213",
+        "hub_b": "https://127.0.0.1:25529"
+      },
+      "members": [
+        {
+          "pid": 2475979,
+          "command": [
+            "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+            "--name",
+            "m0",
+            "--data-dir",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/m0",
+            "--listen-client-urls",
+            "https://127.0.0.1:37947",
+            "--advertise-client-urls",
+            "https://127.0.0.1:37947",
+            "--listen-peer-urls",
+            "https://127.0.0.1:26115",
+            "--initial-advertise-peer-urls",
+            "https://127.0.0.1:26115",
+            "--initial-cluster",
+            "m0=https://127.0.0.1:26115,m1=https://127.0.0.1:60663,m2=https://127.0.0.1:39021",
+            "--initial-cluster-token",
+            "d3515ccf-fdf8-4008-bb7f-6f259843eccf",
+            "--log-level",
+            "warn",
+            "--cert-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.crt",
+            "--key-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.key",
+            "--trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/ca.crt",
+            "--client-cert-auth",
+            "--peer-cert-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.crt",
+            "--peer-key-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.key",
+            "--peer-trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/ca.crt",
+            "--peer-client-cert-auth"
+          ]
+        },
+        {
+          "pid": 2475980,
+          "command": [
+            "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+            "--name",
+            "m1",
+            "--data-dir",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/m1",
+            "--listen-client-urls",
+            "https://127.0.0.1:17605",
+            "--advertise-client-urls",
+            "https://127.0.0.1:17605",
+            "--listen-peer-urls",
+            "https://127.0.0.1:60663",
+            "--initial-advertise-peer-urls",
+            "https://127.0.0.1:60663",
+            "--initial-cluster",
+            "m0=https://127.0.0.1:26115,m1=https://127.0.0.1:60663,m2=https://127.0.0.1:39021",
+            "--initial-cluster-token",
+            "d3515ccf-fdf8-4008-bb7f-6f259843eccf",
+            "--log-level",
+            "warn",
+            "--cert-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.crt",
+            "--key-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.key",
+            "--trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/ca.crt",
+            "--client-cert-auth",
+            "--peer-cert-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.crt",
+            "--peer-key-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.key",
+            "--peer-trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/ca.crt",
+            "--peer-client-cert-auth"
+          ]
+        },
+        {
+          "pid": 2475981,
+          "command": [
+            "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+            "--name",
+            "m2",
+            "--data-dir",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/m2",
+            "--listen-client-urls",
+            "https://127.0.0.1:10541",
+            "--advertise-client-urls",
+            "https://127.0.0.1:10541",
+            "--listen-peer-urls",
+            "https://127.0.0.1:39021",
+            "--initial-advertise-peer-urls",
+            "https://127.0.0.1:39021",
+            "--initial-cluster",
+            "m0=https://127.0.0.1:26115,m1=https://127.0.0.1:60663,m2=https://127.0.0.1:39021",
+            "--initial-cluster-token",
+            "d3515ccf-fdf8-4008-bb7f-6f259843eccf",
+            "--log-level",
+            "warn",
+            "--cert-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.crt",
+            "--key-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.key",
+            "--trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/ca.crt",
+            "--client-cert-auth",
+            "--peer-cert-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.crt",
+            "--peer-key-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/server.key",
+            "--peer-trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-submissions-runtime-arena-paper-retry-20261125-etcd/tls/ca.crt",
+            "--peer-client-cert-auth"
+          ]
+        }
+      ],
+      "etcd_sha256": "6fcf4a133e477a2340c59a287461b4988f0ed5c7559ff4750a8695ac41ae5a2a"
+    }
+  },
+  "duration_seconds": 22.6
+}
