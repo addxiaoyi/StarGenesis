@@ -1,0 +1,338 @@
+{
+  "phase": "P4 protocol paper and Velocity relay",
+  "kind": "paper",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "3637eb4c3ea36b0f2e3362f61d880eb8b49e0a1624596d375f0cd2b47fc3a8e9",
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": "3a73f0cc4020a5eb45629a67629b14263331c68de45552f8505df8060fa8ed43",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "eccf5e615a6f2a1a0289a1dfd985f058b96a05d396119a401c44b4a5ce70bc19",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 2718496,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar --nogui"
+      },
+      {
+        "pid": 2732523,
+        "description": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dtest=MySqlMigrationIntegrationTest -Dstarcore.mysql.it=true -Dstarcore.mysql.url=jdbc:mysql://127.0.0.1:28939/starcore_it?useSSL=false&allowPublicKeyRetrieval=true -Dstarcore.mysql.user=periodic -Dstarcore.mysql.password=isolated-periodic-test test"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 2732865,
+        "jvm": "paper.jar nogui",
+        "first_observed_at": "2026-11-25T17:38:30.509Z"
+      },
+      {
+        "pid": 2732867,
+        "jvm": "paper.jar nogui",
+        "first_observed_at": "2026-11-25T17:38:30.509Z"
+      },
+      {
+        "pid": 2733373,
+        "jvm": "/home/add/starcore/target/surefire/surefirebooter-20261125173836758_3.jar /home/add/starcore/target/surefire 2026-11-25T17-38-36_712-jvmRun1 surefire-20261125173836758_1tmp surefire_0-20261125173836758_2tmp",
+        "first_observed_at": "2026-11-25T17:38:40.499Z"
+      },
+      {
+        "pid": 2733955,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dtest=MySqlTreasuryStateIntegrationTest -Dstarcore.mysql.it=true -Dstarcore.mysql.url=jdbc:mysql://127.0.0.1:28939/starcore_treasury_it?useSSL=false&allowPublicKeyRetrieval=true -Dstarcore.mysql.user=periodic -Dstarcore.mysql.password=isolated-periodic-test test",
+        "first_observed_at": "2026-11-25T17:38:55.539Z"
+      },
+      {
+        "pid": 2735351,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true -DskipTests spotless:apply package",
+        "first_observed_at": "2026-11-25T17:39:40.472Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 513531105280,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 2718496,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar --nogui"
+      },
+      {
+        "pid": 2736980,
+        "description": "paper.jar --nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss. Console-only trusted diagnostics hold production admission permits; real signed requests still travel through Velocity and the source outbox. No admission or chat limit is disabled. Local submission diagnostics invoke the production shared queue, then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood. Protocol queue diagnostics use held callbacks to measure sender, recipient, carrier and feedback bounds; real same-server messages and signed peer retries then verify retained packets and recovery.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 2732950,
+      "version": "1.21.11-132-ver/1.21.11@c5eb079",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "3bdce4568fdc3013bc884fd9bc14bcb8e4b6f4400f7544010a6fbab11cea29db",
+      "log_file": "hub_a-1795628304295-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 2736728,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "aeebfcac4ea40a784b72f592a136430cc1ac1b72b3db797b9a538cc2ffd961d6",
+      "log_file": "hub_b-1795628304295-2.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 2733834,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "7964b1bc9f8ab7ae018662aea3a7579dc71a3c033fe6f5701319311084aa25a1",
+      "log_file": "velocity-1795628304295-1.log"
+    }
+  },
+  "intentional_restarts": [
+    {
+      "name": "hub_b",
+      "pid": 2733403,
+      "reason": "intentional process crash",
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "log_file": "hub_b-1795628304295-1.log",
+      "log_sha256": "8513b0e4517418f5fb94ea07c42a49b1e979a9da43e2f528cf422b0f58b86c4c"
+    }
+  ],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "SgRelaySource joined the game",
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol",
+        "跨服请求过于频繁或队列繁忙，未进入发件箱；请稍后重试。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgProtocolLocal": {
+      "username": "SgProtocolLocal",
+      "host": "127.0.0.1",
+      "uuid": "c3ed634d-f8b8-3f60-8660-2b03b9862c01",
+      "messages": [
+        "SgProtocolLocal joined the game",
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol",
+        "协议请求过于频繁或队列繁忙，消息未发送；请稍后重试。",
+        "协议请求过于频繁或队列繁忙，消息未发送；请稍后重试。",
+        "消息已排队，等待收件箱保存。",
+        "协议收件箱已清空。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol task diagnostics complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "both_clients_equipped_starter_protocol": true,
+    "submission_flood_bounded_before_global_scheduling": true,
+    "submission_other_actor_admitted_and_all_permits_released": true,
+    "submission_real_command_rejected_before_persistence": true,
+    "submission_capacity_released_for_normal_relay": true,
+    "source_received_authenticated_target_acknowledgement": true,
+    "target_inbox_contains_relayed_message": true,
+    "cross_server_payload_and_ack_via_proxy": true,
+    "outbox_retained_after_40_seconds": true,
+    "delayed_delivery_after_reconnect": true,
+    "acknowledged_outbox_removed": true,
+    "cleared_inbox_suppresses_same_signed_packet": true,
+    "replayed_outbox_removed": true,
+    "protocol_submissions_flood_bounded_and_other_player_admitted": true,
+    "protocol_recipients_flood_bounded_and_other_player_admitted": true,
+    "protocol_forwarding_flood_bounded_and_other_player_admitted": true,
+    "protocol_notifications_flood_bounded_and_other_player_admitted": true,
+    "protocol_task_floods_change_no_inbox_or_receipts": true,
+    "protocol_local_submissions_rejection_changes_no_inbox": true,
+    "protocol_local_recipients_rejection_changes_no_inbox": true,
+    "protocol_local_delivery_after_release_exactly_once": true,
+    "protocol_recipient_overload_retains_original_packet": true,
+    "protocol_recipient_overload_changes_no_inbox_or_receipts": true,
+    "protocol_recipient_overload_sends_no_terminal_ack": true,
+    "protocol_other_recipient_can_receive_during_overload": true,
+    "protocol_original_recipient_packet_delivered_once": true,
+    "protocol_cleared_inbox_stays_empty_after_admission_retry_replay": true,
+    "protocol_carrier_overload_retains_original_packet": true,
+    "protocol_carrier_overload_changes_no_target_inbox": true,
+    "protocol_carrier_release_delivers_original_packet_once": true,
+    "target_write_fault_keeps_source_outbox": true,
+    "target_write_fault_has_no_positive_or_negative_ack": true,
+    "target_write_fault_preserves_inbox_and_receipts": true,
+    "storage_repair_retries_once": true,
+    "clear_persists_receipts_before_crash": true,
+    "receipts_file_survives_target_process_crash": true,
+    "crash_replay_does_not_resurrect_cleared_message": true,
+    "crash_replay_removes_source_outbox": true,
+    "real_settlement_stays_disabled": true
+  },
+  "passed": true,
+  "arena_authority": null,
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "admission_fixture": {
+    "jar_sha256": "80579a1d0663126ead03e356ddae6f7d9c858d8e4f744a81745f88d98fc298c1",
+    "sources": {
+      "ArenaInputFixture.java": "a84b18f29f876f28b33530db35be6f8ce69efef90c12881a6790ebf19509e2e1",
+      "plugin.yml": "7d9b80789842fcaec83c9bba5ae4149bc90c6ffbb20b5b4a9afa20b3c7e6c76b"
+    }
+  },
+  "submission_admission": {
+    "actor_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "other_actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "executed_after_drain": 5,
+    "rejected_command": "/genesis protocol relay hub_b d0b5e70c-681a-3409-b706-b8dcb1ff5dce 41",
+    "outboxes_before": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    },
+    "outboxes_after": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    }
+  },
+  "protocol_task_admission": {
+    "sender_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "recipient_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "local_sender_id": "c3ed634d-f8b8-3f60-8660-2b03b9862c01",
+    "floods": [
+      {
+        "gate": "submissions",
+        "attempts": 2000,
+        "first_pending": 4,
+        "total_pending": 5,
+        "rejected": 1996,
+        "executed": 5
+      },
+      {
+        "gate": "recipients",
+        "attempts": 2000,
+        "first_pending": 4,
+        "total_pending": 5,
+        "rejected": 1996,
+        "executed": 5
+      },
+      {
+        "gate": "forwarding",
+        "attempts": 2000,
+        "first_pending": 16,
+        "total_pending": 17,
+        "rejected": 1984,
+        "executed": 17
+      },
+      {
+        "gate": "notifications",
+        "attempts": 2000,
+        "first_pending": 16,
+        "total_pending": 17,
+        "rejected": 1984,
+        "executed": 17
+      }
+    ],
+    "packets": [
+      {
+        "sequence": 46,
+        "message_id": "12d0b3ef-c732-4a5c-b6a1-b914b4afc1d2",
+        "encoded": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYhLQs+/HMkpctqG5FLSvwdLtcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjQ2AAABohPK89UAAAGiE8zIlZqgvkEQyupnEF92rGEI2ozM4Gh/BSjrXB1dwOd+jlUx",
+        "sha256": "4ce9448a4c7cb18b944e95c0434272be6c64d02c4faa541dd84e91adf81fb4fd"
+      },
+      {
+        "sequence": 47,
+        "message_id": "e9fabe0c-0a06-46ae-957a-bc681953eddd",
+        "encoded": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYun6vgwKBkaulXq8aBlT7d3tcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjQ3AAABohPLNN8AAAGiE80Jn7nvjJrz7axuyWmLjioS0gMsMyyp+dXc/1z38RDlC0VR",
+        "sha256": "cb31886365babfaa22b645b46c982b0c4f0b504efec58c53132e1d948a965c3f"
+      }
+    ],
+    "checkpoints": {
+      "initial": "d321bef72c7944515d441a3fb17a4aa8e0168e9e4dd2393c506d42c7b1cdf03f",
+      "after_floods": "d321bef72c7944515d441a3fb17a4aa8e0168e9e4dd2393c506d42c7b1cdf03f",
+      "after_local_rejections": "d321bef72c7944515d441a3fb17a4aa8e0168e9e4dd2393c506d42c7b1cdf03f",
+      "local_committed": "20d43ae1897077ca1620d72cf7161c56828cc1c461464789f2408811b3d50feb",
+      "local_cleared": "d321bef72c7944515d441a3fb17a4aa8e0168e9e4dd2393c506d42c7b1cdf03f",
+      "recipient_blocked": "d321bef72c7944515d441a3fb17a4aa8e0168e9e4dd2393c506d42c7b1cdf03f",
+      "recipient_committed": "e2f723e2b42355c23041efad72255c3954fd34a3befb57a6ccaf921adcbd0561",
+      "recipient_cleared": "8b57885cacf669f2f5ca18b38569b07bc54b8961f82dc3fc3f59e665b44cb993",
+      "recipient_replayed": "8b57885cacf669f2f5ca18b38569b07bc54b8961f82dc3fc3f59e665b44cb993",
+      "carrier_blocked": "8b57885cacf669f2f5ca18b38569b07bc54b8961f82dc3fc3f59e665b44cb993",
+      "carrier_committed": "7ac987bcea45673c59008ad8bd59ac52e1d4be6cb360570ee3d69634aad95d4c",
+      "final_cleared": "d3365cc4f41b96fd3ec2bfad087e0a8254dd03c1a3ee8c67c2f82a54b13db671"
+    }
+  },
+  "duration_seconds": 136.6
+}
