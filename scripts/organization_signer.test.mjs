@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash, generateKeyPairSync, randomUUID, X509Certificate } from 'node:crypto'
-import { chmodSync, copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { request as httpsRequest } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { once } from 'node:events'
-import { startSigningService } from './organization_signer.mjs'
+import { canonicalReceiptJson, startSigningService } from './organization_signer.mjs'
 import { signingKeyInfo, verifyDesignSignature } from './design_exchange.mjs'
 import { verifyArenaReview } from './arena_review_sign.mjs'
 
@@ -114,6 +114,16 @@ function seal(change, source = blueprint) {
   return result.stdout
 }
 
+function largeProgram() {
+  const names = Array.from({ length: 256 }, (_, i) => `n${String(i).padStart(3, '0')}${'x'.repeat(60)}`)
+  return seal(value => {
+    value.nodes = names.map((id, i) => ({ id, operation: i < 2 ? 'CONSTANT' : 'ADD',
+      inputType: i < 2 ? 'NONE' : 'INTEGER', outputType: 'INTEGER', parameters: i < 2 ? { value: '1' } : {} }))
+    value.edges = names.slice(2).flatMap((_, i) => [i, i + 1].map(from => ({ from: names[from], to: names[i + 2] })))
+    value.maxInstructionsPerStep = 4096
+  }, readFileSync('stargenesis-design/src/main/resources/examples/program.json'))
+}
+
 test('mTLS author signing returns a Java-verified artifact only with a durable receipt', async t => {
   const f = await fixture(t), request = designRequest()
   const info = await call(f, tls.author, '/v1/keys')
@@ -217,7 +227,8 @@ test('failure after receipt publication returns no signature and retry synchroni
     assert.ok(!Object.hasOwn(result.body, 'result'))
     assert.equal(f.audit.records.size, 1)
   }
-  const original = [...f.audit.records.values()][0]
+  const entry = [...f.audit.records.values()][0]
+  const original = f.audit.find(tls.author.fingerprint, request.requestId, entry.requestHash)
   f.audit.synchronize = synchronize
   const recovered = await call(f, tls.author, '/v1/sign/design', request)
   assert.equal(recovered.status, 200)
@@ -336,4 +347,110 @@ test('a killed owned process retains its lock and its durable receipt can be exp
   unlinkSync(lock)
   const restored = await startSigningService(f.path); t.after(() => restored.close())
   assert.deepEqual(await call(restored, tls.author, '/v1/sign/design', request), first)
+})
+
+for (const fault of ['absent', 'unreadable', 'readable-link', 'dangling-link', 'directory', 'checksum', 'resealed']) {
+  test(`a ${fault} receipt withholds replay and restoring it returns the original result`,
+    { skip: fault === 'unreadable' && (process.platform === 'win32' || process.getuid?.() === 0)
+      || fault.endsWith('link') && process.platform === 'win32' }, async t => {
+      const f = await fixture(t), request = designRequest()
+      const first = await call(f, tls.author, '/v1/sign/design', request)
+      assert.equal(first.status, 200)
+      const receipt = join(f.config.audit.directory, `${f.audit.id(tls.author.fingerprint, request.requestId)}.receipt`)
+      const saved = join(f.directory, 'original.receipt'), original = readFileSync(receipt)
+      renameSync(receipt, saved)
+      try {
+        if (fault === 'unreadable') { privateWrite(receipt, original); chmodSync(receipt, 0o000) }
+        else if (fault.endsWith('link')) symlinkSync(fault === 'readable-link' ? saved : join(f.directory, 'missing'), receipt)
+        else if (fault === 'directory') mkdirSync(receipt)
+        else if (fault === 'checksum' || fault === 'resealed') {
+          const changed = JSON.parse(original); changed.payload.signedAt++
+          if (fault === 'resealed') changed.checksum = sha(canonicalReceiptJson(changed.payload))
+          privateWrite(receipt, JSON.stringify(changed))
+        }
+        const denied = await call(f, tls.author, '/v1/sign/design', request)
+        assert.deepEqual(denied, { status: 503, body: { error: 'SIGNING_UNAVAILABLE' }, noStore: 'no-store' })
+        assert.equal(f.audit.records.size, 1); assert.equal(f.audit.head, first.body.receiptSha256)
+        assert.deepEqual(readFileSync(saved), original)
+        if (fault === 'absent') assert.ok(!existsSync(receipt))
+        else if (fault.endsWith('link')) assert.ok(lstatSync(receipt).isSymbolicLink())
+        else if (fault === 'directory') assert.deepEqual(readdirSync(receipt), [])
+      } finally {
+        if (fault === 'directory') rmdirSync(receipt)
+        else if (fault !== 'absent') unlinkSync(receipt)
+        renameSync(saved, receipt)
+      }
+      assert.deepEqual(await call(f, tls.author, '/v1/sign/design', request), first)
+      assert.deepEqual(readFileSync(receipt), original)
+    })
+}
+
+test('large receipt commits and restart verification fit a 64 MiB old-space limit', t => {
+  const document = largeProgram()
+  assert.ok(document.length > 100_000, 'The fixture must retain a large canonical, Java-validated document')
+  const directory = mkdtempSync(join(root, 'large-audit-')), source = join(directory, 'program.json')
+  privateWrite(source, document)
+  const results = ['commit', 'reload'].map(mode => {
+    const child = spawnSync(process.execPath, ['--expose-gc', '--max-old-space-size=64',
+      'scripts/fixtures/signing_audit_memory.mjs', mode, join(directory, 'audit'), source, '512'],
+    { encoding: 'utf8', timeout: 60_000 })
+    assert.equal(child.status, 0, child.stderr)
+    const value = JSON.parse(child.stdout)
+    assert.equal(value.count, 512); assert.ok(value.firstAndLastVerified && value.capacityAndConflictVerified)
+    assert.ok(value.heapUsed < 32 * 1024 * 1024, 'Full signed payloads must not accumulate in the retained heap')
+    return value
+  })
+  assert.equal(results[0].auditHead, results[1].auditHead)
+  t.diagnostic(JSON.stringify(results))
+})
+
+test('a full 4096-record ledger preserves mTLS retries and its anchored offline audit', async t => {
+  const f = await fixture(t, config => {
+    config.audit.maxRecords = 4096
+    config.clients[0].grants[0].kinds.push('PROGRAM')
+  })
+  const document = largeProgram()
+  const firstRequest = designRequest(document), first = await call(f, tls.author, '/v1/sign/design', firstRequest)
+  assert.equal(first.status, 200)
+  const selected = [{ request: firstRequest, response: first }]
+  // Seed the remaining valid receipts through the production commit API; this is not 4096 HTTP submissions.
+  for (let i = 2; i <= 4096; i++) {
+    const request = designRequest(document)
+    const digest = sha(canonicalReceiptJson({ endpoint: '/v1/sign/design', ...request }))
+    const record = f.audit.commit(tls.author.fingerprint, request.requestId, digest, first.body.result, f.configurationSha256)
+    if (i === 2048 || i === 4096) selected.push({ request,
+      response: { status: 200, noStore: 'no-store', body: { ...record.payload, receiptSha256: record.checksum } } })
+  }
+  const head = f.audit.head
+  assert.equal(f.audit.records.size, 4096)
+  await f.close()
+  const restored = await startSigningService(f.path); t.after(() => restored.close())
+  for (const item of selected)
+    assert.deepEqual(await call(restored, tls.author, '/v1/sign/design', item.request), item.response)
+  const full = await call(restored, tls.author, '/v1/sign/design', designRequest(document))
+  assert.equal(full.status, 503); assert.equal(full.body.error, 'AUDIT_CAPACITY_REACHED')
+  assert.equal(restored.audit.head, head); assert.equal(restored.audit.records.size, 4096)
+  await restored.close()
+  const audit = spawnSync(process.execPath, ['--max-old-space-size=64', 'scripts/organization_signer.mjs',
+    '--audit-directory', f.config.audit.directory, '--expected-head', head, '--expected-records', '4096'],
+  { encoding: 'utf8', timeout: 60_000 })
+  assert.equal(audit.status, 0, audit.stderr)
+  assert.deepEqual(JSON.parse(audit.stdout), { valid: true, auditRecords: 4096, auditHead: head })
+  // A valid outer checksum must not allow a damaged signature in a middle receipt.
+  const middle = selected[1].request
+  const path = join(f.config.audit.directory, `${f.audit.id(tls.author.fingerprint, middle.requestId)}.receipt`)
+  const original = readFileSync(path), changed = JSON.parse(original)
+  const artifact = Buffer.from(changed.payload.result.artifactBase64, 'base64'); artifact[artifact.length - 1] ^= 1
+  changed.payload.result.artifactBase64 = artifact.toString('base64')
+  changed.checksum = sha(canonicalReceiptJson(changed.payload))
+  try {
+    privateWrite(path, JSON.stringify(changed))
+    const invalid = spawnSync(process.execPath, ['--max-old-space-size=64', 'scripts/organization_signer.mjs',
+      '--audit-directory', f.config.audit.directory, '--expected-head', head, '--expected-records', '4096'],
+    { encoding: 'utf8', timeout: 60_000 })
+    assert.notEqual(invalid.status, 0); assert.match(invalid.stderr, /Invalid design signature/)
+  } finally { privateWrite(path, original) }
+  t.diagnostic(JSON.stringify({ seededReceipts: 4095, realMtlSSigningRequests: 1,
+    replayedSequences: [1, 2048, 4096], documentBytes: document.length,
+    auditHead: head, anchoredOfflineAuditOldSpaceMiB: 64, invalidMiddleSignatureRejected: true }))
 })

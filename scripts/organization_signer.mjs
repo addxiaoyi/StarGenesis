@@ -196,34 +196,45 @@ export class SigningAuditLedger {
     const names = entries.filter(name => name !== '.signer.lock' && !/^\.sgdesign-[0-9a-f]{32}\.tmp$/.test(name))
     if (names.length > this.maxRecords || names.some(name => !/^[0-9a-f]{64}\.receipt$/.test(name)))
       throw new Error('Unknown audit entries or audit capacity exceeded')
-    const records = names.map(name => {
-      const envelope = parseJson(readBoundedFile(join(this.directory, name), MAX_RECEIPT, true))
-      object(envelope, ['payload', 'checksum'])
-      const { payload, checksum } = envelope
-      object(payload, ['version', 'sequence', 'previous', 'client', 'requestId', 'requestHash', 'signedAt', 'configurationSha256', 'result'])
-      if (payload.version !== 1 || checksum !== sha(canonicalReceiptJson(payload)) || !Number.isSafeInteger(payload.sequence)
-          || payload.sequence < 1 || !Number.isSafeInteger(payload.signedAt) || payload.signedAt < 0)
-        throw new Error('Invalid audit receipt or checksum')
-      text(payload.previous, HASH); text(payload.client, HASH); text(payload.requestId, UUID); text(payload.requestHash, HASH)
-      text(payload.configurationSha256, HASH)
-      if (name !== `${this.id(payload.client, payload.requestId)}.receipt`) throw new Error('Receipt identity mismatch')
-      validateResult(payload.result)
-      return envelope
-    }).sort((a, b) => a.payload.sequence - b.payload.sequence)
-    this.records = new Map(); this.head = ZERO
+    // Verify one complete receipt at a time; retain only its bounded replay/chain index.
+    const records = names.map(name => this.indexRecord(this.readReceipt(name)))
+      .sort((a, b) => a.sequence - b.sequence)
+    const index = new Map(); let head = ZERO
     for (const record of records) {
-      if (record.payload.sequence !== this.records.size + 1 || record.payload.previous !== this.head)
+      if (record.sequence !== index.size + 1 || record.previous !== head)
         throw new Error('Audit receipt chain is incomplete or reordered')
-      this.records.set(this.id(record.payload.client, record.payload.requestId), record)
-      this.head = record.checksum
+      index.set(record.id, record)
+      head = record.checksum
     }
+    this.records = index; this.head = head
     this.unavailable = false
+  }
+  readReceipt(name) {
+    const envelope = parseJson(readBoundedFile(join(this.directory, name), MAX_RECEIPT, true))
+    object(envelope, ['payload', 'checksum'])
+    const { payload, checksum } = envelope
+    object(payload, ['version', 'sequence', 'previous', 'client', 'requestId', 'requestHash', 'signedAt', 'configurationSha256', 'result'])
+    if (payload.version !== 1 || checksum !== sha(canonicalReceiptJson(payload)) || !Number.isSafeInteger(payload.sequence)
+        || payload.sequence < 1 || !Number.isSafeInteger(payload.signedAt) || payload.signedAt < 0)
+      throw new Error('Invalid audit receipt or checksum')
+    text(payload.previous, HASH); text(payload.client, HASH); text(payload.requestId, UUID); text(payload.requestHash, HASH)
+    text(payload.configurationSha256, HASH)
+    if (name !== `${this.id(payload.client, payload.requestId)}.receipt`) throw new Error('Receipt identity mismatch')
+    validateResult(payload.result)
+    return envelope
+  }
+  indexRecord({ payload, checksum }) {
+    return { id: this.id(payload.client, payload.requestId), sequence: payload.sequence,
+      previous: payload.previous, requestHash: payload.requestHash, checksum }
   }
   id(client, requestId) { return sha(Buffer.from(`${client}\n${requestId}`)) }
   find(client, requestId, requestHash) {
     if (this.unavailable) this.reload()
-    const record = this.records.get(this.id(client, requestId))
-    if (record && record.payload.requestHash !== requestHash) reject(409, 'REQUEST_ID_CONFLICT')
+    const entry = this.records.get(this.id(client, requestId))
+    if (!entry) return undefined
+    if (entry.requestHash !== requestHash) reject(409, 'REQUEST_ID_CONFLICT')
+    const record = this.readReceipt(`${entry.id}.receipt`)
+    if (record.checksum !== entry.checksum) throw new Error('Audit receipt changed after indexing')
     return record
   }
   synchronize() {
@@ -245,7 +256,7 @@ export class SigningAuditLedger {
       try { this.reload() } catch { this.unavailable = true }
       reject(503, 'AUDIT_COMMIT_FAILED')
     }
-    this.records.set(id, record); this.head = record.checksum
+    this.records.set(id, this.indexRecord(record)); this.head = record.checksum
     return record
   }
 }
