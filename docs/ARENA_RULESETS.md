@@ -98,6 +98,17 @@ passed 452 tests and reproduced their frozen artifact hashes; all runtime test p
 See [input-admission-20261125.json](evidence/p8/input-admission-20261125.json) for source snapshots,
 build results, command logs and the exact scope. These are functional results, with no performance claim.
 
+The same production JAR subsequently passed 29 cluster checks on each server, including actual signed
+relay requests under admission pressure. A console-only test fixture holds four permits for one UUID
+while the client sends commands through Velocity. Three observed retries reach that UUID's quota and
+retain the identical outbox packet and committed checkpoint; another player can query the room.
+Releasing the permits commits the join once, and replay is rejected by the room revision. A separate
+leave request expires after its original 30 seconds; releasing capacity and replaying it cannot remove
+the player. The four original packets were independently decoded and HMAC-checked against the temporary
+test configuration before archiving. See [relay-admission-20261125.json](evidence/p8/relay-admission-20261125.json).
+Reproduce with the proxy harness's `--arena-only --arena-cluster --arena-admission --etcd ...` options.
+This extra flag compiles and installs the diagnostic plugin only in fresh test backend directories.
+
 On 2026-11-25, Paper 1.21.11-132 and Folia 1.21.11-14 each passed 43 checks with five non-operator offline clients and the Java 21 JAR `529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d`. Real commands exercise UUID seats, host-only operations, locked rosters, spectator rejection, tick validation, invalid actions and immutable submissions. POSIX directory write faults cover lobby start, partial input, the final input that advances a whole turn, repeated timeout commits and room deletion. Failed writes preserve both the last checkpoint bytes and the public in-memory state; repaired writes can retry.
 
 Three intentional SIGKILLs per server cover a partial turn, a committed turn and three consecutive failed timeout commits. All five clients remain connected at each crash. Reconnected UUIDs recover their seats and exact committed data. A pending east movement survives timeout failures and the third crash, then applies once when the remaining players submit. Old-tick replays cannot advance the match again. The final server lifecycle stops normally. Results, command transcripts and every lifecycle are archived in [commit-recovery-20261125.json](evidence/p8/commit-recovery-20261125.json), including the initial harness failure caused by unpaced commands hitting Minecraft's normal rate limit.

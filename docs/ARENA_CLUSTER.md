@@ -65,6 +65,12 @@ etcd、其 CA/客户端证书和所有 Minecraft 后端管理员属于同一受�
 
 版本和动作校验防止重复修改，不承诺向客户端返回“恰好一次”的成功回复。已成功提交的管理请求在重放时可能收到当前 revision 已改变；过期请求明确返回结果未知，玩家应先查询现状。请求的原创建时间、期限、玩家和网络身份须与回包一致，才删除 outbox。房间通知使用短期路由缓存，接管后的远程玩家可先查询房间以重新建立通知路径；查询结果才是当前状态依据。
 
+房间入口的本地和 peer 请求共用玩家 UUID 配额。临时限流不返回终止回包，原始 outbox 保持原字节及
+30 秒期限；恢复容量后继续重试，到期则按原规则停止。`--arena-admission` 可在实服集群测试中验证该行为，
+包括另一 UUID 正常查询、成功后重放的 revision 拒绝、持续限流到期及过期重放。冻结 `1173b8...` 构件在
+Paper/Folia 上各通过 29 项，原始包、独立 HMAC/期限复核和日志见
+[relay-admission-20261125.json](evidence/p8/relay-admission-20261125.json)。
+
 ## 可复现验证
 
 测试工具固定使用 etcd 3.7.4 Linux/amd64，下载地址及归档/二进制 SHA-256 固定在 `scripts/fetch_test_etcd.py`；运行 `python3 scripts/fetch_test_etcd.py --directory .work/etcd-tools` 只下载并校验，不启动服务。其他平台由管理员提供已经核验的二进制。

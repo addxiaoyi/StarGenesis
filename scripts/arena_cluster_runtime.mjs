@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { appendFileSync, existsSync, readFileSync, readdirSync, watch, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
 
 /** Starts only owned, authenticated local etcd members and exposes bounded fault controls. */
 export async function startArenaTestCluster(options) {
@@ -98,6 +99,87 @@ export async function testArenaCluster(context) {
     const value = (await cluster.control({ action: 'get', key })).value
     return value === null ? null : Buffer.from(value, 'base64')
   }
+  const limitedActor = offlinePlayerUuid(target.username)
+  const gatewayOutbox = join(data('hub_b'), 'arena-relay', 'outbox')
+  async function quota(verb) {
+    const start = result.servers.hub_a.output.length
+    const marker = `SGINPUT QUOTA ${limitedActor} | ${verb === 'status' ? 'pending' : verb.toUpperCase()}`
+    children.get('hub_a').stdin.write(`arenainputquota ${verb} ${limitedActor}\n`)
+    await waitFor(() => result.servers.hub_a.output.slice(start).includes(marker), 5_000, marker)
+    const message = result.servers.hub_a.output.slice(start).split('\n').find(line => line.includes(marker))
+    if (verb !== 'status') return message
+    const values = message.match(/pending (\d+) \| seen (-?\d+)/)
+    assert.ok(values, message)
+    return { pending: Number(values[1]), seen: values[2] }
+  }
+  async function observeRetries(path, packet, key, frozen, observations) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await pause(1_200)
+      const current = await quota('status')
+      assert.equal(current.pending, 4, 'Only the four fixture permits remain held')
+      assert.ok(BigInt(current.seen) > BigInt(observations.at(-1).seen), 'Authenticated retry reached admission')
+      assert.ok(readFileSync(path).equals(packet), 'Retry preserves the original signed packet')
+      assert.ok((await bytes(key)).equals(frozen), 'Denied retry leaves the committed room unchanged')
+      observations.push(current)
+    }
+  }
+  async function limitedJoin(room, key) {
+    await quota('hold')
+    const observations = [await quota('status')]
+    const frozen = await bytes(key)
+    let held = true
+    try {
+      const queued = await remote(target, `join ${room} 1 red:2`, '跨服竞技请求已持久排队')
+      const requestId = queued.match(/requestId=([0-9a-f-]{36})/)[1]
+      const path = join(gatewayOutbox, requestId + '.bin'), packet = readFileSync(path)
+      await observeRetries(path, packet, key, frozen, observations)
+      check('admission_authenticated_retries_reach_same_actor_quota')
+      check('admission_retries_preserve_signed_packet_and_checkpoint')
+      await command(source, `match ${room}`, '你的座位 red:1')
+      check('admission_another_player_can_query_while_peer_is_limited')
+      const joined = waitForMessage(target, value => value.includes('远程竞技结果 | 已加入竞技房间'),
+        'held request succeeds after release', 10_000)
+      await quota('release'); held = false
+      await joined
+      check('admission_success_removes_original_outbox', !existsSync(path))
+      const status = await remote(target, `match ${room}`, '你的座位 red:2')
+      check('admission_released_request_commits_once', /revision 2\b/.test(status))
+      const committed = await bytes(key)
+      const replay = waitForMessage(target, value => value.includes('Room revision is 2;'), 'successful admission replay', 10_000)
+      writeFileSync(path, packet)
+      await replay
+      check('admission_success_replay_is_revision_fenced', !existsSync(path) && (await bytes(key)).equals(committed))
+      result.admission_join = { request_id: requestId, packet_sha256: createHash('sha256').update(packet).digest('hex'),
+        original_packet: packet.toString('base64'), observations, committed_revision: 2 }
+    } finally { if (held) await quota('release') }
+  }
+  async function limitedExpiry(room, key) {
+    await quota('hold')
+    const observations = [await quota('status')], frozen = await bytes(key)
+    let held = true
+    try {
+      const expired = waitForMessage(target, value => value.includes('远程竞技请求超时，结果未知'),
+        'limited request retains original expiry', 38_000)
+      const started = Date.now()
+      const queued = await remote(target, `leave ${room} 4`, '跨服竞技请求已持久排队')
+      const requestId = queued.match(/requestId=([0-9a-f-]{36})/)[1]
+      const path = join(gatewayOutbox, requestId + '.bin'), packet = readFileSync(path)
+      await observeRetries(path, packet, key, frozen, observations)
+      check('admission_expiring_request_retries_without_mutation')
+      await expired
+      const elapsed = Date.now() - started
+      check('admission_denial_does_not_extend_request_lifetime', elapsed >= 29_000 && elapsed <= 36_000
+        && !existsSync(path) && (await bytes(key)).equals(frozen))
+      await quota('release'); held = false
+      const replay = waitForMessage(target, value => value.includes('远程竞技请求超时，结果未知'),
+        'expired admission replay', 10_000)
+      writeFileSync(path, packet)
+      await replay
+      check('admission_expired_replay_cannot_mutate_room', !existsSync(path) && (await bytes(key)).equals(frozen))
+      result.admission_expiry = { request_id: requestId, packet_sha256: createHash('sha256').update(packet).digest('hex'),
+        original_packet: packet.toString('base64'), observations, elapsed_millis: elapsed }
+    } finally { if (held) await quota('release') }
+  }
   await owner('hub_a')
   check('authenticated_cluster_bootstraps_one_owner')
   const blue = await connectBot('SgClusterBlue', 'localhost')
@@ -109,10 +191,12 @@ export async function testArenaCluster(context) {
   result.arena_room_id = room
   await remote(target, 'rooms', room)
   await command(source, `join ${room} red:1`, '已加入竞技房间')
-  await remote(target, `join ${room} 1 red:2`, '已加入竞技房间')
+  if (options.arenaAdmission) await limitedJoin(room, key)
+  else await remote(target, `join ${room} 1 red:2`, '已加入竞技房间')
   await command(blue, `join ${room} blue:1`, '已加入竞技房间')
   await command(peer, `join ${room} blue:2`, '已加入竞技房间')
   check('cluster_players_join_from_both_backends')
+  if (options.arenaAdmission) await limitedExpiry(room, key)
   await command(source, `ready ${room}`, '竞技对局开始')
   await remote(target, `act ${room} 0 east`, '已提交本回合动作 1/4')
   const pending = await bytes(key)

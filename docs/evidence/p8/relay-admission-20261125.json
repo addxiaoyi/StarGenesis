@@ -1,0 +1,139 @@
+{
+  "phase": "P8 actual authenticated relay admission, retry and expiry",
+  "created_at": "2026-11-25T15:26:26.306505+00:00",
+  "plugin_sha256": "1173b8e10591520e3493a561e5b072a970532817e7b0b831063ed3c90d759d94",
+  "production_build_evidence": "input-admission-20261125.json",
+  "runtime": {
+    "paper": {
+      "passed": true,
+      "checks": 29,
+      "independent_packet_review": {
+        "join": {
+          "request_id": "27911239-5cf7-45c4-8ad1-c5f122937ae4",
+          "actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+          "arguments": [
+            "join",
+            "70f7f73f-da33-4f04-9ebb-e7c0e688961b",
+            "1",
+            "red:2"
+          ],
+          "created_at_millis": 1795619927062,
+          "expires_at_millis": 1795619957062,
+          "lifetime_millis": 30000,
+          "hmac_verified_locally": true,
+          "signature_scope": "HMAC checked against the temporary test backend configuration. The test secret is not archived.",
+          "retry_arrival_observations": 3
+        },
+        "expiry": {
+          "request_id": "18bc7305-ea11-4c4b-802d-9bdaaafbab19",
+          "actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+          "arguments": [
+            "leave",
+            "70f7f73f-da33-4f04-9ebb-e7c0e688961b",
+            "4"
+          ],
+          "created_at_millis": 1795619933162,
+          "expires_at_millis": 1795619963162,
+          "lifetime_millis": 30000,
+          "hmac_verified_locally": true,
+          "signature_scope": "HMAC checked against the temporary test backend configuration. The test secret is not archived.",
+          "retry_arrival_observations": 3
+        }
+      },
+      "expiry_elapsed_millis": 30590,
+      "owned_pids_confirmed_exited": [
+        2217406,
+        2224048,
+        2218124,
+        2217747,
+        2217266,
+        2217267,
+        2217268
+      ]
+    },
+    "folia": {
+      "passed": true,
+      "checks": 29,
+      "independent_packet_review": {
+        "join": {
+          "request_id": "759b5407-97be-4537-a2a8-e3ec1ebd1a55",
+          "actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+          "arguments": [
+            "join",
+            "ef07be91-70a0-48a6-ab82-c1f684903d26",
+            "1",
+            "red:2"
+          ],
+          "created_at_millis": 1795620165394,
+          "expires_at_millis": 1795620195394,
+          "lifetime_millis": 30000,
+          "hmac_verified_locally": true,
+          "signature_scope": "HMAC checked against the temporary test backend configuration. The test secret is not archived.",
+          "retry_arrival_observations": 3
+        },
+        "expiry": {
+          "request_id": "726a26ed-7224-4f93-834d-e11c30477d57",
+          "actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+          "arguments": [
+            "leave",
+            "ef07be91-70a0-48a6-ab82-c1f684903d26",
+            "4"
+          ],
+          "created_at_millis": 1795620172344,
+          "expires_at_millis": 1795620202344,
+          "lifetime_millis": 30000,
+          "hmac_verified_locally": true,
+          "signature_scope": "HMAC checked against the temporary test backend configuration. The test secret is not archived.",
+          "retry_arrival_observations": 3
+        }
+      },
+      "expiry_elapsed_millis": 30297,
+      "owned_pids_confirmed_exited": [
+        2227299,
+        2236423,
+        2227860,
+        2227552,
+        2227119,
+        2227120,
+        2227121
+      ]
+    }
+  },
+  "node_regression": {
+    "passed": 49,
+    "failed": 0
+  },
+  "scope": [
+    "Synthetic offline clients, actual Paper/Folia, Velocity and mutual TLS etcd on the shared local host.",
+    "Console-only trusted diagnostics hold four real production admission permits for one UUID and observe that same quota while signed requests arrive. No command or admission limit is disabled.",
+    "Three observed retries retain the identical signed packet and committed checkpoint; another UUID can query. Release commits the pending join once; replay is revision fenced.",
+    "A held leave request expires at its original 30-second deadline; release and replay cannot apply it later.",
+    "Functional verification only. No human, complete anti-cheat, machine power-loss or performance acceptance."
+  ],
+  "files": {
+    "folia/logs/hub_a-1795620119980-1.log": "bdee9acc986a0e2e542fd42a4206964da355844eebc7f7833df5a7457f2c8a05",
+    "folia/logs/hub_b-1795620119980-1.log": "eb88035f106445b6219ad7ac622fc023f6d2edf7dbbe874c321b26639f893068",
+    "folia/logs/hub_b-1795620119980-2.log": "0f388cdeccfcb1ecae5e6da1dfc5fae2dcbf3f016b33b1d2117c6a69a4fadadd",
+    "folia/logs/m0.log": "59e78b2e4d61c0b8da265ff5ab7b36e66bb105bb11987086b23ba7b7ff53a3e6",
+    "folia/logs/m1.log": "0e61ebe202ebe34e9160d50deeed5e049e951f1ca39b677e4fb1da45d7f5e3a6",
+    "folia/logs/m2.log": "d06ceed509501002719c34633806feacab7c9dbd5bdacd98d32233a9b3fab844",
+    "folia/logs/velocity-1795620119980-1.log": "abb68e592f6bf80bd067947bcd69d1f0b0c902a7131d834323702724874e0e90",
+    "folia/result.json": "617366956d93cf7bfdd72f1aca80d4a779343843dd52339436055a1a745d11cf",
+    "node-regression.log": "2e2ad01778462952f71a65859a4c6d4c0404da0155839d342e0b46b516bc64e1",
+    "paper/logs/hub_a-1795619883151-1.log": "449616955c4152d9f0c8dfcb3f33f9d8fe7c560eaebdb14b524eedeb7fc4e3f1",
+    "paper/logs/hub_b-1795619883151-1.log": "c28aaf3512087013bb7bfa05f465c49be38df31c50f730a602c1eda343fc6907",
+    "paper/logs/hub_b-1795619883151-2.log": "8368f395c7f7d8a551552ad8fc6ede71427142f9e09d844c3020cbbbb66fd530",
+    "paper/logs/m0.log": "4871ab678f86299fca742c7c11eb84d0b14966a089b40d9740484d9ad9daec95",
+    "paper/logs/m1.log": "c9bc2d6309ecaf372206c965326d7a1e4f6887f18cba0b4c761cfce5c74b3b34",
+    "paper/logs/m2.log": "e1154a4a8a96b0ee3d2653881e58ce64dc3592b6d2d0bbcf764d47e475fc99ba",
+    "paper/logs/velocity-1795619883151-1.log": "4707530dff1f5fd8b6110a1c2ef51f737e4af27009070c5ad2e4c4c5815d9e6a",
+    "paper/result.json": "92d24a767932fd0eb9d54cbb4a9ee77efabe6c2138954abb20e48a9744afe8ae",
+    "sequence.json": "d0b7c3963c5ad34632ffe105b85877d7c105c33bc64680bc6593382f04ee44ff",
+    "sequence.py": "df0ea736fff5354b5fc16a3241b5c4beabf47482c5c959f43da6d86dc1e41e65",
+    "source/scripts/arena_cluster_faults.py": "1ca7335e25b7429e258c611f6ffd75889dc14d9a535bea4487f911d021ebc050",
+    "source/scripts/arena_cluster_runtime.mjs": "0b20a65b9f8b529cfa06662eccc852055f05beeb88f504a91be928ab4f199995",
+    "source/scripts/fixtures/arena-input/ArenaInputFixture.java": "fcc22fffff9afdc541d2918bea526c84b5f54f44ff39dfca7eebdd67e1da3c55",
+    "source/scripts/fixtures/arena-input/plugin.yml": "11399b28a527b6ccebead9fe17d1ef3e8a57475b0485060f45cae4f04d32495e",
+    "source/scripts/protocol_proxy_smoke.mjs": "721ebe7f2ddd3d5feaeacf3ae03b72f01da6dbd72945d22f5563d1c3d2323110"
+  }
+}
