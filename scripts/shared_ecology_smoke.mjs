@@ -309,7 +309,7 @@ async function run() {
   await command(owner, `add ${groupId} ${memberId}`, '共享生态成员已添加。')
   check('member_listing_shows_joined_group', (await command(member, 'list', groupId)).includes('成员'))
   check('new_member_reads_tick_zero', (await command(member, `status ${groupId}`, '步数=0')).includes('步数=0'))
-  check('member_advances_shared_tick', (await command(member, `step ${groupId}`, '第 1 步')).includes('第 1 步'))
+  check('member_advances_shared_tick', (await command(member, `step ${groupId} 0`, '第 1 步')).includes('第 1 步'))
   check('owner_observes_member_step', (await command(owner, `status ${groupId}`, '步数=1')).includes('步数=1'))
 
   const deniedDisband = await command(member, `disband ${groupId}`, 'Only the ecology group owner')
@@ -317,7 +317,7 @@ async function run() {
   await command(member, `leave ${groupId}`, '你已离开共享生态组。')
   check('left_member_cannot_find_group', (await command(member, 'list', '你还没有加入')).includes('你还没有加入'))
   await command(owner, `add ${groupId} ${memberId}`, '共享生态成员已添加。')
-  await command(member, `step ${groupId}`, '第 2 步')
+  await command(member, `step ${groupId} 1`, '第 2 步')
 
   await Promise.all([disconnect(owner), disconnect(member), disconnect(guest)])
   owner = null

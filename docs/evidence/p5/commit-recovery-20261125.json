@@ -1,0 +1,394 @@
+{
+  "date": "2026-11-25",
+  "scope": "Local shared Linux host, non-OP offline clients, real Paper/Folia commands and Inventory; no human, machine power-loss or long-term durability acceptance.",
+  "changes": [
+    "Step requires the observed current tick; stale concurrent menu submissions and retries cannot advance again. Inventory refreshes after rejection. Existing ecology-group/1 and ecology/4 files remain compatible.",
+    "Inaccessible group paths fail reads/deletes instead of being treated as missing; failed mutations preserve in-memory and durable state."
+  ],
+  "artifacts": {
+    "java21": {
+      "path": ".work/p5-final-java21.jar",
+      "sha256": "79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2"
+    },
+    "java25": {
+      "path": ".work/p5-final-java25.jar",
+      "sha256": "366b8604ee940805c05e00aebb747e0ec2417a5be94183daa649d0d37aa16a1a"
+    }
+  },
+  "validation": {
+    "java21_clean_verify": {
+      "tests": 414,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "java25_clean_verify": {
+      "tests": 414,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "node_tests": 46,
+    "module_boundaries": "passed",
+    "syntax_and_whitespace": "passed"
+  },
+  "runtime": {
+    "paper": {
+      "passed": true,
+      "checks": 50,
+      "plugin_sha256": "79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2",
+      "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+      "sustained_fault": {
+        "started_at": "2026-11-25T11:43:40.831Z",
+        "attempts": 237,
+        "elapsed_seconds": 179.81,
+        "failed_commits_logged": 237
+      },
+      "lifecycles": [
+        {
+          "pid": 1635968,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1641364,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1641724,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1642244,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1643267,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ]
+    },
+    "folia": {
+      "passed": true,
+      "checks": 50,
+      "plugin_sha256": "79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2",
+      "server_version": "1.21.11-14-ver/1.21.11@529aabc",
+      "sustained_fault": {
+        "started_at": "2026-11-25T11:43:41.605Z",
+        "attempts": 222,
+        "elapsed_seconds": 179.967,
+        "failed_commits_logged": 222
+      },
+      "lifecycles": [
+        {
+          "pid": 1635981,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1641403,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1641869,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1642442,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1643433,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ]
+    }
+  },
+  "fault_timing_note": "The loop kept directory writes denied for at least the requested 180 seconds. elapsed_seconds is the elapsed time at the last failed request, before its final 600 ms delay; it can be just below 180. The fault stays active through the first crash and restart. These are bounded sustained-fault checks, not long-term durability certification.",
+  "initial_runs": {
+    "checks_each": 49,
+    "description": "Earlier runs on the step-guard build, before inaccessible-path hardening; retained separately. Their exact script and build logs are archived."
+  },
+  "owned_test_jvms_exited": 20,
+  "remaining": [
+    "Human cooperation/usability",
+    "Long-term fault exposure",
+    "Machine power-loss and parent-directory durability",
+    "Isolated target-hardware performance"
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/executed-script.mjs",
+      "sha256": "8bf91b7eb63565cc0fbcb90baa475b6e4ffc274d0e5e60a71fd271603af37e3d",
+      "bytes": 23037
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-checkpoints/before_response_reconciliation.eco",
+      "sha256": "ee0118e9a44c9b82dd59348877498190a2f6527358bcf786f1d6498b1affc5fa",
+      "bytes": 2257
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-checkpoints/before_write_fault.eco",
+      "sha256": "104d22f356bcc93cc9ea3e6dc281ffd0261e756a877d55eb8a2f74b3855fd42e",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-checkpoints/final_steps.eco",
+      "sha256": "491c70319bb6b8d607555aaee40c9737ca44cb99e3ed368bbc1b50d7f1e082a8",
+      "bytes": 3137
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-checkpoints/first_menu_step.eco",
+      "sha256": "1145103b3d1224844c0667eec1b0d7d45876b9246be57eed63ba132ea3fb77fc",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-checkpoints/initial.eco",
+      "sha256": "b63b6d8ede941e6f703478771f55fa7b7f0987a92375aed29c65def85157442e",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-checkpoints/member_removed.eco",
+      "sha256": "89c9f35e1470f2b7bef926562ac2d120496504c52623eeb799c366ec158962e9",
+      "bytes": 2241
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-checkpoints/recovered_step.eco",
+      "sha256": "6194382a14aa30bbacce10beb679f3e85849359f0cc47813082fe84f78002c92",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-checkpoints/response_reconciled.eco",
+      "sha256": "ee0118e9a44c9b82dd59348877498190a2f6527358bcf786f1d6498b1affc5fa",
+      "bytes": 2257
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-commands.log",
+      "sha256": "64bb46e4ad220aeb7a8a68b9c153f56d5f9d5d3e4622bb6d5f6ade12917b3703",
+      "bytes": 82415
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial-checkpoints/before_response_reconciliation.eco",
+      "sha256": "414c0a06dc0b2fb214a40c160913d8ac6d8f1794841fef24369b4f2fbf5d168a",
+      "bytes": 2257
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial-checkpoints/before_write_fault.eco",
+      "sha256": "2dba19134536c70a3e5b73ebb4b8e728f926d1b8f3c3a192e67b42eaea9522f5",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial-checkpoints/final_steps.eco",
+      "sha256": "2604a2e3d2ca7adb006c6568b9a7caebe78d855406ae8afa71fcf9840cdd1ab9",
+      "bytes": 3137
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial-checkpoints/first_menu_step.eco",
+      "sha256": "464ef3595f0634541f943caf3037a7d8a06b433afc17447cd212b99730caaba9",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial-checkpoints/initial.eco",
+      "sha256": "f8470ed8d006c9a1a5f9e239253df0d771be8d62e6100a1fdd24019ca1df08f4",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial-checkpoints/member_removed.eco",
+      "sha256": "b8e1964f63a379aa0482b9f4cbc72c90a1b958d4b2b700ffdfdebe0d5a6a999f",
+      "bytes": 2241
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial-checkpoints/recovered_step.eco",
+      "sha256": "8439cfe6f4ba1f702eee01b156f62cbd0ee2590f962b14f537db06ce4bfaf158",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial-checkpoints/response_reconciled.eco",
+      "sha256": "414c0a06dc0b2fb214a40c160913d8ac6d8f1794841fef24369b4f2fbf5d168a",
+      "bytes": 2257
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial-commands.log",
+      "sha256": "85780e9128dde63388181430e77d05d84d14ebc685099651cb01a34ff9bf69c7",
+      "bytes": 82666
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial-server.log",
+      "sha256": "d4f03302017f9b987d63eb5eb4d9e73a81b50c1307b3e40c31fe2803557c3649",
+      "bytes": 131664
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-initial.json",
+      "sha256": "b0afd718e025d9e0667d0583d217845bae0f641503720fd635fdb9b280ed0c07",
+      "bytes": 10562
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia-server.log",
+      "sha256": "43fd792b5d93326780982269b6b4e0afc310fd9d7d89a4f7ecd1ab9fbb8b32a4",
+      "bytes": 131635
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/folia.json",
+      "sha256": "04dacc33cfeafbb8c974195c6478f71c6cd06efe7431e9e99290f7fc6299b722",
+      "bytes": 10632
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/p5-final-java21-verify.log",
+      "sha256": "16a860bf3000d0a4a6a15d2e026e95a530ab3471f17c7910234999756eee5823",
+      "bytes": 27394
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/p5-final-java25-verify.log",
+      "sha256": "113d44edae6464c9dd68fd2e694389c503464bda894c120875d0cf62240fc3c5",
+      "bytes": 26902
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/p5-node-tests.log",
+      "sha256": "e69e93e928c56239e909be449f04c1e78e829b18f0c2bd44d73ad07e03ee1f29",
+      "bytes": 9735
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/p5-recovery-initial-script.mjs",
+      "sha256": "14a65375901c9fb397948360cf653823a6cc288525b9161a690aa732f72c46f5",
+      "bytes": 22662
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/p5-tick-java21-verify.log",
+      "sha256": "b5d933ca4692c4bc97a70eaaea1481bf9f926e54e7658ec423e0de8672a5f2b0",
+      "bytes": 27390
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/p5-tick-java25-verify.log",
+      "sha256": "b8729317ac017ee779e844e69c2af0f86846ec3de05a6e3bfcbf2e6221db3618",
+      "bytes": 26906
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-checkpoints/before_response_reconciliation.eco",
+      "sha256": "ebad3211e53a5a0044a8e282ab760db8ceb0b21f424bf6edf8828166a019fa7a",
+      "bytes": 2257
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-checkpoints/before_write_fault.eco",
+      "sha256": "a4adc7a81b7d4291e7ece661c251422c7cb54bc10aa1614605c3f3abdcf3058e",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-checkpoints/final_steps.eco",
+      "sha256": "35fbdd02f79d52fa5171238be42a80b200c93a9c1a3aeb04efe58ba957cfdae1",
+      "bytes": 3137
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-checkpoints/first_menu_step.eco",
+      "sha256": "983b56c60d8166651d83d0ed77f95479b612f9d417217d955a4030adbfc733e5",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-checkpoints/initial.eco",
+      "sha256": "f1449063d54c570e30b681a604e89bdc32cb8b1b451eb4c8a8e90b6e91228698",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-checkpoints/member_removed.eco",
+      "sha256": "1b48d42dc6b1b5ad0254cef82ac54810265dd3d3eeff4c8db93c3c0f1b538e70",
+      "bytes": 2241
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-checkpoints/recovered_step.eco",
+      "sha256": "0b9e12118a8d0307832ad738b1928bdae6c027a868a751cfd692a1f658ddac38",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-checkpoints/response_reconciled.eco",
+      "sha256": "ebad3211e53a5a0044a8e282ab760db8ceb0b21f424bf6edf8828166a019fa7a",
+      "bytes": 2257
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-commands.log",
+      "sha256": "617c3998131cbc0fbef16d132ed566fab66ab2f86e262af539b480eb4e028e25",
+      "bytes": 86761
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial-checkpoints/before_response_reconciliation.eco",
+      "sha256": "e1dc084c67c95b1af75c60e692c5e967df78c40b59be43e30a4f60f363a64299",
+      "bytes": 2257
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial-checkpoints/before_write_fault.eco",
+      "sha256": "2e3b2daef8811e8505273e611a087e3ce9a0e142e6ed1869e6a81e9a27e2367e",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial-checkpoints/final_steps.eco",
+      "sha256": "5942a847a495f018d570ca939b5ecce1d65e69abc51f6a35abf7c53678ae03cc",
+      "bytes": 3137
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial-checkpoints/first_menu_step.eco",
+      "sha256": "0415165f889a488128d4b8cdf3a968454d2eb23e010c16fbf0eb98f7eadeed1e",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial-checkpoints/initial.eco",
+      "sha256": "c42f1d82eefa805cad20641e5a27fd49f65d21bcaf19a27f41ba8ce1de564932",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial-checkpoints/member_removed.eco",
+      "sha256": "014fcfc863cb4a453dbac2e8c42a018b1804a57d2cfca315ea75f906cc5c86ad",
+      "bytes": 2241
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial-checkpoints/recovered_step.eco",
+      "sha256": "66193140c8977cae7bd5385c669674ad89c89dd659817771f4f374fbdba9abe5",
+      "bytes": 2213
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial-checkpoints/response_reconciled.eco",
+      "sha256": "e1dc084c67c95b1af75c60e692c5e967df78c40b59be43e30a4f60f363a64299",
+      "bytes": 2257
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial-commands.log",
+      "sha256": "4b4446cddc40a9885683b0e4039176a616919a915f833c6b68e83a06a6786429",
+      "bytes": 87032
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial-server.log",
+      "sha256": "f1dfe6ca7fdd40c8f606bc5bc57eade9dd46e5ecd3d929c6137ec98047b8c515",
+      "bytes": 137184
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-initial.json",
+      "sha256": "ccbb2399cdc48f54f35e6741be0e11b6b9e5c603ca6051c21031a13667c9e619",
+      "bytes": 10563
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper-server.log",
+      "sha256": "28a47ef7a623bc78539e3de941758c42405dd9768b4bbd5c03adf51ba2dc738e",
+      "bytes": 136827
+    },
+    {
+      "path": "docs/evidence/p5/commit-recovery-20261125/paper.json",
+      "sha256": "35baf31bcb81ee0a48622a5aee4edee3c2e56122ac829be84345d2a0e2a15254",
+      "bytes": 10632
+    }
+  ]
+}

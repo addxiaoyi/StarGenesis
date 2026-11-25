@@ -48,3 +48,7 @@ P6 增加独立的 `factory-relay/transaction-v1.checkpoint`，上限为工厂�
 `arena-room/2` 在 v1 的校验载荷末尾增加非负 long `revision`。读取 v1 仍先校验原始文件 SHA-256、固定发布版本、席位、动作和模拟哈希，恢复为 revision 0；不重置地图、tick、积分或待提交动作。每次成功变更（含本地操作、部分动作和超时推进）增加一次 revision，下次保存原子写出 v2。无变化的动作重试不增加 revision。v2 不被旧插件读取；回滚前需保留原版本构件和数据备份，不可将运行中的新存档拷回旧插件。
 
 远程席位/房主管理要求 expected revision，回合动作沿用 expected tick 与每席位单次锁定。状态版本和房间内容同次原子提交，保存失败保持旧版本。新 `arena-relay/outbox` 与原 `factory-relay/outbox` 隔离；P6 包格式、文件名与容量不变。两者复用同一个原子发件箱实现。跨服竞技默认关闭，不自动启用真实结算。行为和过期语义见 [ARENA_RULESETS.md](ARENA_RULESETS.md#cross-server-room-commands)。
+
+## 共享生态步进命令的当前步数校验
+
+`/genesis ecosystem share step <group-id>` 改为 `... step <group-id> <expected-tick>`。先通过 `share status` 获取当前步数；Inventory 自动携带显示时的步数。省略、非法、过期或超前步数均不推进。旧脚本应显式传入观察到的步数，收到结果不明时先查询，不要盲目递增后重发。`ecology-group/1` 和内层 `ecology/4` 未变，无需重写已有存档。

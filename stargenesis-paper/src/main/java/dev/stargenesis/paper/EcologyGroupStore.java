@@ -23,7 +23,7 @@ final class EcologyGroupStore {
     }
 
     synchronized List<EcologyGroupRecord> loadAll() throws IOException {
-        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        if (Files.notExists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
         if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Ecology group checkpoint path is not a directory");
         List<Path> paths;
@@ -78,7 +78,7 @@ final class EcologyGroupStore {
 
     synchronized void delete(UUID id) throws IOException {
         Path target = path(id);
-        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) return;
+        if (Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) return;
         if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Ecology group checkpoint is not a regular file");
         Files.delete(target);
@@ -86,7 +86,7 @@ final class EcologyGroupStore {
 
     Optional<EcologyGroupRecord> load(UUID id) throws IOException {
         Path target = path(id);
-        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
+        if (Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
         return Optional.of(read(target));
     }
 

@@ -4,11 +4,13 @@
 
 本轮新增八类个人原子存档，Paper/Folia 各通过 59 项迁移和进程崩溃检查；跨服存储故障重试与崩溃去重各 21 项通过。Java 21/25 各 401 项、Node 39 项通过，证据见 [个人状态摘要](evidence/player-state/summary-20261125.json) 与 [存储说明](PLAYER_STATE_STORAGE.md)。已实服验证的 Java 21 构件 SHA-256 为 `648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427`，是该组实服证据对应的历史构件；同源 Java 25 构件只做了全仓验证。
 
-P10 又补齐了离线作者加密密钥、封装/签名/验证工具及 Node/Java/OpenSSL 互操作。最新 Java 21/25 `clean verify` 各 404 项，Node 46 项及每个 JDK 各 10 项互操作测试通过；最新 target 为 Java 21 构件 `529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d`。证据见 [offline-tools-20261125.json](evidence/p10/offline-tools-20261125.json)。该构件不继承前述精确 JAR 的实服或性能验收声明。P6 已在该最新构件上补齐两处提交边界验证：Paper/Folia 各 22 项通过，含账本写入失败、账本已提交但回执失败、进程崩溃和重放去重，详见 [commit-boundaries-20261125.json](evidence/p6/commit-boundaries-20261125.json)。
+P10 又补齐了离线作者加密密钥、封装/签名/验证工具及 Node/Java/OpenSSL 互操作。该批 Java 21/25 `clean verify` 各 404 项，Node 46 项及每个 JDK 各 10 项互操作测试通过；该批 target 为 Java 21 构件 `529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d`。证据见 [offline-tools-20261125.json](evidence/p10/offline-tools-20261125.json)。该构件不继承前述精确 JAR 的实服或性能验收声明。P6 已在该构件上补齐两处提交边界验证：Paper/Folia 各 22 项通过，含账本写入失败、账本已提交但回执失败、进程崩溃和重放去重，详见 [commit-boundaries-20261125.json](evidence/p6/commit-boundaries-20261125.json)。
 
-P8 在同一最新 Java 21 构件上各通过 43 项检查，覆盖非 OP 五客户端权限、保存失败回滚、三次进程崩溃、连续超时写入失败和删除重试。证据见 [commit-recovery-20261125.json](evidence/p8/commit-recovery-20261125.json)。
+P8 在同一 Java 21 构件上各通过 43 项检查，覆盖非 OP 五客户端权限、保存失败回滚、三次进程崩溃、连续超时写入失败和删除重试。证据见 [commit-recovery-20261125.json](evidence/p8/commit-recovery-20261125.json)。
 
-P8 跨服房间命令与 `arena-room/2` 已完成本机验证：最新 Java 21/25 全仓各 410 项、Node 46 项、每 JDK 各 10 项互操作测试通过；Paper/Folia 代理各 26 项、v2 本机故障恢复各 43 项通过，P6 共用发件箱回归 22 项通过。最新 target 为 Java 21 构件 `f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d`。详细证据及失败记录见 [peer-relay-20261125.json](evidence/p8/peer-relay-20261125.json)。仅本机验证、未推送发布；这些结果不构成新构件性能验收。
+P8 跨服房间命令与 `arena-room/2` 已完成本机验证：该批 Java 21/25 全仓各 410 项、Node 46 项、每 JDK 各 10 项互操作测试通过；Paper/Folia 代理各 26 项、v2 本机故障恢复各 43 项通过，P6 共用发件箱回归 22 项通过。该批 target 为 Java 21 构件 `f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d`。详细证据及失败记录见 [peer-relay-20261125.json](evidence/p8/peer-relay-20261125.json)。仅本机验证、未推送发布；这些结果不构成新构件性能验收。
+
+P5 已补当前步数校验和目录访问失败处理：Java 21/25 各 414 项、Node 46 项通过；Paper/Folia 非 OP 三客户端各 50 项提交失败、旧菜单、权限及四次进程崩溃检查通过。最新 Java 21 构件为 `79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2`，见 [commit-recovery-20261125.json](evidence/p5/commit-recovery-20261125.json)。旧 `share step <group-id>` 命令须增加已观察到的当前步数；存档格式不变。已启动该构件的共享主机 P11 串行长测，结果完成前不算性能通过。
 
 此前已补齐 P7 已签名批准的 Paper/Folia 实服成功恢复，各 19 项检查通过。P11 本机共享主机 30 分钟结果为：Paper 默认配置通过；Folia 默认堆门失败，显式 G1 reserve 20% 加 GC 日志的复测通过，原失败证据保留。用户确认仅使用当前主机，隔离长测保留待办。换设备后先阅读本文和 [PHASE_STATUS.md](PHASE_STATUS.md)，再接着完成下列优先事项。本文于 2026-11-25 更新。
 
@@ -21,7 +23,7 @@ P8 跨服房间命令与 `arena-room/2` 已完成本机验证：最新 Java 21/2
 | P2 蓝图 | 编辑、连接、预算、撤销、权限、私有虚拟装配与进度保存 | 真人操作体验、长时负载与机器断电验收 |
 | P3 程序 | 25 个 typed IR 操作、编译、有界解释器、编辑菜单、跟踪和实验室运行 | 真人可用性与实服玩家验收 |
 | P4 通信 | 协议芯片、同服消息、HMAC peer relay、持久 outbox 与去重；Paper/Folia 代理流程各 12 项通过 | 真人多玩家、长期故障与机器断电验收 |
-| P5 生态 | 8×8 空间生态、物质/能量守恒、复合反应、v4 迁移、共享组；100,000 步恢复测试及两端各 28 项离线客户端检查通过 | 真人协作、共享组长期故障与机器断电验收 |
+| P5 生态 | 8×8 空间生态、物质/能量守恒、复合反应、v4 迁移、共享组；100,000 步恢复测试、当前步数防重及两端各 50 项保存故障/崩溃检查通过 | 真人协作、共享组长期故障与机器断电验收 |
 | P6 工厂 | 四人名册、订单竞价交付、生产工位、唯一账本、远程成员命令；72,000 tick 恢复与两端代理各 22 项提交边界故障检查通过 | 真人四人体验、断电及更长时间故障验证 |
 | P7 竞技规则 | schema-2 地图、胜利条件、预算、ACL、不可变发布、Ed25519 审核、历史查询、显式恢复；Paper/Folia 已签名批准恢复各 19 项通过 | 真人审核、内容策略与身份核验 |
 | P8 多人竞技 | 固定规则版本、UUID 席位、锁步回合、超时、只读观战、v2 原子检查点、受信 peer 命令；Paper/Folia 各 26 项代理检查及各 43 项输入权限/提交/超时/崩溃检查通过 | 真人体验、完整反作弊、网络级协调与房间复制、长时间故障测试 |
@@ -99,7 +101,7 @@ $env:MAVEN_OPTS='-Xmx384m -XX:MaxMetaspaceSize=192m -XX:ActiveProcessorCount=2'
 
 ## 下一步优先事项
 
-当前总目标仍为完成各阶段，不能把本轮存储改动当作 P1–P11 全部完成。P6 两处提交边界故障和 P8 本机提交/超时/进程崩溃检查已完成；P8 受信 peer 命令与 revision 防重已实现；继续推进 P5 共享组长时间故障、P8 网络级协调与进一步输入安全、P10 组织密钥与外部发布者验证；离线工具已完成。P9 生产适配依赖仍未固定，真实结算保持关闭。
+当前总目标仍为完成各阶段，不能把本轮存储改动当作 P1–P11 全部完成。P6 两处提交边界故障和 P8 本机提交/超时/进程崩溃检查已完成；P8 受信 peer 命令与 revision 防重已实现；P5 本机持续写入故障与崩溃检查已完成，继续推进更长周期耐久性、P8 网络级协调与进一步输入安全、P10 组织密钥与外部发布者验证；离线工具已完成。P9 生产适配依赖仍未固定，真实结算保持关闭。
 
 1. P7 实服成功恢复已完成：Paper/Folia 各 19 项检查、每端三次正常启停通过。真实审核命令先持久化签名批准，POSIX 目录权限故障阻止发布；重启后控制台恢复验证原决议字节不变、候选清理、唯一发布、两次重启幂等，并覆盖错误 reviewer/签名、ACL 撤销、缺失依赖及写入失败重试。复现方法与边界见 [P7_RECOVERY_ACCEPTANCE.md](P7_RECOVERY_ACCEPTANCE.md)，证据见 [signed-recovery-runtime-20261125.json](evidence/p7/signed-recovery-runtime-20261125.json)。这是离线客户端和正常重启验收，真人与断电验收仍待做。
 2. 用户已确认本轮仅使用当前 Linux 共享主机；上述三次 30 分钟结果已归档，隔离性能验收保留待办。后续具备环境时，在无其他 Java 工作负载的目标硬件分别运行 P11 30 分钟门；保留默认配置与显式调参配置的区别，继续调查 Folia 默认堆峰值超限。两端都要满足 TPS P50≥19、tick P95≤50 ms、可用内存≥1,024 MiB、RSS≤1,536 MiB、heap≤480 MiB、五类指标样本覆盖率≥80%；不能用共享主机结果、短测或失败记录代替隔离验收。见 [P11_BENCHMARKS.md](P11_BENCHMARKS.md)。

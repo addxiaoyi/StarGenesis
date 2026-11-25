@@ -107,7 +107,8 @@ final class SharedEcologyMenu implements Listener {
         } else if (slot == 22) {
             player.sendMessage(Component.text(status(group)));
         } else if (slot == 24) {
-            mutate(player, holder, new String[] {"step", group.id().toString()}, group.id());
+            mutate(player, holder, new String[] {"step", group.id().toString(),
+                    Long.toString(group.checkpoint().snapshot().tick())}, group.id());
         } else if (slot == LEAVE_SLOT) {
             if (group.ownerId().equals(player.getUniqueId())) {
                 player.sendMessage(Component.text("共享生态组所有者不能离组。"));
@@ -258,7 +259,8 @@ final class SharedEcologyMenu implements Listener {
                             memberOwner ? "组所有者" : owner ? "点击移除此成员" : "组成员"));
         }
         contents[22] = item(Material.BOOK, "查看共享状态", List.of("状态哈希 " + snapshot.stateHash()));
-        contents[24] = item(Material.CLOCK, "共同步进", List.of("推进所有成员共享的生态状态"));
+        contents[24] = item(Material.CLOCK, "共同步进", List.of("从第 " + snapshot.tick() + " 步推进一步",
+                "若其他成员已推进，刷新后再操作"));
         List<SharedEcologyService.OnlineMember> candidates = candidates(holder);
         int firstCandidate = holder.page * INVITE_SLOTS;
         for (int index = 0; index < INVITE_SLOTS && firstCandidate + index < candidates.size(); index++) {

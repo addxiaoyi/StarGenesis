@@ -143,8 +143,16 @@ final class SharedEcologyCommands {
     }
 
     private String step(UUID actorId, String[] arguments) throws IOException {
-        if (arguments.length != 2) throw new IllegalArgumentException("Usage: /genesis ecosystem share step <group-id>");
+        if (arguments.length != 3)
+            throw new IllegalArgumentException("Usage: /genesis ecosystem share step <group-id> <expected-tick>");
         EcologyGroupRecord current = requireMember(actorId, parseUuid(arguments[1]));
+        if (!arguments[2].matches("0|[1-9][0-9]{0,5}"))
+            throw new IllegalArgumentException("共享生态步数须为 0 到 " + current.checkpoint().settings().maxSteps() + " 的整数。");
+        long expectedTick = Long.parseLong(arguments[2]);
+        long currentTick = current.checkpoint().snapshot().tick();
+        if (expectedTick != currentTick)
+            throw new IllegalArgumentException("共享生态当前步数为 " + currentTick
+                    + "，请查看最新状态后再推进。旧步数请求未执行。");
         EcologyGroupRecord updated;
         EcologyStepResult result;
         try (EcologyWorld world = EcologyWorld.restore(current.checkpoint())) {
