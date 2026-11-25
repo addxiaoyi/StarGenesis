@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "stage": "restore a deleted second receipt",
+  "error": "Private key permissions must exclude group and other users (chmod 600)",
+  "cause": "The probe recreated a removed receipt with default 0644 mode; production loader correctly refused it.",
+  "correction": "Recreate original receipt bytes with mode 0600.",
+  "temporary_fixture_cleanup": "Probe finally block restored directory mode and removed its temporary directory."
+}
