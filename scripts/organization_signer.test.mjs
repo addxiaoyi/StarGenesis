@@ -86,6 +86,35 @@ async function fixture(t, change) {
   t.after(() => service.close())
   return { ...setup, ...service, service }
 }
+async function childService(t, configPath, entry = resolve('scripts/organization_signer.mjs')) {
+  const child = spawn(process.execPath, [entry, '--config', configPath], { stdio: ['ignore', 'pipe', 'pipe'] })
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) {
+      const exit = once(child, 'exit'); child.kill('SIGKILL'); await exit
+    }
+  })
+  let output = '', errors = ''
+  child.stderr.on('data', chunk => { errors += chunk })
+  const port = await new Promise((resolvePromise, rejectPromise) => {
+    const timer = setTimeout(() => rejectPromise(new Error(`Signer child startup timeout: ${errors}`)), 10_000)
+    child.once('error', error => { clearTimeout(timer); rejectPromise(error) })
+    child.stdout.on('data', chunk => {
+      output += chunk
+      if (output.includes('\n')) { clearTimeout(timer); resolvePromise(JSON.parse(output.split('\n')[0]).address.port) }
+    })
+    child.once('exit', code => { clearTimeout(timer); rejectPromise(new Error(`Signer child exited ${code}: ${errors}`)) })
+  })
+  return { child, port }
+}
+function namedPipe(path) {
+  const made = spawnSync('mkfifo', [path], { encoding: 'utf8', timeout: 5_000 })
+  assert.equal(made.status, 0, made.stderr); chmodSync(path, 0o600)
+}
+async function stopChild(child, expected = 0) {
+  const exit = once(child, 'exit', { signal: AbortSignal.timeout(5_000) })
+  child.kill('SIGTERM')
+  assert.deepEqual(await exit, [expected, null])
+}
 function call(service, identity, endpoint = '/v1/sign/design', body, headers = {}) {
   const port = typeof service === 'number' ? service : service.server.address().port
   return new Promise((resolvePromise, rejectPromise) => {
@@ -400,19 +429,7 @@ test('a killed owned process retains its lock and its durable receipt can be exp
   const f = configuration()
   for (const script of ['organization_signer.mjs', 'design_exchange.mjs', 'arena_review_sign.mjs'])
     copyFileSync(join('scripts', script), join(f.directory, script))
-  const child = spawn(process.execPath, [join(f.directory, 'organization_signer.mjs'), '--config', f.path],
-    { stdio: ['ignore', 'pipe', 'pipe'] })
-  t.after(async () => { if (child.exitCode === null && child.signalCode === null) { const exit = once(child, 'exit'); child.kill('SIGKILL'); await exit } })
-  let output = '', errors = ''
-  child.stderr.on('data', chunk => { errors += chunk })
-  const port = await new Promise((resolvePromise, rejectPromise) => {
-    const timer = setTimeout(() => rejectPromise(new Error(`Signer child startup timeout: ${errors}`)), 10_000)
-    child.stdout.on('data', chunk => {
-      output += chunk
-      if (output.includes('\n')) { clearTimeout(timer); resolvePromise(JSON.parse(output.split('\n')[0]).address.port) }
-    })
-    child.once('exit', code => { clearTimeout(timer); rejectPromise(new Error(`Signer child exited ${code}: ${errors}`)) })
-  })
+  const { child, port } = await childService(t, f.path, join(f.directory, 'organization_signer.mjs'))
   const request = designRequest(), first = await call(port, tls.author, '/v1/sign/design', request)
   assert.equal(first.status, 200)
   const exit = once(child, 'exit'); child.kill('SIGKILL'); await exit
@@ -425,6 +442,81 @@ test('a killed owned process retains its lock and its durable receipt can be exp
   const restored = await startSigningService(f.path); t.after(() => restored.close())
   assert.deepEqual(await call(restored, tls.author, '/v1/sign/design', request), first)
 })
+
+test('named pipes in provisioned inputs reject startup without waiting for a writer',
+  { skip: process.platform === 'win32' }, t => {
+    const inputs = ['configuration', 'tls-key', 'tls-certificate', 'client-ca', 'author-key', 'validator']
+    for (const input of inputs) {
+      const f = configuration(), pipe = join(f.directory, 'input.pipe')
+      namedPipe(pipe)
+      if (input === 'tls-key') f.config.tls.keyFile = pipe
+      else if (input === 'tls-certificate') f.config.tls.certificateFile = pipe
+      else if (input === 'client-ca') f.config.tls.clientCaFile = pipe
+      else if (input === 'author-key') f.config.keys[0].privateKeyFile = pipe
+      else if (input === 'validator') f.config.validator.jar = pipe
+      privateWrite(f.path, JSON.stringify(f.config))
+      const child = spawnSync(process.execPath, ['scripts/organization_signer.mjs', '--config',
+        input === 'configuration' ? pipe : f.path], { encoding: 'utf8', timeout: 3_000, killSignal: 'SIGKILL' })
+      assert.equal(child.error, undefined, input); assert.equal(child.status, 1, input)
+      assert.match(child.stderr, input === 'validator' ? /Validator JAR is outside its bounds/ : /regular file/)
+      assert.equal(child.stdout, ''); assert.equal(lstatSync(pipe).isFIFO(), true)
+      assert.equal(existsSync(join(f.config.audit.directory, '.signer.lock')), false)
+    }
+    t.diagnostic(JSON.stringify({ namedPipeStartupInputs: inputs, allRejectedWithoutTimeout: true }))
+  })
+for (const fault of ['receipt', 'validator']) {
+  test(`a named-pipe ${fault} withholds signing while mTLS stays responsive and exact retry recovers`,
+    { skip: process.platform === 'win32', timeout: 15_000 }, async t => {
+      const copy = join(root, `fifo-validator-${fault}.jar`); copyFileSync(jar, copy)
+      const f = configuration(config => { config.validator.jar = copy })
+      const { child, port } = await childService(t, f.path)
+      const request = designRequest(), next = designRequest()
+      const first = await call(port, tls.author, '/v1/sign/design', request)
+      assert.equal(first.status, 200)
+      const receipt = join(f.config.audit.directory, `${sha(Buffer.from(`${tls.author.fingerprint}\n${request.requestId}`))}.receipt`)
+      const path = fault === 'receipt' ? receipt : copy, original = readFileSync(path)
+      const saved = join(f.directory, 'original')
+      renameSync(path, saved)
+      try {
+        namedPipe(path)
+        assert.deepEqual(await call(port, tls.author, '/v1/sign/design', fault === 'receipt' ? request : next),
+          { status: 503, body: { error: 'SIGNING_UNAVAILABLE' }, noStore: 'no-store' })
+        assert.equal((await call(port, tls.author, '/v1/keys')).status, 200)
+        assert.equal(lstatSync(path).isFIFO(), true); assert.deepEqual(readFileSync(saved), original)
+      } finally { unlinkSync(path); renameSync(saved, path) }
+      assert.deepEqual(await call(port, tls.author, '/v1/sign/design', request), first)
+      const recovered = await call(port, tls.author, '/v1/sign/design', next)
+      assert.equal(recovered.status, 200); assert.equal(recovered.body.sequence, 2)
+      assert.equal(recovered.body.previous, first.body.receiptSha256)
+      await stopChild(child)
+      assert.equal(existsSync(join(f.config.audit.directory, '.signer.lock')), false)
+      t.diagnostic(JSON.stringify({ namedPipeFault: fault, processPid: child.pid, rejectedStatus: 503,
+        keysStatusDuringFault: 200, exactRetryRecovered: true, nextSequence: 2, exitCode: child.exitCode }))
+    })
+}
+test('a named-pipe lock fails shutdown without blocking and permits explicit owned recovery',
+  { skip: process.platform === 'win32', timeout: 15_000 }, async t => {
+    const f = configuration(), { child, port } = await childService(t, f.path)
+    const request = designRequest(), first = await call(port, tls.author, '/v1/sign/design', request)
+    assert.equal(first.status, 200)
+    const lock = join(f.config.audit.directory, '.signer.lock'), saved = join(f.directory, 'original.lock')
+    const original = readFileSync(lock)
+    renameSync(lock, saved)
+    try {
+      namedPipe(lock)
+      await stopChild(child, 1)
+      assert.equal(lstatSync(lock).isFIFO(), true); assert.deepEqual(readFileSync(saved), original)
+    } finally { unlinkSync(lock); renameSync(saved, lock) }
+    assert.equal(JSON.parse(readFileSync(lock)).pid, child.pid)
+    await assert.rejects(startSigningService(f.path), /lock exists/)
+    // The test owns and has observed the old process exit; production never clears stale locks itself.
+    unlinkSync(lock)
+    const recovered = await childService(t, f.path)
+    assert.deepEqual(await call(recovered.port, tls.author, '/v1/sign/design', request), first)
+    await stopChild(recovered.child)
+    t.diagnostic(JSON.stringify({ namedPipeFault: 'lock', processPid: child.pid, exitCode: child.exitCode,
+      originalLockPreserved: true, explicitOwnedRecovery: true, recoveryProcessPid: recovered.child.pid }))
+  })
 
 for (const fault of ['absent', 'unreadable', 'readable-link', 'dangling-link', 'directory', 'checksum', 'resealed']) {
   test(`a ${fault} receipt withholds replay and restoring it returns the original result`,

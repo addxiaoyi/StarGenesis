@@ -85,7 +85,8 @@ export function verifyDesignSignature(encoded, expectedAuthor, expectedFingerpri
 }
 
 export function readBoundedFile(path, limit, privateFile = false) {
-  const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
+  // A FIFO must not block the process before fstat can reject its file type.
+  const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0))
   try {
     const stat = fstatSync(fd)
     if (!stat.isFile() || stat.size > limit) throw new Error('Input must be a regular file within its byte budget')

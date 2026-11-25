@@ -68,7 +68,8 @@ function encryptedKey(path, passphraseEnv) {
   return { bytes, passphrase: secret(passphraseEnv) }
 }
 function fileDigest(path) {
-  const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
+  // Inspect an opened FIFO without waiting for a writer; only regular JAR files are accepted below.
+  const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0))
   try {
     const info = fstatSync(fd)
     if (!info.isFile() || info.size < 1 || info.size > 64 * 1024 * 1024) throw new Error('Validator JAR is outside its bounds')

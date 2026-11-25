@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { spawnSync } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { main, MAX_ARTIFACT_BYTES, MAX_DESIGN_BYTES, readBoundedFile, signDesignArtifact,
@@ -62,6 +63,22 @@ test('publishes complete new files without overwriting and enforces bounded read
     }
   } finally { rmSync(directory, { recursive: true, force: true }) }
 })
+test('a named pipe without a writer is rejected before a bounded read can block',
+  { skip: process.platform === 'win32' }, () => {
+    const directory = mkdtempSync(join(tmpdir(), 'sgdesign-fifo-')), path = join(directory, 'input')
+    try {
+      const made = spawnSync('mkfifo', [path], { encoding: 'utf8', timeout: 5_000 })
+      assert.equal(made.status, 0, made.stderr); chmodSync(path, 0o600)
+      const code = `import { readBoundedFile } from ${JSON.stringify(new URL('./design_exchange.mjs', import.meta.url).href)};
+        readBoundedFile(process.argv[1], 1024, true)`
+      // The child deadline makes a regression fail instead of blocking the test runner's event loop.
+      const child = spawnSync(process.execPath, ['--input-type=module', '-e', code, path],
+        { encoding: 'utf8', timeout: 3_000, killSignal: 'SIGKILL' })
+      assert.equal(child.error, undefined); assert.equal(child.status, 1)
+      assert.match(child.stderr, /regular file/); assert.equal(child.stdout, '')
+      assert.equal(lstatSync(path).isFIFO(), true)
+    } finally { rmSync(directory, { recursive: true, force: true }) }
+  })
 test('generates encrypted PKCS8 keys, derives only public information and rejects wrong passphrases', () => {
   const directory = mkdtempSync(join(tmpdir(), 'sgdesign-key-'))
   const name = 'SGDESIGN_TEST_PASSPHRASE'
