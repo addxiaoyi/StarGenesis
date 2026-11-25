@@ -23,13 +23,13 @@ export function parseArguments(arguments_) {
     'kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'accept-eula',
     'java', 'jcmd', 'port', 'duration-seconds', 'sample-seconds', 'work-interval-seconds',
     'advance-steps', 'memory-sample-seconds', 'client-module-directory', 'environment-note', 'detach', 'backend-jar',
-    'allow-concurrent-java'
+    'allow-concurrent-java', 'g1-reserve-percent', 'gc-log'
   ])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
     if (!allowed.has(name.slice(2))) throw new Error(`Unknown option: ${name}`)
-    if (name === '--accept-eula' || name === '--detach' || name === '--allow-concurrent-java') {
+    if (['--accept-eula', '--detach', '--allow-concurrent-java', '--gc-log'].includes(name)) {
       if (options.has(name.slice(2))) throw new Error(`Duplicate option: ${name}`)
       options.set(name.slice(2), true)
       continue
@@ -73,6 +73,8 @@ export function parseArguments(arguments_) {
     workIntervalSeconds: integer('work-interval-seconds', 2, 1, 60),
     advanceSteps: integer('advance-steps', 100, 1, 100),
     memorySampleSeconds: integer('memory-sample-seconds', 60, 15, 600),
+    g1ReservePercent: options.has('g1-reserve-percent') ? integer('g1-reserve-percent', 10, 10, 50) : null,
+    gcLog: options.has('gc-log'),
     clientModuleDirectory: resolve(options.get('client-module-directory') ?? '.work/arena-e2e'),
     environmentNote: options.get('environment-note') ?? 'not recorded',
     detach: options.has('detach'),
@@ -689,6 +691,8 @@ async function main() {
     : ['-jar', options.serverJar]
   const command = [
     '-Xms128M', '-Xmx512M', '-XX:ActiveProcessorCount=4', '-XX:+UseG1GC',
+    ...(options.g1ReservePercent === null ? [] : [`-XX:G1ReservePercent=${options.g1ReservePercent}`]),
+    ...(options.gcLog ? ['-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0'] : []),
     ...entryPoint, '--nogui'
   ]
   const result = {
@@ -703,6 +707,8 @@ async function main() {
     work_interval_seconds: options.workIntervalSeconds,
     advance_steps_per_write: options.advanceSteps,
     memory_sample_interval_seconds: options.memorySampleSeconds,
+    g1_reserve_percent: options.g1ReservePercent,
+    gc_log: options.gcLog ? join(options.directory, 'benchmark-gc.log') : null,
     jvm_arguments: command,
     server_jar_sha256: sha256(options.serverJar),
     backend_jar_sha256: options.backendJar ? sha256(options.backendJar) : null,

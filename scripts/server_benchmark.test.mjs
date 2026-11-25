@@ -213,6 +213,23 @@ test('enables explicitly requested shared-host measurements and records policy',
   assert.equal(shouldStopForNewJavaProcesses([]), false)
 })
 
+test('keeps default GC settings unless bounded G1 reserve tuning is explicit', () => {
+  const args = ['--kind', 'folia', '--server-jar', 'folia.jar', '--plugin-jar', 'plugin.jar',
+    '--runtime-directory', 'runtime', '--directory', 'server', '--result', 'result.json', '--accept-eula']
+  const defaults = parseArguments(args)
+  assert.equal(defaults.g1ReservePercent, null)
+  assert.equal(defaults.gcLog, false)
+  const tuned = parseArguments([...args, '--g1-reserve-percent', '20', '--gc-log'])
+  assert.equal(tuned.g1ReservePercent, 20)
+  assert.equal(tuned.gcLog, true)
+  assert.equal(tuned.durationSeconds, defaults.durationSeconds)
+  assert.equal(tuned.advanceSteps, defaults.advanceSteps)
+  for (const invalid of ['9', '51', '20.5', 'NaN'])
+    assert.throws(() => parseArguments([...args, '--g1-reserve-percent', invalid]), /integer from 10 through 50/)
+  assert.throws(() => parseArguments([...args, '--gc-log', '--gc-log']), /Duplicate/)
+  assert.throws(() => parseArguments([...args, '--g1-reserve-percent']), /Missing value/)
+})
+
 test('detaches the benchmark worker without forwarding the launcher flag', () => {
   const args = ['--kind', 'paper', '--detach', '--result', 'run.json', '--accept-eula']
   assert.deepEqual(detachedWorkerArguments(args), [
