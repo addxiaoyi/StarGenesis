@@ -1,0 +1,1566 @@
+{
+  "phase": "P8 arena paper and Velocity relay",
+  "kind": "paper",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "eff02a27f6c242f162d18162c9388abdf76e6aa57b4d9072c1969c1ecd30f9b7",
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": "3a73f0cc4020a5eb45629a67629b14263331c68de45552f8505df8060fa8ed43",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "4c3ed258e3eaf270fba54e0301ed4216535970b3404587dc4674d3ba7e92ec46",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 2818640,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 2858439,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -DskipTests -Dcyclonedx.skip=true spotless:apply compile",
+        "first_observed_at": "2026-11-25T18:19:58.102Z"
+      },
+      {
+        "pid": 2859001,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp verify",
+        "first_observed_at": "2026-11-25T18:20:13.074Z"
+      },
+      {
+        "pid": 2859210,
+        "jvm": "/home/add/starchronicle-quest-recovery/target/surefire/surefirebooter-20261125182011260_3.jar /home/add/starchronicle-quest-recovery/target/surefire 2026-11-25T18-20-11_220-jvmRun1 surefire-20261125182011260_1tmp surefire_0-20261125182011260_2tmp",
+        "first_observed_at": "2026-11-25T18:20:13.074Z"
+      },
+      {
+        "pid": 2861272,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true -Dtest=NationTradeRecoveryTest,ResourceStateCodecTest,ResourceTradeConfigurationDurabilityTest,PublicApiCompatibilityTest spotless:apply test",
+        "first_observed_at": "2026-11-25T18:21:23.089Z"
+      },
+      {
+        "pid": 2861810,
+        "jvm": "/home/add/starcore/target/surefire/surefirebooter-20261125182136894_3.jar /home/add/starcore/target/surefire 2026-11-25T18-21-36_854-jvmRun1 surefire-20261125182136894_1tmp surefire_0-20261125182136894_2tmp",
+        "first_observed_at": "2026-11-25T18:21:38.093Z"
+      },
+      {
+        "pid": 2863618,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true -Dtest=NationTradeRecoveryTest,NationTradeAuthorityTest,ResourceTradeConfigurationDurabilityTest,ProcessingAuthorityTest,ResourceReserveAuthorityTest,ResourceStateCodecTest,PublicApiCompatibilityTest spotless:apply test",
+        "first_observed_at": "2026-11-25T18:22:48.094Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 508057747456,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 2818640,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write/search denial and SIGKILL of the owned target JVM, not machine power loss. Console-only trusted diagnostics hold production admission permits; real signed requests still travel through Velocity and the source outbox. No admission or chat limit is disabled. The fixture also floods the production plugin-message callback with invalid HMAC frames and holds ingress slots to observe real wire retries. This is not a network-level denial-of-service test. Local submission diagnostics invoke the production shared queue, then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 2857759,
+      "version": "1.21.11-132-ver/1.21.11@c5eb079",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "d93a8368b2881e7fd2a4d278bffda7dc803f177c33bab9ac009d97bda9a0dda5",
+      "log_file": "hub_a-1795630769196-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 2863088,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "895b76e86c58d77693d5bca113907430ad0cace53fdd82c6b58c021e56e19139",
+      "log_file": "hub_b-1795630769196-2.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 2858287,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "f4c03711d264c8a2829ce6d29fba61c248fb70172670bb0e07059eca21e6f963",
+      "log_file": "velocity-1795630769196-1.log"
+    }
+  },
+  "intentional_restarts": [
+    {
+      "name": "hub_b",
+      "pid": 2858052,
+      "reason": "intentional process crash",
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "log_file": "hub_b-1795630769196-1.log",
+      "log_sha256": "482b647f25e8933a2048494283cddd013a6ff7b40347e51a0eddddad0713f7c0"
+    }
+  ],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "SgRelaySource joined the game",
+        "跨服请求过于频繁或队列繁忙，未进入发件箱；请稍后重试。",
+        "SgClusterBlue joined the game",
+        "SgClusterPeer joined the game",
+        "SgClusterWatch joined the game",
+        "竞技房间已创建 5de0b8d9-d444-45c5-a0da-453b35cb7b41，规则 genesis:arena_ruleset@1.1.0。其他玩家可用 /genesis arena join 加入。",
+        "已加入竞技房间 5de0b8d9-d444-45c5-a0da-453b35cb7b41 的 red:1。",
+        "你的座位 red:1 | 你的待提交动作 无 | 5de0b8d9-d444-45c5-a0da-453b35cb7b41 | tick 0/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(0,1)] | hash b6556a61aadb | revision 1",
+        "你的座位 red:1 | 你的待提交动作 无 | 5de0b8d9-d444-45c5-a0da-453b35cb7b41 | tick 0/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(0,1)] | hash b6556a61aadb | revision 1",
+        "竞技对局开始。使用 /genesis arena act 5de0b8d9-d444-45c5-a0da-453b35cb7b41 0 wait 提交单位动作；未提交动作将在 30 秒后视为等待。",
+        "竞技房间仍在恢复，请稍后重试。",
+        "竞技操作未完成：竞技房间当前由 hub_b 管理；请用 /genesis arena remote auto rooms 查询。新房间需在当前房间服务器创建。",
+        "跨服竞技请求已持久排队，requestId=e53ca7a3-e3e3-4a43-a06f-00d011f6b7a9。有效期 30 秒。",
+        "远程竞技结果 | tick 0/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(0,1)] | hash b6556a61aadb | revision 7 | 已提交本回合动作 2/4",
+        "5de0b8d9-d444-45c5-a0da-453b35cb7b41 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 9 | 动作 0/4",
+        "跨服竞技请求已持久排队，requestId=9d45ec53-1b28-499f-970d-3ffe924e8d4d。有效期 30 秒。",
+        "远程竞技结果 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 10 | 已提交本回合动作 1/4",
+        "远程竞技结果 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 10 | 已提交本回合动作 1/4",
+        "竞技房间已停止并删除。",
+        "竞技房间仍在恢复，请稍后重试。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game",
+        "跨服竞技请求已持久排队，requestId=d8e039c4-57fb-48f2-a4fe-ffbdbf29e2f9。有效期 30 秒。",
+        "远程竞技结果 | 你的座位 red:2 | 你的待提交动作 无 | 5de0b8d9-d444-45c5-a0da-453b35cb7b41 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 10 | 动作 1/4",
+        "竞技房间已停止。",
+        "竞技房间仍在恢复，请稍后重试。",
+        "当前没有竞技房间。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgClusterBlue": {
+      "username": "SgClusterBlue",
+      "host": "localhost",
+      "uuid": "5a66b2f8-1c69-30e8-9bbd-5da9f93a402e",
+      "messages": [
+        "SgClusterBlue joined the game",
+        "SgClusterPeer joined the game",
+        "SgClusterWatch joined the game",
+        "已加入竞技房间 5de0b8d9-d444-45c5-a0da-453b35cb7b41 的 blue:1。",
+        "竞技对局开始。使用 /genesis arena act 5de0b8d9-d444-45c5-a0da-453b35cb7b41 0 wait 提交单位动作；未提交动作将在 30 秒后视为等待。",
+        "跨服竞技请求已持久排队，requestId=76280e25-7da2-4ea3-bfc8-50ae75cb55a1。有效期 30 秒。",
+        "远程竞技结果 | tick 0/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(0,1)] | hash b6556a61aadb | revision 8 | 已提交本回合动作 3/4",
+        "5de0b8d9-d444-45c5-a0da-453b35cb7b41 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 9 | 动作 0/4",
+        "竞技房间已停止。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgClusterPeer": {
+      "username": "SgClusterPeer",
+      "host": "localhost",
+      "uuid": "23953fba-abe4-322d-b89a-964345172f4c",
+      "messages": [
+        "SgClusterPeer joined the game",
+        "SgClusterWatch joined the game",
+        "已加入竞技房间 5de0b8d9-d444-45c5-a0da-453b35cb7b41 的 blue:2。",
+        "竞技对局开始。使用 /genesis arena act 5de0b8d9-d444-45c5-a0da-453b35cb7b41 0 wait 提交单位动作；未提交动作将在 30 秒后视为等待。",
+        "跨服竞技请求已持久排队，requestId=8a758f5b-61f9-4c5c-b6d0-7aaf8a69719e。有效期 30 秒。",
+        "远程竞技结果 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 9 | 已提交本回合动作 0/4",
+        "竞技房间已停止。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgClusterWatch": {
+      "username": "SgClusterWatch",
+      "host": "localhost",
+      "uuid": "6d337be2-b85d-349a-afd8-976c1d93280c",
+      "messages": [
+        "SgClusterWatch joined the game",
+        "竞技操作未完成：Spectators cannot submit match actions"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "arena_initial_owner_established_before_peer_start": true,
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "submission_flood_bounded_before_global_scheduling": true,
+    "submission_other_actor_admitted_and_all_permits_released": true,
+    "submission_real_command_rejected_before_persistence": true,
+    "submission_capacity_released_for_normal_relay": true,
+    "authenticated_cluster_bootstraps_one_owner": true,
+    "ingress_two_thousand_invalid_frames_bound_first_carrier": true,
+    "ingress_other_carrier_admitted_and_all_permits_released": true,
+    "ingress_rejection_warnings_bounded": true,
+    "ingress_invalid_hmac_flood_cannot_mutate_checkpoint": true,
+    "ingress_real_signed_retries_keep_original_outbox_and_room": true,
+    "ingress_transport_pressure_preserves_local_query": true,
+    "ingress_release_allows_original_request_and_removes_outbox": true,
+    "admission_authenticated_retries_reach_same_actor_quota": true,
+    "admission_retries_preserve_signed_packet_and_checkpoint": true,
+    "admission_another_player_can_query_while_peer_is_limited": true,
+    "admission_success_removes_original_outbox": true,
+    "admission_released_request_commits_once": true,
+    "admission_success_replay_is_revision_fenced": true,
+    "cluster_players_join_from_both_backends": true,
+    "admission_expiring_request_retries_without_mutation": true,
+    "admission_denial_does_not_extend_request_lifetime": true,
+    "admission_expired_replay_cannot_mutate_room": true,
+    "spectator_cannot_change_replicated_state": true,
+    "disconnected_owner_pauses_player_commands": true,
+    "automatic_takeover_preserves_pending_action_and_checkpoint_bytes": true,
+    "former_owner_cannot_resume_writes": true,
+    "successor_finishes_the_original_round": true,
+    "uncertain_response_retains_durable_request": true,
+    "queued_request_reroutes_after_takeover_without_duplicate_action": true,
+    "replayed_request_cannot_advance_twice": true,
+    "owned_jvm_crash_triggers_automatic_takeover": true,
+    "restarted_old_owner_queries_the_successor": true,
+    "room_deletion_is_quorum_committed": true,
+    "majority_loss_stops_both_backend_commands": true,
+    "quorum_recovery_does_not_resurrect_deleted_rooms": true,
+    "cluster_does_not_write_local_room_checkpoints": true,
+    "real_settlement_remains_disabled": true
+  },
+  "passed": true,
+  "arena_authority": null,
+  "arena_scenario_sha256": "f9b8f5f792729724fdf15174b6ff64a7b79a542d86ac80adf8e2c3f0b2cfadef",
+  "etcd_harness_sha256": "9324148050fe8ff1e949abd6f4756db4ca1d46502e84e48bb8c4ec30003e708e",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "admission_fixture": {
+    "jar_sha256": "93dd7d426a29a857f863a6d84cb47bec58ce6c320ec21069b07ca6b2d74c2867",
+    "sources": {
+      "ArenaInputFixture.java": "a84b18f29f876f28b33530db35be6f8ce69efef90c12881a6790ebf19509e2e1",
+      "plugin.yml": "7d9b80789842fcaec83c9bba5ae4149bc90c6ffbb20b5b4a9afa20b3c7e6c76b"
+    }
+  },
+  "arena_bootstrap": {
+    "owner": "hub_a",
+    "observed_at": "2026-11-25T18:19:43.063Z",
+    "peer_started": false
+  },
+  "submission_admission": {
+    "actor_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "other_actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "executed_after_drain": 5,
+    "rejected_command": "/genesis arena remote hub_b rooms",
+    "outboxes_before": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    },
+    "outboxes_after": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    }
+  },
+  "arena_room_id": "5de0b8d9-d444-45c5-a0da-453b35cb7b41",
+  "ingress_retry": {
+    "request_id": "2251d719-540b-49ec-aefc-5589edd05b97",
+    "original_packet": "U0dBQwAAAAMAAAVodWJfYgAFaHViX2EADHJ1bnRpbWVfdGVzdCJR1xlUC0nsrvxVie3QW5fQtecMaBo0CbcGuNyx/13OAAABohPv3XIAAAGiE/BSogIABW1hdGNoACQ1ZGUwYjhkOS1kNDQ0LTQ1YzUtYTBkYS00NTNiMzVjYjdiNDFvNqfvcpr3ed4DpIbWefm0ByZ4pyJUTQ0Rj8KVMAieLA==",
+    "packet_sha256": "0da0f04c3966bf4021a7c9a2b5adc0bab0b38b068a44cce35535d90bb95cca90",
+    "observations": [
+      {
+        "pending": 64,
+        "seen": "2544365386604229"
+      },
+      {
+        "pending": 64,
+        "seen": "2544365552185036"
+      },
+      {
+        "pending": 64,
+        "seen": "2544367843135824"
+      },
+      {
+        "pending": 64,
+        "seen": "2544368842652431"
+      }
+    ],
+    "flood_frames": 2000,
+    "first_carrier_pending": 16,
+    "total_pending_with_other_carrier": 17,
+    "rejection_warnings": 1
+  },
+  "admission_join": {
+    "request_id": "d2b55063-a542-40fd-8a3a-c3eb94664c4c",
+    "packet_sha256": "ec551338995d892df201d1c1754682a78a57f5a80d8d6bfdf99e98b6860ac3b9",
+    "original_packet": "U0dBQwAAAAMAAAVodWJfYgAFaHViX2EADHJ1bnRpbWVfdGVzdNK1UGOlQkD9ijrD65RmTEzQtecMaBo0CbcGuNyx/13OAAABohPv784AAAGiE/Bk/gQABGpvaW4AJDVkZTBiOGQ5LWQ0NDQtNDVjNS1hMGRhLTQ1M2IzNWNiN2I0MQABMQAFcmVkOjJMiFoT6f/9Usp4sacf2RHZVQalF9g7gy7chK1gKOBMPw==",
+    "observations": [
+      {
+        "pending": 4,
+        "seen": "2544370085399548"
+      },
+      {
+        "pending": 4,
+        "seen": "2544370285493084"
+      },
+      {
+        "pending": 4,
+        "seen": "2544371885497564"
+      },
+      {
+        "pending": 4,
+        "seen": "2544373885462932"
+      }
+    ],
+    "committed_revision": 2
+  },
+  "admission_expiry": {
+    "request_id": "076829f3-cf3c-4598-a968-bb82a2afe6c8",
+    "packet_sha256": "85ea2d813cd246db1189a25a777999ca0698173b838daa1d4c2bcc8998757275",
+    "original_packet": "U0dBQwAAAAMAAAVodWJfYgAFaHViX2EADHJ1bnRpbWVfdGVzdAdoKfPPPEWYqWi7gqKv5sjQtecMaBo0CbcGuNyx/13OAAABohPwB6IAAAGiE/B80gMABWxlYXZlACQ1ZGUwYjhkOS1kNDQ0LTQ1YzUtYTBkYS00NTNiMzVjYjdiNDEAATRiUsl5HGvDmBZJzQfxDk3F6c7O5E6gWh3bdurre9hKpw==",
+    "observations": [
+      {
+        "pending": 4,
+        "seen": "2544376185323124"
+      },
+      {
+        "pending": 4,
+        "seen": "2544376385527621"
+      },
+      {
+        "pending": 4,
+        "seen": "2544378885455969"
+      },
+      {
+        "pending": 4,
+        "seen": "2544379885479156"
+      }
+    ],
+    "elapsed_millis": 30682
+  },
+  "cluster": {
+    "cluster_id": "206607736121435771",
+    "tls_directory": "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls",
+    "endpoints": {
+      "hub_a": "https://127.0.0.1:30153",
+      "hub_b": "https://127.0.0.1:27567"
+    },
+    "members": [
+      {
+        "pid": 2857653,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+          "--name",
+          "m0",
+          "--data-dir",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/m0",
+          "--listen-client-urls",
+          "https://127.0.0.1:55789",
+          "--advertise-client-urls",
+          "https://127.0.0.1:55789",
+          "--listen-peer-urls",
+          "https://127.0.0.1:50143",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:50143",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:50143,m1=https://127.0.0.1:19883,m2=https://127.0.0.1:61645",
+          "--initial-cluster-token",
+          "b5c37745-37da-43f6-95e9-e086ce93f33f",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      },
+      {
+        "pid": 2857654,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+          "--name",
+          "m1",
+          "--data-dir",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/m1",
+          "--listen-client-urls",
+          "https://127.0.0.1:35713",
+          "--advertise-client-urls",
+          "https://127.0.0.1:35713",
+          "--listen-peer-urls",
+          "https://127.0.0.1:19883",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:19883",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:50143,m1=https://127.0.0.1:19883,m2=https://127.0.0.1:61645",
+          "--initial-cluster-token",
+          "b5c37745-37da-43f6-95e9-e086ce93f33f",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      },
+      {
+        "pid": 2857655,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+          "--name",
+          "m2",
+          "--data-dir",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/m2",
+          "--listen-client-urls",
+          "https://127.0.0.1:33047",
+          "--advertise-client-urls",
+          "https://127.0.0.1:33047",
+          "--listen-peer-urls",
+          "https://127.0.0.1:61645",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:61645",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:50143,m1=https://127.0.0.1:19883,m2=https://127.0.0.1:61645",
+          "--initial-cluster-token",
+          "b5c37745-37da-43f6-95e9-e086ce93f33f",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      }
+    ],
+    "etcd_sha256": "6fcf4a133e477a2340c59a287461b4988f0ed5c7559ff4750a8695ac41ae5a2a"
+  },
+  "cluster_cleanup": {
+    "closed": [
+      {
+        "pid": 2857653,
+        "exit_code": -15,
+        "log": "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/m0.log",
+        "sha256": "0bb955cc9a21baba8d2d1df55cc7303ed36102157ca87e84a6df378388a51fbf"
+      },
+      {
+        "pid": 2857654,
+        "exit_code": -15,
+        "log": "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/m1.log",
+        "sha256": "dac80cd8f72f97132d8269a57eaae5a1d3bf934ef6a2d981b0abf924afec2b92"
+      },
+      {
+        "pid": 2857655,
+        "exit_code": -15,
+        "log": "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/m2.log",
+        "sha256": "9a710b2b53fdf5435f041e2a94229128fa726a9c5ec0b1da1a0bf1a8897ead58"
+      }
+    ],
+    "faults": [
+      {
+        "at": 1795630783.0592496,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630814.8755069,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630815.1846492,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630817.9388418,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630819.3773692,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630820.6821764,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630821.0780034,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630821.281019,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630822.6320553,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630823.9363763,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630825.240874,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630826.2779744,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630827.0779765,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630827.3723922,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630828.7327995,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630830.0371654,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630831.3400989,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630858.0587752,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630858.9778829,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630859.1777349,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630859.2218902,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630859.224616,
+        "action": "partition",
+        "server": "hub_a"
+      },
+      {
+        "at": 1795630860.1717312,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630877.271499,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630877.3285692,
+        "action": "heal",
+        "server": "hub_a"
+      },
+      {
+        "at": 1795630878.8719366,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630880.6717558,
+        "action": "drop-room-response",
+        "server": "hub_b"
+      },
+      {
+        "at": 1795630881.2810364,
+        "action": "partition",
+        "server": "hub_b"
+      },
+      {
+        "at": 1795630881.2811368,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630903.0662415,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630903.9692595,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630903.9728632,
+        "action": "heal",
+        "server": "hub_b"
+      },
+      {
+        "at": 1795630903.9730384,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630903.9757626,
+        "action": "partition",
+        "server": "hub_a"
+      },
+      {
+        "at": 1795630904.275815,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630904.5790615,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630904.8824437,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630905.1848364,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630905.4879239,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630905.791764,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630906.0954158,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630906.3979702,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630906.7009115,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630907.0042017,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630907.3071952,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630907.6099365,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630907.9136324,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630908.2160776,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630908.51934,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630908.8232853,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630909.1261578,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630909.4290295,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630909.733406,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630910.0369372,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630910.3401828,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630910.6428301,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630910.9461098,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630911.2497432,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630911.55314,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630911.8560233,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630912.1591625,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630912.4622211,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630912.7650945,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630913.0683672,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630913.3709424,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630913.6745389,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630913.9787045,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630914.283136,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630914.5859041,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630914.8894002,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630915.192784,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630915.4960222,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630915.7989204,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630916.102568,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630916.405392,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630916.707896,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630917.0124109,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630917.3153043,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630917.6196957,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630917.9237864,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630918.2271574,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630918.5298412,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630918.8332698,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630919.1365778,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630919.4395378,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630919.7418833,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630920.045052,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630920.3485532,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630920.651283,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630920.9553826,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630921.2584343,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630921.5611455,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630921.8657534,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630922.1690993,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630922.473561,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630922.7775843,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630923.0797951,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630923.0824142,
+        "action": "heal",
+        "server": "hub_a"
+      },
+      {
+        "at": 1795630924.5824895,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630924.6103587,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630924.863404,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630925.11726,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630925.3703341,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630925.623771,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630925.87688,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630926.1298044,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630926.3837519,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630926.636992,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630926.8904624,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630927.1437407,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630927.3975236,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630927.6510007,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630927.9044735,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630928.1572723,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630928.411499,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630928.663906,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630928.9171402,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630929.1707711,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630929.4232328,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630929.6763847,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630929.929382,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630930.1818125,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630930.4351482,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630930.6884658,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630930.9413033,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630931.1940281,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630931.4475229,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630931.70172,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630931.9540412,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630932.2068257,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630932.4602296,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630932.7129245,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630933.060688,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630933.3139844,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630933.5676217,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630933.8209746,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630934.0747921,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630934.3284101,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630934.5815105,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630934.8351324,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630935.0891027,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630935.3421113,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630935.5958638,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630935.8496327,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630936.10374,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630936.3569565,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630936.610564,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630936.8629699,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630937.1164503,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630937.3703766,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630937.6238213,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630937.8777063,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630938.1306674,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630938.3846703,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630938.6375346,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630938.8915675,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630939.1438818,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630939.3975601,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630939.6506426,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630939.9047801,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630940.1571143,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630940.4104502,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630940.6646047,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630940.9181478,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630941.1708674,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630941.4239156,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630941.6775317,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630941.9312668,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630942.1840577,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630942.4373004,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630942.690421,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630943.0623343,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630943.3156319,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630943.5696845,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630943.8229034,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630944.0767074,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795630944.0795047,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630951.2721083,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/5de0b8d9-d444-45c5-a0da-453b35cb7b41"
+      },
+      {
+        "at": 1795630951.27499,
+        "action": "lose-quorum"
+      },
+      {
+        "at": 1795630958.6691444,
+        "action": "restore-quorum"
+      }
+    ],
+    "process_exit_code": 0,
+    "metadata": {
+      "cluster_id": "206607736121435771",
+      "tls_directory": "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls",
+      "endpoints": {
+        "hub_a": "https://127.0.0.1:30153",
+        "hub_b": "https://127.0.0.1:27567"
+      },
+      "members": [
+        {
+          "pid": 2857653,
+          "command": [
+            "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+            "--name",
+            "m0",
+            "--data-dir",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/m0",
+            "--listen-client-urls",
+            "https://127.0.0.1:55789",
+            "--advertise-client-urls",
+            "https://127.0.0.1:55789",
+            "--listen-peer-urls",
+            "https://127.0.0.1:50143",
+            "--initial-advertise-peer-urls",
+            "https://127.0.0.1:50143",
+            "--initial-cluster",
+            "m0=https://127.0.0.1:50143,m1=https://127.0.0.1:19883,m2=https://127.0.0.1:61645",
+            "--initial-cluster-token",
+            "b5c37745-37da-43f6-95e9-e086ce93f33f",
+            "--log-level",
+            "warn",
+            "--cert-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+            "--key-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+            "--trusted-ca-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+            "--client-cert-auth",
+            "--peer-cert-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+            "--peer-key-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+            "--peer-trusted-ca-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+            "--peer-client-cert-auth"
+          ]
+        },
+        {
+          "pid": 2857654,
+          "command": [
+            "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+            "--name",
+            "m1",
+            "--data-dir",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/m1",
+            "--listen-client-urls",
+            "https://127.0.0.1:35713",
+            "--advertise-client-urls",
+            "https://127.0.0.1:35713",
+            "--listen-peer-urls",
+            "https://127.0.0.1:19883",
+            "--initial-advertise-peer-urls",
+            "https://127.0.0.1:19883",
+            "--initial-cluster",
+            "m0=https://127.0.0.1:50143,m1=https://127.0.0.1:19883,m2=https://127.0.0.1:61645",
+            "--initial-cluster-token",
+            "b5c37745-37da-43f6-95e9-e086ce93f33f",
+            "--log-level",
+            "warn",
+            "--cert-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+            "--key-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+            "--trusted-ca-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+            "--client-cert-auth",
+            "--peer-cert-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+            "--peer-key-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+            "--peer-trusted-ca-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+            "--peer-client-cert-auth"
+          ]
+        },
+        {
+          "pid": 2857655,
+          "command": [
+            "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+            "--name",
+            "m2",
+            "--data-dir",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/m2",
+            "--listen-client-urls",
+            "https://127.0.0.1:33047",
+            "--advertise-client-urls",
+            "https://127.0.0.1:33047",
+            "--listen-peer-urls",
+            "https://127.0.0.1:61645",
+            "--initial-advertise-peer-urls",
+            "https://127.0.0.1:61645",
+            "--initial-cluster",
+            "m0=https://127.0.0.1:50143,m1=https://127.0.0.1:19883,m2=https://127.0.0.1:61645",
+            "--initial-cluster-token",
+            "b5c37745-37da-43f6-95e9-e086ce93f33f",
+            "--log-level",
+            "warn",
+            "--cert-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+            "--key-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+            "--trusted-ca-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+            "--client-cert-auth",
+            "--peer-cert-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.crt",
+            "--peer-key-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/server.key",
+            "--peer-trusted-ca-file",
+            "/home/add/stargenesis/.work/factory-storage-access-runtime-arena-paper-20261125-etcd/tls/ca.crt",
+            "--peer-client-cert-auth"
+          ]
+        }
+      ],
+      "etcd_sha256": "6fcf4a133e477a2340c59a287461b4988f0ed5c7559ff4750a8695ac41ae5a2a"
+    }
+  },
+  "duration_seconds": 217
+}
