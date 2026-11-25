@@ -1,0 +1,905 @@
+{
+  "evidence_consistent": true,
+  "issues": [],
+  "recorded_run_passed": true,
+  "plugin_sha256": "b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4",
+  "kind": "paper",
+  "measurement_mode": "shared-host",
+  "statistics": {
+    "tps": {
+      "count": 119,
+      "min": 18.35,
+      "mean": 19.972268907563024,
+      "p50": 20.0,
+      "p95": 20.0,
+      "max": 20.0
+    },
+    "tick_duration_mean_ms": {
+      "count": 119,
+      "min": 0.2,
+      "mean": 0.8092436974789916,
+      "p50": 0.6,
+      "p95": 2.8,
+      "max": 5.9
+    },
+    "tick_duration_median_ms": {
+      "count": 119,
+      "min": 0.2,
+      "mean": 0.3773109243697479,
+      "p50": 0.4,
+      "p95": 0.5,
+      "max": 1.0
+    },
+    "tick_duration_p95_ms": {
+      "count": 119,
+      "min": 0.3,
+      "mean": 0.6857142857142857,
+      "p50": 0.7,
+      "p95": 1.0,
+      "max": 1.7
+    },
+    "tick_duration_max_ms": {
+      "count": 119,
+      "min": 0.6,
+      "mean": 36.52016806722689,
+      "p50": 9.9,
+      "p95": 237.9,
+      "max": 745.0
+    },
+    "cpu_percent_of_one_core": {
+      "count": 118,
+      "min": 0.0,
+      "mean": 2.2008201235664293,
+      "p50": 0.0,
+      "p95": 6.707807888382077,
+      "max": 6.738090425173506
+    },
+    "available_memory_mib": {
+      "count": 119,
+      "min": 24256.16015625,
+      "mean": 30023.111278886554,
+      "p50": 30130.1953125,
+      "p95": 33478.03125,
+      "max": 33550.734375
+    },
+    "rss_mib": {
+      "count": 119,
+      "min": 990.2265625,
+      "mean": 1022.0381433823529,
+      "p50": 1025.11328125,
+      "p95": 1025.37109375,
+      "max": 1025.37890625
+    },
+    "private_mib": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "heap_used_mib": {
+      "count": 30,
+      "min": 273.4208984375,
+      "mean": 354.38238932291665,
+      "p50": 347.5,
+      "p95": 428.3671875,
+      "max": 430.2431640625
+    }
+  },
+  "performance_gate": {
+    "passed": true,
+    "limits": {
+      "minimumTpsP50": 19,
+      "maximumTickDurationP95Milliseconds": 50,
+      "minimumAvailableMemoryMebibytes": 1024,
+      "maximumRssMebibytes": 1536,
+      "maximumHeapUsedMebibytes": 480,
+      "minimumMetricSampleCoverage": 0.8,
+      "minimumHeapSampleCoverage": 0.8
+    },
+    "checks": {
+      "metric_sample_coverage": {
+        "passed": true,
+        "actual": {
+          "tps": 119,
+          "tickDuration": 119,
+          "availableMemory": 119,
+          "rss": 119
+        },
+        "minimum": 96
+      },
+      "heap_sample_coverage": {
+        "passed": true,
+        "actual": 30,
+        "minimum": 24
+      },
+      "median_tps": {
+        "passed": true,
+        "actual": 20.0,
+        "minimum": 19
+      },
+      "tick_duration_p95_ms": {
+        "passed": true,
+        "actual": 1.0,
+        "maximum": 50,
+        "source": "server p95"
+      },
+      "available_memory_mib": {
+        "passed": true,
+        "actual_minimum": 24256.16015625,
+        "minimum": 1024
+      },
+      "rss_mib": {
+        "passed": true,
+        "actual_maximum": 1025.37890625,
+        "maximum": 1536
+      },
+      "heap_used_mib": {
+        "passed": true,
+        "actual_maximum": 430.2431640625,
+        "maximum": 480
+      }
+    }
+  },
+  "full_workload_checks": {
+    "duration_1800_seconds": true,
+    "four_clients_complete": true,
+    "factory_72000_ticks": true,
+    "status_queries": true,
+    "heap_limit_512_mib": true,
+    "normal_exit": true,
+    "no_failure": true,
+    "periodic_sample_gate": true
+  },
+  "full_workload_sample_gate_passed": true,
+  "all_observed_heap_at_most_480_mib": true,
+  "gc": {
+    "collection_summaries": 81,
+    "full_collections": 0,
+    "maximum_before_mib_rounded": 434,
+    "pause_ms": {
+      "count": 81,
+      "min": 0.094,
+      "mean": 2.281506172839506,
+      "p50": 1.651,
+      "p95": 6.744,
+      "max": 10.44
+    },
+    "events": [
+      {
+        "gc_id": 99,
+        "elapsed_seconds": 9.694,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 309,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 9.445
+      },
+      {
+        "gc_id": 100,
+        "elapsed_seconds": 32.169,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 293,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 4.71
+      },
+      {
+        "gc_id": 101,
+        "elapsed_seconds": 61.136,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 434,
+        "after_mib_rounded": 292,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.255
+      },
+      {
+        "gc_id": 102,
+        "elapsed_seconds": 61.279,
+        "type": "Pause Remark",
+        "before_mib_rounded": 293,
+        "after_mib_rounded": 292,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 6.74
+      },
+      {
+        "gc_id": 102,
+        "elapsed_seconds": 61.36,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 292,
+        "after_mib_rounded": 292,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.123
+      },
+      {
+        "gc_id": 103,
+        "elapsed_seconds": 92.086,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 291,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.275
+      },
+      {
+        "gc_id": 104,
+        "elapsed_seconds": 122.087,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 279,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.755
+      },
+      {
+        "gc_id": 105,
+        "elapsed_seconds": 156.087,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 279,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.409
+      },
+      {
+        "gc_id": 106,
+        "elapsed_seconds": 156.224,
+        "type": "Pause Remark",
+        "before_mib_rounded": 280,
+        "after_mib_rounded": 280,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 9.352
+      },
+      {
+        "gc_id": 106,
+        "elapsed_seconds": 156.299,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 281,
+        "after_mib_rounded": 281,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.107
+      },
+      {
+        "gc_id": 107,
+        "elapsed_seconds": 189.236,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 280,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.338
+      },
+      {
+        "gc_id": 108,
+        "elapsed_seconds": 223.187,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 275,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.695
+      },
+      {
+        "gc_id": 109,
+        "elapsed_seconds": 256.536,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 275,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.324
+      },
+      {
+        "gc_id": 110,
+        "elapsed_seconds": 256.674,
+        "type": "Pause Remark",
+        "before_mib_rounded": 276,
+        "after_mib_rounded": 276,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 10.44
+      },
+      {
+        "gc_id": 110,
+        "elapsed_seconds": 256.762,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 276,
+        "after_mib_rounded": 276,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.129
+      },
+      {
+        "gc_id": 111,
+        "elapsed_seconds": 292.086,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 276,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.749
+      },
+      {
+        "gc_id": 112,
+        "elapsed_seconds": 306.288,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 272,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.227
+      },
+      {
+        "gc_id": 113,
+        "elapsed_seconds": 342.186,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 272,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.574
+      },
+      {
+        "gc_id": 114,
+        "elapsed_seconds": 342.32,
+        "type": "Pause Remark",
+        "before_mib_rounded": 273,
+        "after_mib_rounded": 273,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 5.86
+      },
+      {
+        "gc_id": 114,
+        "elapsed_seconds": 342.406,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 273,
+        "after_mib_rounded": 273,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.131
+      },
+      {
+        "gc_id": 115,
+        "elapsed_seconds": 376.096,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 272,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.818
+      },
+      {
+        "gc_id": 116,
+        "elapsed_seconds": 412.088,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 269,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.362
+      },
+      {
+        "gc_id": 117,
+        "elapsed_seconds": 448.086,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 269,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.843
+      },
+      {
+        "gc_id": 118,
+        "elapsed_seconds": 448.225,
+        "type": "Pause Remark",
+        "before_mib_rounded": 271,
+        "after_mib_rounded": 271,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.092
+      },
+      {
+        "gc_id": 118,
+        "elapsed_seconds": 448.314,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 272,
+        "after_mib_rounded": 272,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.118
+      },
+      {
+        "gc_id": 119,
+        "elapsed_seconds": 483.136,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 269,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.939
+      },
+      {
+        "gc_id": 120,
+        "elapsed_seconds": 520.088,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 266,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.84
+      },
+      {
+        "gc_id": 121,
+        "elapsed_seconds": 555.836,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 267,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.651
+      },
+      {
+        "gc_id": 122,
+        "elapsed_seconds": 555.967,
+        "type": "Pause Remark",
+        "before_mib_rounded": 267,
+        "after_mib_rounded": 267,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.036
+      },
+      {
+        "gc_id": 122,
+        "elapsed_seconds": 556.053,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 268,
+        "after_mib_rounded": 268,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.1
+      },
+      {
+        "gc_id": 123,
+        "elapsed_seconds": 592.686,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 267,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.009
+      },
+      {
+        "gc_id": 124,
+        "elapsed_seconds": 628.237,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 265,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.66
+      },
+      {
+        "gc_id": 125,
+        "elapsed_seconds": 664.089,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 266,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.623
+      },
+      {
+        "gc_id": 126,
+        "elapsed_seconds": 664.22,
+        "type": "Pause Remark",
+        "before_mib_rounded": 266,
+        "after_mib_rounded": 266,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.555
+      },
+      {
+        "gc_id": 126,
+        "elapsed_seconds": 664.305,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 267,
+        "after_mib_rounded": 267,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.126
+      },
+      {
+        "gc_id": 127,
+        "elapsed_seconds": 702.036,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 266,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.877
+      },
+      {
+        "gc_id": 128,
+        "elapsed_seconds": 737.638,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 264,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 4.182
+      },
+      {
+        "gc_id": 129,
+        "elapsed_seconds": 775.586,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 264,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.587
+      },
+      {
+        "gc_id": 130,
+        "elapsed_seconds": 775.717,
+        "type": "Pause Remark",
+        "before_mib_rounded": 265,
+        "after_mib_rounded": 265,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.399
+      },
+      {
+        "gc_id": 130,
+        "elapsed_seconds": 775.801,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 265,
+        "after_mib_rounded": 265,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.105
+      },
+      {
+        "gc_id": 131,
+        "elapsed_seconds": 811.813,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 265,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.591
+      },
+      {
+        "gc_id": 132,
+        "elapsed_seconds": 848.088,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.73
+      },
+      {
+        "gc_id": 133,
+        "elapsed_seconds": 885.786,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 264,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.365
+      },
+      {
+        "gc_id": 134,
+        "elapsed_seconds": 885.919,
+        "type": "Pause Remark",
+        "before_mib_rounded": 264,
+        "after_mib_rounded": 264,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 6.744
+      },
+      {
+        "gc_id": 134,
+        "elapsed_seconds": 886.002,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 265,
+        "after_mib_rounded": 265,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.098
+      },
+      {
+        "gc_id": 135,
+        "elapsed_seconds": 922.086,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 264,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.621
+      },
+      {
+        "gc_id": 136,
+        "elapsed_seconds": 958.887,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.356
+      },
+      {
+        "gc_id": 137,
+        "elapsed_seconds": 996.242,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.507
+      },
+      {
+        "gc_id": 138,
+        "elapsed_seconds": 996.393,
+        "type": "Pause Remark",
+        "before_mib_rounded": 264,
+        "after_mib_rounded": 264,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.685
+      },
+      {
+        "gc_id": 138,
+        "elapsed_seconds": 996.499,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 265,
+        "after_mib_rounded": 265,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.128
+      },
+      {
+        "gc_id": 139,
+        "elapsed_seconds": 1033.692,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 7.52
+      },
+      {
+        "gc_id": 140,
+        "elapsed_seconds": 1070.588,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 262,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.866
+      },
+      {
+        "gc_id": 141,
+        "elapsed_seconds": 1107.936,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.378
+      },
+      {
+        "gc_id": 142,
+        "elapsed_seconds": 1108.074,
+        "type": "Pause Remark",
+        "before_mib_rounded": 264,
+        "after_mib_rounded": 264,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.63
+      },
+      {
+        "gc_id": 142,
+        "elapsed_seconds": 1108.159,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 266,
+        "after_mib_rounded": 266,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.106
+      },
+      {
+        "gc_id": 143,
+        "elapsed_seconds": 1144.286,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.512
+      },
+      {
+        "gc_id": 144,
+        "elapsed_seconds": 1182.487,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 262,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.451
+      },
+      {
+        "gc_id": 145,
+        "elapsed_seconds": 1218.95,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.479
+      },
+      {
+        "gc_id": 146,
+        "elapsed_seconds": 1219.097,
+        "type": "Pause Remark",
+        "before_mib_rounded": 263,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.027
+      },
+      {
+        "gc_id": 146,
+        "elapsed_seconds": 1219.186,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 264,
+        "after_mib_rounded": 264,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.122
+      },
+      {
+        "gc_id": 147,
+        "elapsed_seconds": 1257.086,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.578
+      },
+      {
+        "gc_id": 148,
+        "elapsed_seconds": 1293.488,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 261,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.142
+      },
+      {
+        "gc_id": 149,
+        "elapsed_seconds": 1330.536,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 262,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.443
+      },
+      {
+        "gc_id": 150,
+        "elapsed_seconds": 1330.692,
+        "type": "Pause Remark",
+        "before_mib_rounded": 263,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.654
+      },
+      {
+        "gc_id": 150,
+        "elapsed_seconds": 1330.781,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 263,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.108
+      },
+      {
+        "gc_id": 151,
+        "elapsed_seconds": 1368.279,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 261,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.585
+      },
+      {
+        "gc_id": 152,
+        "elapsed_seconds": 1405.988,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 261,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.22
+      },
+      {
+        "gc_id": 153,
+        "elapsed_seconds": 1443.836,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 261,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.501
+      },
+      {
+        "gc_id": 154,
+        "elapsed_seconds": 1443.976,
+        "type": "Pause Remark",
+        "before_mib_rounded": 261,
+        "after_mib_rounded": 261,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.159
+      },
+      {
+        "gc_id": 154,
+        "elapsed_seconds": 1444.06,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 262,
+        "after_mib_rounded": 262,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.094
+      },
+      {
+        "gc_id": 155,
+        "elapsed_seconds": 1493.933,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 433,
+        "after_mib_rounded": 261,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.63
+      },
+      {
+        "gc_id": 156,
+        "elapsed_seconds": 1541.737,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 260,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.736
+      },
+      {
+        "gc_id": 157,
+        "elapsed_seconds": 1590.087,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 260,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.539
+      },
+      {
+        "gc_id": 158,
+        "elapsed_seconds": 1590.219,
+        "type": "Pause Remark",
+        "before_mib_rounded": 263,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.196
+      },
+      {
+        "gc_id": 158,
+        "elapsed_seconds": 1590.3,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 263,
+        "after_mib_rounded": 263,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.112
+      },
+      {
+        "gc_id": 159,
+        "elapsed_seconds": 1638.036,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 260,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.591
+      },
+      {
+        "gc_id": 160,
+        "elapsed_seconds": 1686.737,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 260,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.686
+      },
+      {
+        "gc_id": 161,
+        "elapsed_seconds": 1737.286,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 260,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.402
+      },
+      {
+        "gc_id": 162,
+        "elapsed_seconds": 1737.415,
+        "type": "Pause Remark",
+        "before_mib_rounded": 261,
+        "after_mib_rounded": 261,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.374
+      },
+      {
+        "gc_id": 162,
+        "elapsed_seconds": 1737.496,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 261,
+        "after_mib_rounded": 261,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.102
+      },
+      {
+        "gc_id": 163,
+        "elapsed_seconds": 1785.286,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 432,
+        "after_mib_rounded": 260,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.474
+      }
+    ],
+    "scope": "Measured workload only; HotSpot MiB values are rounded. GC observations supplement periodic heap samples."
+  },
+  "scope": "Independent offline recomputation only. No server starts, process termination, hardware certification or human acceptance.",
+  "result_sha256": "6de2e3f19cb396ee692d0acd71e482037efdc3c672e0bf5a40adfe8869beea84",
+  "gc_log_sha256": "df96185ac051c24c3006c23da816fc01eaad13a56ed4aaaa18aac3fc0e4528a4"
+}

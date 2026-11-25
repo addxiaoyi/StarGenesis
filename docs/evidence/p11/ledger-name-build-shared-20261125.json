@@ -1,0 +1,655 @@
+{
+  "scope": "Sequential 30-minute runs on the shared local host. Independent Python recomputation from the raw samples; no isolated-hardware or human acceptance.",
+  "plugin_sha256": "b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4",
+  "profiles": [
+    {
+      "kind": "paper",
+      "profile": "default",
+      "recorded_passed": true,
+      "audit_passed": true,
+      "all_observed_heap_at_most_480_mib": false,
+      "checks": {
+        "metric_sample_coverage": true,
+        "heap_sample_coverage": true,
+        "median_tps": true,
+        "tick_duration_p95_ms": true,
+        "available_memory_mib": true,
+        "rss_mib": true,
+        "heap_used_mib": true,
+        "duration_1800_seconds": true,
+        "normal_server_exit": true,
+        "cleanup_succeeded": true,
+        "full_factory_workload": true,
+        "owned_jvm_exited": true
+      },
+      "statistics": {
+        "tps": {
+          "count": 119,
+          "min": 19.7,
+          "mean": 19.994117647058825,
+          "p50": 20.0,
+          "p95": 20.0,
+          "max": 20.0
+        },
+        "tick": {
+          "count": 119,
+          "min": 0.4,
+          "mean": 0.7647058823529411,
+          "p50": 0.7,
+          "p95": 1.3,
+          "max": 5.1
+        },
+        "available": {
+          "count": 119,
+          "min": 25803.453125,
+          "mean": 30354.953026523108,
+          "p50": 30649.3203125,
+          "p95": 33095.55078125,
+          "max": 33347.171875
+        },
+        "rss": {
+          "count": 119,
+          "min": 992.6640625,
+          "mean": 1016.8142397584033,
+          "p50": 1013.75390625,
+          "p95": 1036.34375,
+          "max": 1036.34375
+        },
+        "heap": {
+          "count": 30,
+          "min": 277.9130859375,
+          "mean": 386.05126953125,
+          "p50": 392.279296875,
+          "p95": 458.00390625,
+          "max": 476.7353515625
+        }
+      },
+      "measured_duration_seconds": 1800,
+      "plugin_sha256": "b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4",
+      "jvm_arguments": [
+        "-Xms128M",
+        "-Xmx512M",
+        "-XX:ActiveProcessorCount=4",
+        "-XX:+UseG1GC",
+        "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+        "-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--nogui"
+      ],
+      "workload": {
+        "connected_clients": 4,
+        "status_commands": 3600,
+        "advance_commands": 720,
+        "simulated_ticks": 72000,
+        "total_client_commands": 4329
+      },
+      "gc_summary": {
+        "scope": "Measured workload only. HotSpot pre/post collection MiB values are rounded supplemental observations; the gate uses periodic jcmd heap samples.",
+        "collection_count": 40,
+        "full_collection_count": 0,
+        "maximum_before_collection_mib_rounded": 484,
+        "pre_collection_peak_at_most_480_mib": false,
+        "after_collection_mib_rounded": {
+          "count": 40,
+          "min": 264,
+          "mean": 280.9,
+          "p50": 271,
+          "p95": 383,
+          "max": 397
+        },
+        "young_or_full_pause_ms": {
+          "count": 40,
+          "min": 1.415,
+          "mean": 2.8433,
+          "p50": 2.296,
+          "p95": 5.128,
+          "max": 10.945
+        }
+      },
+      "sample_file": "paper-default.json"
+    },
+    {
+      "kind": "folia",
+      "profile": "default",
+      "recorded_passed": false,
+      "audit_passed": false,
+      "all_observed_heap_at_most_480_mib": false,
+      "checks": {
+        "metric_sample_coverage": true,
+        "heap_sample_coverage": true,
+        "median_tps": true,
+        "tick_duration_p95_ms": true,
+        "available_memory_mib": true,
+        "rss_mib": true,
+        "heap_used_mib": false,
+        "duration_1800_seconds": true,
+        "normal_server_exit": true,
+        "cleanup_succeeded": true,
+        "full_factory_workload": true,
+        "owned_jvm_exited": true
+      },
+      "statistics": {
+        "tps": {
+          "count": 119,
+          "min": 20.0,
+          "mean": 20.0,
+          "p50": 20.0,
+          "p95": 20.0,
+          "max": 20.0
+        },
+        "tick": {
+          "count": 119,
+          "min": 0.19,
+          "mean": 0.33453781512605046,
+          "p50": 0.34,
+          "p95": 0.49,
+          "max": 1.36
+        },
+        "available": {
+          "count": 119,
+          "min": 26006.4921875,
+          "mean": 30315.16501444328,
+          "p50": 29459.38671875,
+          "p95": 33432.26953125,
+          "max": 33468.59375
+        },
+        "rss": {
+          "count": 119,
+          "min": 979.5,
+          "mean": 1000.2166819852941,
+          "p50": 1001.640625,
+          "p95": 1001.94921875,
+          "max": 1001.94921875
+        },
+        "heap": {
+          "count": 30,
+          "min": 282.2744140625,
+          "mean": 401.12932942708335,
+          "p50": 415.919921875,
+          "p95": 475.5830078125,
+          "max": 482.4345703125
+        }
+      },
+      "measured_duration_seconds": 1800,
+      "plugin_sha256": "b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4",
+      "jvm_arguments": [
+        "-Xms128M",
+        "-Xmx512M",
+        "-XX:ActiveProcessorCount=4",
+        "-XX:+UseG1GC",
+        "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+        "-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--nogui"
+      ],
+      "workload": {
+        "connected_clients": 4,
+        "status_commands": 3600,
+        "advance_commands": 720,
+        "simulated_ticks": 72000,
+        "total_client_commands": 4329
+      },
+      "gc_summary": {
+        "scope": "Measured workload only. HotSpot pre/post collection MiB values are rounded supplemental observations; the gate uses periodic jcmd heap samples.",
+        "collection_count": 31,
+        "full_collection_count": 0,
+        "maximum_before_collection_mib_rounded": 484,
+        "pre_collection_peak_at_most_480_mib": false,
+        "after_collection_mib_rounded": {
+          "count": 31,
+          "min": 263,
+          "mean": 281.64516129032256,
+          "p50": 269,
+          "p95": 402,
+          "max": 411
+        },
+        "young_or_full_pause_ms": {
+          "count": 31,
+          "min": 1.279,
+          "mean": 2.2931612903225806,
+          "p50": 2.134,
+          "p95": 3.724,
+          "max": 7.67
+        }
+      },
+      "sample_file": "folia-default.json"
+    },
+    {
+      "kind": "paper",
+      "profile": "reserve20",
+      "recorded_passed": true,
+      "audit_passed": true,
+      "all_observed_heap_at_most_480_mib": true,
+      "checks": {
+        "metric_sample_coverage": true,
+        "heap_sample_coverage": true,
+        "median_tps": true,
+        "tick_duration_p95_ms": true,
+        "available_memory_mib": true,
+        "rss_mib": true,
+        "heap_used_mib": true,
+        "duration_1800_seconds": true,
+        "normal_server_exit": true,
+        "cleanup_succeeded": true,
+        "full_factory_workload": true,
+        "owned_jvm_exited": true
+      },
+      "statistics": {
+        "tps": {
+          "count": 119,
+          "min": 18.35,
+          "mean": 19.972268907563024,
+          "p50": 20.0,
+          "p95": 20.0,
+          "max": 20.0
+        },
+        "tick": {
+          "count": 119,
+          "min": 0.3,
+          "mean": 0.6857142857142857,
+          "p50": 0.7,
+          "p95": 1.0,
+          "max": 1.7
+        },
+        "available": {
+          "count": 119,
+          "min": 24256.16015625,
+          "mean": 30023.111278886554,
+          "p50": 30130.1953125,
+          "p95": 33478.03125,
+          "max": 33550.734375
+        },
+        "rss": {
+          "count": 119,
+          "min": 990.2265625,
+          "mean": 1022.0381433823529,
+          "p50": 1025.11328125,
+          "p95": 1025.37109375,
+          "max": 1025.37890625
+        },
+        "heap": {
+          "count": 30,
+          "min": 273.4208984375,
+          "mean": 354.38238932291665,
+          "p50": 347.5,
+          "p95": 428.3671875,
+          "max": 430.2431640625
+        }
+      },
+      "measured_duration_seconds": 1800,
+      "plugin_sha256": "b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4",
+      "jvm_arguments": [
+        "-Xms128M",
+        "-Xmx512M",
+        "-XX:ActiveProcessorCount=4",
+        "-XX:+UseG1GC",
+        "-XX:G1ReservePercent=20",
+        "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+        "-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--nogui"
+      ],
+      "workload": {
+        "connected_clients": 4,
+        "status_commands": 3600,
+        "advance_commands": 720,
+        "simulated_ticks": 72000,
+        "total_client_commands": 4329
+      },
+      "gc_summary": {
+        "scope": "Measured workload only. HotSpot pre/post collection MiB values are rounded supplemental observations; the gate uses periodic jcmd heap samples.",
+        "collection_count": 49,
+        "full_collection_count": 0,
+        "maximum_before_collection_mib_rounded": 434,
+        "pre_collection_peak_at_most_480_mib": true,
+        "after_collection_mib_rounded": {
+          "count": 49,
+          "min": 260,
+          "mean": 268.265306122449,
+          "p50": 264,
+          "p95": 292,
+          "max": 309
+        },
+        "young_or_full_pause_ms": {
+          "count": 49,
+          "min": 1.255,
+          "mean": 2.3479591836734692,
+          "p50": 1.651,
+          "p95": 4.71,
+          "max": 9.445
+        }
+      },
+      "sample_file": "paper-reserve20.json"
+    },
+    {
+      "kind": "folia",
+      "profile": "reserve20",
+      "recorded_passed": true,
+      "audit_passed": true,
+      "all_observed_heap_at_most_480_mib": true,
+      "checks": {
+        "metric_sample_coverage": true,
+        "heap_sample_coverage": true,
+        "median_tps": true,
+        "tick_duration_p95_ms": true,
+        "available_memory_mib": true,
+        "rss_mib": true,
+        "heap_used_mib": true,
+        "duration_1800_seconds": true,
+        "normal_server_exit": true,
+        "cleanup_succeeded": true,
+        "full_factory_workload": true,
+        "owned_jvm_exited": true
+      },
+      "statistics": {
+        "tps": {
+          "count": 119,
+          "min": 20.0,
+          "mean": 20.0,
+          "p50": 20.0,
+          "p95": 20.0,
+          "max": 20.0
+        },
+        "tick": {
+          "count": 119,
+          "min": 0.22,
+          "mean": 0.38226890756302523,
+          "p50": 0.39,
+          "p95": 0.51,
+          "max": 0.77
+        },
+        "available": {
+          "count": 119,
+          "min": 25199.6640625,
+          "mean": 30003.324448529413,
+          "p50": 29955.5625,
+          "p95": 33551.56640625,
+          "max": 33633.375
+        },
+        "rss": {
+          "count": 119,
+          "min": 981.98828125,
+          "mean": 1000.35806197479,
+          "p50": 1002.08203125,
+          "p95": 1002.1328125,
+          "max": 1002.13671875
+        },
+        "heap": {
+          "count": 30,
+          "min": 263.828125,
+          "mean": 345.84794921875,
+          "p50": 352.3935546875,
+          "p95": 424.837890625,
+          "max": 428.810546875
+        }
+      },
+      "measured_duration_seconds": 1800,
+      "plugin_sha256": "b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4",
+      "jvm_arguments": [
+        "-Xms128M",
+        "-Xmx512M",
+        "-XX:ActiveProcessorCount=4",
+        "-XX:+UseG1GC",
+        "-XX:G1ReservePercent=20",
+        "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+        "-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--nogui"
+      ],
+      "workload": {
+        "connected_clients": 4,
+        "status_commands": 3600,
+        "advance_commands": 720,
+        "simulated_ticks": 72000,
+        "total_client_commands": 4329
+      },
+      "gc_summary": {
+        "scope": "Measured workload only. HotSpot pre/post collection MiB values are rounded supplemental observations; the gate uses periodic jcmd heap samples.",
+        "collection_count": 45,
+        "full_collection_count": 0,
+        "maximum_before_collection_mib_rounded": 440,
+        "pre_collection_peak_at_most_480_mib": true,
+        "after_collection_mib_rounded": {
+          "count": 45,
+          "min": 260,
+          "mean": 266.68888888888887,
+          "p50": 264,
+          "p95": 282,
+          "max": 286
+        },
+        "young_or_full_pause_ms": {
+          "count": 45,
+          "min": 1.178,
+          "mean": 2.1103555555555555,
+          "p50": 1.658,
+          "p95": 3.534,
+          "max": 7.006
+        }
+      },
+      "sample_file": "folia-reserve20.json"
+    }
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/audit-script.py",
+      "sha256": "d538eb77be9510f0bac04820be4132e85660eba290901bb31c1e630d250c2050",
+      "bytes": 8040
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/benchmark-script.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/completed-sequence.json",
+      "sha256": "db92adec6cf041340f44f0e45fc8016fbcba9fad1a9ccbbd0bfdd8d257af9b90",
+      "bytes": 7791
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/completion-review-script.py",
+      "sha256": "ff2394abf8c12abe3dc99a4c9d153befec506d66492c343548a93568f55497c3",
+      "bytes": 7300
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/completion-review.json",
+      "sha256": "8b25c6f52c75ea75ff36565a17880b8fb43ad277ce5ac29be375266adbe044ad",
+      "bytes": 10113
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/folia-default-gc-review.json",
+      "sha256": "204b1bd82a51bb5e9caa33d78da73b35a55cab885b6f3463e72b5483d7fc16a6",
+      "bytes": 8583
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/folia-default-gc.log",
+      "sha256": "3add31a78cfb694327b82707d4846f83be98b5f4b29f0646c5d95bfff1d9eaf4",
+      "bytes": 235026
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/folia-default-portable-audit.json",
+      "sha256": "5e7d63785e51ba8d401fa51496a511b293a3415c73fd523ff0fafa41be633e93",
+      "bytes": 17636
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/folia-default-server.log",
+      "sha256": "4e3e70875d75e8372cbaf9123f77cc36c69c944505a4b85a8134f23f24bcaeab",
+      "bytes": 474496
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/folia-default.json",
+      "sha256": "e8656129195be0db43f5617d5f7e28f91c31a7083255455f79c4cc5ab2b6a249",
+      "bytes": 2371773
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/folia-reserve20-gc-review.json",
+      "sha256": "47b79004c11e2255a1891fc0e4018e9ce8af6553826a1ad3964433d1ef785233",
+      "bytes": 12183
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/folia-reserve20-gc.log",
+      "sha256": "016971684b884ffdeef2c20f071f84ade0d9cefc22c045440928dc8a55b2fc66",
+      "bytes": 264145
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/folia-reserve20-portable-audit.json",
+      "sha256": "c2f05d687d123f212f05823e219a3fc451dbc7edc11e3c157d24aa7474598cd3",
+      "bytes": 23869
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/folia-reserve20-server.log",
+      "sha256": "a3638e703f2e694f91a050cba87ab2997f0ea90114b96ff5f96b556b9d4bdaf5",
+      "bytes": 474503
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/folia-reserve20.json",
+      "sha256": "0b01937b51a28af3ecc17ea83147bd421b01e748f2ed9160ee731dab1ff37bdb",
+      "bytes": 2137083
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/heap-observations.png",
+      "sha256": "f48b3036ef0e3bf3dbf888d058584429ba1506ed4a9e7a3050e11a97e68b1d34",
+      "bytes": 322193
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/heap-observations.svg",
+      "sha256": "3dd4746d5786ce7a3c0940ffbf3e0668997a66ee722008f59e1e4a6cb67b7509",
+      "bytes": 125430
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/independent-audit.json",
+      "sha256": "afc852955f0e3d1d460169ff238307cd8c2374ec6c4cead5230e3991fe9cb4e2",
+      "bytes": 12813
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/arena-read-fence-build-sequence-20261125.json",
+      "sha256": "10beeb48025a7a305c32dc25e99d2ec9f80044650d87e81c448b9960b5d3c823",
+      "bytes": 1683
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/arena-read-fence-endurance-20261125.json",
+      "sha256": "3f8113e24886c0ce242f27aa3f2692ea5f82b5e5eca1c0201bdbfea51d53daa7",
+      "bytes": 106881
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/arena-read-fence-runtime-sequence-20261125.json",
+      "sha256": "50257782b6f7db37a45e99527892589973bed4df7fdc81e93a97c785a12cbf58",
+      "bytes": 3674
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/ecology-admission-build-sequence-20261125.json",
+      "sha256": "90154cf40c4900f6f5f1f8d383f3fe675ba70ea7633c16dff04c1dd42515d1cf",
+      "bytes": 27294
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/ecology-admission-runtime-sequence-20261125.json",
+      "sha256": "f551415f29fba0593821939260906848fe15030a5467b54087348800e5728be7",
+      "bytes": 3109
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/factory-target-admission-build-sequence-20261125.json",
+      "sha256": "83b3e6f743a9c81fc972b785021b464daeb2244692f7634ae5d9902251ed7d47",
+      "bytes": 26856
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/factory-target-admission-runtime-sequence-20261125.json",
+      "sha256": "dd8c7a9241ebfc58d9adf589aefbcd4ed52d46000d28e753a3d2505a33ec6b7d",
+      "bytes": 3775
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/protocol-tasks-build-sequence-20261125.json",
+      "sha256": "2f94506327e1c6ed84983a80454989c1cabfe33f71e6bcf971bba1276c7c5f14",
+      "bytes": 27882
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/protocol-tasks-runtime-sequence-20261125.json",
+      "sha256": "47a08bde124718528914addac95bec72f7730099b35959896472759151db1010",
+      "bytes": 9951
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/relay-ingress-regression-sequence-20261125.json",
+      "sha256": "964a2e41ed95dd29e8f6b270a4627e330ad4d1e1c504c77f849f9bd01ebef274",
+      "bytes": 5249
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/relay-submissions-arena-retry-sequence-20261125.json",
+      "sha256": "acef0a6b21f9d05f647aaf9614112f73871f8c6463501314989e823fd34435b2",
+      "bytes": 2385
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/relay-submissions-arena-retry2-sequence-20261125.json",
+      "sha256": "a9d3f9915b122506bbf1d9b7a200666185b88575e37f601e1892b3eed0a11f8a",
+      "bytes": 3732
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/overlap/relay-submissions-runtime-sequence-20261125.json",
+      "sha256": "70ca13436ed1bbd92651ac64d25211a07ee0ec35b3378d099aa200d0eebb8a24",
+      "bytes": 6800
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/paper-default-gc-review.json",
+      "sha256": "d2218afca8689b27f3eee5255db5c3417fe439fbfaf97ac7d35c333b241f35ac",
+      "bytes": 10866
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/paper-default-gc.log",
+      "sha256": "c5c1dc03cfb61e6967f361f0e4892659032bfec1dd097021d15d9bcde0298810",
+      "bytes": 254022
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/paper-default-portable-audit.json",
+      "sha256": "f7c1e741a2b91264da4010acb965c5081c7e3df47b8c6da9d89c261ad84ace68",
+      "bytes": 21574
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/paper-default-server.log",
+      "sha256": "355f491a1d911cd009c1a83cedca44566948b9b629699e69881f0cabed50d104",
+      "bytes": 503898
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/paper-default.json",
+      "sha256": "4f2ab00207aa98ef7e78251e2ed30f3e24d944079d823226b5fc309a07d0e08e",
+      "bytes": 2022185
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/paper-reserve20-gc-review.json",
+      "sha256": "6f6c43fad91279cd7410431dfe76198fc9c521a5b0c655613b62a0239c9d67be",
+      "bytes": 13202
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/paper-reserve20-gc.log",
+      "sha256": "df96185ac051c24c3006c23da816fc01eaad13a56ed4aaaa18aac3fc0e4528a4",
+      "bytes": 270428
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/paper-reserve20-portable-audit.json",
+      "sha256": "1aa31e5678527bf339f815101d9d1efb790d593a284bfa5876cd8db9521843a1",
+      "bytes": 25481
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/paper-reserve20-server.log",
+      "sha256": "14e5b8e9da7e9a54589409f71cd715cbecca011b2d0e93336443469b62339cd0",
+      "bytes": 503868
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/paper-reserve20.json",
+      "sha256": "6de2e3f19cb396ee692d0acd71e482037efdc3c672e0bf5a40adfe8869beea84",
+      "bytes": 2103879
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/portable-auditor.py",
+      "sha256": "1509a5509542943e538767046d46bb2898b176d3f2158c49af10dca5f4cf3e86",
+      "bytes": 13236
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/sequence-script.py",
+      "sha256": "e771f5f579424f7cdb55c0c452a3ec7c785ed4505d04287a97a8d953600bc1cf",
+      "bytes": 6501
+    },
+    {
+      "path": "docs/evidence/p11/ledger-name-build-shared-20261125/sequence.json",
+      "sha256": "d6fe5d41111773cfc2879a41e1e37b6203c85a8e55f309224df77128e5838494",
+      "bytes": 7655
+    }
+  ],
+  "supplemental_completion_review": "completion-review.json"
+}
