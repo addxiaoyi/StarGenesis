@@ -1,0 +1,489 @@
+{
+  "phase": "P8 room commit boundaries and input authorization",
+  "kind": "paper",
+  "lifecycle": "completed",
+  "passed": true,
+  "started_at": "2026-11-25T11:10:28.977Z",
+  "checks": {
+    "incomplete_roster_cannot_start": true,
+    "uuid_seats_and_published_release_persist": true,
+    "occupied_seat_rejected": true,
+    "non_host_start_rejected": true,
+    "non_host_kick_rejected": true,
+    "failed_start_preserves_lobby": true,
+    "retry_starts_room": true,
+    "spectator_action_rejected": true,
+    "non_host_stop_rejected": true,
+    "roster_locked_after_start": true,
+    "future_tick_rejected": true,
+    "negative_tick_rejected": true,
+    "unknown_action_rejected": true,
+    "outside_map_action_rejected": true,
+    "pending_action_write_failure_preserves_state": true,
+    "failed_pending_action_not_visible_in_memory": true,
+    "same_action_retry_does_not_rewrite": true,
+    "locked_action_cannot_change": true,
+    "third_pending_failure_preserves_first_two": true,
+    "all_clients_online_at_crash_1": true,
+    "partial_turn_survives_process_crash": true,
+    "partial_action_retry_after_restart_is_idempotent": true,
+    "full_turn_write_failure_preserves_three_actions": true,
+    "failed_full_turn_not_visible_in_memory": true,
+    "full_turn_retry_advances_exactly_once": true,
+    "old_tick_replay_rejected_after_commit": true,
+    "all_clients_online_at_crash_2": true,
+    "committed_turn_survives_process_crash": true,
+    "old_tick_replay_rejected_after_restart": true,
+    "spectator_view_is_read_only": true,
+    "repeated_timeout_failure_preserves_checkpoint": true,
+    "repeated_timeout_failure_preserves_memory": true,
+    "late_action_rejected_during_failed_timeout": true,
+    "all_clients_online_at_crash_3": true,
+    "timeout_failure_and_partial_action_survive_crash": true,
+    "pending_move_retry_after_timeout_crash_is_idempotent": true,
+    "recovered_pending_move_applied_once": true,
+    "completed_move_cannot_replay": true,
+    "failed_delete_keeps_room": true,
+    "delete_retry_removes_room_file": true,
+    "delete_retry_removes_room_from_memory": true,
+    "real_settlement_disabled": true,
+    "expected_lifecycles_completed": true
+  },
+  "lifecycles": [
+    {
+      "pid": 1563019,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "clients": {
+        "SgMatchHost": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchRed": {
+          "events": [
+            {
+              "event": "error",
+              "name": "Error",
+              "code": "ECONNRESET",
+              "message": "read ECONNRESET",
+              "syscall": "read",
+              "path": null
+            },
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchBlue": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchPeer": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchWatch": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 1563616,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "clients": {
+        "SgMatchHost": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchRed": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchBlue": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchPeer": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchWatch": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 1563868,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "clients": {
+        "SgMatchHost": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchRed": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchBlue": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchPeer": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchWatch": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 1564411,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {
+        "SgMatchHost": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchRed": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchBlue": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchPeer": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchWatch": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "plugin_sha256": "529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d",
+  "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "script_sha256": "c22881f973cc971a8baa663df1f52a6f32dddd958a16c66015b8131774961e38",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "players": [
+    "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+    "63541ed5-8be6-39c2-ae59-07023475bc6b",
+    "27032958-15a3-3d89-9de7-91d5abe6aae8",
+    "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+    "186068bd-a7fe-3d8a-bde1-511b437941f1"
+  ],
+  "checkpoints": {
+    "lobby": {
+      "file_sha256": "91b8f39fa0929d0654ae4d021b6dcc24a879ba33635bb5892f00118faa473338",
+      "started": false,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {},
+      "tick": 0,
+      "stateHash": "b6556a61aadb521f18e0f52c79e677a54a080f8ca69fd681cf9f8c2d1280a0da",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "started": {
+      "file_sha256": "1ba8c73762f73635406a72ce9f4a95cfba4e4c0d9b06a3fc769fd42fd1017c94",
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {},
+      "tick": 0,
+      "stateHash": "b6556a61aadb521f18e0f52c79e677a54a080f8ca69fd681cf9f8c2d1280a0da",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "before_partial_crash": {
+      "file_sha256": "0f2021874a8066c8fcdfc6cec53ae20a8e287589b6591df73a6463a007ebaaf2",
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {
+        "red:1": 0,
+        "red:2": 0
+      },
+      "tick": 0,
+      "stateHash": "b6556a61aadb521f18e0f52c79e677a54a080f8ca69fd681cf9f8c2d1280a0da",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "committed_turn": {
+      "file_sha256": "931d36b0b22a2bed7e0b09273b09a5c840fd74af3e7fa10b715b65aae3e69f74",
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {},
+      "tick": 1,
+      "stateHash": "411aa15ea636af78599af5d10d08a2e40a498b21985ee0c777332c2b539cbb12",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "before_timeout_fault": {
+      "file_sha256": "371e6ed4ef61669c41ae7dbb8406aeebd2383a0b4a79823f4bb892cf4eedde24",
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {
+        "red:1": 2
+      },
+      "tick": 1,
+      "stateHash": "411aa15ea636af78599af5d10d08a2e40a498b21985ee0c777332c2b539cbb12",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "recovered_after_timeout_fault": {
+      "file_sha256": "06de97cd47c30759d80b77caebb7b3e85fc1635e770ce951c8d7872653694a51",
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {},
+      "tick": 2,
+      "stateHash": "37b631ea2b0c938f88b6376eda3cd42989a9df86af575651cfeeffed6bc6cfab",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          1,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    }
+  },
+  "scope": "Five offline Minecraft clients on a shared local host. Real commands create and mutate a room using the bundled published ruleset. POSIX directory write denial covers pending actions, complete turns, repeated timeout commits and deletion. Three SIGKILLs target only the owned JVM. No human, machine power-loss, isolated-performance, cross-server or complete anti-cheat acceptance.",
+  "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+  "room_id": "53d2f39e-eb52-43a8-a8f1-d8676038789e",
+  "timeout_write_failures": 3,
+  "completed_at": "2026-11-25T11:11:53.653Z",
+  "server_log_sha256": "15176ba0b83e7a56e829196ce8e6a4d593a2417cbbcf18d85f3517a15630daac",
+  "command_log_sha256": "3f38483735a3d022e1afda97d715a9bd29807aa1d71655a57950eee2d789a056"
+}

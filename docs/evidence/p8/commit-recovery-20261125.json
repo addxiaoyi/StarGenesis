@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-25",
+  "phase": "P8",
+  "passed": true,
+  "runtime": [
+    {
+      "kind": "paper",
+      "checks": 43,
+      "passed": true,
+      "result": "docs/evidence/p8/commit-recovery-20261125/paper/result.json",
+      "plugin_sha256": "529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d",
+      "script_sha256": "c22881f973cc971a8baa663df1f52a6f32dddd958a16c66015b8131774961e38",
+      "lifecycles": 4,
+      "intentional_sigkills": 3,
+      "normal_final_exit": 0,
+      "timeout_write_failures": 3
+    },
+    {
+      "kind": "folia",
+      "checks": 43,
+      "passed": true,
+      "result": "docs/evidence/p8/commit-recovery-20261125/folia/result.json",
+      "plugin_sha256": "529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d",
+      "script_sha256": "c22881f973cc971a8baa663df1f52a6f32dddd958a16c66015b8131774961e38",
+      "lifecycles": 4,
+      "intentional_sigkills": 3,
+      "normal_final_exit": 0,
+      "timeout_write_failures": 3
+    }
+  ],
+  "scenarios": [
+    "Real published-rule lobby creation, player UUID seats and a spectator; no clients are operators.",
+    "Host, seat, locked roster, current tick, action enum, map bounds and immutable-submission checks. Rejections preserve exact checkpoint bytes.",
+    "Deny lobby start, partial input and full-turn commits: disk and visible state retain the previous commit, and repaired writes retry successfully.",
+    "Kill the owned JVM with all five clients online after partial inputs and after a completed turn; reconnecting UUIDs retain seats and exact state.",
+    "Deny timeout commits for three consecutive attempts; state and pending move remain unchanged. Kill and restart, then complete exactly one movement and turn.",
+    "Deny room deletion, verify room remains usable, then retry and verify both disk and memory removal."
+  ],
+  "harness_correction": {
+    "result": "docs/evidence/p8/commit-recovery-20261125/paper-rate-limit-attempt/result.json",
+    "reason": "Initial unpaced automated commands hit the normal Minecraft command spam limiter. Harness now waits at least 1100 ms between commands from the same client. Server limits and non-operator permissions are unchanged."
+  },
+  "production_java_changed": false,
+  "build_reference": "docs/evidence/p10/offline-tools-20261125.json",
+  "limits": [
+    "Five automated offline clients, not human usability or authenticated-account acceptance.",
+    "Shared-host functionality only. No isolated-performance claim.",
+    "SIGKILL of owned JVMs and POSIX directory faults, not machine power loss or exhaustive filesystem-fault coverage.",
+    "Repeated timeout failures last seconds; this is not a long-duration fault soak.",
+    "Local room authorization/input checks do not constitute full anti-cheat or cross-server acceptance.",
+    "Real settlement remains disabled."
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/folia/commands.log",
+      "bytes": 15064,
+      "sha256": "ac899c1991885dd1ce1a8953a9babf05a7a3a5cdcafec4920294e7bed0d3275a"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/folia/harness.log",
+      "bytes": 313,
+      "sha256": "d01998d805a13a88115b6b01889c323b766d5d80455f8886f6a7873209296132"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/folia/result.json",
+      "bytes": 12718,
+      "sha256": "fcf37e6663e68bb92bb23a53dc3f7c71105fc3c02768d903cbe8232ba4d39e6b"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/folia/server.log",
+      "bytes": 47073,
+      "sha256": "3d0c43cb2c5ac5e492037f1d5e6b4ee1ba882b3109355b9330e3c8d5ebffddab"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/paper/commands.log",
+      "bytes": 15061,
+      "sha256": "3f38483735a3d022e1afda97d715a9bd29807aa1d71655a57950eee2d789a056"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/paper/harness.log",
+      "bytes": 462,
+      "sha256": "2229ec7414ad403f5b3dadcc4560f529cdeb3a3d25bda768de5dd716e1f5a9ce"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/paper/result.json",
+      "bytes": 12951,
+      "sha256": "44f79746d26a93d0345bcd7bdd1b3262e9215a90d1c36996ae65444ff7839867"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/paper/server.log",
+      "bytes": 47132,
+      "sha256": "15176ba0b83e7a56e829196ce8e6a4d593a2417cbbcf18d85f3517a15630daac"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/paper-rate-limit-attempt/commands.log",
+      "bytes": 4946,
+      "sha256": "c1f15ffcd5a6f20aea85d27d9d29e5d8d0856c48ec4066b7ceccc85497785572"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/paper-rate-limit-attempt/harness.log",
+      "bytes": 1376,
+      "sha256": "c1b0cffd27df17ccc4596a9b0c452b79fae891dd06a3a6cd6ab370d51380a476"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/paper-rate-limit-attempt/result.json",
+      "bytes": 6137,
+      "sha256": "ee4fc827870c4580c0e9ec98565128a39af54892d14167a22e3ee3806037be30"
+    },
+    {
+      "path": "docs/evidence/p8/commit-recovery-20261125/paper-rate-limit-attempt/server.log",
+      "bytes": 15602,
+      "sha256": "098ce274f4e382d7e084807ad44321e07ec2d8d2f9e5487881b28b8fcab48ecb"
+    }
+  ]
+}

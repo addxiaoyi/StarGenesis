@@ -1,0 +1,169 @@
+{
+  "phase": "P8 room commit boundaries and input authorization",
+  "kind": "paper",
+  "lifecycle": "completed",
+  "passed": false,
+  "started_at": "2026-11-25T11:09:50.786Z",
+  "checks": {
+    "incomplete_roster_cannot_start": true,
+    "uuid_seats_and_published_release_persist": true,
+    "occupied_seat_rejected": true,
+    "non_host_start_rejected": true,
+    "non_host_kick_rejected": true,
+    "failed_start_preserves_lobby": true,
+    "retry_starts_room": true,
+    "spectator_action_rejected": true,
+    "non_host_stop_rejected": true,
+    "roster_locked_after_start": true,
+    "future_tick_rejected": true,
+    "negative_tick_rejected": true,
+    "unknown_action_rejected": true,
+    "outside_map_action_rejected": true,
+    "pending_action_write_failure_preserves_state": true,
+    "failed_pending_action_not_visible_in_memory": true
+  },
+  "lifecycles": [
+    {
+      "pid": 1562281,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {
+        "SgMatchHost": {
+          "events": [
+            {
+              "event": "kicked",
+              "reason": "[object Object]"
+            },
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgMatchRed": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchBlue": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchPeer": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgMatchWatch": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "plugin_sha256": "529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d",
+  "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "script_sha256": "3d9280554468fb243417aff13b9fa0351ab251a4169bc280c7895694451abcb6",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "players": [
+    "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+    "63541ed5-8be6-39c2-ae59-07023475bc6b",
+    "27032958-15a3-3d89-9de7-91d5abe6aae8",
+    "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+    "186068bd-a7fe-3d8a-bde1-511b437941f1"
+  ],
+  "checkpoints": {
+    "lobby": {
+      "file_sha256": "50962b7c4a045399629ab3cc13a363b5ac9482b89aee033f461dd392a5b46960",
+      "started": false,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {},
+      "tick": 0,
+      "stateHash": "b6556a61aadb521f18e0f52c79e677a54a080f8ca69fd681cf9f8c2d1280a0da",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    },
+    "started": {
+      "file_sha256": "2811a3b2e7f23dde939f136e540129982eee372696b36980d26e4f20c0bc2ccc",
+      "started": true,
+      "seats": {
+        "blue:1": "27032958-15a3-3d89-9de7-91d5abe6aae8",
+        "blue:2": "266b0194-2069-3400-8d1c-bd15ab3bf4b1",
+        "red:1": "078b1cb8-a09b-3274-868b-1461e0ca85d5",
+        "red:2": "63541ed5-8be6-39c2-ae59-07023475bc6b"
+      },
+      "pending": {},
+      "tick": 0,
+      "stateHash": "b6556a61aadb521f18e0f52c79e677a54a080f8ca69fd681cf9f8c2d1280a0da",
+      "positions": {
+        "blue:1": [
+          15,
+          15
+        ],
+        "blue:2": [
+          15,
+          14
+        ],
+        "red:1": [
+          0,
+          0
+        ],
+        "red:2": [
+          0,
+          1
+        ]
+      },
+      "points": {
+        "blue": 0,
+        "red": 0
+      }
+    }
+  },
+  "scope": "Five offline Minecraft clients on a shared local host. Real commands create and mutate a room using the bundled published ruleset. POSIX directory write denial covers pending actions, complete turns, repeated timeout commits and deletion. Three SIGKILLs target only the owned JVM. No human, machine power-loss, isolated-performance, cross-server or complete anti-cheat acceptance.",
+  "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+  "room_id": "974e1626-b012-4d3e-afd3-c151573343d9",
+  "error": "Error: SgMatchHost was kicked during benchmark: [object Object]\n    at EventEmitter.<anonymous> (file:///home/add/stargenesis/scripts/server_benchmark.mjs:382:33)\n    at EventEmitter.emit (node:events:519:28)\n    at Client.<anonymous> (/home/add/stargenesis/.work/arena-e2e/node_modules/mineflayer/lib/plugins/kick.js:5:9)\n    at Client.emit (node:events:519:28)\n    at emitPacket (/home/add/stargenesis/.work/arena-e2e/node_modules/minecraft-protocol/src/client.js:85:12)\n    at FullPacketParser.<anonymous> (/home/add/stargenesis/.work/arena-e2e/node_modules/minecraft-protocol/src/client.js:114:9)\n    at FullPacketParser.emit (node:events:519:28)\n    at addChunk (/home/add/stargenesis/.work/arena-e2e/node_modules/readable-stream/lib/internal/streams/readable.js:323:12)\n    at readableAddChunk (/home/add/stargenesis/.work/arena-e2e/node_modules/readable-stream/lib/internal/streams/readable.js:300:9)\n    at Readable.push (/home/add/stargenesis/.work/arena-e2e/node_modules/readable-stream/lib/internal/streams/readable.js:246:10)",
+  "completed_at": "2026-11-25T11:10:03.173Z",
+  "server_log_sha256": "098ce274f4e382d7e084807ad44321e07ec2d8d2f9e5487881b28b8fcab48ecb",
+  "command_log_sha256": "c1f15ffcd5a6f20aea85d27d9d29e5d8d0856c48ec4066b7ceccc85497785572"
+}
