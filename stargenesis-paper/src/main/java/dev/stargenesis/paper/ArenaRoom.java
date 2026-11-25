@@ -29,13 +29,14 @@ final class ArenaRoom {
     private final TreeMap<String, Action> pending;
     private boolean started;
     private long deadline;
+    private long revision;
 
     ArenaRoom(UUID id, UUID host, ArenaRuleset ruleset) {
-        this(id, host, ruleset, new ArenaMatchWorld(ruleset), Map.of(), Map.of(), false, 0);
+        this(id, host, ruleset, new ArenaMatchWorld(ruleset), Map.of(), Map.of(), false, 0, 0);
     }
 
     private ArenaRoom(UUID id, UUID host, ArenaRuleset ruleset, ArenaMatchWorld world,
-                      Map<String, UUID> seats, Map<String, Action> pending, boolean started, long deadline) {
+                      Map<String, UUID> seats, Map<String, Action> pending, boolean started, long deadline, long revision) {
         this.id = id;
         this.host = host;
         this.ruleset = ruleset;
@@ -46,12 +47,13 @@ final class ArenaRoom {
         this.pending = new TreeMap<>(pending);
         this.started = started;
         this.deadline = deadline;
+        this.revision = revision;
     }
 
     static ArenaRoom restore(Data data, ArenaRuleset ruleset, long now) {
         if (!data.release().equals(reference(ruleset))) throw new IllegalArgumentException("Arena release mismatch");
         ArenaRoom room = new ArenaRoom(data.id(), data.host(), ruleset, ArenaMatchWorld.restore(ruleset, data.world()),
-                data.seats(), data.pending(), data.started(), now + TURN_NANOS);
+                data.seats(), data.pending(), data.started(), now + TURN_NANOS, data.revision());
         if (!room.slots.containsAll(room.seats.keySet()) || new HashSet<>(room.seats.values()).size() != room.seats.size()
                 || !room.seats.keySet().containsAll(room.pending.keySet())
                 || (room.started && (room.seats.size() != room.slots.size() || !room.seats.containsValue(room.host)))
@@ -63,7 +65,7 @@ final class ArenaRoom {
     }
 
     ArenaRoom copy() {
-        return new ArenaRoom(id, host, ruleset, world.copy(), seats, pending, started, deadline);
+        return new ArenaRoom(id, host, ruleset, world.copy(), seats, pending, started, deadline, revision);
     }
 
     void join(UUID player, String unit) {
@@ -71,6 +73,7 @@ final class ArenaRoom {
         if (!slots.contains(unit)) throw new IllegalArgumentException("Unknown slot " + unit);
         if (player.equals(seats.get(unit))) return;
         if (seats.containsKey(unit)) throw new IllegalArgumentException("Slot is already taken");
+        advanceRevision();
         seats.values().remove(player);
         seats.put(unit, player);
     }
@@ -78,6 +81,7 @@ final class ArenaRoom {
     void leave(UUID player) {
         requireLobby();
         if (!seats.values().remove(player)) throw new IllegalArgumentException("You have no seat in this lobby");
+        advanceRevision();
     }
 
     void kick(UUID player, UUID target) {
@@ -85,6 +89,7 @@ final class ArenaRoom {
         requireLobby();
         if (host.equals(target)) throw new IllegalArgumentException("The host cannot leave before closing the lobby");
         if (!seats.values().remove(target)) throw new IllegalArgumentException("That player has no seat in this lobby");
+        advanceRevision();
     }
 
     void start(UUID player, long now) {
@@ -97,6 +102,7 @@ final class ArenaRoom {
             if (seats.containsKey(unit.id())) teams.add(unit.teamId());
         });
         if (teams.size() < 2) throw new IllegalStateException("Each team must have at least one player");
+        advanceRevision();
         started = true;
         deadline = now + TURN_NANOS;
     }
@@ -115,6 +121,7 @@ final class ArenaRoom {
         }
         pending.put(unit, action);
         if (pending.size() == seats.size()) advance(now);
+        advanceRevision();
         return true;
     }
 
@@ -125,7 +132,15 @@ final class ArenaRoom {
     void expire(long now) {
         if (!due(now)) throw new IllegalStateException("Turn deadline has not elapsed");
         advance(now);
+        advanceRevision();
     }
+
+    void requireRevision(long expectedRevision) {
+        if (expectedRevision != revision)
+            throw new IllegalStateException("Room revision is " + revision + "; query match before retrying a changed command");
+    }
+
+    private void advanceRevision() { revision = Math.incrementExact(revision); }
 
     private void advance(long now) {
         Map<String, Action> actions = new TreeMap<>();
@@ -161,13 +176,19 @@ final class ArenaRoom {
     Map<String, UUID> seats() { return Map.copyOf(seats); }
     int submittedCount() { return pending.size(); }
     long tick() { return world.tick(); }
+    long revision() { return revision; }
 
     String unitFor(UUID player) {
         return seats.entrySet().stream().filter(entry -> entry.getValue().equals(player))
                 .map(Map.Entry::getKey).findFirst().orElse(null);
     }
 
-    Data checkpoint() { return new Data(1, id, host, release, seats, pending, started, world.checkpoint()); }
+    Action pendingFor(UUID player) {
+        String unit = unitFor(player);
+        return unit == null ? null : pending.get(unit);
+    }
+
+    Data checkpoint() { return new Data(2, id, host, release, seats, pending, started, world.checkpoint(), revision); }
 
     static DesignDependency reference(ArenaRuleset ruleset) {
         var metadata = ruleset.metadata();
@@ -175,9 +196,11 @@ final class ArenaRoom {
     }
 
     record Data(int format, UUID id, UUID host, DesignDependency release, Map<String, UUID> seats,
-                Map<String, Action> pending, boolean started, ArenaMatchWorld.Checkpoint world) {
+                Map<String, Action> pending, boolean started, ArenaMatchWorld.Checkpoint world, long revision) {
         Data {
-            if (format != 1) throw new IllegalArgumentException("Unsupported arena room format");
+            if (format != 1 && format != 2) throw new IllegalArgumentException("Unsupported arena room format");
+            if (revision < 0 || revision == Long.MAX_VALUE || (format == 1 && revision != 0))
+                throw new IllegalArgumentException("Invalid arena room revision");
             Objects.requireNonNull(id, "match id");
             Objects.requireNonNull(host, "host");
             Objects.requireNonNull(release, "release");

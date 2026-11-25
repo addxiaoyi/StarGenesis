@@ -1,0 +1,50 @@
+{
+  "phase": "P8 arena paper and Velocity relay",
+  "kind": "paper",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": null,
+  "server_jar_sha256": null,
+  "backend_jar_sha256": null,
+  "velocity_jar_sha256": null,
+  "plugin_jar_sha256": null,
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [],
+    "java_processes_started_during_run": [],
+    "java_process_probe_errors": [],
+    "java_processes_at_end": [
+      {
+        "pid": 1314953,
+        "description": "folia.jar --nogui"
+      },
+      {
+        "pid": 1581456,
+        "description": "org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp clean spotless:apply verify"
+      },
+      {
+        "pid": 1582251,
+        "description": "/home/add/starcore/target/surefire/surefirebooter-20261125112349571_3.jar /home/add/starcore/target/surefire 2026-11-25T11-23-49_476-jvmRun1 surefire-20261125112349571_1tmp surefire_0-20261125112349571_2tmp"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss.",
+  "servers": {},
+  "intentional_restarts": [],
+  "clients": {},
+  "checks": {},
+  "passed": false,
+  "error": "Error: Required file does not exist: /home/add/stargenesis/.work/arena-relay-java21.jar\n    at main (file:///home/add/stargenesis/scripts/protocol_proxy_smoke.mjs:693:34)\n    at file:///home/add/stargenesis/scripts/protocol_proxy_smoke.mjs:848:9\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:665:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)",
+  "duration_seconds": 0
+}

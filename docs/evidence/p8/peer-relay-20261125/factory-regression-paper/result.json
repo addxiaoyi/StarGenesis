@@ -1,0 +1,273 @@
+{
+  "phase": "P6 factory paper and Velocity relay",
+  "kind": "paper",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "d5a8ea81c2912996aeeb7ba03c454fb04ad13c79016b0063a4a2b9487ec81ce9",
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": null,
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 1314953,
+        "description": "folia.jar --nogui"
+      },
+      {
+        "pid": 1617065,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      },
+      {
+        "pid": 1617205,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar --nogui"
+      },
+      {
+        "pid": 1618581,
+        "description": "/home/add/stargenesis/.work/server-artifacts/velocity-3.5.1-615.jar"
+      },
+      {
+        "pid": 1618675,
+        "description": "/home/add/stargenesis/.work/server-artifacts/velocity-3.5.1-615.jar"
+      },
+      {
+        "pid": 1619991,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      },
+      {
+        "pid": 1620080,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar --nogui"
+      },
+      {
+        "pid": 1620139,
+        "description": "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar --nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 1621625,
+        "jvm": "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui",
+        "first_observed_at": "2026-11-25T11:32:38.149Z"
+      },
+      {
+        "pid": 1621751,
+        "jvm": "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar --nogui",
+        "first_observed_at": "2026-11-25T11:32:38.149Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 566084247552,
+    "minimum_free_bytes": 1610612736,
+    "library_mode": "copied runtime",
+    "java_processes_at_end": [
+      {
+        "pid": 1314953,
+        "description": "folia.jar --nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 1620319,
+      "version": "1.21.11-132-ver/1.21.11@c5eb079",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "dc0f0505a630992fb881f2bdead45f9f60a9e8da82c9ab9408e427cd541ed9fd",
+      "log_file": "hub_a-1795606317692-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 1622557,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "4ff91ad3792d02f5e7170dac707aa78fcd6d912328c04f4d5707a1e6be000916",
+      "log_file": "hub_b-1795606317692-3.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 1621229,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "ed9d23f0d5d3b8026f1e9b6645534fc2c7ff2e32cd3c9d8c6db8edf60de41333",
+      "log_file": "velocity-1795606317692-1.log"
+    }
+  },
+  "intentional_restarts": [
+    {
+      "name": "hub_b",
+      "pid": 1620885,
+      "reason": "intentional process crash",
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "log_file": "hub_b-1795606317692-1.log",
+      "log_sha256": "537cdf0910cf2f6170d620afadc63b1ba6782764efb396f59afa6b87514e06e9"
+    },
+    {
+      "name": "hub_b",
+      "pid": 1622165,
+      "reason": "normal stop after expected receipt-write startup refusal",
+      "exit_code": 0,
+      "signal": null,
+      "log_file": "hub_b-1795606317692-2.log",
+      "log_sha256": "fe20b3bec2c33dcb220f8470fe9906364787dbfb96136eb67b493c19a7a83c98"
+    }
+  ],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "SgRelaySource joined the game",
+        "SgFactoryOne joined the game",
+        "SgFactoryTwo joined the game",
+        "SgFactoryGuest joined the game",
+        "跨服工厂请求已持久排队，requestId=011368ef-b9a6-4c8c-b67d-89b776481660。等待目标服务器处理。",
+        "虚拟工厂 factory-main | tick 0/72000 | 订单 0/64\n状态哈希 d5016bae1f22b29f\n四人固定名册与虚拟余额\n604fe399-b183-3ad4-80d7-7424f69ce3f4 | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd0b5e70c-681a-3409-b706-b8dcb1ff5dce | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\nd6b7d6f7-225b-3ed7-a40f-7996963f4ecf | 组件 24 | 矿石 8 | 聚合物 16 | 信用 0\ned72fb90-7439-3e52-",
+        "跨服工厂请求已持久排队，requestId=17d9b1c9-4842-4dca-8ba9-519a99a17fdf。等待目标服务器处理。",
+        "生产任务已排入 factory:frame，预计 tick 2 完成。",
+        "跨服工厂请求已持久排队，requestId=cb4ad22e-9545-411f-a37a-c0aae05f56d0。等待目标服务器处理。",
+        "已领取 2 个组件到成员虚拟库存。",
+        "已领取 2 个组件到成员虚拟库存。",
+        "跨服工厂请求已持久排队，requestId=723f1ae6-c010-4cb7-8222-139f353bf4b5。等待目标服务器处理。",
+        "生产任务已排入 factory:frame，预计 tick 5 完成。",
+        "跨服工厂请求已持久排队，requestId=33d04ed9-678d-4a9e-afb3-005f570feb63。等待目标服务器处理。",
+        "已领取 2 个组件到成员虚拟库存。",
+        "生产任务已排入 factory:frame，预计 tick 5 完成。",
+        "已领取 2 个组件到成员虚拟库存。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgFactoryOne": {
+      "username": "SgFactoryOne",
+      "host": "localhost",
+      "uuid": "d6b7d6f7-225b-3ed7-a40f-7996963f4ecf",
+      "messages": [
+        "SgFactoryOne joined the game",
+        "SgFactoryTwo joined the game",
+        "SgFactoryGuest joined the game",
+        "跨服工厂请求已持久排队，requestId=0672fea6-0d3d-47d7-ad41-8ac36be9401b。等待目标服务器处理。",
+        "工厂已推进 2 步，当前 tick 2。",
+        "跨服工厂请求已持久排队，requestId=a9541b59-e6e9-4934-a410-f38dba1084d2。等待目标服务器处理。",
+        "工厂已推进 2 步，当前 tick 5。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgFactoryTwo": {
+      "username": "SgFactoryTwo",
+      "host": "localhost",
+      "uuid": "604fe399-b183-3ad4-80d7-7424f69ce3f4",
+      "messages": [
+        "SgFactoryTwo joined the game",
+        "SgFactoryGuest joined the game",
+        "跨服工厂请求已持久排队，requestId=c3d9016c-7133-47d3-b008-0aee1536c4b4。等待目标服务器处理。",
+        "工厂已推进 1 步，当前 tick 3。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgFactoryGuest": {
+      "username": "SgFactoryGuest",
+      "host": "localhost",
+      "uuid": "af4707d9-abf5-3759-a65d-a5b3b9dd8a77",
+      "messages": [
+        "SgFactoryGuest joined the game",
+        "跨服工厂请求已持久排队，requestId=0a62dced-3770-43b1-9676-71f74810215b。等待目标服务器处理。",
+        "工厂操作未完成：玩家不属于此服务器的工厂四人名册。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "four_client_factory_created": true,
+    "remote_member_status": true,
+    "non_member_rejected_without_mutation": true,
+    "remote_production_and_collection": true,
+    "same_request_after_tick_change_preserves_checkpoint": true,
+    "replayed_factory_outbox_removed": true,
+    "factory_journal_completed": true,
+    "remote_backend_has_no_factory_ledger": true,
+    "factory_failed_commit_preserves_prior_ledger": true,
+    "factory_failed_commit_preserves_prepared_transaction": true,
+    "factory_failed_commit_sends_no_final_reply": true,
+    "factory_prepared_transaction_survives_crash": true,
+    "factory_receipt_fault_blocks_plugin_startup": true,
+    "factory_ledger_committed_before_failed_receipt": true,
+    "factory_startup_applies_exact_prepared_state": true,
+    "factory_recovery_ack_removes_outbox": true,
+    "recovered_factory_queue_replay_does_not_charge_materials": true,
+    "recovered_factory_collection_replay_does_not_duplicate_output": true,
+    "real_settlement_stays_disabled": true
+  },
+  "passed": true,
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "prepared_factory_transaction": {
+    "before": "f96bca9a5da9830e7e093e28ac616dfb227670af3073e341ea84765809e197a1",
+    "after": "a9ae94982f918a21f56911f8d47f8536128e03b1563b3e188f3f6d7f25a5eabe",
+    "transaction": "c69032c026eaced8412954bbc01c573a7db1f5311e6b8a61b3e0d7acbcc9923e"
+  },
+  "duration_seconds": 72.7
+}

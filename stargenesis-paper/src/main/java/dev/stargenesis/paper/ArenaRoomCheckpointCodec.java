@@ -20,7 +20,7 @@ import java.util.UUID;
 
 final class ArenaRoomCheckpointCodec {
     static final int MAX_ENCODED_BYTES = 32_768;
-    private static final int FORMAT = 1;
+    private static final int FORMAT = 2;
     private static final int HASH_BYTES = 32;
 
     private ArenaRoomCheckpointCodec() { }
@@ -59,6 +59,7 @@ final class ArenaRoomCheckpointCodec {
                     output.writeUTF(team.getKey());
                     output.writeLong(team.getValue());
                 }
+                output.writeLong(room.revision());
             }
             byte[] payload = bytes.toByteArray();
             if (payload.length + HASH_BYTES > MAX_ENCODED_BYTES)
@@ -84,7 +85,8 @@ final class ArenaRoomCheckpointCodec {
                 throw new IllegalArgumentException("Arena checkpoint checksum mismatch");
 
             try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(payload))) {
-                if (input.readInt() != FORMAT) throw new IllegalArgumentException("Unsupported arena checkpoint format");
+                int format = input.readInt();
+                if (format != 1 && format != FORMAT) throw new IllegalArgumentException("Unsupported arena checkpoint format");
                 UUID id = readUuid(input);
                 UUID host = readUuid(input);
                 DesignDependency release = new DesignDependency(new DesignId(input.readUTF()), input.readUTF(), readHash(input));
@@ -117,9 +119,10 @@ final class ArenaRoomCheckpointCodec {
                 for (int index = 0; index < teamCount; index++)
                     if (teamPoints.putIfAbsent(input.readUTF(), input.readLong()) != null)
                         throw new IllegalArgumentException("Duplicate arena team score");
+                long revision = format == 1 ? 0 : input.readLong();
                 if (input.available() != 0) throw new IllegalArgumentException("Trailing bytes in arena checkpoint");
-                return new ArenaRoom.Data(FORMAT, id, host, release, seats, pending, started,
-                        new Checkpoint(tick, positions, teamPoints, stateHash));
+                return new ArenaRoom.Data(format, id, host, release, seats, pending, started,
+                        new Checkpoint(tick, positions, teamPoints, stateHash), revision);
             }
         } catch (IOException | NoSuchAlgorithmException failure) {
             throw new IllegalArgumentException("Malformed arena checkpoint", failure);

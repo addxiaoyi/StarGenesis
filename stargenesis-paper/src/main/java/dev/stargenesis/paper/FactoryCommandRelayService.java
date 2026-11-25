@@ -3,7 +3,6 @@ package dev.stargenesis.paper;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,7 +14,6 @@ import java.util.function.Consumer;
 /** Relays eligible member commands to the one server that owns the factory checkpoint. */
 final class FactoryCommandRelayService {
     private static final long RETRY_MILLIS = 5_000;
-    private static final String TRUNCATION_NOTICE = "\n远程结果过长，输出已截断。";
 
     private final JavaPlugin plugin;
     private final ProtocolRelaySettings settings;
@@ -206,21 +204,7 @@ final class FactoryCommandRelayService {
     }
 
     static String boundResponse(String response) {
-        if (response == null || response.isBlank()) return "远程工厂操作未返回结果。";
-        if (response.getBytes(StandardCharsets.UTF_8).length <= FactoryRelayPacket.MAX_RESPONSE_BYTES) return response;
-        int byteBudget = FactoryRelayPacket.MAX_RESPONSE_BYTES
-                - TRUNCATION_NOTICE.getBytes(StandardCharsets.UTF_8).length;
-        StringBuilder bounded = new StringBuilder();
-        int bytes = 0;
-        for (int offset = 0; offset < response.length();) {
-            int codePoint = response.codePointAt(offset);
-            int codePointBytes = new String(Character.toChars(codePoint)).getBytes(StandardCharsets.UTF_8).length;
-            if (bytes + codePointBytes > byteBudget) break;
-            bounded.appendCodePoint(codePoint);
-            bytes += codePointBytes;
-            offset += Character.charCount(codePoint);
-        }
-        return bounded.append(TRUNCATION_NOTICE).toString();
+        return PeerRelayResponse.bound(response, FactoryRelayPacket.MAX_RESPONSE_BYTES, "远程工厂操作未返回结果。");
     }
 
     private record AuthenticatedPacket(String peer, FactoryRelayPacket packet) { }

@@ -5,6 +5,7 @@ import { delimiter, dirname, join, resolve } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import net from 'node:net'
 import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
+import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
 import {
   findNewJavaProcesses,
   parseJvmProcessList,
@@ -18,7 +19,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'arena-only', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -60,6 +61,7 @@ function parseArguments(arguments_) {
     serverBPort: port + 2,
     detach: values.has('detach'),
     factoryOnly: values.has('factory-only'),
+    arenaOnly: values.has('arena-only'),
     reuseDirectory: values.has('reuse-directory'),
     playerStateFaults: values.has('player-state-faults'),
     factoryStateFaults: values.has('factory-state-faults')
@@ -75,7 +77,7 @@ if (options.detach) {
 }
 const startedAt = Date.now()
 const result = {
-  phase: `${options.factoryOnly ? 'P6 factory' : 'P4 protocol'} ${options.kind} and Velocity relay`,
+  phase: `${options.arenaOnly ? 'P8 arena' : options.factoryOnly ? 'P6 factory' : 'P4 protocol'} ${options.kind} and Velocity relay`,
   kind: options.kind,
   requested_proxy_build: 'Velocity 3.5.1 build 615',
   benchmark_script_sha256: null,
@@ -90,7 +92,7 @@ const result = {
     java_process_probe_errors: []
   },
   scope: 'Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. '
-    + 'Offline clients are not human acceptance. Optional player-state faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss.',
+    + 'Offline clients are not human acceptance. Optional storage faults use directory write denial and SIGKILL of the owned target JVM, not machine power loss.',
   servers: {},
   intentional_restarts: [],
   clients: {},
@@ -218,6 +220,9 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.factoryOnly)
     pluginConfig = replaceExactlyOnce(pluginConfig, 'factory-relay:\n  enabled: false',
       'factory-relay:\n  enabled: true', 'factory-relay')
+  if (options.arenaOnly)
+    pluginConfig = replaceExactlyOnce(pluginConfig, 'arena-relay:\n  enabled: false',
+      'arena-relay:\n  enabled: true', 'arena-relay')
   writeFileSync(join(pluginData, 'config.yml'), pluginConfig)
   writeFileSync(join(directory, 'eula.txt'), 'eula=true\n')
   writeFileSync(join(directory, 'server.properties'), [
@@ -674,6 +679,9 @@ async function testPlayerStateFaults(source, target, serverADirectory, serverBDi
 }
 
 async function main() {
+  if (options.arenaOnly && (options.factoryOnly || options.playerStateFaults || options.factoryStateFaults
+      || options.reuseDirectory || process.platform === 'win32' || process.getuid?.() === 0))
+    throw new Error('--arena-only requires a separate non-root POSIX run')
   if (options.playerStateFaults && (process.platform === 'win32' || process.getuid?.() === 0 || options.factoryOnly))
     throw new Error('--player-state-faults requires a non-root POSIX protocol test')
   if (options.factoryStateFaults && (process.platform === 'win32' || process.getuid?.() === 0 || !options.factoryOnly))
@@ -690,6 +698,7 @@ async function main() {
     throw new Error(`Runtime directory is missing config/paper-global.yml: ${options.runtimeDirectory}`)
 
   result.benchmark_script_sha256 = sha256(resolve(process.argv[1]))
+  if (options.arenaOnly) result.arena_scenario_sha256 = sha256(resolve('scripts/arena_proxy_smoke_scenario.mjs'))
   const availableSpace = statfsSync(dirname(options.directory))
   const availableBytes = availableSpace.bavail * availableSpace.bsize
   result.runtime_environment.available_bytes_before_start = availableBytes
@@ -770,6 +779,11 @@ async function main() {
     && result.servers.hub_b.output.includes(`${targetName} joined the game`)
   if (options.factoryOnly) {
     await testFactoryRelay(source, target)
+    return
+  }
+  if (options.arenaOnly) {
+    await testArenaRelay({ options, result, source, target, children, connectBot, commandReply,
+      waitFor, waitForMessage, waitForChildText, launchProcess, stopProcess, crashOwnedTarget, recordTargetExit })
     return
   }
   await equipStarterProtocol(source)
@@ -867,6 +881,8 @@ try {
     && (!options.playerStateFaults || (result.intentional_restarts.length === 1
       && result.intentional_restarts[0].signal === 'SIGKILL'))
     && (!options.factoryStateFaults || (result.intentional_restarts.length === 2
+      && result.intentional_restarts[0].signal === 'SIGKILL' && result.intentional_restarts[1].exit_code === 0))
+    && (!options.arenaOnly || (result.intentional_restarts.length === 2
       && result.intentional_restarts[0].signal === 'SIGKILL' && result.intentional_restarts[1].exit_code === 0))
   writeFileSync(options.result, `${JSON.stringify(result, null, 2)}\n`)
   console.log(JSON.stringify(result, null, 2))

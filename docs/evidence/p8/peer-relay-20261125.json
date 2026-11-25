@@ -1,0 +1,418 @@
+{
+  "date": "2026-11-25",
+  "phase": "P8 peer room commands and checkpoint revision",
+  "passed": true,
+  "builds": [
+    {
+      "jdk": 21,
+      "tests": 410,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "plugin_sha256": "f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d",
+      "interop_tests": 10
+    },
+    {
+      "jdk": 25,
+      "tests": 410,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "plugin_sha256": "134535659a38bcd72b844e420033adc5a3e24537b2c1a3313933e9f4f689bfeb",
+      "interop_tests": 10
+    }
+  ],
+  "node_tests": 46,
+  "module_boundaries": "passed",
+  "runtime": [
+    {
+      "kind": "paper",
+      "result": "docs/evidence/p8/peer-relay-20261125/paper/result.json",
+      "passed": true,
+      "checks": 26,
+      "final_scenario": true,
+      "plugin_sha256": "f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d",
+      "duration_seconds": 118.5
+    },
+    {
+      "kind": "folia",
+      "result": "docs/evidence/p8/peer-relay-20261125/folia/result.json",
+      "passed": true,
+      "checks": 26,
+      "final_scenario": true,
+      "plugin_sha256": "f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d",
+      "duration_seconds": 121.1
+    },
+    {
+      "kind": "paper",
+      "result": "docs/evidence/p8/peer-relay-20261125/paper-capture-race/result.json",
+      "passed": false,
+      "checks": 16,
+      "final_scenario": false,
+      "plugin_sha256": "f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d",
+      "duration_seconds": 73.9
+    },
+    {
+      "kind": "paper",
+      "result": "docs/evidence/p8/peer-relay-20261125/paper-prior-scenario/result.json",
+      "passed": true,
+      "checks": 25,
+      "final_scenario": false,
+      "plugin_sha256": "f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d",
+      "duration_seconds": 119.7
+    },
+    {
+      "kind": "folia",
+      "result": "docs/evidence/p8/peer-relay-20261125/folia-prior-scenario/result.json",
+      "passed": true,
+      "checks": 25,
+      "final_scenario": false,
+      "plugin_sha256": "f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d",
+      "duration_seconds": 121.4
+    },
+    {
+      "kind": "paper",
+      "result": "docs/evidence/p8/peer-relay-20261125/paper-prior-build/result.json",
+      "passed": true,
+      "checks": 23,
+      "final_scenario": false,
+      "plugin_sha256": "763ab86452570e28c617e52392ad22b6be4228444433891b6dd3b37d7da641ec",
+      "duration_seconds": 110.4
+    },
+    {
+      "kind": "paper",
+      "result": "docs/evidence/p8/peer-relay-20261125/missing-build-preflight/result.json",
+      "passed": false,
+      "checks": 0,
+      "final_scenario": false,
+      "plugin_sha256": null,
+      "duration_seconds": 0
+    },
+    {
+      "kind": "paper",
+      "result": "docs/evidence/p8/peer-relay-20261125/local-paper/result.json",
+      "passed": true,
+      "checks": 43,
+      "suite": "local room commit and crash regression",
+      "plugin_sha256": "f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d"
+    },
+    {
+      "kind": "folia",
+      "result": "docs/evidence/p8/peer-relay-20261125/local-folia/result.json",
+      "passed": true,
+      "checks": 43,
+      "suite": "local room commit and crash regression",
+      "plugin_sha256": "f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d"
+    },
+    {
+      "kind": "paper",
+      "suite": "factory relay storage and response helper regression",
+      "result": "docs/evidence/p8/peer-relay-20261125/factory-regression-paper/result.json",
+      "passed": true,
+      "checks": 22,
+      "plugin_sha256": "f678534100992763d0e29dd1af04a6f4c2aaec1233f1358e754b4751a5cf440d"
+    }
+  ],
+  "v1_runtime_fixture": {
+    "path": "stargenesis-paper/src/test/resources/arena-room-v1.match",
+    "sha256": "2e315621654019d4cc64b9687d2ef5a5b94c16a0879ada2ab7568d862389d9ac",
+    "source": "Actual v1 checkpoint created by historical JAR 529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d during archived P8 paper-rate-limit-attempt; four seats and one locked host action.",
+    "migration": "Checksum, state and seats preserved; revision zero; repeated old action remains a no-op; next new action writes v2 revision one."
+  },
+  "harness_corrections": [
+    "The captured v1 checkpoint already contains the host action. The first migration test incorrectly expected a repeated host action to advance revision; corrected to check no-op then submit from a second seat. Both failed JDK logs preserved.",
+    "One proxy preflight ran before the failed build produced a JAR; no servers started.",
+    "One Paper scenario attempted to read the outbox after the response already deleted it. Capture now watches the outbox before issuing commands; exact signed bytes are required for replay tests. Failed evidence preserved."
+  ],
+  "limits": [
+    "Shared local host only; offline clients do not count as human acceptance.",
+    "Single authoritative room server, trusted-peer UUID assertions, no room replication/failover or network-wide active-room admission.",
+    "Expiry and revision/tick checks prevent stale mutation; no exactly-once response cache. Timeout means result unknown and must be reconciled via match.",
+    "Recent remote notices are best-effort, route TTL five minutes, not persistent across restart.",
+    "SIGKILL/permissions only, not machine power loss; no new performance acceptance.",
+    "Real settlement remains disabled."
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/factory-regression-paper/hub_a-1795606317692-1.log",
+      "bytes": 13723,
+      "sha256": "dc0f0505a630992fb881f2bdead45f9f60a9e8da82c9ab9408e427cd541ed9fd"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/factory-regression-paper/hub_b-1795606317692-1.log",
+      "bytes": 9266,
+      "sha256": "537cdf0910cf2f6170d620afadc63b1ba6782764efb396f59afa6b87514e06e9"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/factory-regression-paper/hub_b-1795606317692-2.log",
+      "bytes": 7949,
+      "sha256": "fe20b3bec2c33dcb220f8470fe9906364787dbfb96136eb67b493c19a7a83c98"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/factory-regression-paper/hub_b-1795606317692-3.log",
+      "bytes": 10954,
+      "sha256": "4ff91ad3792d02f5e7170dac707aa78fcd6d912328c04f4d5707a1e6be000916"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/factory-regression-paper/result.json",
+      "bytes": 10543,
+      "sha256": "2cafc1a4e193f63b973cfaab0023f431a6b2a8a6bfbde76711d438917167cfa7"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/factory-regression-paper/velocity-1795606317692-1.log",
+      "bytes": 3390,
+      "sha256": "ed9d23f0d5d3b8026f1e9b6645534fc2c7ff2e32cd3c9d8c6db8edf60de41333"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia/hub_a-1795606254177-1.log",
+      "bytes": 16377,
+      "sha256": "eeffce44ea9e5998af6096a84ba1e9ac6d6b47c619f0d306268188a0467c4c04"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia/hub_b-1795606254177-1.log",
+      "bytes": 9362,
+      "sha256": "14e68075b5e18f3a4a625d35808adf367ef65550aa1051c9327094923db59889"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia/hub_b-1795606254177-2.log",
+      "bytes": 12138,
+      "sha256": "4e0c0353a95192d8b83613dc7eebac2cc8beaeb618bf45994651a389197b4cbd"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia/hub_b-1795606254177-3.log",
+      "bytes": 12060,
+      "sha256": "5c7c6c83181a70cd920136e10fa6826f6a2e583045525d53ebf72004802c8e6c"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia/result.json",
+      "bytes": 20256,
+      "sha256": "338c1748822fbc0d07b97bb6efb06360f0831887a6f2cc28165bcf7cd23be483"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia/velocity-1795606254177-1.log",
+      "bytes": 4368,
+      "sha256": "8b40b52ebb0d0ba296212f8f2e6330893777a579180ffeb9485b40e8ddbcf904"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia-prior-scenario/hub_a-1795606059997-1.log",
+      "bytes": 16001,
+      "sha256": "1339b7531d85a316b4ecb76f1cee489f6f8e17aa8271fd8677de7f8c81d3a74b"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia-prior-scenario/hub_b-1795606059997-1.log",
+      "bytes": 9359,
+      "sha256": "550ba73e231cea4f45348e1e2517b8703a6909f69966e2fa18fd64f78a4a45ba"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia-prior-scenario/hub_b-1795606059997-2.log",
+      "bytes": 12021,
+      "sha256": "f86fe6091c4e15e4ca9c14f7fcde089658f7923b42af766974156801fee58804"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia-prior-scenario/hub_b-1795606059997-3.log",
+      "bytes": 11803,
+      "sha256": "b7be5c574f0727e865531ad8953720064335baea33bc4a02f71483ccf3c89554"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia-prior-scenario/result.json",
+      "bytes": 24022,
+      "sha256": "143aeecc3c0ca3548385ee1700922803d8ed50d365b480091658d217ed168e6f"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/folia-prior-scenario/velocity-1795606059997-1.log",
+      "bytes": 3704,
+      "sha256": "2fa9010670da44e4d0f62fd5b432b7caadfb05db84205b177865a429ea5f3dc7"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/java21-interop.log",
+      "bytes": 2662,
+      "sha256": "238e1dc41bf3ba04819a8606e82aede6bff88552d80a1b6b457cf7f89e104990"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/java21-legacy-fixture-failed.log",
+      "bytes": 27291,
+      "sha256": "16c83ca708d442fe5c276c031235f61ab6b26e9a7a7eeff2f62c150e0eafd4b3"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/java21-verify.log",
+      "bytes": 27390,
+      "sha256": "33f298981aa923136dc094f2b47bbfa795c88a5f7c30bc8f34b08299b5672f32"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/java25-interop.log",
+      "bytes": 2663,
+      "sha256": "aad3b47275be10a0aceda4655b4b36f0325f025709d8f5001f6ab68307b1be3a"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/java25-legacy-fixture-failed.log",
+      "bytes": 26803,
+      "sha256": "4335f856022028ccf91ca5c63f359520f6a530ddf32c2e9f32bf78eafebc56fc"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/java25-verify.log",
+      "bytes": 26906,
+      "sha256": "0a91b413cc7c915170e02c99fdef6e6bbd723438f72b5fb43805e57bf73a7ab3"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/local-folia/commands.log",
+      "bytes": 15784,
+      "sha256": "419dea2c099db64494e6e38ca81eee4b914c6e4a4e98c5ebd7816700e7ef8ad3"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/local-folia/result.json",
+      "bytes": 12960,
+      "sha256": "91824067f6d8aa05ed4f3458f140f6fa9123661a4b28e5a68b186f4beff72612"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/local-folia/server.log",
+      "bytes": 47609,
+      "sha256": "d6722c82ce3efa6b699b79d1aec6b6ad71bb2ffdb2d9e63494fb205cdd10fde0"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/local-paper/commands.log",
+      "bytes": 15786,
+      "sha256": "5395b3188d265f67019a41941fd5f182bcd650997f6e111c83c17fd26e6c9c7a"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/local-paper/result.json",
+      "bytes": 12961,
+      "sha256": "855b83f0111d05f3ee34654841c0973e6980f466614de8f9e10e885d667618aa"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/local-paper/server.log",
+      "bytes": 47665,
+      "sha256": "6bb946c53335d809b7a0c04f2f115a72808f80db04b6c160c28e62e5f7e280de"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/missing-build-preflight/result.json",
+      "bytes": 2152,
+      "sha256": "ef71fd61c27c087db7f09a514b5c143306b00bbfc5b92494722eba9d1e8edc1d"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/node-tests.log",
+      "bytes": 9744,
+      "sha256": "d367b217776f6633a63834591392a09899389f941e69b99808aa801279ffdd1f"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper/hub_a-1795606253015-1.log",
+      "bytes": 16316,
+      "sha256": "29665ee7c7fa9fbf8d7962e8dbd23e84d8605dc812e1d567a57d02f5cebb7125"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper/hub_b-1795606253015-1.log",
+      "bytes": 9588,
+      "sha256": "de6edf023348ba4c1acb12aa021fa05d71d3da1279e3a6f71b4eaa2a7c53eede"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper/hub_b-1795606253015-2.log",
+      "bytes": 11515,
+      "sha256": "ec3944c8bfaf3bd5e67a42186e6a8ecde31453d8b71a75855f128d246f0f640b"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper/hub_b-1795606253015-3.log",
+      "bytes": 11440,
+      "sha256": "c763c2815fd6e578ff5a5df8938dfcf8ce9aaac45fd27c85483935b0653c5eda"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper/result.json",
+      "bytes": 20716,
+      "sha256": "29b72d3c30969ded86065f160f47c97e2fec9a54ddeaa9d683dd657b921d4386"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper/velocity-1795606253015-1.log",
+      "bytes": 4368,
+      "sha256": "0db7ee9a46d76555f4fd76715e0a723813fa8a11e62f30797318ab0b2a1bb1e1"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-capture-race/hub_a-1795606058834-1.log",
+      "bytes": 14943,
+      "sha256": "c3a2ef7bbfa1871819df75eedab1b5093a2707170f841489ca257341978ee94f"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-capture-race/hub_b-1795606058834-1.log",
+      "bytes": 9590,
+      "sha256": "2d8fceb84cf30566781b85e46d65d92d0efee3c96b909a3c46b21d65fff57af2"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-capture-race/hub_b-1795606058834-2.log",
+      "bytes": 11515,
+      "sha256": "492c75a5c9294b54e40d90194f2e6c06bb7cb89205593c0345a206577b56e726"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-capture-race/result.json",
+      "bytes": 19194,
+      "sha256": "735a06b6a199c86c412060de803c97c2d0f45ca8c1a2383f5856f3140ca8cafd"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-capture-race/velocity-1795606058834-1.log",
+      "bytes": 3373,
+      "sha256": "1c12d98c67df46fe219df409cf59d750ba26a9029a86ab603cae41fc48818f26"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-build/hub_a-1795605910343-1.log",
+      "bytes": 15701,
+      "sha256": "e2a32fe0772a1612f483f8441e6064f84ab0d1bd167188416e166689138f38a4"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-build/hub_b-1795605910343-1.log",
+      "bytes": 9589,
+      "sha256": "e7f2575ba3da71b44f606f698b83ea1630e1b2c94167fb55639b873283d9e792"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-build/hub_b-1795605910343-2.log",
+      "bytes": 11515,
+      "sha256": "7afe784626f40f7b87e998154769b4048b8e5dfa01bc10170939e60c3e4503ea"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-build/hub_b-1795605910343-3.log",
+      "bytes": 11181,
+      "sha256": "6e1d0e1165fd4f3e99be28358cd579147c5a43326a0b1adc1003df54a1030899"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-build/result.json",
+      "bytes": 24109,
+      "sha256": "5dd27132e8822335adc8f06f3b4a362929c8c8f194bff6533c75f57d0088cbf2"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-build/velocity-1795605910343-1.log",
+      "bytes": 3704,
+      "sha256": "d6641536fff9ea980fd503dfb530d2a4dbf3696e773a61a9937530e95655c50d"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-scenario/hub_a-1795606172452-1.log",
+      "bytes": 15825,
+      "sha256": "a1738639dfeeab88881405bb8a32698b9aedc8ad62df86fdc085938291d91f5e"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-scenario/hub_b-1795606172452-1.log",
+      "bytes": 9589,
+      "sha256": "9c3a728e4eba320fe6444bd1c1e313bcbcfd1f848c3eb5ab88983609430f97b2"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-scenario/hub_b-1795606172452-2.log",
+      "bytes": 11515,
+      "sha256": "bd0da32d82a4f3a34bb61b118b159015840d1f84462e9a4b58862e91492885e0"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-scenario/hub_b-1795606172452-3.log",
+      "bytes": 11181,
+      "sha256": "cd6ad0b00578ab00c4513d82a2f89f93963a2ef06575bb206adfb677194c41f7"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-scenario/result.json",
+      "bytes": 22579,
+      "sha256": "94167a9c8527d8c464e3fb83a5b8a58c87afdd7964b0602fbada6015b21d82ac"
+    },
+    {
+      "path": "docs/evidence/p8/peer-relay-20261125/paper-prior-scenario/velocity-1795606172452-1.log",
+      "bytes": 3704,
+      "sha256": "81abebf2cd3cf61ba5fce568e470d7ed3ee02c4acf14e4bd26301be384b7c5d1"
+    }
+  ],
+  "scripts": {
+    "scripts/protocol_proxy_smoke.mjs": "d5a8ea81c2912996aeeb7ba03c454fb04ad13c79016b0063a4a2b9487ec81ce9",
+    "scripts/arena_proxy_smoke_scenario.mjs": "466e2f9841305522ec7618f4b46f9882ff9df3ff7b1200af076b4da8e0df746c",
+    "scripts/arena_match_recovery_smoke.mjs": "12385756c17975754d93d7dd11f79502e427234f5216ab02fd53b198b43302cf"
+  },
+  "owned_test_jvms_exited": true
+}

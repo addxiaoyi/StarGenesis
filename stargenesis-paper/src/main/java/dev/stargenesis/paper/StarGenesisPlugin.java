@@ -76,6 +76,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
     private SharedEcologyMenu sharedEcologyMenu;
     private FactoryService factoryService;
     private FactoryCommandRelayService factoryCommandRelay;
+    private ArenaCommandRelayService arenaCommandRelay;
     private FactoryOrganizationMenu factoryOrganizationMenu;
     private ArenaRulesetMenu arenaRulesetMenu;
     private ArenaReviewCommands arenaReviewCommands;
@@ -121,6 +122,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             boolean factoryRelayEnabled = getConfig().getBoolean("factory-relay.enabled", false);
             if (factoryRelayEnabled && !relaySettings.enabled())
                 throw new IllegalArgumentException("factory-relay.enabled requires an enabled protocol-relay peer configuration");
+            boolean arenaRelayEnabled = getConfig().getBoolean("arena-relay.enabled", false);
+            if (arenaRelayEnabled && !relaySettings.enabled())
+                throw new IllegalArgumentException("arena-relay.enabled requires an enabled protocol-relay peer configuration");
             protocolNetwork = new ProtocolNetworkService(this, inboxStore, relaySettings);
             protocolNetwork.start((player, packet) -> protocolMenu != null && protocolMenu.receiveRelay(player, packet));
             protocolMenu = new ProtocolMenu(this, protocolNetwork, protocolInboxMenu, playerStates);
@@ -178,6 +182,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 throw new IllegalStateException("Cannot initialize the immutable design release catalog", failure);
             }
             arenaMatches.start();
+            arenaCommandRelay = new ArenaCommandRelayService(this, relaySettings, arenaMatches, arenaRelayEnabled);
+            protocolNetwork.setArenaCommandRelay(arenaCommandRelay);
+            arenaMatches.setRemoteNotifications(arenaCommandRelay::notifyParticipant);
             getServer().getPluginManager().registerEvents(arenaRulesetMenu, this);
             PluginCommand command = Objects.requireNonNull(getCommand("genesis"), "Missing genesis command");
             command.setExecutor((sender, cmd, label, args) -> {
@@ -258,7 +265,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                                 .mapToObj(Integer::toString).toList();
                 }
                 if (args.length == 2 && args[0].equalsIgnoreCase("arena") && sender.hasPermission("stargenesis.arena"))
-                    options = List.of("reset", "publish", "releases", "review", "approve", "reject", "grant", "revoke", "map", "play", "rooms", "join", "leave", "ready", "act", "match", "spectate", "kick", "stop");
+                    options = List.of("reset", "publish", "releases", "review", "approve", "reject", "grant", "revoke", "map", "play", "rooms", "join", "leave", "ready", "act", "match", "spectate", "kick", "stop", "remote");
+                if (args.length == 3 && args[0].equalsIgnoreCase("arena") && args[1].equalsIgnoreCase("remote")
+                        && sender.hasPermission("stargenesis.arena")) options = arenaCommandRelay.trustedPeers();
+                if (args.length == 4 && args[0].equalsIgnoreCase("arena") && args[1].equalsIgnoreCase("remote")
+                        && sender.hasPermission("stargenesis.arena"))
+                    options = List.of("rooms", "match", "spectate", "join", "leave", "kick", "ready", "act", "stop");
                 if (args.length == 2 && args[0].equalsIgnoreCase("arena")) {
                     options = options.stream().filter(option -> !ArenaReviewCommands.requiresReviewPermission(option)).toList();
                     if (sender.hasPermission("stargenesis.arena.review"))
@@ -507,6 +519,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 arenaReviewRecoveryCommands.execute(sender, args);
             } else if (!(sender instanceof Player player)) {
                 sender.sendMessage("竞技规则集编辑器仅能由玩家使用。");
+            } else if (args.length >= 2 && args[1].equalsIgnoreCase("remote")) {
+                if (args.length < 4) player.sendMessage(Component.text(
+                        "Usage: /genesis arena remote <server-id> " + ArenaRelayCommand.usage()));
+                else arenaCommandRelay.execute(player.getUniqueId(), args[2],
+                        java.util.Arrays.copyOfRange(args, 3, args.length), message ->
+                                player.getScheduler().execute(this, () -> player.sendMessage(Component.text(message)), () -> { }, 1L));
             } else if (args.length == 1) {
                 arenaRulesetMenu.open(player, false);
             } else if (args.length == 2 && args[1].equalsIgnoreCase("reset")) {
@@ -692,7 +710,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             }
         } else if (sub.equals("status") && args.length == 1) {
             sender.sendMessage("StarGenesis " + getPluginMeta().getVersion() + " | phase=P1-P10 development | engine=" + SimulationWorld.ENGINE_VERSION);
-            sender.sendMessage("Grid=grid/1 | player-checkpoints=atomic-files | real-settlement=disabled | integrations=" + statuses.size());
+            sender.sendMessage("Grid=grid/1 | player-checkpoints=atomic-files | arena-room=2 | real-settlement=disabled | integrations=" + statuses.size());
             sender.sendMessage("P1-P10 tools are under development; P11 remains outstanding.");
         } else if (sub.equals("debug") && args.length == 2 && args[1].equalsIgnoreCase("capabilities")) {
             sender.sendMessage("StarGenesis capabilities (startup snapshot; installed != active):");

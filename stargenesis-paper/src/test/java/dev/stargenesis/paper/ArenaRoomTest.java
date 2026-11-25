@@ -95,6 +95,48 @@ class ArenaRoomTest {
                 () -> ArenaRoomCheckpointCodec.decode(withTrailingByte));
     }
 
+    @Test
+    void revisionsPreventDelayedRosterReplayEvenWhenTheVisibleRosterReturnsToItsOldState() {
+        UUID host = uuid(41), guest = uuid(42);
+        ArenaRoom room = new ArenaRoom(uuid(43), host, ruleset);
+        room.requireRevision(0);
+        room.join(guest, "red:2");
+        assertEquals(1, room.revision());
+        room.join(guest, "red:2");
+        assertEquals(1, room.revision());
+        room.leave(guest);
+        assertTrue(room.seats().isEmpty());
+        assertEquals(2, room.revision());
+        assertThrows(IllegalStateException.class, () -> room.requireRevision(0));
+        ArenaRoom restored = ArenaRoom.restore(ArenaRoomCheckpointCodec.decode(
+                ArenaRoomCheckpointCodec.encode(room.checkpoint())), ruleset, 100);
+        assertEquals(2, restored.revision());
+        assertThrows(IllegalStateException.class, () -> restored.requireRevision(0));
+    }
+
+    @Test
+    void oldRoomFormatRestoresAtRevisionZeroAndWritesVersionTwo() throws Exception {
+        // Captured by the prior shipped JAR during the archived P8 runtime scenario.
+        byte[] legacy;
+        try (var input = getClass().getResourceAsStream("/arena-room-v1.match")) {
+            assertNotNull(input);
+            legacy = input.readAllBytes();
+        }
+        ArenaRoom.Data old = ArenaRoomCheckpointCodec.decode(legacy);
+        assertEquals(1, old.format());
+        assertEquals(0, old.revision());
+        ArenaRoom restored = ArenaRoom.restore(old, ruleset, 100);
+        assertEquals(0, restored.tick());
+        assertEquals(4, restored.seats().size());
+        assertEquals("b6556a61aadb", restored.snapshot().stateHash().substring(0, 12));
+        assertFalse(restored.submit(restored.host(), 0, Action.WAIT, 100));
+        assertEquals(0, restored.revision());
+        restored.submit(restored.seats().get("red:2"), 0, Action.WAIT, 100);
+        ArenaRoom.Data upgraded = ArenaRoomCheckpointCodec.decode(ArenaRoomCheckpointCodec.encode(restored.checkpoint()));
+        assertEquals(2, upgraded.format());
+        assertEquals(1, upgraded.revision());
+    }
+
     private static UUID uuid(long value) {
         return new UUID(0, value);
     }

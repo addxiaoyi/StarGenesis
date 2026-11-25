@@ -32,6 +32,7 @@ final class ArenaMatchService {
     private volatile String restoreError;
     private volatile boolean restored;
     private volatile boolean closing;
+    private java.util.function.BiConsumer<UUID, String> remoteNotifications = (player, message) -> { };
 
     ArenaMatchService(JavaPlugin plugin, PublishedDesignStore releases) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
@@ -43,6 +44,10 @@ final class ArenaMatchService {
         CompletableFuture.supplyAsync(this::readPendingRooms).whenComplete((pending, failure) ->
                 plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> restore(pending, failure)));
         plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin, task -> expireTurns(), 20, 20);
+    }
+
+    void setRemoteNotifications(java.util.function.BiConsumer<UUID, String> notifications) {
+        remoteNotifications = Objects.requireNonNull(notifications);
     }
 
     void createRoom(UUID host, DesignDependency reference, Consumer<String> reply) {
@@ -66,67 +71,77 @@ final class ArenaMatchService {
     }
 
     void join(UUID roomId, UUID player, String slot, Consumer<String> reply) {
-        execute(reply, () -> {
-            requireNoActiveRoom(player, roomId);
-            ArenaRoom room = requireRoom(roomId);
-            ArenaRoom updated = room.copy();
-            updated.join(player, slot);
-            persist(updated);
-            return "已加入竞技房间 " + roomId + " 的 " + slot + "。";
-        });
+        execute(reply, () -> joinNow(roomId, player, slot));
+    }
+
+    private String joinNow(UUID roomId, UUID player, String slot) throws IOException {
+        requireNoActiveRoom(player, roomId);
+        ArenaRoom room = requireRoom(roomId);
+        ArenaRoom updated = room.copy();
+        updated.join(player, slot);
+        persist(updated);
+        return "已加入竞技房间 " + roomId + " 的 " + slot + "。";
     }
 
     void leave(UUID roomId, UUID player, Consumer<String> reply) {
-        execute(reply, () -> {
-            ArenaRoom room = requireRoom(roomId);
-            if (room.host().equals(player)) {
-                if (room.started()) throw new IllegalStateException("房主需等待对局结束，或使用 stop 停止对局");
-                store.delete(roomId);
-                rooms.remove(roomId);
-                return "房间已关闭。";
-            }
-            ArenaRoom updated = room.copy();
-            updated.leave(player);
-            persist(updated);
-            return "已离开竞技房间 " + roomId + "。";
-        });
+        execute(reply, () -> leaveNow(roomId, player));
+    }
+
+    private String leaveNow(UUID roomId, UUID player) throws IOException {
+        ArenaRoom room = requireRoom(roomId);
+        if (room.host().equals(player)) {
+            if (room.started()) throw new IllegalStateException("房主需等待对局结束，或使用 stop 停止对局");
+            store.delete(roomId);
+            rooms.remove(roomId);
+            return "房间已关闭。";
+        }
+        ArenaRoom updated = room.copy();
+        updated.leave(player);
+        persist(updated);
+        return "已离开竞技房间 " + roomId + "。";
     }
 
     void kick(UUID roomId, UUID host, UUID target, Consumer<String> reply) {
-        execute(reply, () -> {
-            ArenaRoom updated = requireRoom(roomId).copy();
-            updated.kick(host, target);
-            persist(updated);
-            return "已移除玩家 " + target + " 的座位。";
-        });
+        execute(reply, () -> kickNow(roomId, host, target));
+    }
+
+    private String kickNow(UUID roomId, UUID host, UUID target) throws IOException {
+        ArenaRoom updated = requireRoom(roomId).copy();
+        updated.kick(host, target);
+        persist(updated);
+        return "已移除玩家 " + target + " 的座位。";
     }
 
     void startRoom(UUID roomId, UUID host, Consumer<String> reply) {
-        execute(reply, () -> {
-            ArenaRoom updated = requireRoom(roomId).copy();
-            updated.start(host, System.nanoTime());
-            persist(updated);
-            String message = "竞技对局开始。使用 /genesis arena act " + roomId + " " + updated.tick()
-                    + " wait 提交单位动作；未提交动作将在 30 秒后视为等待。";
-            notifyParticipants(updated, host, message);
-            return message;
-        });
+        execute(reply, () -> startRoomNow(roomId, host));
+    }
+
+    private String startRoomNow(UUID roomId, UUID host) throws IOException {
+        ArenaRoom updated = requireRoom(roomId).copy();
+        updated.start(host, System.nanoTime());
+        persist(updated);
+        String message = "竞技对局开始。使用 /genesis arena act " + roomId + " " + updated.tick()
+                + " wait 提交单位动作；未提交动作将在 30 秒后视为等待。";
+        notifyParticipants(updated, host, message);
+        return message;
     }
 
     void act(UUID roomId, UUID player, long expectedTick, Action action, Consumer<String> reply) {
-        execute(reply, () -> {
-            ArenaRoom updated = requireRoom(roomId).copy();
-            if (updated.submit(player, expectedTick, action, System.nanoTime())) persist(updated);
-            Snapshot snapshot = updated.snapshot();
-            if (snapshot.tick() != expectedTick) notifyParticipants(updated, player, format(updated));
-            return snapshot.outcome() == Outcome.ACTIVE
-                    ? format(snapshot) + " | 已提交本回合动作 " + updated.submittedCount() + "/" + updated.seats().size()
-                    : format(snapshot);
-        });
+        execute(reply, () -> actNow(roomId, player, expectedTick, action));
     }
 
-    void status(UUID roomId, Consumer<String> reply) {
-        execute(reply, () -> format(requireRoom(roomId)));
+    private String actNow(UUID roomId, UUID player, long expectedTick, Action action) throws IOException {
+        ArenaRoom updated = requireRoom(roomId).copy();
+        if (updated.submit(player, expectedTick, action, System.nanoTime())) persist(updated);
+        Snapshot snapshot = updated.snapshot();
+        if (snapshot.tick() != expectedTick) notifyParticipants(updated, player, format(updated));
+        return snapshot.outcome() == Outcome.ACTIVE
+                ? format(snapshot) + " | revision " + updated.revision() + " | 已提交本回合动作 " + updated.submittedCount() + "/" + updated.seats().size()
+                : format(snapshot);
+    }
+
+    void status(UUID roomId, UUID actor, Consumer<String> reply) {
+        execute(reply, () -> formatFor(requireRoom(roomId), actor));
     }
 
     void spectate(UUID roomId, Consumer<String> reply) {
@@ -134,30 +149,34 @@ final class ArenaMatchService {
     }
 
     void listRooms(int page, Consumer<String> reply) {
-        execute(reply, () -> {
-            List<ArenaRoom> ordered = rooms.values().stream()
-                    .sorted((first, second) -> first.id().toString().compareTo(second.id().toString())).toList();
-            int pages = Math.max(1, (ordered.size() + 19) / 20);
-            if (page < 1 || page > pages) throw new IllegalArgumentException("房间页码须为 1.." + pages);
-            List<String> listed = ordered.stream().skip((long) (page - 1) * 20).limit(20)
-                    .map(room -> room.finished()
-                            ? room.id() + " | " + format(room.snapshot()) + " | 已结束"
-                            : formatLobby(room))
-                    .toList();
-            return listed.isEmpty() ? "当前没有竞技房间。"
-                    : "竞技房间 " + page + "/" + pages + "\n" + String.join("\n", listed);
-        });
+        execute(reply, () -> listRoomsNow(page));
+    }
+
+    private String listRoomsNow(int page) throws IOException {
+        List<ArenaRoom> ordered = rooms.values().stream()
+                .sorted((first, second) -> first.id().toString().compareTo(second.id().toString())).toList();
+        int pages = Math.max(1, (ordered.size() + 19) / 20);
+        if (page < 1 || page > pages) throw new IllegalArgumentException("房间页码须为 1.." + pages);
+        List<String> listed = ordered.stream().skip((long) (page - 1) * 20).limit(20)
+                .map(room -> room.finished()
+                        ? room.id() + " | " + format(room.snapshot()) + " | revision " + room.revision() + " | 已结束"
+                        : formatLobby(room))
+                .toList();
+        return listed.isEmpty() ? "当前没有竞技房间。"
+                : "竞技房间 " + page + "/" + pages + "\n" + String.join("\n", listed);
     }
 
     void stop(UUID roomId, UUID host, Consumer<String> reply) {
-        execute(reply, () -> {
-            ArenaRoom room = requireRoom(roomId);
-            room.requireHost(host);
-            store.delete(roomId);
-            rooms.remove(roomId);
-            notifyParticipants(room, host, "竞技房间已停止。");
-            return "竞技房间已停止并删除。";
-        });
+        execute(reply, () -> stopNow(roomId, host));
+    }
+
+    private String stopNow(UUID roomId, UUID host) throws IOException {
+        ArenaRoom room = requireRoom(roomId);
+        room.requireHost(host);
+        store.delete(roomId);
+        rooms.remove(roomId);
+        notifyParticipants(room, host, "竞技房间已停止。");
+        return "竞技房间已停止并删除。";
     }
 
     void closeAll() {
@@ -249,13 +268,38 @@ final class ArenaMatchService {
         rooms.put(room.id(), room);
     }
 
+    void executeRelayed(UUID actor, ArenaRelayCommand command, long expiresAtMillis, Consumer<String> reply) {
+        execute(reply, () -> {
+            if (System.currentTimeMillis() >= expiresAtMillis)
+                return "远程竞技请求已过期；请查询房间当前状态。";
+            if (command.verb().equals("rooms")) return listRoomsNow(command.page());
+            ArenaRoom room = requireRoom(command.roomId());
+            if (!List.of("act", "match", "spectate").contains(command.verb())) room.requireRevision(command.expected());
+            return switch (command.verb()) {
+                case "match" -> formatFor(room, actor);
+                case "spectate" -> formatSpectator(room);
+                case "join" -> joinNow(room.id(), actor, command.slot());
+                case "leave" -> leaveNow(room.id(), actor);
+                case "kick" -> kickNow(room.id(), actor, command.target());
+                case "ready" -> startRoomNow(room.id(), actor);
+                case "act" -> actNow(room.id(), actor, command.expected(), command.action());
+                case "stop" -> stopNow(room.id(), actor);
+                default -> throw new IllegalArgumentException("Unsupported remote arena command");
+            };
+        }, true);
+    }
+
     private void execute(Consumer<String> reply, Operation operation) {
+        execute(reply, operation, false);
+    }
+
+    private void execute(Consumer<String> reply, Operation operation, boolean relayed) {
         plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
             String message;
             if (closing) {
                 message = "竞技房间服务正在关闭。";
             } else if (!restored) {
-                message = "竞技房间仍在恢复，请稍后重试。";
+                message = relayed ? null : "竞技房间仍在恢复，请稍后重试。";
             } else if (restoreError != null) {
                 message = "竞技房间未能恢复：" + restoreError;
             } else {
@@ -263,7 +307,7 @@ final class ArenaMatchService {
                     message = operation.run();
                 } catch (IOException failure) {
                     plugin.getLogger().warning("Arena room state was not committed: " + failure.getMessage());
-                    message = "竞技房间未保存，旧状态仍有效：" + failure.getMessage();
+                    message = relayed ? null : "竞技房间未保存，旧状态仍有效：" + failure.getMessage();
                 } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
                     message = "竞技操作未完成：" + failure.getMessage();
                 }
@@ -275,6 +319,7 @@ final class ArenaMatchService {
     private void notifyParticipants(ArenaRoom room, UUID caller, String message) {
         for (UUID playerId : room.participants()) {
             if (playerId.equals(caller)) continue;
+            remoteNotifications.accept(playerId, message);
             var player = plugin.getServer().getPlayer(playerId);
             if (player != null) player.getScheduler().run(plugin, task -> {
                 if (player.hasPermission("stargenesis.arena")) player.sendMessage(Component.text(message));
@@ -285,14 +330,22 @@ final class ArenaMatchService {
     private static String formatLobby(ArenaRoom room) {
         Snapshot snapshot = room.snapshot();
         return room.id() + " | " + snapshot.rulesetId() + "@" + snapshot.rulesetVersion()
-                + " | " + room.occupied().size() + "/" + room.slots().size() + " 座位"
+                + " | " + room.occupied().size() + "/" + room.slots().size() + " 座位 | revision " + room.revision()
                 + (room.started() ? " | tick " + snapshot.tick() + " 对局中" : " | 等待房主开始");
     }
 
     private static String format(ArenaRoom room) {
         String turn = room.started() && !room.finished()
                 ? " | 动作 " + room.submittedCount() + "/" + room.seats().size() : "";
-        return room.id() + " | " + format(room.snapshot()) + turn;
+        return room.id() + " | " + format(room.snapshot()) + " | revision " + room.revision() + turn;
+    }
+
+    private static String formatFor(ArenaRoom room, UUID actor) {
+        String seat = room.unitFor(actor);
+        Action pending = room.pendingFor(actor);
+        return "你的座位 " + (seat == null ? "未入座" : seat)
+                + " | 你的待提交动作 " + (pending == null ? "无" : pending.name().toLowerCase(Locale.ROOT))
+                + " | " + format(room);
     }
 
     static String formatSpectator(ArenaRoom room) {
@@ -305,7 +358,7 @@ final class ArenaMatchService {
         int top = Math.max(0, Math.min(snapshot.height() - height, centerY - height / 2));
         StringBuilder output = new StringBuilder("观战 | ").append(snapshot.rulesetId()).append('@')
                 .append(snapshot.rulesetVersion()).append(" | ").append(format(snapshot))
-                .append(" | 座位 ").append(room.occupied().size()).append('/').append(room.slots().size());
+                .append(" | revision ").append(room.revision()).append(" | 座位 ").append(room.occupied().size()).append('/').append(room.slots().size());
         for (int y = top; y < top + height; y++) {
             output.append('\n');
             for (int x = left; x < left + width; x++) output.append(cellGlyph(snapshot, x, y));

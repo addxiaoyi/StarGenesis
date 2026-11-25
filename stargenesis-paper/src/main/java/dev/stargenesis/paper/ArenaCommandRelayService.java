@@ -1,0 +1,191 @@
+package dev.stargenesis.paper;
+
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** Routes bounded, expiring commands to the sole server that owns the requested room. */
+final class ArenaCommandRelayService {
+    private static final long RETRY_MILLIS = 1_000;
+    private static final int MAX_DISPATCH_PER_TICK = 32;
+    private final JavaPlugin plugin;
+    private final ProtocolRelaySettings settings;
+    private final ArenaMatchService matches;
+    private final boolean enabled;
+    private final PeerCommandOutboxStore outbox;
+    private final Map<UUID, Long> lastDispatch = new HashMap<>();
+    private final Map<UUID, Long> nextCommandAt = new HashMap<>();
+    private final Map<UUID, Route> routes = new HashMap<>();
+    private final Map<String, ReceiveWindow> receiveWindows = new HashMap<>();
+    private ProtocolNetworkService transport;
+    private long dispatchWindow;
+    private int dispatchedInWindow;
+
+    ArenaCommandRelayService(JavaPlugin plugin, ProtocolRelaySettings settings,
+                             ArenaMatchService matches, boolean enabled) {
+        this.plugin = plugin;
+        this.settings = settings;
+        this.matches = matches;
+        this.enabled = enabled && settings.enabled();
+        outbox = new PeerCommandOutboxStore(plugin.getDataFolder().toPath().resolve("arena-relay").resolve("outbox"),
+                ArenaRelayPacketCodec.MAX_PACKET_BYTES);
+    }
+
+    List<String> trustedPeers() { return enabled ? settings.trustedServers().stream().sorted().toList() : List.of(); }
+
+    void attach(ProtocolNetworkService network) {
+        transport = network;
+        if (enabled) plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin,
+                task -> dispatchPending(), 20, 20);
+    }
+
+    void execute(UUID actor, String targetServer, String[] arguments, Consumer<String> reply) {
+        if (!enabled) { reply.accept("跨服竞技需要启用 arena-relay 和 protocol-relay。"); return; }
+        if (!settings.trustedServers().contains(targetServer)) { reply.accept("目标服务器不在受信 peer 列表中。"); return; }
+        final ArenaRelayCommand command;
+        try { command = ArenaRelayCommand.parse(List.of(arguments)); }
+        catch (IllegalArgumentException failure) { reply.accept("远程竞技命令无效：" + failure.getMessage()); return; }
+        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+            long now = System.currentTimeMillis();
+            if (nextCommandAt.getOrDefault(actor, 0L) > now) {
+                reply.accept("请间隔一秒提交远程竞技命令。");
+                return;
+            }
+            nextCommandAt.entrySet().removeIf(entry -> entry.getValue() <= now);
+            if (nextCommandAt.size() >= 4096) { reply.accept("远程竞技请求繁忙，请稍后再试。"); return; }
+            nextCommandAt.put(actor, now + 1_000);
+            UUID requestId = UUID.randomUUID();
+            ArenaRelayPacket packet = ArenaRelayPacket.request(settings.serverId(), targetServer, requestId,
+                    actor, command.arguments(), now, now + ArenaRelayPacket.MAX_LIFETIME_MILLIS);
+            try {
+                outbox.save(requestId, ArenaRelayPacketCodec.encode(packet, settings.secretFor(targetServer)));
+                reply.accept("跨服竞技请求已持久排队，requestId=" + requestId + "。有效期 30 秒。");
+                dispatchPending();
+            } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
+                reply.accept("跨服竞技请求未能排队：" + failure.getMessage());
+            }
+        });
+    }
+
+    void receive(byte[] encoded) {
+        if (!enabled || !ArenaRelayPacketCodec.isPacket(encoded)) return;
+        ArenaRelayPacket packet = null;
+        for (String peer : settings.trustedServers()) {
+            try {
+                packet = ArenaRelayPacketCodec.decode(encoded, settings.secretFor(peer), settings.serverId(), Set.of(peer));
+                break;
+            } catch (IllegalArgumentException ignored) { }
+        }
+        if (packet == null) { plugin.getLogger().warning("Rejected unauthenticated arena relay packet"); return; }
+        if (packet.kind() == ArenaRelayPacket.Kind.RESPONSE) { receiveResponse(packet); return; }
+        if (packet.kind() == ArenaRelayPacket.Kind.NOTICE) {
+            if (!packet.expired(System.currentTimeMillis()))
+                transport.feedback(packet.actorId(), packet.response(), "stargenesis.arena");
+            return;
+        }
+        ArenaRelayPacket request = packet;
+        long now = System.currentTimeMillis();
+        ReceiveWindow window = receiveWindows.computeIfAbsent(request.sourceServer(), ignored -> new ReceiveWindow());
+        if (now - window.started >= 1_000 || now < window.started) { window.started = now; window.count = 0; }
+        if (window.count >= MAX_DISPATCH_PER_TICK) return;
+        window.count++;
+        if (request.expired(System.currentTimeMillis())) {
+            respond(request, "远程竞技请求已过期；请查询房间当前状态后再决定是否提交新操作。");
+            return;
+        }
+        try {
+            ArenaRelayCommand command = ArenaRelayCommand.parse(request.arguments());
+            routes.entrySet().removeIf(entry -> entry.getValue().expiresAt() <= now);
+            if (routes.size() < 4096 || routes.containsKey(request.actorId()))
+                routes.put(request.actorId(), new Route(request.sourceServer(), now + 300_000));
+            matches.executeRelayed(request.actorId(), command, request.expiresAtMillis(),
+                    response -> { if (response != null) respond(request, response); });
+        } catch (IllegalArgumentException failure) { respond(request, "远程竞技命令无效：" + failure.getMessage()); }
+    }
+
+    void notifyParticipant(UUID player, String message) {
+        Route route = routes.get(player);
+        long now = System.currentTimeMillis();
+        if (!enabled || route == null || route.expiresAt() <= now || transport.hasOnlinePlayer(player)) return;
+        ArenaRelayPacket notice = new ArenaRelayPacket(ArenaRelayPacket.Kind.NOTICE, settings.serverId(), route.peer(),
+                UUID.randomUUID(), player, List.of(), PeerRelayResponse.bound(message, ArenaRelayPacket.MAX_RESPONSE_BYTES, "远程竞技操作未返回结果。"),
+                now, now + ArenaRelayPacket.MAX_LIFETIME_MILLIS);
+        transport.forwardTrustedServer(route.peer(), ArenaRelayPacketCodec.encode(notice, settings.secretFor(route.peer())));
+    }
+
+    private void respond(ArenaRelayPacket request, String response) {
+        ArenaRelayPacket packet = ArenaRelayPacket.response(settings.serverId(), request.sourceServer(),
+                request.requestId(), request.actorId(), PeerRelayResponse.bound(response, ArenaRelayPacket.MAX_RESPONSE_BYTES, "远程竞技操作未返回结果。"),
+                request.createdAtMillis(), request.expiresAtMillis());
+        transport.forwardTrustedServer(request.sourceServer(),
+                ArenaRelayPacketCodec.encode(packet, settings.secretFor(request.sourceServer())));
+    }
+
+    private void receiveResponse(ArenaRelayPacket response) {
+        try {
+            PeerCommandOutboxStore.PendingRequest stored = outbox.load(response.requestId()).orElse(null);
+            if (stored == null) return;
+            ArenaRelayPacket request = decodePending(stored);
+            if (!request.targetServer().equals(response.sourceServer()) || !request.actorId().equals(response.actorId())
+                    || request.createdAtMillis() != response.createdAtMillis()
+                    || request.expiresAtMillis() != response.expiresAtMillis()
+                    || !transport.hasOnlinePlayer(response.actorId())) return;
+            outbox.remove(response.requestId());
+            lastDispatch.remove(response.requestId());
+            transport.feedback(response.actorId(), "远程竞技结果 | " + response.response(), "stargenesis.arena");
+        } catch (IOException | IllegalArgumentException failure) {
+            plugin.getLogger().warning("Could not commit arena relay response: " + failure.getMessage());
+        }
+    }
+
+    private void dispatchPending() {
+        try {
+            long now = System.currentTimeMillis();
+            if (now - dispatchWindow >= 1_000 || now < dispatchWindow) {
+                dispatchWindow = now;
+                dispatchedInWindow = 0;
+            }
+            for (PeerCommandOutboxStore.PendingRequest stored : outbox.loadAll()) {
+                ArenaRelayPacket request;
+                try { request = decodePending(stored); }
+                catch (IllegalArgumentException failure) {
+                    plugin.getLogger().warning("Retained invalid arena relay request " + stored.requestId());
+                    continue;
+                }
+                if (request.expired(now)) {
+                    outbox.remove(request.requestId());
+                    lastDispatch.remove(request.requestId());
+                    transport.feedback(request.actorId(), "远程竞技请求超时，结果未知；请查询房间当前状态后再提交新操作。", "stargenesis.arena");
+                } else if (dispatchedInWindow < MAX_DISPATCH_PER_TICK
+                        && now - lastDispatch.getOrDefault(request.requestId(), 0L) >= RETRY_MILLIS) {
+                    if (transport.forwardTrustedServer(request.targetServer(), stored.packet())) {
+                        lastDispatch.put(request.requestId(), now);
+                        dispatchedInWindow++;
+                    }
+                }
+            }
+        } catch (IOException failure) { plugin.getLogger().warning("Could not read arena relay outbox: " + failure.getMessage()); }
+    }
+
+    private ArenaRelayPacket decodePending(PeerCommandOutboxStore.PendingRequest stored) {
+        for (String peer : settings.trustedServers()) {
+            try {
+                ArenaRelayPacket packet = ArenaRelayPacketCodec.decode(stored.packet(), settings.secretFor(peer),
+                        peer, Set.of(settings.serverId()));
+                if (!packet.requestId().equals(stored.requestId()) || packet.kind() != ArenaRelayPacket.Kind.REQUEST)
+                    throw new IllegalArgumentException("Arena relay outbox identity mismatch");
+                return packet;
+            } catch (IllegalArgumentException ignored) { }
+        }
+        throw new IllegalArgumentException("No configured peer authenticates this arena request");
+    }
+
+    private record Route(String peer, long expiresAt) { }
+    private static final class ReceiveWindow { private long started; private int count; }
+}

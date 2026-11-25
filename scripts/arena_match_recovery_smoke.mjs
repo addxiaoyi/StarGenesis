@@ -125,7 +125,8 @@ function decodeRoom() {
   const long = () => Number(take(8).readBigInt64BE())
   const utf = () => take(take(2).readUInt16BE()).toString('utf8') // IDs and versions are ASCII.
   const uuid = () => take(16).toString('hex').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5')
-  assert.equal(int(), 1)
+  const format = int()
+  assert.ok(format === 1 || format === 2)
   assert.equal(uuid(), roomId)
   assert.equal(uuid(), players[0])
   assert.equal(utf(), 'genesis:arena_ruleset')
@@ -139,8 +140,9 @@ function decodeRoom() {
   const stateHash = take(32).toString('hex')
   for (let count = byte(); count > 0; count--) positions[utf()] = [int(), int()]
   for (let count = byte(); count > 0; count--) points[utf()] = long()
+  const revision = format === 2 ? long() : 0
   assert.equal(offset, payload.length)
-  return { file_sha256: sha(encoded), started, seats, pending, tick, stateHash, positions, points }
+  return { file_sha256: sha(encoded), format, revision, started, seats, pending, tick, stateHash, positions, points }
 }
 function checkpoint(name, tick, pending) {
   const decoded = decodeRoom()

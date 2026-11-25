@@ -40,6 +40,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
     private ProtocolMailboxHub hub;
     private BiPredicate<Player, ProtocolRelayPacket> relayReceiver;
     private FactoryCommandRelayService factoryCommandRelay;
+    private ArenaCommandRelayService arenaCommandRelay;
 
     ProtocolNetworkService(JavaPlugin plugin, ProtocolInboxStore inboxStore, ProtocolRelaySettings relaySettings) {
         this.plugin = plugin;
@@ -67,6 +68,11 @@ final class ProtocolNetworkService implements PluginMessageListener {
 
     void setFactoryCommandRelay(FactoryCommandRelayService relay) {
         factoryCommandRelay = relay;
+        relay.attach(this);
+    }
+
+    void setArenaCommandRelay(ArenaCommandRelayService relay) {
+        arenaCommandRelay = relay;
         relay.attach(this);
     }
 
@@ -187,6 +193,8 @@ final class ProtocolNetworkService implements PluginMessageListener {
             receivePacket(encoded);
         } else if (FactoryRelayPacketCodec.isPacket(encoded) && factoryCommandRelay != null) {
             factoryCommandRelay.receive(encoded);
+        } else if (ArenaRelayPacketCodec.isPacket(encoded) && arenaCommandRelay != null) {
+            arenaCommandRelay.receive(encoded);
         } else {
             plugin.getLogger().warning("Rejected unknown cross-server protocol message frame");
         }
@@ -393,11 +401,15 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     void feedback(UUID recipientId, String message) {
+        feedback(recipientId, message, null);
+    }
+
+    void feedback(UUID recipientId, String message, String permission) {
         plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
             Player player = plugin.getServer().getPlayer(recipientId);
             if (player == null || !player.isOnline()) return;
             player.getScheduler().execute(plugin,
-                    () -> player.sendMessage(Component.text(message)), () -> { }, 1L);
+                    () -> { if (permission == null || player.hasPermission(permission)) player.sendMessage(Component.text(message)); }, () -> { }, 1L);
         });
     }
 
