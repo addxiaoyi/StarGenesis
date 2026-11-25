@@ -125,7 +125,7 @@ python scripts/server_smoke.py --server-jar /path/folia.jar --plugin-jar stargen
 
 蓝图编辑器保存已验证蓝图后，可使用 /genesis assemble 在私有虚拟装配台逐件搭建。界面显示蓝图的 3D 坐标、朝向、模块和已形成连接，进度保存在玩家检查点。该练习不会生成 Minecraft 方块或改变真实背包。使用 /genesis assemble reset 可从当前保存蓝图重新开始。
 
-`DesignExchange` 提供 Ed25519 签名的有界 `.sgdesign` 交换格式。设计作者公钥由管理员按作者 UUID 固定；导入的竞技规则进入管理员审核队列，蓝图、程序、协议和合约以原签名包原子归档。管理员可用 `/genesis design imports [page]` 浏览归档，并用 `/genesis design inspect <artifact-sha256>` 查看单项元数据和签名指纹。将签名文件放入 `plugins/StarGenesis/design-imports/`，管理员使用 `/genesis design trust` 注册作者公钥后运行 `/genesis design import <file-key>`。归档设计不会自动启用或执行。信任列表、轮换和撤销流程见 [docs/DESIGN_EXCHANGE.md](docs/DESIGN_EXCHANGE.md)。
+`DesignExchange` 提供 Ed25519 签名的有界 `.sgdesign` 交换格式。设计作者公钥由管理员按作者 UUID 固定；导入的竞技规则进入管理员审核队列，蓝图、程序、协议和合约以原签名包原子归档。管理员可用 `/genesis design imports [page]` 浏览归档，并用 `/genesis design inspect <artifact-sha256>` 查看单项元数据和签名指纹。将签名文件放入 `plugins/StarGenesis/design-imports/`，管理员使用 `/genesis design trust` 注册作者公钥后运行 `/genesis design import <file-key>`。归档设计不会自动启用或执行。新增 `scripts/design_exchange.mjs` 离线工具，可生成加密 PKCS#8 作者密钥、规范化/封装设计、签名并按作者及独立指纹验证；使用现有 Java schema/hash 校验，已有输出不会被覆盖。信任列表、密钥备份、轮换和撤销流程见 [docs/DESIGN_EXCHANGE.md](docs/DESIGN_EXCHANGE.md)。
 
 ## 工程结构与后续开发
 

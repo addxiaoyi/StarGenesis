@@ -27,7 +27,46 @@ Paper submits signed arena rulesets to the existing moderation queue and persist
 
 Archived non-arena designs are metadata-visible and remain declarative data. The server does not activate them, execute their contents or load classes from packages. The archive does not grant design edit, dependency, publication or gameplay permissions.
 
-The design module supplies a signed-data SDK rather than a Java plugin class loader. Loading third-party bytecode, automatically trusting its embedded key, runtime capability activation, encrypted key storage and external publisher coordination remain outstanding.
+The design module supplies a signed-data SDK rather than a Java plugin class loader. Design packages do not load third-party bytecode or activate capabilities. Encrypted offline author keys and interoperability tooling are described below; external publisher coordination remains outstanding.
+
+## Offline author tooling
+
+`scripts/design_exchange.mjs` provides `keygen`, `public-key`, `canonicalize`, `seal`, `sign` and `verify`. It requires Node 22 and the packaged plugin JAR on Java 21 or 25; key generation also requires OpenSSL 3. The JAR is used as an offline library and does not start Minecraft. The release workflow packages the script and this guide. Run `node scripts/design_exchange.mjs --help` to list the options. In an extracted release bundle, use `node design_exchange.mjs` in place of `node scripts/design_exchange.mjs`.
+
+Generate an author key outside the server, in a private directory. Read the passphrase without placing its value in shell history or a command argument:
+
+```sh
+read -r -s -p 'Author key passphrase: ' SGDESIGN_KEY_PASSPHRASE
+export SGDESIGN_KEY_PASSPHRASE
+node scripts/design_exchange.mjs keygen --private-key author-private.pem
+```
+
+New passphrases require at least 16 characters. The private file uses standard encrypted PKCS#8: PBES2, AES-256-CBC and PBKDF2-HMAC-SHA256 with 600,000 iterations. On POSIX the file is created with mode 0600; private-key reads reject permissions granted to group or other users. On Windows, restrict the directory ACL separately. No plaintext private key is written to disk. Files are published completely using a temporary file and an exclusive hard link; existing files and target symlinks are never replaced. A filesystem without this facility reports an error. Parent directory power-loss durability is not certified.
+
+The JSON output contains the public X.509 key in `publicKeyBase64` and its `keyFingerprint`. Confirm the fingerprint through an independent channel before an operator pins the author UUID using `genesis design trust`. `public-key --private-key author-private.pem` re-derives this public information. Both commands read the passphrase from `SGDESIGN_KEY_PASSPHRASE`; `--passphrase-env NAME` selects a secret supplied by another environment variable. Environment variables and decrypted keys still exist in the local signing process, so this is an offline encrypted-file workflow, not an HSM or multi-party key service.
+
+Sign an existing, correctly hashed design with its actual author UUID. Set `SGDESIGN_AUTHOR_UUID` and use the downloaded `StarGenesis.jar`, or replace that path with the locally built shaded plugin:
+
+```sh
+node scripts/design_exchange.mjs sign --validator-jar StarGenesis.jar \
+  --input blueprint.json --private-key author-private.pem \
+  --author "$SGDESIGN_AUTHOR_UUID" --out blueprint.sgdesign
+unset SGDESIGN_KEY_PASSPHRASE
+```
+
+The command first runs the production Java `DesignCodec`, then signs its canonical bytes in Node, independently checks the signature in Node, and runs the production Java verifier before creating the output. The Java child does not receive the signing passphrase environment variable or private key. A stale content hash, wrong author, invalid schema, wrong passphrase or failed verification creates no artifact. JSON numbers are never reserialized through JavaScript while signing. `canonicalize --validator-jar StarGenesis.jar --input design.json --out canonical.json` validates existing designs. `seal` has the same options and only accepts a new document whose metadata hash is explicitly empty; it cannot silently repair a changed signed design.
+
+Verify using the expected author and a separately established public-key fingerprint, with no private key:
+
+```sh
+node scripts/design_exchange.mjs verify --validator-jar StarGenesis.jar \
+  --input blueprint.sgdesign --author "$SGDESIGN_AUTHOR_UUID" \
+  --fingerprint "$SGDESIGN_EXPECTED_FINGERPRINT"
+```
+
+The CLI returns `valid: true` only after both Node signature verification and Java schema, content-hash, author and canonical-encoding checks. Its exported JavaScript `verifyDesignSignature` helper reports only `signatureValid`; applications must also run the Java validation boundary. Verification alone does not authorize publishing, importing, editing or executing the design. Unit tests use public Java-generated vectors for all five kinds plus schema-2 arenas, including Unicode. Integration tests sign in Node and verify in Java, reject correctly signed invalid/noncanonical JSON, and independently inspect the encrypted key with OpenSSL.
+
+For rotation, generate a new encrypted file, verify a test artifact against its new fingerprint, have the operator confirm and replace the author pin, then test a new import. Retain the old public fingerprint with historical artifacts. Existing archives remain inspectable after rotation or revocation; a revoked or replaced key cannot authorize new imports. Keep an encrypted backup and its passphrase separately and verify that the backup can derive the expected public fingerprint before relying on it. Author and reviewer trust stores remain distinct. Organizational secret-manager/HSM integration, operator recovery drills and third-party publisher acceptance are still outstanding.
 
 Arena review decisions use a separate UUID-to-key trust store under `plugins/StarGenesis/arena-review-trust/`. Generate or hold reviewer private keys outside the server, for example with `openssl genpkey -algorithm Ed25519 -out reviewer-private.pem`. Run `node scripts/arena_review_sign.mjs public-key --private-key reviewer-private.pem` and have an OP pin the printed `publicKeyBase64` with `/genesis design reviewers trust <reviewer-uuid> <base64-ed25519-key>`. To sign a decision, run `node scripts/arena_review_sign.mjs --private-key reviewer-private.pem --hash <sha256> --reviewer <uuid> --decision approve`; for rejection add `--reason "<reason>"`. Copy `signatureBase64` from its JSON output into `/genesis arena approve <sha256> <signature>` or `/genesis arena reject <sha256> <signature> <reason>`.
 
@@ -42,3 +81,5 @@ node scripts/arena_review_sign.mjs verify --hash <sha256> --reviewer <uuid> --de
 ```
 
 For a rejection, use `--decision reject --reason "<exact reason>"`. Obtain the expected fingerprint from the independently established reviewer trust record, rather than trusting an unknown public key carried with a signature. Verification returns JSON with `valid` and exits with status 0 only for a valid statement and matching fingerprint. A mismatched fingerprint or statement returns `valid: false` and status 1; malformed input also exits with status 1. Neither the verifier nor archive queries authorize new decisions. Reasons use at most 240 UTF-16 code units; malformed surrogate sequences are rejected before signing. Do not normalize Unicode or change spaces when copying a reason.
+
+2026-11-25 local validation: Java 21 and 25 each passed 404 repository tests; 46 Node script tests passed, plus 10 interoperability tests on each JDK. See [offline-tools-20261125.json](evidence/p10/offline-tools-20261125.json) for exact artifact hashes, logs and remaining limits.

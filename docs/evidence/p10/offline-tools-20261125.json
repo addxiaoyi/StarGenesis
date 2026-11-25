@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-25",
+  "phase": "P10 offline author key and design-signing tools",
+  "passed": true,
+  "java": [
+    {
+      "jdk": 21,
+      "command": "clean verify",
+      "tests": 404,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "plugin_sha256": "529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d"
+    },
+    {
+      "jdk": 25,
+      "command": "clean verify",
+      "tests": 404,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "plugin_sha256": "b9e00cf47224e72183a0647f898bba3baeb51bbdfd2062af2d3c3795d7889812"
+    }
+  ],
+  "node": {
+    "tests": 46,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0
+  },
+  "interop": [
+    {
+      "jdk": 21,
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "jdk": 25,
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "coverage": [
+    "Six public Java-generated signed vectors independently verified in Node.",
+    "Node signing and Java canonical/schema/hash/pinned-author verification for all five design kinds and schema-2 arenas.",
+    "Standard encrypted PKCS8 generation, independent OpenSSL public-key derivation and DER inspection of PBES2/AES-256-CBC/PBKDF2-HMAC-SHA256 with 600000 iterations.",
+    "Wrong passphrase, wrong author, changed or unpinned fingerprint, malformed/truncated/oversized inputs, stale content hashes and signed invalid/noncanonical JSON rejected.",
+    "Exclusive output creation prevents overwrite, enforces bounded reads and POSIX private-key permissions."
+  ],
+  "initial_failure": "One test omitted validator-jar while expecting a later missing-fingerprint error; corrected test arguments. Production encryption and verification tests passed in that run.",
+  "limits": [
+    "No third-party publisher or human acceptance claimed.",
+    "No organizational HSM, secret-manager integration or operator recovery drill.",
+    "No release publication or remote CI run.",
+    "This build adds offline tooling; prior Paper/Folia player-state runtime evidence belongs to its recorded earlier JAR, not this exact JAR.",
+    "No new performance result. Real settlement remains disabled."
+  ],
+  "source_sha256": {
+    "scripts/design_exchange.mjs": "495fb28603282e465c6dfe7dec50895d4026bfe418830897f2e2615be8714f25",
+    "scripts/design_exchange.test.mjs": "f6bc8378aaeb07e755e77073a08fa9f51486dcba18658bb02f104f98a109f660",
+    "scripts/design_exchange_interop.test.mjs": "faabee5fc7f68854724df850803d24b3e90dc369bcd3650b563cbef4ea19b15b",
+    "scripts/fixtures/DesignExchangeFixtures.java": "add1834385fbcdbf450bbb8e3f73c1bd8e0188ae8fc5606592d0701cc07c983e",
+    "stargenesis-design/src/main/java/dev/stargenesis/design/DesignExchangeCli.java": "c89cee1e660cc4efcd313928aa88c44d4bcd5882627c7a35d696179b03fa27c8",
+    "stargenesis-design/src/test/resources/design-exchange-java-v1.json": "2d47e66c70001d688e4f9597fa31bb968c0e1dd809458c0a94ae70137bff969c"
+  },
+  "files": [
+    {
+      "path": "docs/evidence/p10/offline-tools-20261125/java21-verify.log",
+      "sha256": "8e7522290dc6044641cb6bc60b4df1a94791f3a18cd5d1882f0bafd44d129f7b"
+    },
+    {
+      "path": "docs/evidence/p10/offline-tools-20261125/java25-verify.log",
+      "sha256": "c701e71a9d2bfd49914d3486325df2779e774aef1fd634e9c99b30ba051b78c2"
+    },
+    {
+      "path": "docs/evidence/p10/offline-tools-20261125/node-initial-test-failure.log",
+      "sha256": "747c842907377dcaaa4a08b7b76371749fd6c3f119d4c76f0aafa01d87372ea0"
+    },
+    {
+      "path": "docs/evidence/p10/offline-tools-20261125/node-tests.log",
+      "sha256": "f559986649e00227dcebf641aadb7669729448e8ea638c3ac516cfb0f0df83bf"
+    },
+    {
+      "path": "docs/evidence/p10/offline-tools-20261125/interop-java21.log",
+      "sha256": "2f833c164bda4ca7a53803d40b0e966780cae0cf8a85fc9afbd3243f90a0ba1c"
+    },
+    {
+      "path": "docs/evidence/p10/offline-tools-20261125/interop-java25.log",
+      "sha256": "1760e227de150ae33eb65612592006c3093bbf39d982193467edbaafe614dd6e"
+    }
+  ]
+}

@@ -2,7 +2,9 @@
 
 当前版本为 **4.0.0-SNAPSHOT**，代码同步目标为 `addxiaoyi/StarGenesis` 的 `main`。P0 基础验收已通过；P1–P8 已有主要实现及不同程度的自动化验证；P9、P10、P11 仍有生产接入或阶段验收缺口。当前没有正式稳定版发布。
 
-本轮新增八类个人原子存档，Paper/Folia 各通过 59 项迁移和进程崩溃检查；跨服存储故障重试与崩溃去重各 21 项通过。Java 21/25 各 401 项、Node 39 项通过，证据见 [个人状态摘要](evidence/player-state/summary-20261125.json) 与 [存储说明](PLAYER_STATE_STORAGE.md)。已实服验证的 Java 21 构件 SHA-256 为 `648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427`，保存在当前 target 插件 JAR；同源 Java 25 构件只做了全仓验证。
+本轮新增八类个人原子存档，Paper/Folia 各通过 59 项迁移和进程崩溃检查；跨服存储故障重试与崩溃去重各 21 项通过。Java 21/25 各 401 项、Node 39 项通过，证据见 [个人状态摘要](evidence/player-state/summary-20261125.json) 与 [存储说明](PLAYER_STATE_STORAGE.md)。已实服验证的 Java 21 构件 SHA-256 为 `648f3c46925a2a5606ed7c89b1dba38676892ee6f3a1be22391c32b385750427`，是该组实服证据对应的历史构件；同源 Java 25 构件只做了全仓验证。
+
+P10 又补齐了离线作者加密密钥、封装/签名/验证工具及 Node/Java/OpenSSL 互操作。最新 Java 21/25 `clean verify` 各 404 项，Node 46 项及每个 JDK 各 10 项互操作测试通过；最新 target 为 Java 21 构件 `529042eb08fa11befbaa580cc606cdfea3502be221950ed1913357fa78fac84d`。证据见 [offline-tools-20261125.json](evidence/p10/offline-tools-20261125.json)。该构件不继承前述精确 JAR 的实服或性能验收声明。
 
 此前已补齐 P7 已签名批准的 Paper/Folia 实服成功恢复，各 19 项检查通过。P11 本机共享主机 30 分钟结果为：Paper 默认配置通过；Folia 默认堆门失败，显式 G1 reserve 20% 加 GC 日志的复测通过，原失败证据保留。用户确认仅使用当前主机，隔离长测保留待办。换设备后先阅读本文和 [PHASE_STATUS.md](PHASE_STATUS.md)，再接着完成下列优先事项。本文于 2026-11-25 更新。
 
@@ -20,7 +22,7 @@
 | P7 竞技规则 | schema-2 地图、胜利条件、预算、ACL、不可变发布、Ed25519 审核、历史查询、显式恢复；Paper/Folia 已签名批准恢复各 19 项通过 | 真人审核、内容策略与身份核验 |
 | P8 多人竞技 | 固定规则版本、UUID 席位、锁步回合、超时、只读观战、原子检查点；Paper/Folia 离线客户端流程通过 | 真人体验、反作弊、跨服、长期故障测试 |
 | P9 结算 | 有界 saga、分步幂等键、逆序补偿、UNKNOWN 复核、持久日志；nation-resource bridge 合同测试 | 稳定上游依赖、生产 adapter、授权、人工恢复与实服故障验收；真实结算关闭 |
-| P10 交换与扩展 | Ed25519 `.sgdesign`、作者信任表、签名归档、按精确版本和 JAR 哈希授权的扩展 SDK | 生产密钥管理、第三方互操作、真人验收；扩展默认关闭 |
+| P10 交换与扩展 | Ed25519 `.sgdesign`、作者信任表、签名归档、按精确版本和 JAR 哈希授权的扩展 SDK | 组织密钥服务、第三方发布者及真人验收；离线加密作者密钥和 Node/Java/OpenSSL 互操作已实现；扩展默认关闭 |
 | P11 工程与发布 | Java 21/25 构建、性能采样脚本、CI、SBOM 与发布流程；Paper 默认与 Folia 显式调参各通过本机 30 分钟门 | 隔离主机与目标硬件验收、Folia 默认堆门、正式发布及真人留存数据 |
 
 阶段中的“离线客户端”指自动化 Minecraft 客户端，不等同于真人验收；模拟 provider 测试不等同于真实经济适配器。
@@ -93,7 +95,7 @@ $env:MAVEN_OPTS='-Xmx384m -XX:MaxMetaspaceSize=192m -XX:ActiveProcessorCount=2'
 
 ## 下一步优先事项
 
-当前总目标仍为完成各阶段，不能把本轮存储改动当作 P1–P11 全部完成。继续推进 P6/P8 提交边界故障、P8 跨服与输入安全、P10 密钥操作和互操作工具；P9 生产适配依赖仍未固定，真实结算保持关闭。
+当前总目标仍为完成各阶段，不能把本轮存储改动当作 P1–P11 全部完成。继续推进 P6/P8 提交边界故障、P8 跨服与输入安全、P10 组织密钥与外部发布者验证；离线工具已完成。P9 生产适配依赖仍未固定，真实结算保持关闭。
 
 1. P7 实服成功恢复已完成：Paper/Folia 各 19 项检查、每端三次正常启停通过。真实审核命令先持久化签名批准，POSIX 目录权限故障阻止发布；重启后控制台恢复验证原决议字节不变、候选清理、唯一发布、两次重启幂等，并覆盖错误 reviewer/签名、ACL 撤销、缺失依赖及写入失败重试。复现方法与边界见 [P7_RECOVERY_ACCEPTANCE.md](P7_RECOVERY_ACCEPTANCE.md)，证据见 [signed-recovery-runtime-20261125.json](evidence/p7/signed-recovery-runtime-20261125.json)。这是离线客户端和正常重启验收，真人与断电验收仍待做。
 2. 用户已确认本轮仅使用当前 Linux 共享主机；上述三次 30 分钟结果已归档，隔离性能验收保留待办。后续具备环境时，在无其他 Java 工作负载的目标硬件分别运行 P11 30 分钟门；保留默认配置与显式调参配置的区别，继续调查 Folia 默认堆峰值超限。两端都要满足 TPS P50≥19、tick P95≤50 ms、可用内存≥1,024 MiB、RSS≤1,536 MiB、heap≤480 MiB、五类指标样本覆盖率≥80%；不能用共享主机结果、短测或失败记录代替隔离验收。见 [P11_BENCHMARKS.md](P11_BENCHMARKS.md)。
