@@ -1,0 +1,188 @@
+{
+  "passed": false,
+  "checks": {
+    "healthy_quorum_acquires_owner": true,
+    "healthy_quorum_validates_owner": true,
+    "sole_live_member_still_serves_unchanged_local_owner": true,
+    "empty_comparison_succeeds_without_quorum_negative_control": true
+  },
+  "worker_pid": 2547882,
+  "started_at": 1795625360.6405604,
+  "plugin_sha256": "b68dbafda2713ef0f7c45921a4d56cd35fffca91282d554c9ef09adc61a94539",
+  "script_sha256": "20ed213bb9ed204ec6cb3700d1772b6378feb74282f97f18d5048baf53ff80c5",
+  "harness_sha256": "9324148050fe8ff1e949abd6f4756db4ca1d46502e84e48bb8c4ec30003e708e",
+  "scope": "Exact production ArenaClusterStore, three owned mTLS etcd members and one Java probe. Shared local host; not Minecraft clients, physical power loss or performance acceptance.",
+  "fixture_sha256": "89a36f1cd853366fdf8218b7ae54b540c5f23b1983f0bdb9af1b31aeda9dac6c",
+  "cluster": {
+    "cluster_id": "5529116347989687878",
+    "tls_directory": "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls",
+    "endpoints": {
+      "hub_a": "https://127.0.0.1:35197",
+      "hub_b": "https://127.0.0.1:21457"
+    },
+    "members": [
+      {
+        "pid": 2547998,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+          "--name",
+          "m0",
+          "--data-dir",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/m0",
+          "--listen-client-urls",
+          "https://127.0.0.1:48407",
+          "--advertise-client-urls",
+          "https://127.0.0.1:48407",
+          "--listen-peer-urls",
+          "https://127.0.0.1:22837",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:22837",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:22837,m1=https://127.0.0.1:64829,m2=https://127.0.0.1:58985",
+          "--initial-cluster-token",
+          "276980d7-3cf1-45f2-88cf-9b1ca334457f",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      },
+      {
+        "pid": 2547999,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+          "--name",
+          "m1",
+          "--data-dir",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/m1",
+          "--listen-client-urls",
+          "https://127.0.0.1:40751",
+          "--advertise-client-urls",
+          "https://127.0.0.1:40751",
+          "--listen-peer-urls",
+          "https://127.0.0.1:64829",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:64829",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:22837,m1=https://127.0.0.1:64829,m2=https://127.0.0.1:58985",
+          "--initial-cluster-token",
+          "276980d7-3cf1-45f2-88cf-9b1ca334457f",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      },
+      {
+        "pid": 2548000,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-3.7.4/etcd",
+          "--name",
+          "m2",
+          "--data-dir",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/m2",
+          "--listen-client-urls",
+          "https://127.0.0.1:44549",
+          "--advertise-client-urls",
+          "https://127.0.0.1:44549",
+          "--listen-peer-urls",
+          "https://127.0.0.1:58985",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:58985",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:22837,m1=https://127.0.0.1:64829,m2=https://127.0.0.1:58985",
+          "--initial-cluster-token",
+          "276980d7-3cf1-45f2-88cf-9b1ca334457f",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      }
+    ],
+    "etcd_sha256": "6fcf4a133e477a2340c59a287461b4988f0ed5c7559ff4750a8695ac41ae5a2a"
+  },
+  "probe_endpoint": "https://127.0.0.1:44549",
+  "empty_transaction_control": {
+    "header": {
+      "cluster_id": "5529116347989687878",
+      "member_id": "11787885000616953036",
+      "revision": "3",
+      "raft_term": "2"
+    },
+    "succeeded": true
+  },
+  "seconds_from_acquisition_start_to_quorum_guard": 0.13429019786417484,
+  "error": "Traceback (most recent call last):\n  File \"/home/add/stargenesis/scripts/arena_cluster_read_fence.py\", line 85, in main\n    response = probe.command('GUARD', error=True)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/add/stargenesis/scripts/arena_cluster_faults.py\", line 305, in command\n    raise AssertionError(command + ': ' + result)\nAssertionError: GUARD: OK\n",
+  "probe": {
+    "pid": 2548103,
+    "exit_code": 0
+  },
+  "faults": [
+    {
+      "at": 1795625364.952637,
+      "action": "lose-quorum"
+    },
+    {
+      "at": 1795625364.9594862,
+      "action": "restore-quorum"
+    }
+  ],
+  "members": [
+    {
+      "pid": 2547998,
+      "exit_code": -15,
+      "log": "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/m0.log",
+      "sha256": "4c29312ce39d7173fffb2ffdbbeac88a46991a96676a0f199c36c0f5c7eee409"
+    },
+    {
+      "pid": 2547999,
+      "exit_code": -15,
+      "log": "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/m1.log",
+      "sha256": "8c18df393c351d93d1bf22608269736512754ac1e5e4e6be3463993ea8122768"
+    },
+    {
+      "pid": 2548000,
+      "exit_code": -15,
+      "log": "/home/add/stargenesis/.work/arena-read-fence-before-20261125/etcd/m2.log",
+      "sha256": "dedfa793ea808f686b76b75401fa4e989998df854039cf194cd99e6e07892291"
+    }
+  ],
+  "finished_at": 1795625367.1165464
+}

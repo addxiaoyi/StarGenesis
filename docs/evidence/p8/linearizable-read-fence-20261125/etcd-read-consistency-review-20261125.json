@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "url": "https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/v3_server.go",
+      "blob_sha": "56a93b7c56bb9cd365245e2d45db5b26c7936c81",
+      "start_line": 326,
+      "excerpt": "func (s *EtcdServer) Txn(ctx context.Context, r *pb.TxnRequest) (*pb.TxnResponse, error) {\n\treadOnly := txn.IsTxnReadonly(r)\n\n\tvar span trace.Span\n\tctx, span = traceutil.Tracer.Start(ctx, \"txn\", trace.WithAttributes(\n\t\tattribute.String(\"compare_first_key\", firstCompareKey(r.GetCompare())),\n\t\tattribute.String(\"success_first_key\", firstOpKey(r.GetSuccess())),\n\t\tattribute.String(\"success_first_type\", firstOpType(r.GetSuccess())),\n\t\tattribute.Int64(\"success_first_lease\", firstOpLease(r.GetSuccess())),\n\t\tattribute.Int(\"compare_len\", len(r.GetCompare())),\n\t\tattribute.Int(\"success_len\", len(r.GetSuccess())),\n\t\tattribute.Int(\"failure_len\", len(r.GetFailure())),\n\t\tattribute.Bool(\"read_only\", readOnly),\n\t))\n\tdefer span.End()\n\n\tctx, trace := traceutil.EnsureTrace(ctx, s.Logger(), \"transaction\",\n\t\ttraceutil.Field{Key: \"read_only\", Value: readOnly},\n\t)\n\tif readOnly {\n\t\tif !txn.IsTxnSerializable(r) {\n\t\t\terr := s.read.LinearizableReadNotify(ctx)\n\t\t\ttrace.Step(\"agreement among raft nodes before linearized reading\")\n\t\t\tif err != nil {\n\t\t\t\treturn nil, err\n\t\t\t}\n\t\t}\n\t\tvar resp *pb.TxnResponse\n\t\tvar err error\n\t\tchk := func(ai *auth.AuthInfo) error {\n\t\t\treturn apply2.CheckTxnAuth(s.authStore, ai, s.lessor, r)\n\t\t}\n\n\t\tdefer func(start time.Time) {\n\t\t\ttxn.WarnOfExpensiveReadOnlyTxnRequest(s.Logger(), s.Cfg.WarningApplyDuration, start, r, resp, err)"
+    },
+    {
+      "url": "https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/txn/txn.go",
+      "blob_sha": "693c04289bf5d9924c79f32b50ca2c69aeea771e",
+      "start_line": 338,
+      "excerpt": "func IsTxnSerializable(r *pb.TxnRequest) bool {\n\tfor _, u := range r.Success {\n\t\tif r := u.GetRequestRange(); r == nil || !r.Serializable {\n\t\t\treturn false\n\t\t}\n\t}\n\tfor _, u := range r.Failure {\n\t\tif r := u.GetRequestRange(); r == nil || !r.Serializable {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}\n\nfunc IsTxnReadonly(r *pb.TxnRequest) bool {\n\tfor _, u := range r.Success {\n\t\tif r := u.GetRequestRange(); r == nil {\n\t\t\treturn false\n\t\t}\n\t}\n\tfor _, u := range r.Failure {\n\t\tif r := u.GetRequestRange(); r == nil {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}\n"
+    }
+  ],
+  "conclusion": "etcd v3.7.4 treats a transaction with empty success and failure branches as read-only and serializable; comparisons alone do not force a linearizable read. Including a default non-serializable range makes Txn wait for LinearizableReadNotify."
+}
