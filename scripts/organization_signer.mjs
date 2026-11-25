@@ -349,7 +349,7 @@ export async function startSigningService(configPath) {
   // Reload after taking the exclusive lock, since another process could have just stopped.
   audit.reload()
   let queue = Promise.resolve(), pending = 0, closing = false
-  const windows = new Map()
+  const windows = new Map(), sockets = new Set(), responseDrains = new Map()
   async function signRequest(clientId, client, endpoint, body) {
     const role = endpoint === '/v1/sign/design' ? 'author' : 'reviewer'
     try {
@@ -418,8 +418,19 @@ export async function startSigningService(configPath) {
       }
       if (req.method !== 'POST' || !['/v1/sign/design', '/v1/sign/review'].includes(req.url)) reject(404, 'UNKNOWN_ENDPOINT')
       const body = await bodyOf(req)
+      if (closing) reject(503, 'SERVICE_STOPPING')
       if (pending >= 8) reject(503, 'SIGNING_QUEUE_FULL')
       pending++
+      if (!res.destroyed && !res.writableFinished) {
+        const drained = new Promise(resolvePromise => {
+          const done = () => {
+            res.removeListener('finish', done); res.removeListener('close', done)
+            responseDrains.delete(res); resolvePromise()
+          }
+          res.once('finish', done); res.once('close', done)
+        })
+        responseDrains.set(res, drained)
+      }
       const work = queue.then(() => {
         if (closing) reject(503, 'SERVICE_STOPPING')
         return signRequest(clientId, client, req.url, body)
@@ -436,6 +447,11 @@ export async function startSigningService(configPath) {
   server.maxConnections = 32; server.maxHeadersCount = 32; server.maxRequestsPerSocket = 100
   server.requestTimeout = 15_000; server.headersTimeout = 15_000; server.keepAliveTimeout = 5_000
   server.on('tlsClientError', () => {})
+  // Track raw connections as well as HTTP work: idle TLS and incomplete requests can outlive server.close().
+  server.on('connection', socket => {
+    sockets.add(socket)
+    socket.once('close', () => sockets.delete(socket))
+  })
   await new Promise((resolvePromise, rejectPromise) => {
     server.once('error', rejectPromise)
     server.listen(config.listen.port, config.listen.host, () => { server.removeListener('error', rejectPromise); resolvePromise() })
@@ -448,7 +464,14 @@ export async function startSigningService(configPath) {
       closePromise = (async () => {
         const stopped = new Promise((resolvePromise, rejectPromise) => server.close(error => error ? rejectPromise(error) : resolvePromise()))
         server.closeIdleConnections()
-        await queue; await stopped
+        await queue
+        let timer
+        try {
+          await Promise.race([Promise.all([...responseDrains.values()]),
+            new Promise(resolvePromise => { timer = setTimeout(resolvePromise, 1_000) })])
+        } finally { clearTimeout(timer) }
+        for (const socket of sockets) socket.destroy()
+        await stopped
         releaseLock()
       })()
       return closePromise

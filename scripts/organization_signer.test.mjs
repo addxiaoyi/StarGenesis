@@ -5,6 +5,8 @@ import { spawn, spawnSync } from 'node:child_process'
 import { createHash, generateKeyPairSync, randomUUID, X509Certificate } from 'node:crypto'
 import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { request as httpsRequest } from 'node:https'
+import { connect as tcpConnect } from 'node:net'
+import { connect as tlsConnect } from 'node:tls'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { once } from 'node:events'
@@ -114,6 +116,25 @@ async function stopChild(child, expected = 0) {
   const exit = once(child, 'exit', { signal: AbortSignal.timeout(5_000) })
   child.kill('SIGTERM')
   assert.deepEqual(await exit, [expected, null])
+}
+async function incompleteConnection(port, kind, server) {
+  const connected = server ? once(server, kind === 'tcp' ? 'connection' : 'secureConnection') : undefined
+  const socket = kind === 'tcp' ? tcpConnect({ host: '127.0.0.1', port })
+    : tlsConnect({ host: '127.0.0.1', port, ca: tls.ca, key: tls.author.key, cert: tls.author.cert })
+  socket.on('error', () => {})
+  try {
+    await once(socket, kind === 'tcp' ? 'connect' : 'secureConnect')
+    if (connected) await connected
+    let ticker
+    if (kind === 'partial-headers') socket.write('POST /v1/sign/design HTTP/1.1\r\nHost: localhost\r\n')
+    if (kind === 'partial-body') {
+      const requestStarted = server ? once(server, 'request') : undefined
+      socket.write('POST /v1/sign/design HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 100000\r\n\r\n{')
+      if (requestStarted) await requestStarted
+      ticker = setInterval(() => { if (!socket.destroyed) socket.write(' ') }, 50)
+    }
+    return { socket, cleanup: () => { clearInterval(ticker); socket.destroy() } }
+  } catch (error) { socket.destroy(); throw error }
 }
 function call(service, identity, endpoint = '/v1/sign/design', body, headers = {}) {
   const port = typeof service === 'number' ? service : service.server.address().port
@@ -425,6 +446,101 @@ test('the signing queue is bounded under concurrent authorized submissions', asy
   results.forEach(result => assert.ok(result.status === 200 || (result.status === 503 && result.body.error === 'SIGNING_QUEUE_FULL')))
   assert.equal(f.audit.records.size, results.filter(result => result.status === 200).length)
 })
+for (const kind of ['tcp', 'idle-tls', 'partial-headers', 'partial-body']) {
+  test(`shutdown closes a ${kind} connection and releases its lock without client cooperation`,
+    { timeout: 10_000 }, async t => {
+      const f = await fixture(t), connection = await incompleteConnection(f.server.address().port, kind, f.server)
+      let timer, closing
+      const began = performance.now()
+      try {
+        closing = f.close()
+        await Promise.race([Promise.all([closing, f.close()]),
+          new Promise((_, rejectPromise) => { timer = setTimeout(() => rejectPromise(new Error('Shutdown waited for an incomplete client')), 2_000) })])
+        assert.equal(existsSync(join(f.config.audit.directory, '.signer.lock')), false)
+        assert.equal(f.audit.records.size, 0)
+        t.diagnostic(JSON.stringify({ incompleteShutdown: kind, shutdownMs: performance.now() - began,
+          lockReleased: true, auditRecords: 0 }))
+      } finally { clearTimeout(timer); connection.cleanup(); if (closing) await closing }
+      const restarted = await startSigningService(f.path)
+      await restarted.close()
+    })
+}
+test('SIGTERM closes incomplete transports and exits without stale lock cleanup',
+  { timeout: 15_000 }, async t => {
+    const f = configuration(), { child, port } = await childService(t, f.path), connections = []
+    try {
+      for (const kind of ['tcp', 'idle-tls', 'partial-headers', 'partial-body'])
+        connections.push(await incompleteConnection(port, kind))
+      await stopChild(child)
+      assert.equal(existsSync(join(f.config.audit.directory, '.signer.lock')), false)
+      assert.equal(readdirSync(f.config.audit.directory).filter(name => name.endsWith('.receipt')).length, 0)
+      t.diagnostic(JSON.stringify({ signalShutdown: true, processPid: child.pid, exitCode: child.exitCode,
+        incompleteTransports: 4, lockReleased: true }))
+    } finally { connections.forEach(connection => connection.cleanup()) }
+    const restarted = await startSigningService(f.path)
+    await restarted.close()
+  })
+test('shutdown drains the current Java-validated signature and refuses queued work before releasing its lock',
+  { skip: process.platform === 'win32', timeout: 15_000 }, async t => {
+    const directory = mkdtempSync(join(root, 'shutdown-validation-')), wrapper = join(directory, 'java')
+    const marker = join(directory, 'waiting'), gate = join(directory, 'continue')
+    privateWrite(wrapper, `#!/usr/bin/env node
+import { existsSync, writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+const start = () => {
+  const child = spawn(${JSON.stringify(java)}, process.argv.slice(2), { stdio: 'inherit' })
+  child.once('error', () => { process.exitCode = 1 })
+  child.once('exit', code => { process.exitCode = code ?? 1 })
+}
+if (existsSync(${JSON.stringify(gate)})) start()
+else {
+  writeFileSync(${JSON.stringify(marker)}, 'waiting')
+  const timer = setInterval(() => {
+    if (existsSync(${JSON.stringify(gate)})) { clearInterval(timer); start() }
+  }, 10)
+}
+`)
+    chmodSync(wrapper, 0o700)
+    const f = await fixture(t, config => { config.validator.java = wrapper })
+    const request = designRequest(), current = call(f, tls.author, '/v1/sign/design', request)
+    const queued = [], connections = []
+    let closing, closed = false, first
+    try {
+      const deadline = Date.now() + 3_000
+      while (!existsSync(marker) && Date.now() < deadline) await new Promise(resolvePromise => setTimeout(resolvePromise, 10))
+      assert.equal(existsSync(marker), true)
+      for (let i = 0; i < 2; i++) {
+        const received = once(f.server, 'request')
+        queued.push(call(f, tls.author, '/v1/sign/design', designRequest()))
+        await received
+      }
+      // A later completed request establishes that the server handled the earlier request events.
+      assert.equal((await call(f, tls.author, '/v1/keys')).status, 200)
+      connections.push(await incompleteConnection(f.server.address().port, 'partial-body', f.server))
+      closing = f.close().then(() => { closed = true })
+      await new Promise(resolvePromise => setTimeout(resolvePromise, 50))
+      assert.equal(closed, false)
+      assert.equal(existsSync(join(f.config.audit.directory, '.signer.lock')), true)
+      privateWrite(gate, 'continue')
+      first = await current
+      assert.equal(first.status, 200); assert.equal(first.body.sequence, 1)
+      for (const response of await Promise.all(queued))
+        assert.deepEqual(response, { status: 503, body: { error: 'SERVICE_STOPPING' }, noStore: 'no-store' })
+      await closing
+      assert.equal(f.audit.records.size, 1)
+      assert.equal(existsSync(join(f.config.audit.directory, '.signer.lock')), false)
+    } finally {
+      privateWrite(gate, 'continue')
+      connections.forEach(connection => connection.cleanup())
+      await Promise.allSettled([current, ...queued])
+      if (closing) await closing
+    }
+    const restored = await startSigningService(f.path)
+    try { assert.deepEqual(await call(restored, tls.author, '/v1/sign/design', request), first) }
+    finally { await restored.close() }
+    t.diagnostic(JSON.stringify({ shutdownDrainedSignature: true, queuedRefused: 2,
+      incompleteBodyClosed: true, durableRecords: 1, exactRestartReplay: true }))
+  })
 test('a killed owned process retains its lock and its durable receipt can be explicitly recovered', async t => {
   const f = configuration()
   for (const script of ['organization_signer.mjs', 'design_exchange.mjs', 'arena_review_sign.mjs'])
