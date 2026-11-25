@@ -90,6 +90,8 @@ The signature covers `StarGenesis/ArenaReviewDecision/1`, the candidate hash, re
 
 Read the stored proof with `/genesis arena decision <sha256>`, available to authorized players and the server console. When it reports `APPROVED_AWAITING_PUBLICATION`, use the stored reviewer UUID and original signature with `/genesis arena recover <sha256> <reviewer-uuid> <original-signature>` to explicitly resume publication. The command requires an existing signed approval and cannot approve a new candidate. It rechecks the latest author/editor authorization and exact release dependencies, keeps the immutable decision and supports retry after write failures. Existing signed approvals remain recoverable after reviewer-key rotation or revocation. Unsigned legacy approvals require their original reviewer's in-game retry.
 
+Unreadable pending submissions or decision records cause query, resubmission and recovery errors. Only an explicitly missing record is reported as unknown; an access failure cannot produce an empty queue or a “No persisted arena approval” result. Reads remain bounded and reject record symlinks. Repair access and retry with the original signature. [Review storage evidence](evidence/p7/review-storage-access-20261125.json) records 95 checks on each server, preserved before/after approval records, and independent signature verification.
+
 Independently verify an approval without any private key:
 
 ```sh
