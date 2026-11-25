@@ -50,7 +50,7 @@ class EcologyGroupStoreTest {
         damaged[damaged.length - 1] ^= 1;
         Files.write(saved, damaged);
 
-        assertThrows(IllegalStateException.class, () -> new EcologyGroupStore(temporaryDirectory).loadAll());
+        assertThrows(IOException.class, () -> new EcologyGroupStore(temporaryDirectory).loadAll());
     }
 
     @Test
@@ -88,7 +88,7 @@ class EcologyGroupStoreTest {
             Files.setPosixFilePermissions(directory, java.util.Set.of());
             assumeFalse(Files.isReadable(checkpoint), "A privileged user can bypass directory permissions");
             assertThrows(IOException.class, () -> store.delete(groupId));
-            assertThrows(IllegalStateException.class, () -> store.load(groupId));
+            assertThrows(IOException.class, () -> store.load(groupId));
         } finally {
             Files.setPosixFilePermissions(directory, permissions);
         }

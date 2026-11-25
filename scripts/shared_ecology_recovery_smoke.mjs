@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync,
-  readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+  lstatSync, readFileSync, readdirSync, renameSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import net from 'node:net'
 import { delimiter, dirname, join, resolve } from 'node:path'
@@ -19,13 +19,14 @@ const { values: args } = parseArgs({ options: {
   'runtime-directory': { type: 'string' }, directory: { type: 'string' },
   result: { type: 'string' }, eula: { type: 'string' },
   'input-admission': { type: 'boolean' },
+  'storage-access-checks': { type: 'boolean' },
   'fault-seconds': { type: 'string', default: '180' },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/shared_ecology_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
-    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--fault-seconds 180] [--input-admission]')
+    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--fault-seconds 180] [--input-admission] [--storage-access-checks]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
@@ -61,6 +62,7 @@ const result = {
   plugin_sha256: fileHash(pluginJar), server_sha256: fileHash(serverJar),
   script_sha256: fileHash(fileURLToPath(import.meta.url)), java: `${version.stdout}${version.stderr}`.trim(),
   players, checkpoints: {},
+  storage_access_checks: Boolean(args['storage-access-checks']),
   requested_fault_seconds: faultSeconds,
   scope: 'Three non-OP offline Minecraft clients on a shared local host. Real commands and Inventory '
     + 'exercise membership, concurrent stale views and step guards. Sustained POSIX directory write denial '
@@ -217,7 +219,7 @@ async function inputAdmission() {
     checkpoint_before: before, checkpoint_after_rejections: fileHash(groupPath), rejected_clicks: 2 }
 }
 
-async function startServer() {
+async function startServer(expectRejected = false) {
   output = ''; bots = []; closing = false
   const run = { pid: null, ready: false, exit_code: null, signal: null, clients: {} }
   result.lifecycles.push(run)
@@ -235,6 +237,13 @@ async function startServer() {
   const identity = output.match(/This server is running (Paper|Folia) version (\S+)/)
   assert.equal(identity?.[1].toLowerCase(), args.kind)
   result.server_version = identity[2]
+  if (expectRejected) {
+    assert.ok(output.includes('StarGenesis startup rejected: Cannot restore shared ecology checkpoints'))
+    assert.ok(!output.includes('StarGenesis ready |'))
+    run.plugin_rejected = true
+    writeBenchmarkResult(resultPath, result)
+    return
+  }
   assert.ok(output.includes('StarGenesis ready | phases='))
   assert.ok(output.includes('real-settlement=disabled'))
   run.ready = true
@@ -272,6 +281,57 @@ async function stopServer(kill = false) {
   if (server && !kill) assert.equal(server.exitCode, 0)
   assert.deepEqual(errors, [])
   bots = []; server = null; monitor = null
+}
+
+async function storageAccessChecks() {
+  const original = readFileSync(groupPath)
+  async function withLink(root, dangling, operation) {
+    const target = root ? groupDirectory : groupPath, saved = join(directory, 'ecology-link-backup')
+    renameSync(target, saved)
+    try {
+      symlinkSync(dangling ? join(directory, 'missing-ecology-target') : saved, target)
+      await operation()
+      assert.ok(lstatSync(target).isSymbolicLink())
+      assert.ok(readFileSync(root ? join(saved, `${groupId}.eco`) : saved).equals(original))
+    } finally { unlinkSync(target); renameSync(saved, target) }
+  }
+  for (const root of [true, false]) {
+    for (const dangling of [false, true]) {
+      const label = `storage_${root ? 'directory' : 'record'}_${dangling ? 'dangling' : 'readable'}_link`
+      await withLink(root, dangling, async () => {
+        for (const [index, text] of [[0, `step ${groupId} 0`], [0, `add ${groupId} ${players[2]}`],
+          [0, `remove ${groupId} ${players[1]}`], [1, `leave ${groupId}`], [0, `disband ${groupId}`]])
+          await command(index, text, '共享生态未保存，旧状态仍有效')
+        check(`${label}_rejects_mutations`)
+        await status(0, 0); await status(1, 0)
+        await command(2, `status ${groupId}`, '你不是该共享生态组成员')
+        check(`${label}_cached_state_and_roster_preserved`)
+      })
+      check(`${label}_target_bytes_preserved`, readFileSync(groupPath).equals(original))
+    }
+  }
+  await checkpoint('storage_after_live_faults', 0)
+  await stopServer()
+  for (const [name, path] of [['directory', groupDirectory], ['record', groupPath]]) {
+    const mode = statSync(path).mode & 0o777
+    try {
+      chmodSync(path, 0o000)
+      assert.throws(() => readFileSync(groupPath), { code: 'EACCES' })
+      await startServer(true); await stopServer()
+    } finally { chmodSync(path, mode) }
+    check(`storage_${name}_permission_failure_rejects_startup`, readFileSync(groupPath).equals(original))
+  }
+  for (const root of [true, false]) {
+    for (const dangling of [false, true]) {
+      await withLink(root, dangling, async () => { await startServer(true); await stopServer() })
+      check(`storage_${root ? 'directory' : 'record'}_${dangling ? 'dangling' : 'readable'}_link_rejects_startup`,
+        readFileSync(groupPath).equals(original))
+    }
+  }
+  await startServer()
+  await status(1, 0)
+  const recovered = await checkpoint('storage_after_startup_faults', 0)
+  check('storage_repairs_restore_exact_checkpoint', recovered.file_sha256 === sha(original))
 }
 
 try {
@@ -319,6 +379,7 @@ try {
   await command(0, `add ${groupId} ${players[1]}`, '成员数 2/8')
   const initial = await checkpoint('initial', 0)
   check('uuid_roster_and_v4_checkpoint_persist', initial.members.length === 2)
+  if (args['storage-access-checks']) await storageAccessChecks()
   await unchangedCommand('guest_cannot_read', 2, `status ${groupId}`, '你不是该共享生态组成员')
   await unchangedCommand('guest_cannot_step', 2, `step ${groupId} 0`, '你不是该共享生态组成员')
   await unchangedCommand('member_cannot_invite', 1, `add ${groupId} ${players[2]}`, 'Only the ecology group owner')
@@ -444,8 +505,13 @@ try {
   check('no_temporary_files_left', readdirSync(groupDirectory).length === 0)
   check('real_settlement_disabled', /allow-real-settlement:\s*false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
   await stopServer()
-  check('expected_lifecycles_completed', result.lifecycles.length === 5 && result.lifecycles.every(run => run.ready)
-    && result.lifecycles.slice(0, 4).every(run => run.signal === 'SIGKILL') && result.lifecycles[4].exit_code === 0)
+  const ready = result.lifecycles.filter(run => run.ready), rejected = result.lifecycles.filter(run => run.plugin_rejected)
+  check('expected_lifecycles_completed', result.lifecycles.length === (args['storage-access-checks'] ? 12 : 5)
+    && ready.length === (args['storage-access-checks'] ? 6 : 5)
+    && rejected.length === (args['storage-access-checks'] ? 6 : 0)
+    && rejected.every(run => run.exit_code === 0 && !run.signal)
+    && ready.slice(-5, -1).every(run => run.signal === 'SIGKILL') && ready.at(-1).exit_code === 0
+    && (!args['storage-access-checks'] || ready[0].exit_code === 0))
   result.passed = Object.values(checks).every(Boolean)
 } catch (error) {
   result.error = error.stack ?? String(error)
