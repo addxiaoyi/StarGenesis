@@ -208,4 +208,32 @@ class PlayerRequestGateTest {
         assertNotNull(permit);
         return permit;
     }
+
+    @Test
+    void retirementCannotReleaseTheCapacityOfAnAlreadyRunningEntityTask() throws Exception {
+        PlayerRequestGate gate = new PlayerRequestGate(() -> 0L);
+        UUID player = new UUID(0, 1);
+        var scheduled = new ArrayList<Runnable>();
+        var retired = new ArrayList<Runnable>();
+        CountDownLatch entered = new CountDownLatch(1), finish = new CountDownLatch(1);
+        assertTrue(gate.schedule(player, (work, cancel) -> { scheduled.add(work); retired.add(cancel); return true; }, () -> {
+            entered.countDown();
+            try { assertTrue(finish.await(5, TimeUnit.SECONDS)); }
+            catch (InterruptedException failure) { throw new AssertionError(failure); }
+        }, () -> fail(), () -> fail("Running task cannot be retired")));
+        var held = new ArrayList<PlayerRequestGate.Permit>();
+        for (int i = 0; i < 3; i++) held.add(acquire(gate, player));
+        try (var workers = Executors.newSingleThreadExecutor()) {
+            var active = workers.submit(scheduled.getFirst());
+            try {
+                assertTrue(entered.await(5, TimeUnit.SECONDS));
+                retired.getFirst().run();
+                assertNull(gate.tryAcquire(player));
+            } finally { finish.countDown(); }
+            active.get(5, TimeUnit.SECONDS);
+        }
+        held.add(acquire(gate, player));
+        assertNull(gate.tryAcquire(player));
+        held.forEach(PlayerRequestGate.Permit::close);
+    }
 }

@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.BiPredicate;
+import java.util.function.Supplier;
 
 /** Test-only trusted plugin. Never install on a live server. */
 public final class ArenaInputFixture extends JavaPlugin {
@@ -20,12 +22,14 @@ public final class ArenaInputFixture extends JavaPlugin {
     private final Map<UUID, List<AutoCloseable>> submissionHeld = new HashMap<>();
     private final Map<UUID, List<AutoCloseable>> factoryHeld = new HashMap<>();
     private final Map<UUID, List<AutoCloseable>> ecologyHeld = new HashMap<>();
+    private final Map<String, List<AutoCloseable>> protocolHeld = new HashMap<>();
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof ConsoleCommandSender)) return false;
         if (command.getName().equals("arenainputquota")) return quota(sender, args);
         if (command.getName().equals("relayingress")) return ingress(sender, args);
         if (command.getName().equals("relaysubmission")) return submission(sender, args);
+        if (command.getName().equals("protocoltasks")) return protocolTasks(sender, args);
         if (command.getName().equals("factoryinputquota")) {
             if (args.length == 3 && args[0].equals("flood")) return factoryFlood(sender, args);
             return quota(sender, args, "factoryService", "SGFACTORY QUOTA ", factoryHeld);
@@ -309,7 +313,78 @@ public final class ArenaInputFixture extends JavaPlugin {
         return true;
     }
 
+    private boolean protocolTasks(CommandSender sender, String[] args) {
+        if (args.length < 3 || !List.of("submissions", "recipients", "forwarding", "notifications").contains(args[0])
+                || !List.of("hold", "release", "flood").contains(args[1])) return false;
+        String gateName = args[0], verb = args[1];
+        UUID actor = UUID.fromString(args[2]);
+        getServer().getGlobalRegionScheduler().execute(this, () -> {
+            List<AutoCloseable> acquired = new ArrayList<>();
+            try {
+                Object network = field(getServer().getPluginManager().getPlugin("StarGenesis"), "protocolNetwork");
+                Object tasks = field(network, "tasks"), gate = field(tasks, gateName);
+                int limit = List.of("forwarding", "notifications").contains(gateName) ? 16 : 4;
+                String key = gateName + ":" + actor;
+                if (verb.equals("hold")) {
+                    if (protocolHeld.containsKey(key) || protocolHeld.size() >= 8) throw new IllegalStateException("Quota already held");
+                    for (int i = 0; i < limit; i++) {
+                        Object permit = method(gate.getClass(), "tryAcquire", UUID.class).invoke(gate, actor);
+                        if (permit == null) throw new IllegalStateException("Cannot acquire " + limit + " permits");
+                        acquired.add((AutoCloseable) permit);
+                    }
+                    protocolHeld.put(key, List.copyOf(acquired));
+                } else if (verb.equals("release")) {
+                    var permits = protocolHeld.remove(key);
+                    if (permits == null) throw new IllegalStateException("Quota not held");
+                    for (var permit : permits) permit.close();
+                } else {
+                    if (args.length != 4 || (int) field(gate, "pending") != 0) throw new IllegalStateException("Idle gate and two actors required");
+                    UUID other = UUID.fromString(args[3]);
+                    if (actor.equals(other)) throw new IllegalStateException("Distinct actors required");
+                    List<Runnable> entityWork = new ArrayList<>(), globalWork = new ArrayList<>();
+                    BiPredicate<Runnable, Runnable> schedule = (work, cancel) -> { entityWork.add(work); return true; };
+                    var executed = new java.util.concurrent.atomic.AtomicInteger();
+                    Runnable operation = executed::incrementAndGet;
+                    Consumer<Runnable> globalSchedule = globalWork::add;
+                    Supplier<Runnable> preparation = () -> operation;
+                    Method local = method(tasks.getClass(), "local", UUID.class, UUID.class, BiPredicate.class,
+                            Supplier.class, Consumer.class, Runnable.class);
+                    String operationName = switch (gateName) { case "forwarding" -> "forward"; case "notifications" -> "notify"; default -> "receive"; };
+                    Method submit = method(tasks.getClass(), operationName, UUID.class, BiPredicate.class, Runnable.class);
+                    int rejected = 0;
+                    for (int i = 0; i < 2_000; i++) {
+                        boolean accepted = gateName.equals("submissions")
+                                ? (boolean) local.invoke(tasks, actor, other, schedule, preparation, globalSchedule, (Runnable) () -> { })
+                                : gateName.equals("recipients") && i % 2 == 0
+                                ? (boolean) local.invoke(tasks, other, actor, schedule, preparation, globalSchedule, (Runnable) () -> { })
+                                : (boolean) submit.invoke(tasks, actor, schedule, operation);
+                        if (!accepted) rejected++;
+                    }
+                    int first = (int) field(gate, "pending");
+                    if (gateName.equals("submissions")) local.invoke(tasks, other, actor, schedule, preparation, globalSchedule, (Runnable) () -> { });
+                    else submit.invoke(tasks, other, schedule, operation);
+                    sender.sendMessage("SGPROTOCOL " + gateName + " flood | firstPending " + first
+                            + " | totalPending " + field(gate, "pending") + " | rejected " + rejected + " | executed " + executed.get());
+                    entityWork.forEach(Runnable::run);
+                    globalWork.forEach(Runnable::run);
+                    sender.sendMessage("SGPROTOCOL " + gateName + " drained | pending " + field(gate, "pending")
+                            + " | executed " + executed.get());
+                    return;
+                }
+                sender.sendMessage("SGPROTOCOL " + gateName + " " + verb + " | pending " + field(gate, "pending"));
+            } catch (Exception failure) {
+                for (var permit : acquired) try { permit.close(); } catch (Exception ignored) { }
+                sender.sendMessage("SGINPUT ERROR " + failure);
+                getLogger().log(java.util.logging.Level.SEVERE, "Protocol task fixture failed", failure);
+            }
+        });
+        return true;
+    }
+
     @Override public void onDisable() {
+        for (var permits : protocolHeld.values())
+            for (var permit : permits) try { permit.close(); } catch (Exception ignored) { }
+        protocolHeld.clear();
         for (List<AutoCloseable> permits : ecologyHeld.values())
             for (AutoCloseable permit : permits) try { permit.close(); } catch (Exception ignored) { }
         ecologyHeld.clear();

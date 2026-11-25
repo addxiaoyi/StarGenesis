@@ -20,7 +20,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'relay-ingress', 'relay-submissions', 'protocol-tasks', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -69,6 +69,7 @@ function parseArguments(arguments_) {
     arenaAdmission: values.has('arena-admission'),
     relayIngress: values.has('relay-ingress'),
     relaySubmissions: values.has('relay-submissions'),
+    protocolTasks: values.has('protocol-tasks'),
     etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
     reuseDirectory: values.has('reuse-directory'),
     playerStateFaults: values.has('player-state-faults'),
@@ -207,7 +208,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.kind === 'folia')
     writeFileSync(join(configDirectory, 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
   copyFileSync(options.pluginJar, join(plugins, 'StarGenesis.jar'))
-  if (options.arenaAdmission || options.factoryAdmission || options.relayIngress || options.relaySubmissions)
+  if (options.arenaAdmission || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks)
     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
   mkdirSync(pluginData, { recursive: true })
   const defaultPluginConfig = readFileSync('stargenesis-paper/src/main/resources/config.yml', 'utf8')
@@ -504,6 +505,144 @@ async function testRelaySubmissions(source, target, command) {
   result.submission_admission = { actor_id: actor, other_actor_id: other, attempts: 2000,
     first_actor_pending: 4, total_pending_with_other_actor: 5, rejected: 1996, executed_after_drain: 5,
     rejected_command: command, outboxes_before: before, outboxes_after: snapshot() }
+}
+
+async function testProtocolTasks(source, target, sourceDirectory, targetDirectory) {
+  const local = await connectBot('SgProtocolLocal', '127.0.0.1')
+  await equipStarterProtocol(local)
+  const sender = offlinePlayerUuid(source.username), recipient = offlinePlayerUuid(target.username)
+  const localId = offlinePlayerUuid(local.username)
+  const checkpoint = join(targetDirectory, 'plugins', 'StarGenesis', 'player-state', recipient, 'protocol-inbox.state')
+  const outbox = join(sourceDirectory, 'plugins', 'StarGenesis', 'protocol-relay', 'outbox')
+  const admission = { sender_id: sender, recipient_id: recipient, local_sender_id: localId, floods: [], packets: [], checkpoints: {} }
+  result.protocol_task_admission = admission
+  const snapshots = join(options.directory, 'protocol-task-checkpoints')
+  mkdirSync(snapshots)
+  function snapshot(name) {
+    copyFileSync(checkpoint, join(snapshots, `${name}.state`))
+    admission.checkpoints[name] = sha256(checkpoint)
+  }
+  snapshot('initial')
+  async function control(server, gate, verb, actor, other = '') {
+    const start = result.servers[server].output.length
+    children.get(server).stdin.write(`protocoltasks ${gate} ${verb} ${actor} ${other}\n`)
+    await waitFor(() => result.servers[server].output.slice(start).includes(`SGPROTOCOL ${gate} ${verb} |`),
+      5_000, `${server} protocol ${gate} ${verb}`)
+    return result.servers[server].output.slice(start)
+  }
+  for (const [gate, limit] of [['submissions', 4], ['recipients', 4], ['forwarding', 16], ['notifications', 16]]) {
+    const output = await control('hub_b', gate, 'flood', localId, recipient)
+    await waitFor(() => result.servers.hub_b.output.includes(`SGPROTOCOL ${gate} drained | pending 0 | executed ${limit + 1}`),
+      5_000, `${gate} fixture drain`)
+    if (!output.includes(`firstPending ${limit} | totalPending ${limit + 1} | rejected ${2000 - limit} | executed 0`))
+      throw new Error(`Unexpected ${gate} flood result: ${output}`)
+    result.checks[`protocol_${gate}_flood_bounded_and_other_player_admitted`] = true
+    admission.floods.push({ gate, attempts: 2000, first_pending: limit, total_pending: limit + 1,
+      rejected: 2000 - limit, executed: limit + 1 })
+    await sleep(2_100)
+  }
+  snapshot('after_floods')
+  result.checks.protocol_task_floods_change_no_inbox_or_receipts = admission.checkpoints.initial === admission.checkpoints.after_floods
+  if (!result.checks.protocol_task_floods_change_no_inbox_or_receipts) throw new Error('Diagnostic floods changed the target inbox')
+  for (const [gate, actor] of [['submissions', localId], ['recipients', recipient]]) {
+    const before = sha256(checkpoint)
+    await control('hub_b', gate, 'hold', actor)
+    try {
+      await commandReply(local, `/genesis protocol send ${target.username} 45`, '协议请求过于频繁或队列繁忙')
+      result.checks[`protocol_local_${gate}_rejection_changes_no_inbox`] = sha256(checkpoint) === before
+      if (!result.checks[`protocol_local_${gate}_rejection_changes_no_inbox`]) throw new Error('Rejected local send changed the inbox')
+    } finally { await control('hub_b', gate, 'release', actor) }
+    await sleep(1_200)
+  }
+  snapshot('after_local_rejections')
+  const received = waitForMessage(target, message => message.includes('收件箱新增 1 条协议消息'), 'bounded local delivery')
+  await commandReply(local, `/genesis protocol send ${target.username} 45`, '消息已排队，等待收件箱保存')
+  await received
+  const localInbox = await inboxMessages(target)
+  result.checks.protocol_local_delivery_after_release_exactly_once = localInbox.length === 1
+    && localInbox[0].includes(`来自 ${local.username}`) && localInbox[0].includes('sequence=2:45')
+  if (!result.checks.protocol_local_delivery_after_release_exactly_once) throw new Error('Local delivery did not commit exactly once')
+  snapshot('local_committed')
+  await commandReply(target, '/genesis protocol inbox clear', '协议收件箱已清空')
+  snapshot('local_cleared')
+
+  async function pending(sequence) {
+    await commandReply(source, `/genesis protocol relay hub_b ${recipient} ${sequence}`, '跨服协议消息已进入持久发件箱')
+    const files = readdirSync(outbox).filter(name => name.endsWith('.bin'))
+    if (files.length !== 1) throw new Error(`Expected one retained packet, found ${files.length}`)
+    const path = join(outbox, files[0]), packet = readFileSync(path)
+    admission.packets.push({ sequence, message_id: basename(path, '.bin'), encoded: packet.toString('base64'), sha256: sha256(path) })
+    return { path, packet }
+  }
+  const beforeRecipient = sha256(checkpoint), offset = result.servers.hub_b.output.length
+  await control('hub_b', 'recipients', 'hold', recipient)
+  let request, recipientAck
+  const replies = [], listener = message => replies.push(message)
+  source.on('messagestr', listener)
+  try {
+    request = await pending(46)
+    await waitFor(() => (result.servers.hub_b.output.slice(offset)
+      .match(/Dropped protocol message before recipient scheduling/g) ?? []).length >= 2, 24_000, 'signed retries rejected by recipient capacity')
+    result.checks.protocol_recipient_overload_retains_original_packet = existsSync(request.path)
+      && readFileSync(request.path).equals(request.packet)
+    result.checks.protocol_recipient_overload_changes_no_inbox_or_receipts = sha256(checkpoint) === beforeRecipient
+    result.checks.protocol_recipient_overload_sends_no_terminal_ack = !replies.some(text =>
+      text.includes('跨服协议消息已写入目标收件箱') || text.includes('目标服务器拒绝了跨服协议消息'))
+    if (!result.checks.protocol_recipient_overload_retains_original_packet
+      || !result.checks.protocol_recipient_overload_changes_no_inbox_or_receipts
+      || !result.checks.protocol_recipient_overload_sends_no_terminal_ack) throw new Error('Recipient overload lost a retryable message')
+    snapshot('recipient_blocked')
+    const otherAck = waitForMessage(source, text => text.includes('跨服协议消息已写入目标收件箱'), 'other recipient acknowledgement')
+    source.chat(`/genesis protocol relay hub_b ${localId} 48`)
+    await otherAck
+    const otherInbox = await inboxMessages(local)
+    result.checks.protocol_other_recipient_can_receive_during_overload = otherInbox.length === 1 && otherInbox[0].includes('sequence=2:48')
+    if (!result.checks.protocol_other_recipient_can_receive_during_overload) throw new Error('Other recipient could not receive')
+    await commandReply(local, '/genesis protocol inbox clear', '协议收件箱已清空')
+    recipientAck = waitForMessage(source, text => text.includes('跨服协议消息已写入目标收件箱'), 'recipient admission recovery')
+  } finally {
+    source.removeListener('messagestr', listener)
+    await control('hub_b', 'recipients', 'release', recipient)
+  }
+  await recipientAck
+  let messages = await inboxMessages(target)
+  result.checks.protocol_original_recipient_packet_delivered_once = messages.length === 1 && messages[0].includes('sequence=2:46')
+    && !existsSync(request.path)
+  if (!result.checks.protocol_original_recipient_packet_delivered_once) throw new Error('Recipient retry failed to commit once')
+  snapshot('recipient_committed')
+  await commandReply(target, '/genesis protocol inbox clear', '协议收件箱已清空')
+  snapshot('recipient_cleared')
+  const replay = waitForMessage(source, text => text.includes('跨服协议消息已写入目标收件箱'), 'bounded recipient replay acknowledgement')
+  writeFileSync(request.path, request.packet)
+  await replay
+  result.checks.protocol_cleared_inbox_stays_empty_after_admission_retry_replay = (await inboxMessages(target)).length === 0
+    && !existsSync(request.path)
+  if (!result.checks.protocol_cleared_inbox_stays_empty_after_admission_retry_replay) throw new Error('Admission retry resurrected a cleared message')
+  snapshot('recipient_replayed')
+
+  const beforeCarrier = sha256(checkpoint)
+  await control('hub_a', 'forwarding', 'hold', sender)
+  let carried, carrierAck
+  try {
+    carried = await pending(47)
+    await sleep(6_200)
+    result.checks.protocol_carrier_overload_retains_original_packet = existsSync(carried.path)
+      && readFileSync(carried.path).equals(carried.packet)
+    result.checks.protocol_carrier_overload_changes_no_target_inbox = sha256(checkpoint) === beforeCarrier
+    if (!result.checks.protocol_carrier_overload_retains_original_packet
+      || !result.checks.protocol_carrier_overload_changes_no_target_inbox) throw new Error('Carrier overload lost a message or bypassed its queue')
+    snapshot('carrier_blocked')
+    carrierAck = waitForMessage(source, text => text.includes('跨服协议消息已写入目标收件箱'), 'carrier admission recovery')
+  } finally { await control('hub_a', 'forwarding', 'release', sender) }
+  await carrierAck
+  messages = await inboxMessages(target)
+  result.checks.protocol_carrier_release_delivers_original_packet_once = messages.length === 1
+    && messages[0].includes('sequence=2:47') && !existsSync(carried.path)
+  if (!result.checks.protocol_carrier_release_delivers_original_packet_once) throw new Error('Carrier recovery did not commit once')
+  snapshot('carrier_committed')
+  await commandReply(target, '/genesis protocol inbox clear', '协议收件箱已清空')
+  snapshot('final_cleared')
+  local.quit('protocol task diagnostics complete')
 }
 
 async function testFactoryRelay(source, target) {
@@ -822,6 +961,7 @@ async function testPlayerStateFaults(source, target, serverADirectory, serverBDi
 }
 
 async function main() {
+  if (options.protocolTasks && (options.factoryOnly || options.arenaOnly)) throw new Error('--protocol-tasks requires a protocol test')
   if (options.factoryAdmission && !options.factoryOnly) throw new Error('--factory-admission requires --factory-only')
   if (options.arenaAdmission && !options.arenaCluster) throw new Error('--arena-admission requires --arena-cluster')
   if (options.relayIngress && !options.arenaCluster) throw new Error('--relay-ingress requires --arena-cluster')
@@ -885,7 +1025,7 @@ async function main() {
   } else {
     requireEmptyDirectory(options.directory)
   }
-  if (options.arenaAdmission || options.factoryAdmission || options.relayIngress || options.relaySubmissions) {
+  if (options.arenaAdmission || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks) {
     const sources = resolve('scripts/fixtures/arena-input')
     const classes = join(options.directory, 'arena-input-fixture-classes')
     mkdirSync(classes)
@@ -907,6 +1047,8 @@ async function main() {
       + 'then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood.'
     if (options.factoryAdmission) result.scope += ' Factory diagnostics exercise local, peer and menu admission together, '
       + 'then hold actor quotas while real client commands and signed Velocity retries reach the target service.'
+    if (options.protocolTasks) result.scope += ' Protocol queue diagnostics use held callbacks to measure sender, recipient, '
+      + 'carrier and feedback bounds; real same-server messages and signed peer retries then verify retained packets and recovery.'
   }
   if (options.arenaCluster) arenaTestCluster = await startArenaTestCluster(options)
   const relaySecret = randomBytes(32).toString('base64')
@@ -1034,6 +1176,7 @@ async function main() {
   await replayAcknowledgement
   result.checks.cleared_inbox_suppresses_same_signed_packet = (await inboxMessages(target)).length === 0
   result.checks.replayed_outbox_removed = !existsSync(pendingPath)
+  if (options.protocolTasks) await testProtocolTasks(source, target, serverADirectory, serverBDirectory)
   if (options.playerStateFaults) await testPlayerStateFaults(source, target, serverADirectory, serverBDirectory)
 }
 

@@ -192,23 +192,16 @@ final class ProtocolMenu implements Listener {
             }
             UUID senderId = sender.getUniqueId();
             String senderDisplayName = sender.getName();
-            recipient.getScheduler().execute(plugin, () -> {
-                try {
-                    if (!recipient.hasPermission("stargenesis.protocol")) {
-                        network.feedback(senderId, "目标玩家没有接收协议消息的权限。");
-                        return;
-                    }
-                    ProtocolChipState recipientState = loadState(recipient);
-                    if (!recipientState.equippedProtocolId().equals(protocolId)) {
-                        network.feedback(senderId, "目标玩家尚未装备兼容的协议芯片。");
-                        return;
-                    }
-                    network.send(senderId, senderDisplayName, senderState, recipient.getUniqueId(),
-                            recipientState, protocolId, payload);
-                } catch (IllegalArgumentException | IllegalStateException failure) {
-                    network.feedback(senderId, "目标玩家的协议芯片存档暂不可用。");
+            network.send(senderId, senderDisplayName, senderState, recipient, () -> {
+                if (!recipient.hasPermission("stargenesis.protocol")) {
+                    throw new IllegalArgumentException("目标玩家没有接收协议消息的权限。");
                 }
-            }, () -> network.feedback(senderId, "目标玩家已离线，消息未发送。"), 1L);
+                ProtocolChipState recipientState = loadState(recipient);
+                if (!recipientState.equippedProtocolId().equals(protocolId)) {
+                    throw new IllegalArgumentException("目标玩家尚未装备兼容的协议芯片。");
+                }
+                return recipientState;
+            }, protocolId, payload);
         } catch (IllegalArgumentException failure) {
             sender.sendMessage(Component.text("协议消息无效：" + failure.getMessage()));
         }

@@ -22,6 +22,7 @@ import java.util.UUID;
 import java.util.Comparator;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** Owns the shared queue on Paper's global scheduler and persists inboxes on each recipient scheduler. */
 final class ProtocolNetworkService implements PluginMessageListener {
@@ -40,6 +41,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
     private final Map<UUID, Long> lastRelayAttempts = new HashMap<>();
     private final RelayIngressQueue relayIngress = new RelayIngressQueue();
     private final PlayerRequestGate relaySubmissions = new PlayerRequestGate();
+    private final ProtocolTaskQueues tasks = new ProtocolTaskQueues();
     private ProtocolMailboxHub hub;
     private BiPredicate<Player, ProtocolRelayPacket> relayReceiver;
     private FactoryCommandRelayService factoryCommandRelay;
@@ -66,6 +68,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
     void stop() {
         relayIngress.close();
         relaySubmissions.close();
+        tasks.close();
         if (!relaySettings.enabled()) return;
         plugin.getServer().getMessenger().unregisterIncomingPluginChannel(plugin, BUNGEE_CHANNEL, this);
         plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
@@ -105,35 +108,61 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     void send(UUID senderId, String senderName, ProtocolChipState senderState,
-              UUID recipientId, ProtocolChipState recipientState, String protocolId, String payload) {
-        if (!senderState.ownerId().equals(senderId) || !recipientState.ownerId().equals(recipientId))
+              Player recipient, Supplier<ProtocolChipState> readRecipient, String protocolId, String payload) {
+        if (!senderState.ownerId().equals(senderId))
             throw new IllegalArgumentException("Protocol chip state belongs to another player");
+        UUID recipientId = recipient.getUniqueId();
+        Runnable unavailable = () -> feedback(senderId, "协议消息未发送：排队过期或目标离线，请重新发送。");
+        try {
+            if (!tasks.local(senderId, recipientId,
+                    (work, retired) -> recipient.getScheduler().execute(plugin, work, retired, 1L), () -> {
+                final ProtocolChipState state;
+                try {
+                    state = readRecipient.get();
+                    if (!state.ownerId().equals(recipientId))
+                        throw new IllegalArgumentException("Protocol chip state belongs to another player");
+                } catch (IllegalArgumentException | IllegalStateException failure) {
+                    feedback(senderId, "协议消息未发送：" + failure.getMessage());
+                    return null;
+                }
+                return () -> sendPrepared(senderId, senderName, senderState, recipientId, state, protocolId, payload);
+            }, work -> {
+                try { plugin.getServer().getGlobalRegionScheduler().execute(plugin, work); }
+                catch (org.bukkit.plugin.IllegalPluginAccessException stopped) {
+                    throw new java.util.concurrent.RejectedExecutionException(stopped);
+                }
+            }, unavailable)) feedback(senderId, "协议请求过于频繁或队列繁忙，消息未发送；请稍后重试。");
+        } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
+            unavailable.run();
+        }
+    }
+
+    private void sendPrepared(UUID senderId, String senderName, ProtocolChipState senderState,
+                              UUID recipientId, ProtocolChipState recipientState, String protocolId, String payload) {
         AgentId senderAgent = new AgentId(senderId);
         AgentId recipientAgent = new AgentId(recipientId);
         Set<String> senderProtocols = senderState.unlockedProtocolIds();
         Set<String> recipientProtocols = recipientState.unlockedProtocolIds();
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
-            ProtocolMailboxHub queue = queue();
-            try {
-                if (!onlinePlayers.containsKey(senderAgent) || !onlinePlayers.containsKey(recipientAgent)) {
-                    sendTo(senderAgent, "收件人已离线，请重新发送消息。");
-                    return;
-                }
-                queue.register(senderAgent, senderProtocols);
-                queue.register(recipientAgent, recipientProtocols);
-                ProtocolDelivery delivery = queue.send(senderAgent, recipientAgent, protocolId, payload,
-                        MESSAGE_TTL_STEPS);
-                if (delivery.status() != ProtocolDelivery.Status.QUEUED) {
-                    sendTo(senderAgent, "协议消息未发送：" + delivery.reason());
-                    return;
-                }
-                senderNames.put(MessageIdentity.of(delivery.message()), senderName);
-                sendTo(senderAgent, "消息已排队，等待收件箱保存。");
-                flush(recipientAgent);
-            } catch (IllegalArgumentException | IllegalStateException failure) {
-                sendTo(senderAgent, "协议消息未发送：" + failure.getMessage());
+        ProtocolMailboxHub queue = queue();
+        try {
+            if (!onlinePlayers.containsKey(senderAgent) || !onlinePlayers.containsKey(recipientAgent)) {
+                sendTo(senderAgent, "收件人已离线，请重新发送消息。");
+                return;
             }
-        });
+            queue.register(senderAgent, senderProtocols);
+            queue.register(recipientAgent, recipientProtocols);
+            ProtocolDelivery delivery = queue.send(senderAgent, recipientAgent, protocolId, payload,
+                    MESSAGE_TTL_STEPS);
+            if (delivery.status() != ProtocolDelivery.Status.QUEUED) {
+                sendTo(senderAgent, "协议消息未发送：" + delivery.reason());
+                return;
+            }
+            senderNames.put(MessageIdentity.of(delivery.message()), senderName);
+            sendTo(senderAgent, "消息已排队，等待收件箱保存。");
+            flush(recipientAgent);
+        } catch (IllegalArgumentException | IllegalStateException failure) {
+            sendTo(senderAgent, "协议消息未发送：" + failure.getMessage());
+        }
     }
 
     void sendRelay(UUID senderId, String senderName, ProtocolChipState senderState,
@@ -231,22 +260,30 @@ final class ProtocolNetworkService implements PluginMessageListener {
         }
         Player recipient = onlinePlayers.get(new AgentId(packet.recipientId()));
         if (recipient == null || relayReceiver == null) return;
-        boolean scheduled = recipient.getScheduler().execute(plugin, () -> {
-            boolean accepted;
-            try {
-                accepted = relayReceiver.test(recipient, packet);
-            } catch (RuntimeException failure) {
-                plugin.getLogger().warning("Cross-server protocol inbox rejected a message: "
-                        + failure.getClass().getSimpleName());
-                // Storage/processing failure has no definitive outcome. Leave the source
-                // outbox intact so its authenticated retry can reuse the durable receipt.
-                return;
-            }
-            boolean result = accepted;
-            plugin.getServer().getGlobalRegionScheduler().execute(plugin, () ->
-                    sendAcknowledgement(packet, result));
-        }, () -> { }, 1L);
-        if (!scheduled) return;
+        try {
+            if (!tasks.receive(packet.recipientId(),
+                    (work, retired) -> recipient.getScheduler().execute(plugin, work, retired, 1L), () -> {
+                boolean accepted;
+                try {
+                    accepted = relayReceiver.test(recipient, packet);
+                } catch (RuntimeException failure) {
+                    plugin.getLogger().warning("Cross-server protocol inbox rejected a message: "
+                            + failure.getClass().getSimpleName());
+                    // Storage/processing failure has no definitive outcome. Leave the source
+                    // outbox intact so its authenticated retry can reuse the durable receipt.
+                    return;
+                }
+                boolean result = accepted;
+                try {
+                    plugin.getServer().getGlobalRegionScheduler().execute(plugin, () ->
+                            sendAcknowledgement(packet, result));
+                } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
+                    // The committed receipt remains available for the source's retry after restart.
+                }
+            })) warnRejectedRelay("Dropped protocol message before recipient scheduling (recipient capacity)");
+        } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
+            // No terminal ACK when the recipient scheduler is unavailable.
+        }
     }
 
     private ProtocolRelayPacket decodeFromTrustedPeer(byte[] encoded, long nowMillis) {
@@ -320,8 +357,8 @@ final class ProtocolNetworkService implements PluginMessageListener {
             if (now - lastRelayAttempts.getOrDefault(record.messageId(), 0L) < RELAY_RETRY_MILLIS) continue;
             try {
                 ProtocolRelayPacket packet = decodePending(record);
-                sendForward(packet.targetServer(), record.packet(), carriers.get(0));
-                lastRelayAttempts.put(record.messageId(), now);
+                if (sendForward(packet.targetServer(), record.packet(), carriers.get(0)))
+                    lastRelayAttempts.put(record.messageId(), now);
             } catch (IllegalArgumentException expiredOrInvalid) {
                 try {
                     relayOutbox.remove(record.messageId());
@@ -353,18 +390,24 @@ final class ProtocolNetworkService implements PluginMessageListener {
         List<? extends Player> carriers = plugin.getServer().getOnlinePlayers().stream().filter(Player::isOnline)
                 .sorted(Comparator.comparing(player -> player.getUniqueId().toString())).toList();
         if (carriers.isEmpty()) return false;
-        sendForward(targetServer, payload, carriers.get(0));
-        return true;
+        return sendForward(targetServer, payload, carriers.get(0));
     }
 
     private void sendForward(String targetServer, byte[] payload) {
         forwardTrustedServer(targetServer, payload);
     }
 
-    private void sendForward(String targetServer, byte[] payload, Player carrier) {
-        byte[] forwarding = ProtocolRelayProxyFrame.encodeBungeeForward(targetServer, payload);
-        carrier.getScheduler().execute(plugin,
-                () -> carrier.sendPluginMessage(plugin, BUNGEE_CHANNEL, forwarding), () -> { }, 1L);
+    private boolean sendForward(String targetServer, byte[] payload, Player carrier) {
+        try {
+            byte[] forwarding = ProtocolRelayProxyFrame.encodeBungeeForward(targetServer, payload);
+            boolean scheduled = tasks.forward(carrier.getUniqueId(),
+                    (work, retired) -> carrier.getScheduler().execute(plugin, work, retired, 1L),
+                    () -> carrier.sendPluginMessage(plugin, BUNGEE_CHANNEL, forwarding));
+            if (!scheduled) warnRejectedRelay("Dropped relay forwarding before carrier scheduling (carrier capacity)");
+            return scheduled;
+        } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
+            return false;
+        }
     }
 
     private void flush(AgentId recipient) {
@@ -418,7 +461,13 @@ final class ProtocolNetworkService implements PluginMessageListener {
     private void sendTo(AgentId recipient, String message) {
         Player player = onlinePlayers.get(recipient);
         if (player == null) return;
-        player.getScheduler().execute(plugin, () -> player.sendMessage(Component.text(message)), () -> { }, 1L);
+        try {
+            tasks.notify(recipient.value(),
+                    (work, retired) -> player.getScheduler().execute(plugin, work, retired, 1L),
+                    () -> player.sendMessage(Component.text(message)));
+        } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
+            // Feedback is best effort, including during shutdown.
+        }
     }
 
     void feedback(UUID recipientId, String message) {
@@ -426,12 +475,28 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     void feedback(UUID recipientId, String message, String permission) {
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
-            Player player = plugin.getServer().getPlayer(recipientId);
-            if (player == null || !player.isOnline()) return;
-            player.getScheduler().execute(plugin,
-                    () -> { if (permission == null || player.hasPermission(permission)) player.sendMessage(Component.text(message)); }, () -> { }, 1L);
-        });
+        var scheduledPlayer = new java.util.concurrent.atomic.AtomicReference<Player>();
+        try {
+            tasks.notify(recipientId, (work, retired) -> {
+                plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+                    Player player = plugin.getServer().getPlayer(recipientId);
+                    if (player == null || !player.isOnline()) { retired.run(); return; }
+                    scheduledPlayer.set(player);
+                    try {
+                        if (!player.getScheduler().execute(plugin, work, retired, 1L)) retired.run();
+                    } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
+                        retired.run();
+                    }
+                });
+                return true;
+            }, () -> {
+                Player player = scheduledPlayer.get();
+                if (player != null && player.isOnline() && (permission == null || player.hasPermission(permission)))
+                    player.sendMessage(Component.text(message));
+            });
+        } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
+            // Scheduling failures release the notification permit.
+        }
     }
 
     boolean hasOnlinePlayer(UUID playerId) {
