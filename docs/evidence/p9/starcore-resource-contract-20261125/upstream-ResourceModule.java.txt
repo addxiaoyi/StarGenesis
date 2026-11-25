@@ -1,0 +1,174 @@
+f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524:src/main/java/dev/starcore/starcore/module/resource/ResourceModule.java
+
+Lines 190-195
+190:   }
+191: 
+192:   @Override
+193:   public boolean supportsDurableSettlements() {
+194:     return stateStorage != null;
+195:   }
+
+Lines 517-525
+517:       return;
+518:     }
+519: 
+520:     // 注册 ResourceService 主服务
+521:     serviceRegistry.register(ResourceService.class, this);
+522:     serviceRegistry.register(NationResourceTransactionService.class, this);
+523: 
+524:     // 注册子服务
+525:     serviceRegistry.register(ResourcePriceService.class, priceService);
+
+Lines 550-557
+550:         menuListener = null;
+551:       }
+552:       // Durable player orders and escrow remain open across an orderly restart.
+553:       if (serviceRegistry != null) {
+554:         serviceRegistry.unregister(ResourceService.class);
+555:         serviceRegistry.unregister(NationResourceTransactionService.class);
+556:         serviceRegistry.unregister(ResourcePriceService.class);
+557:         serviceRegistry.unregister(ResourceMonopolyService.class);
+
+Lines 795-935
+795:   public synchronized TransactionResult consume(TransactionRequest request) {
+796:     return applyResourceTransaction(request, Operation.CONSUME);
+797:   }
+798: 
+799:   @Override
+800:   public synchronized TransactionResult grant(TransactionRequest request) {
+801:     return applyResourceTransaction(request, Operation.GRANT);
+802:   }
+803: 
+804:   @Override
+805:   public synchronized TransactionResult settle(TransactionRequest request) {
+806:     return applyResourceTransaction(request, Operation.CONSUME, true);
+807:   }
+808: 
+809:   @Override
+810:   public synchronized Optional<TransactionReceipt> transactionReceipt(String transactionId) {
+811:     return settlementReceipt(transactionId).filter(receipt -> receipt.outcome() == Status.APPLIED);
+812:   }
+813: 
+814:   @Override
+815:   public synchronized Optional<TransactionReceipt> settlementReceipt(String transactionId) {
+816:     ensureStateCurrent();
+817:     if (transactionId == null || transactionId.isBlank()) {
+818:       return Optional.empty();
+819:     }
+820:     return Optional.ofNullable(resourceTransactionReceipts.get(transactionId));
+821:   }
+822: 
+823:   private TransactionResult applyResourceTransaction(
+824:       TransactionRequest request, Operation operation) {
+825:     return applyResourceTransaction(request, operation, false);
+826:   }
+827: 
+828:   private TransactionResult applyResourceTransaction(
+829:       TransactionRequest request, Operation operation, boolean terminalDecline) {
+830:     ensureStateCurrent();
+831:     if (request == null) {
+832:       throw new IllegalArgumentException("request must not be null");
+833:     }
+834:     TransactionReceipt existing = resourceTransactionReceipts.get(request.transactionId());
+835:     if (existing != null) {
+836:       Status status =
+837:           existing.matches(request, operation)
+838:               ? existing.outcome() == Status.APPLIED ? Status.ALREADY_APPLIED : existing.outcome()
+839:               : Status.REJECTED;
+840:       return new TransactionResult(status, request.transactionId(), stockpile(request.nationId()));
+841:     }
+842:     if (!RESOURCE_TYPES.containsAll(request.resources().keySet())) {
+843:       return new TransactionResult(
+844:           Status.REJECTED, request.transactionId(), stockpile(request.nationId()));
+845:     }
+846: 
+847:     ConcurrentMap<String, Long> nationStockpile =
+848:         stockpiles.computeIfAbsent(request.nationId(), ignored -> new ConcurrentHashMap<>());
+849:     Map<String, Long> previous = new LinkedHashMap<>();
+850:     Map<String, Long> next = new LinkedHashMap<>();
+851:     boolean insufficient = false;
+852:     for (Map.Entry<String, Long> entry : request.resources().entrySet()) {
+853:       long current = nationStockpile.getOrDefault(entry.getKey(), 0L);
+854:       previous.put(entry.getKey(), current);
+855:       if (operation == Operation.CONSUME) {
+856:         if (current < entry.getValue()) {
+857:           if (terminalDecline) {
+858:             insufficient = true;
+859:             break;
+860:           }
+861:           return new TransactionResult(
+862:               Status.INSUFFICIENT_RESOURCES,
+863:               request.transactionId(),
+864:               stockpile(request.nationId()));
+865:         }
+866:         next.put(entry.getKey(), current - entry.getValue());
+867:         continue;
+868:       }
+869:       try {
+870:         next.put(entry.getKey(), Math.addExact(current, entry.getValue()));
+871:       } catch (ArithmeticException overflow) {
+872:         return new TransactionResult(
+873:             Status.REJECTED, request.transactionId(), stockpile(request.nationId()));
+874:       }
+875:     }
+876: 
+877:     if (!insufficient) next.forEach(nationStockpile::put);
+878:     Status outcome = insufficient ? Status.INSUFFICIENT_RESOURCES : Status.APPLIED;
+879:     TransactionReceipt receipt =
+880:         new TransactionReceipt(
+881:             request.transactionId(),
+882:             request.nationId(),
+883:             request.resources(),
+884:             operation,
+885:             request.category(),
+886:             request.description(),
+887:             java.time.Instant.now(),
+888:             outcome);
+889:     resourceTransactionReceipts.put(request.transactionId(), receipt);
+890:     try {
+891:       flushState();
+892:     } catch (RuntimeException persistenceFailure) {
+893:       previous.forEach(nationStockpile::put);
+894:       resourceTransactionReceipts.remove(request.transactionId(), receipt);
+895:       if (plugin != null) {
+896:         plugin
+897:             .getLogger()
+898:             .warning(
+899:                 "Resource transaction persistence failed: "
+900:                     + request.transactionId()
+901:                     + " ("
+902:                     + persistenceFailure.getMessage()
+903:                     + ')');
+904:       }
+905:       // Read the authoritative snapshot before deciding whether the failed reply meant no write.
+906:       // If this read also fails, propagate the uncertainty and keep all further writes blocked.
+907:       ensureStateCurrent();
+908:       TransactionReceipt committed = resourceTransactionReceipts.get(request.transactionId());
+909:       return new TransactionResult(
+910:           committed != null && committed.matches(request, operation)
+911:               ? committed.outcome()
+912:               : Status.REJECTED,
+913:           request.transactionId(),
+914:           stockpile(request.nationId()));
+915:     }
+916: 
+917:     if (!insufficient && priceService != null) {
+918:       request
+919:           .resources()
+920:           .forEach(
+921:               (type, amount) -> {
+922:                 if (operation == Operation.CONSUME) {
+923:                   priceService.addDemand(type, amount);
+924:                 } else {
+925:                   priceService.addSupply(type, amount);
+926:                 }
+927:               });
+928:     }
+929:     return new TransactionResult(outcome, request.transactionId(), stockpile(request.nationId()));
+930:   }
+931: 
+932:   synchronized Optional<dev.starcore.starcore.module.resource.model.NationalReserve>
+933:       reserveSnapshot(NationId nation) {
+934:     requireReserveStorage();
+935:     ensureStateCurrent();
+

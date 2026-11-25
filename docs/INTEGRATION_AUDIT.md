@@ -12,6 +12,8 @@ StarCore 经机器现有 Git 认证只读取得；匿名 HTTP 404 不代表不�
 
 ## StarCore
 
+2026-11-25 已对较新固定提交 `f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524` 做国家资源契约专项复核，见 [STARCORE_RESOURCE_CONTRACT_20261125.md](audits/STARCORE_RESOURCE_CONTRACT_20261125.md)。其持久单国家扣减/发放接口仍缺当前 P9 SPI 要求的双国家原子转移与权威域绑定；动态服务不在当前根 ABI 表中。此次仅读取固定 Git 对象，未构建或联调，不能更新下面历史源码审计的实服兼容结论。
+
 真实入口 `dev.starcore.starcore.api.StarCoreApi`，由 `StarCorePlugin.java:1630–1641` 注册到 Bukkit ServicesManager；`service(Class)` 返回 Optional，各模块可能未启用。国家/领土/科技以服务快照查询，不能把成员身份或 claimAt 直接当作库存操作许可。
 
 `foundation/economy/EconomyService.java:10–61` 的真实余额/转账方法无外部幂等参数；`foundation/economy/transaction/TransactionFabric.java:91–182` 有持久 begin/transition/findByIdempotencyKey，但只协调记录，不原子执行钱包与背包副作用。P9 必须实现持久 saga/outbox 与补偿证据，不盲目重试扣款。

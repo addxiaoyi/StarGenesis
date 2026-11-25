@@ -1,0 +1,24 @@
+f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524:src/main/java/dev/starcore/starcore/module/resource/ResourceService.java
+
+Lines 1-20
+1: package dev.starcore.starcore.module.resource;
+2: 
+3: import dev.starcore.starcore.module.nation.model.NationId;
+4: 
+5: import java.util.Collection;
+6: import java.util.Map;
+7: 
+8: public interface ResourceService {
+9:     Collection<String> availableResourceTypes();
+10: 
+11:     Map<String, Long> stockpile(NationId nationId);
+12: 
+13:     long amount(NationId nationId, String resourceType);
+14: 
+15:     boolean grant(NationId nationId, String resourceType, long amount);
+16: 
+17:     boolean consume(NationId nationId, String resourceType, long amount);
+18: 
+19:     String summary();
+20: }
+

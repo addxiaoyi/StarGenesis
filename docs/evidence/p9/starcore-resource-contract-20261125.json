@@ -1,0 +1,216 @@
+{
+  "reviewed_at": "2026-11-25T17:49:10.597322+00:00",
+  "upstream_commit": "f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524",
+  "stargenesis_commit": "547e27312a286540f0ec419da551e164a82cc641",
+  "assessment": "Current nation-resource interface does not satisfy the existing two-nation atomic transfer SPI.",
+  "method": "Read exact git show COMMIT:PATH objects. Upstream working-tree changes were neither read as contract evidence nor modified.",
+  "locally_known_tags_pointing_at_commit": [],
+  "baseline_contains_resource_service": true,
+  "baseline_contains_nation_resource_transaction_service": false,
+  "findings": [
+    {
+      "id": "atomic-transfer",
+      "conclusion": "The request and receipt contain one nation and a resource map. CONSUME/GRANT/settle expose no source-plus-target atomic transfer. Two sequential calls leave a partial-debit boundary."
+    },
+    {
+      "id": "terminal-decisions",
+      "conclusion": "settle persists an insufficient CONSUME decision in the native module; settlementReceipt includes it while transactionReceipt filters to APPLIED. Neither an existing receipt nor a capability flag alone proves an entire two-nation transfer was applied."
+    },
+    {
+      "id": "unknown-outcomes",
+      "conclusion": "Optional.empty does not promise that a prior in-flight operation cannot complete later. The StarGenesis SPI requires that stronger guarantee for NOT_APPLIED."
+    },
+    {
+      "id": "authority-domain",
+      "conclusion": "The upstream request/receipt has no authority-domain pin. The existing StarGenesis SPI requires a stable domain and an atomic domain check with both effects and receipt."
+    },
+    {
+      "id": "abi-scope",
+      "conclusion": "The committed root ABI baseline contains ResourceService but not NationResourceTransactionService. API_COMPATIBILITY explicitly describes separate review for the dynamic service. Source version 1.0.0 and local tag lookup do not establish a published artifact or production compatibility."
+    },
+    {
+      "id": "authorization",
+      "conclusion": "TransactionRequest has no initiator field; business authorization for both nations must be separately defined and tested. Membership alone is not authorization for stockpile transfer."
+    }
+  ],
+  "sources": [
+    {
+      "repository": "addxiaoyi/starcore",
+      "commit": "f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524",
+      "path": "pom.xml",
+      "git_blob": "41bffdacb8254144bba86affd4151eaf1dbce08a",
+      "full_source_sha256": "2f04465d202fb624d7b9432b6dbdf625903b3f459705e74e8f88ef78c079e300",
+      "full_source_bytes": 56215,
+      "full_source_lines": 1049,
+      "ranges": [
+        [
+          1,
+          38
+        ]
+      ],
+      "excerpt": "upstream-pom.xml.txt",
+      "excerpt_sha256": "a8c793c93485c8dda61a90512ce305f369cb45562e67b71906dd322e9131ac5f"
+    },
+    {
+      "repository": "addxiaoyi/starcore",
+      "commit": "f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524",
+      "path": "docs/API_COMPATIBILITY.md",
+      "git_blob": "3b4a6853929499aa4191b8b80f70a96eb6830408",
+      "full_source_sha256": "0b007bb51b2d7c16cfde0191b6407aa08149f4d76d9a9b2bdfb6c486852fe2e4",
+      "full_source_bytes": 11355,
+      "full_source_lines": 166,
+      "ranges": [
+        [
+          1,
+          37
+        ],
+        [
+          78,
+          104
+        ]
+      ],
+      "excerpt": "upstream-API_COMPATIBILITY.md.txt",
+      "excerpt_sha256": "b43af45b9fb48fd16e186ce832c98bd5f0c82506d46f6aeb1dd29946c163e55b"
+    },
+    {
+      "repository": "addxiaoyi/starcore",
+      "commit": "f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524",
+      "path": "docs/api/starcore-api-v1.txt",
+      "git_blob": "2a544dd30c715b1db242ee84efc56b8b84471d3f",
+      "full_source_sha256": "478c9838f7488f6d274f8cbdf93beeaa99d9644e1dc844a1ab2713a0068122a2",
+      "full_source_bytes": 290172,
+      "full_source_lines": 1687,
+      "ranges": [
+        [
+          254,
+          272
+        ],
+        [
+          908,
+          913
+        ],
+        [
+          1647,
+          1647
+        ]
+      ],
+      "excerpt": "upstream-starcore-api-v1.txt.txt",
+      "excerpt_sha256": "84bc8c133e04c37094eea1bd5d9794f10a81efecdb5c0355df358af61f40e518"
+    },
+    {
+      "repository": "addxiaoyi/starcore",
+      "commit": "f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524",
+      "path": "src/main/java/dev/starcore/starcore/api/StarCoreApi.java",
+      "git_blob": "9715acefc7ff6dfffbac7f66a1ec3b080f5b6284",
+      "full_source_sha256": "f11cecbf7dfea8b2a24e16df8950448016bf7f38baf1d4b748f900c946795ca6",
+      "full_source_bytes": 4048,
+      "full_source_lines": 118,
+      "ranges": [
+        [
+          1,
+          118
+        ]
+      ],
+      "excerpt": "upstream-StarCoreApi.java.txt",
+      "excerpt_sha256": "f56cdcce608d9f367355bb8d9119af26e4f6cd947a5ff4a4474397b85a5f1ff2"
+    },
+    {
+      "repository": "addxiaoyi/starcore",
+      "commit": "f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524",
+      "path": "src/main/java/dev/starcore/starcore/module/resource/ResourceService.java",
+      "git_blob": "8cf6607f5e1bc445d44a34536ac63c98ddec29ec",
+      "full_source_sha256": "e9d711da6e0b40f72db9a9225b45b2fb947a9699db8762cbe69941b0d215df09",
+      "full_source_bytes": 528,
+      "full_source_lines": 20,
+      "ranges": [
+        [
+          1,
+          20
+        ]
+      ],
+      "excerpt": "upstream-ResourceService.java.txt",
+      "excerpt_sha256": "e1a8d59523114b482861332ce20538eb6c33153702a56ae4f2c4247491fda393"
+    },
+    {
+      "repository": "addxiaoyi/starcore",
+      "commit": "f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524",
+      "path": "src/main/java/dev/starcore/starcore/module/resource/NationResourceTransactionService.java",
+      "git_blob": "8ed8f007b5af3438cc935ea21abce58a94177622",
+      "full_source_sha256": "d663306057d88f98e1791946297c263430182bffcb0dd5e586ded203832a7c77",
+      "full_source_bytes": 6326,
+      "full_source_lines": 187,
+      "ranges": [
+        [
+          1,
+          187
+        ]
+      ],
+      "excerpt": "upstream-NationResourceTransactionService.java.txt",
+      "excerpt_sha256": "a008e43bdf0dc1ca1b0a70bb17ecc4836bb2d4548abfb777825c818d572492b5"
+    },
+    {
+      "repository": "addxiaoyi/starcore",
+      "commit": "f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524",
+      "path": "src/main/java/dev/starcore/starcore/module/resource/ResourceModule.java",
+      "git_blob": "be928bc7ad7ac07117b9a31e339d093e63c43a07",
+      "full_source_sha256": "5a0c1c947e454014a3c282a4021d8fa6a919e49a62acd852bde3508647fda559",
+      "full_source_bytes": 60173,
+      "full_source_lines": 1599,
+      "ranges": [
+        [
+          190,
+          195
+        ],
+        [
+          517,
+          525
+        ],
+        [
+          550,
+          557
+        ],
+        [
+          795,
+          935
+        ]
+      ],
+      "excerpt": "upstream-ResourceModule.java.txt",
+      "excerpt_sha256": "b89fea620181a49ac1a0df745b8b54d2feb2504ecf5153b6f67dcbbbb24f0a62"
+    },
+    {
+      "repository": "addxiaoyi/StarGenesis",
+      "commit": "547e27312a286540f0ec419da551e164a82cc641",
+      "path": "stargenesis-integrations/src/main/java/dev/stargenesis/integrations/NationResourceSettlementGateway.java",
+      "git_blob": "b70c3d42036027339abdfde82da3d4aa35a6a16e",
+      "full_source_sha256": "c9fe05c5eff6bbc8439f48ee165d1c3ff2fd0a6e71a1ad9756d9d85795961a85",
+      "full_source_bytes": 10683,
+      "full_source_lines": 208,
+      "ranges": [
+        [
+          1,
+          208
+        ]
+      ],
+      "excerpt": "stargenesis-NationResourceSettlementGateway.java.txt",
+      "excerpt_sha256": "a13363149ebf1fc8cb016ce508c46885f96e859f7ad5f4954151c993581f2a16"
+    }
+  ],
+  "not_performed": [
+    "Upstream build or tests",
+    "Dependency resolution or released-artifact verification",
+    "Production adapter implementation or registration",
+    "Paper/Folia integration or real settlement"
+  ],
+  "allow_real_settlement": false,
+  "files": {
+    "collector.py": "c9b87f9fb58def6fe9f250c3b996e3decdc327895ec0b81fa35784adb1d68b32",
+    "stargenesis-NationResourceSettlementGateway.java.txt": "a13363149ebf1fc8cb016ce508c46885f96e859f7ad5f4954151c993581f2a16",
+    "upstream-API_COMPATIBILITY.md.txt": "b43af45b9fb48fd16e186ce832c98bd5f0c82506d46f6aeb1dd29946c163e55b",
+    "upstream-NationResourceTransactionService.java.txt": "a008e43bdf0dc1ca1b0a70bb17ecc4836bb2d4548abfb777825c818d572492b5",
+    "upstream-ResourceModule.java.txt": "b89fea620181a49ac1a0df745b8b54d2feb2504ecf5153b6f67dcbbbb24f0a62",
+    "upstream-ResourceService.java.txt": "e1a8d59523114b482861332ce20538eb6c33153702a56ae4f2c4247491fda393",
+    "upstream-StarCoreApi.java.txt": "f56cdcce608d9f367355bb8d9119af26e4f6cd947a5ff4a4474397b85a5f1ff2",
+    "upstream-pom.xml.txt": "a8c793c93485c8dda61a90512ce305f369cb45562e67b71906dd322e9131ac5f",
+    "upstream-starcore-api-v1.txt.txt": "84bc8c133e04c37094eea1bd5d9794f10a81efecdb5c0355df358af61f40e518"
+  }
+}

@@ -1,0 +1,191 @@
+f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524:src/main/java/dev/starcore/starcore/module/resource/NationResourceTransactionService.java
+
+Lines 1-187
+1: package dev.starcore.starcore.module.resource;
+2: 
+3: import dev.starcore.starcore.module.nation.model.NationId;
+4: import java.time.Instant;
+5: import java.util.Collections;
+6: import java.util.LinkedHashMap;
+7: import java.util.Locale;
+8: import java.util.Map;
+9: import java.util.Objects;
+10: import java.util.Optional;
+11: import java.util.TreeMap;
+12: 
+13: /**
+14:  * Atomic and idempotent national resource transaction boundary. An unavailable authoritative store
+15:  * may throw while a write outcome is still unknown; callers must retry the same transaction ID.
+16:  */
+17: public interface NationResourceTransactionService {
+18: 
+19:   // audit B-NEW: 限制 description 最大长度，防止任意长字符串塞进 TransactionReceipt
+20:   //   进而进入内存 map + 持久化存储 + 事件广播，造成内存/IO 膨胀。
+21:   int MAX_DESCRIPTION_LENGTH = 200;
+22: 
+23:   enum Operation {
+24:     CONSUME,
+25:     GRANT
+26:   }
+27: 
+28:   enum Category {
+29:     RESEARCH,
+30:     COMPENSATION_REFUND,
+31:     OTHER
+32:   }
+33: 
+34:   enum Status {
+35:     APPLIED,
+36:     ALREADY_APPLIED,
+37:     INSUFFICIENT_RESOURCES,
+38:     REJECTED
+39:   }
+40: 
+41:   record TransactionRequest(
+42:       String transactionId,
+43:       NationId nationId,
+44:       Map<String, Long> resources,
+45:       Category category,
+46:       String description) {
+47:     public TransactionRequest {
+48:       transactionId = requireTransactionId(transactionId);
+49:       nationId = Objects.requireNonNull(nationId, "nationId");
+50:       resources = normalizeResources(resources);
+51:       category = Objects.requireNonNull(category, "category");
+52:       description = normalizeDescription(description);
+53:     }
+54:   }
+55: 
+56:   record TransactionReceipt(
+57:       String transactionId,
+58:       NationId nationId,
+59:       Map<String, Long> resources,
+60:       Operation operation,
+61:       Category category,
+62:       String description,
+63:       Instant appliedAt,
+64:       Status outcome) {
+65:     public TransactionReceipt(
+66:         String transactionId,
+67:         NationId nationId,
+68:         Map<String, Long> resources,
+69:         Operation operation,
+70:         Category category,
+71:         String description,
+72:         Instant appliedAt) {
+73:       this(
+74:           transactionId,
+75:           nationId,
+76:           resources,
+77:           operation,
+78:           category,
+79:           description,
+80:           appliedAt,
+81:           Status.APPLIED);
+82:     }
+83: 
+84:     public TransactionReceipt {
+85:       transactionId = requireTransactionId(transactionId);
+86:       nationId = Objects.requireNonNull(nationId, "nationId");
+87:       resources = normalizeResources(resources);
+88:       operation = Objects.requireNonNull(operation, "operation");
+89:       category = Objects.requireNonNull(category, "category");
+90:       description = normalizeDescription(description);
+91:       appliedAt = Objects.requireNonNull(appliedAt, "appliedAt");
+92:       if (outcome != Status.APPLIED
+93:           && !(outcome == Status.INSUFFICIENT_RESOURCES && operation == Operation.CONSUME))
+94:         throw new IllegalArgumentException("Invalid terminal resource decision");
+95:     }
+96: 
+97:     boolean matches(TransactionRequest request, Operation expectedOperation) {
+98:       return nationId.equals(request.nationId())
+99:           && resources.equals(request.resources())
+100:           && operation == expectedOperation
+101:           && category == request.category()
+102:           && description.equals(request.description());
+103:     }
+104:   }
+105: 
+106:   record TransactionResult(Status status, String transactionId, Map<String, Long> stockpileAfter) {
+107:     public TransactionResult {
+108:       status = Objects.requireNonNull(status, "status");
+109:       transactionId = requireTransactionId(transactionId);
+110:       stockpileAfter = stockpileAfter == null ? Map.of() : Map.copyOf(stockpileAfter);
+111:     }
+112: 
+113:     public boolean applied() {
+114:       return status == Status.APPLIED || status == Status.ALREADY_APPLIED;
+115:     }
+116:   }
+117: 
+118:   /** Whether settle persists both successful and insufficient decisions atomically. */
+119:   default boolean supportsDurableSettlements() {
+120:     return false;
+121:   }
+122: 
+123:   TransactionResult consume(TransactionRequest request);
+124: 
+125:   TransactionResult grant(TransactionRequest request);
+126: 
+127:   /** Persists an insufficient-resource decision too; replenishing stock never reopens that ID. */
+128:   default TransactionResult settle(TransactionRequest request) {
+129:     return new TransactionResult(Status.REJECTED, request.transactionId(), Map.of());
+130:   }
+131: 
+132:   /**
+133:    * The original terminal decision, including a rejected debit; only APPLIED receipts prove
+134:    * delivery.
+135:    */
+136:   default Optional<TransactionReceipt> settlementReceipt(String transactionId) {
+137:     return transactionReceipt(transactionId);
+138:   }
+139: 
+140:   Optional<TransactionReceipt> transactionReceipt(String transactionId);
+141: 
+142:   default boolean hasTransactionReceipt(String transactionId) {
+143:     return transactionReceipt(transactionId).isPresent();
+144:   }
+145: 
+146:   private static String requireTransactionId(String transactionId) {
+147:     if (transactionId == null || transactionId.isBlank()) {
+148:       throw new IllegalArgumentException("transactionId must not be blank");
+149:     }
+150:     return transactionId;
+151:   }
+152: 
+153:   /**
+154:    * audit B-NEW: 规范化 description —— null → ""，超长字符串截断到 {@link #MAX_DESCRIPTION_LENGTH}。
+155:    * 不抛异常以便业务方继续传递；只是把无界输入收敛成有界输入。
+156:    */
+157:   private static String normalizeDescription(String description) {
+158:     if (description == null) {
+159:       return "";
+160:     }
+161:     if (description.length() > MAX_DESCRIPTION_LENGTH) {
+162:       return description.substring(0, MAX_DESCRIPTION_LENGTH);
+163:     }
+164:     return description;
+165:   }
+166: 
+167:   private static Map<String, Long> normalizeResources(Map<String, Long> resources) {
+168:     if (resources == null || resources.isEmpty()) {
+169:       throw new IllegalArgumentException("resources must not be empty");
+170:     }
+171:     Map<String, Long> normalized = new TreeMap<>();
+172:     resources.forEach(
+173:         (rawType, amount) -> {
+174:           String type = rawType == null ? "" : rawType.trim().toLowerCase(Locale.ROOT);
+175:           if (type.isBlank()) {
+176:             throw new IllegalArgumentException("resource type must not be blank");
+177:           }
+178:           if (amount == null || amount <= 0L) {
+179:             throw new IllegalArgumentException("resource amount must be positive: " + type);
+180:           }
+181:           if (normalized.put(type, amount) != null) {
+182:             throw new IllegalArgumentException("duplicate resource type: " + type);
+183:           }
+184:         });
+185:     return Collections.unmodifiableMap(new LinkedHashMap<>(normalized));
+186:   }
+187: }
+

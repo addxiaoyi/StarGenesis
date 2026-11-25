@@ -1,0 +1,70 @@
+f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524:docs/API_COMPATIBILITY.md
+
+Lines 1-37
+1: # API compatibility policy
+2: 
+3: StarCore treats `dev.starcore.starcore.api.StarCoreApi` as the supported Java API entry point. The compatibility gate recursively follows StarCore-owned types referenced by that entry point and records their public or protected fields and methods. Constructors are intentionally excluded: consumers are expected to obtain services through `StarCoreApi.service(...)` or its typed convenience methods rather than instantiate implementation objects.
+4: 
+5: ## What the gate detects
+6: 
+7: The committed ABI snapshot records deterministic type, field, method, generic, hierarchy, exception, record-component, sealed-type and deprecation signatures. The build fails when a signature is removed, added or changed without an explicit baseline update. This is stricter than binary compatibility alone: additive changes also require review so the supported surface cannot grow accidentally.
+8: 
+9: The baseline is stored at `docs/api/starcore-api-v1.txt`. Every verification run writes the current generated snapshot to `target/api/current-api.txt`.
+10: 
+11: ## Intentional API changes
+12: 
+13: 1. Make the API change and add migration or deprecation guidance.
+14: 2. Run the full test suite and inspect the generated signature diff.
+15: 3. Regenerate the baseline explicitly:
+16: 
+17:    ```bash
+18:    ./mvnw -B -ntp -Dstarcore.api.update=true -Dtest=PublicApiCompatibilityTest clean test
+19:    ```
+20: 
+21:    On Windows:
+22: 
+23:    ```bat
+24:    mvnw.cmd -B -ntp -Dstarcore.api.update=true -Dtest=PublicApiCompatibilityTest clean test
+25:    ```
+26: 
+27: 4. Review `docs/api/starcore-api-v1.txt` as source code. Baseline updates must never be generated in CI.
+28: 5. For breaking changes, increment the API major baseline name and retain a deprecation period whenever practical.
+29: 
+30: ## Versioning rules
+31: 
+32: - Patch releases must not change the committed API snapshot.
+33: - Minor releases may add API only through an explicit reviewed baseline update.
+34: - Removing or changing existing signatures requires a major API version unless the signature was already deprecated and the documented support window has elapsed.
+35: - Implementations, private members and constructors are outside this compatibility contract.
+36: 
+37: ## Reviewed Additions
+
+Lines 78-104
+78: ## Direct player trades (2026-11-25)
+79: 
+80: `PlayerTradeService` adds optional `tradeStatus(actorId, offerId)` and
+81: `retryTrade(actorId, offerId)` methods. Defaults throw without moving money.
+82: `SETTLEMENT_PENDING` and `OfferStatus.SETTLING` are appended, retaining existing
+83: ordinals; exhaustive enum switches must handle them. `requiresRecovery()` now also
+84: includes an accepted trade still settling. Only the original seller may accept or
+85: replay acceptance; status/retry allow either original participant, and retry never
+86: accepts an outstanding proposal on the seller's behalf.
+87: 
+88: The native implementation requires durable debit/credit, resource settlement,
+89: history insertion, and configured business audit capabilities before accepting.
+90: `NationResourceTransactionService.supportsDurableSettlements()`,
+91: `TradeHistoryService.supportsDurableRecordCreation()` and
+92: `BusinessService.supportsDurableRecording()` default to false. The new
+93: `saveRecordOnce` and `recordTransactionOnce` defaults throw; providers must persist
+94: stable identities and reject conflicting original terms. History insertion must
+95: preserve an existing record's later status/notes. There is no ordinary wallet or
+96: resource mutation fallback for direct trades.
+97: 
+98: Successful direct results use the original offer UUID as their transaction and
+99: history identifier. Direct recovery no longer creates legacy TransactionFabric or
+100: RefundLedger entries. Existing legacy pending refunds retain those paths; new NPC trades use the
+101: SQL owner described below. This changes runtime behavior for providers relying on the old
+102: non-durable fallback; see `DIRECT_PLAYER_TRADE_RECOVERY.md` before upgrading.
+103: These dynamically acquired services are not reached by the current API snapshot
+104: root; their additive signatures and enum ordering were reviewed separately.
+
