@@ -227,6 +227,9 @@ try {
     output.slice(slowStart).includes('Settlement journal is busy; retry after the pending request.'))
   check('late_applied_observation_cannot_commit_after_timeout', sha(sagaPath(7)) === slowSaga
     && reviewFiles().length === slowAudits)
+  result.timed_out_observation = { saga_id: saga(7), before_sha256: slowSaga, after_sha256: sha(sagaPath(7)),
+    audit_count_before: slowAudits, audit_count_after: reviewFiles().length,
+    provider_delay_ms: 5500, dispatch_timeout_ms: 5000, log: output.slice(slowStart) }
   for (const mode of ['inactive', 'drift', 'replace-during-query', 'withdraw']) {
     await fixture(`mode ${mode}`)
     await reconcile(7, 10, mode === 'inactive' ? 'No verified settlement observer' : 'could not complete')
