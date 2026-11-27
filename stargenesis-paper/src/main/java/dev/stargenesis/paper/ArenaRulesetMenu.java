@@ -156,7 +156,7 @@ final class ArenaRulesetMenu implements Listener {
                     stateStore.get(player, checkpointKey), stateStore.get(player, savedRulesetKey),
                     bytes -> stateStore.set(player, checkpointKey, bytes));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("竞技编辑未应用：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技编辑未应用：", failure)));
             return;
         }
         player.closeInventory();
@@ -198,7 +198,7 @@ final class ArenaRulesetMenu implements Listener {
                     stateStore.get(player, checkpointKey), stateStore.get(player, savedRulesetKey),
                     bytes -> stateStore.set(player, checkpointKey, bytes));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("竞技复制未应用：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技复制未应用：", failure)));
             return;
         }
         player.closeInventory();
@@ -247,7 +247,7 @@ final class ArenaRulesetMenu implements Listener {
                     + (edit.cell() == null ? "。后续编号已顺移；最后一个出生位删除后队伍也会移除。" : "。")
                     + "可撤销；请验证地图与预算后保存。"));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("竞技出生位操作未应用：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技出生位操作未应用：", failure)));
         }
     }
 
@@ -337,7 +337,7 @@ final class ArenaRulesetMenu implements Listener {
             player.sendMessage(Component.text("规则集草稿已" + (grant ? "授权" : "撤销") + "编辑者 " + editorId
                     + "，新版本 " + session.saved().metadata().version() + "。使用 /genesis arena publish 激活权限。"));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("编辑者权限未更改：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("编辑者权限未更改：", failure)));
         }
     }
 
@@ -473,7 +473,7 @@ final class ArenaRulesetMenu implements Listener {
                 holder.inventory.setContents(render(holder));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
             holder.session = committed;
-            player.sendMessage(Component.text("竞技规则集操作未应用：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技规则集操作未应用：", failure)));
             holder.inventory.setContents(render(holder));
         }
     }

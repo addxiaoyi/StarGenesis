@@ -132,7 +132,7 @@ final class LaboratoryMenu implements Listener {
             }
             top.setContents(render(session.snapshot()));
         } catch (IllegalArgumentException | IllegalStateException failure) {
-            player.sendMessage(Component.text("实验室操作未保存：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("实验室操作未保存：", failure)));
         }
     }
 

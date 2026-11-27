@@ -158,7 +158,7 @@ final class BlueprintEditorMenu implements Listener {
         } catch (IllegalArgumentException | IllegalStateException failure) {
             holder.editor = committed;
             holder.selectedComponent = null;
-            player.sendMessage(Component.text("蓝图操作未应用：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("蓝图操作未应用：", failure)));
             inventory.setContents(render(holder));
         }
     }

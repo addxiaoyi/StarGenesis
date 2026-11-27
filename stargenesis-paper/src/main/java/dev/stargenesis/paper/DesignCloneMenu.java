@@ -72,7 +72,7 @@ final class DesignCloneMenu implements Listener {
                     state(holder.kind).get(player, draft(holder.kind)), state(holder.kind).get(player, saved(holder.kind)),
                     bytes -> state(holder.kind).set(player, draft(holder.kind), bytes));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("复制未应用：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("复制未应用：", failure)));
             return;
         }
         player.closeInventory();

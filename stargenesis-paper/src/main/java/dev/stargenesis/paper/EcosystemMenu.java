@@ -108,7 +108,7 @@ final class EcosystemMenu implements Listener {
                 inventory.setContents(render(holder));
             } catch (IllegalArgumentException | IllegalStateException failure) {
                 holder.session = committed;
-                player.sendMessage(Component.text("基因编辑未应用：" + failure.getMessage()));
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("基因编辑未应用：", failure)));
                 inventory.setContents(render(holder));
             }
             return;
@@ -125,7 +125,7 @@ final class EcosystemMenu implements Listener {
             inventory.setContents(render(holder));
         } catch (IllegalArgumentException | IllegalStateException failure) {
             holder.session = committed;
-            player.sendMessage(Component.text("生态步未保存：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("生态步未保存：", failure)));
             inventory.setContents(render(holder));
         }
     }

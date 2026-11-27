@@ -99,7 +99,7 @@ final class BlueprintAssemblyMenu implements Listener {
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             holder.session = committed;
             centerOnNext(holder);
-            player.sendMessage(Component.text("装配步骤未完成：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("装配步骤未完成：", failure)));
             inventory.setContents(render(holder));
         }
     }

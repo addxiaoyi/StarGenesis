@@ -66,7 +66,17 @@ final class PlayerStateStore {
     }
 
     private UnavailableException unavailable(IOException failure) {
+        if (failure instanceof PlayerStateFileStore.CommitUncertainException)
+            return new UnavailableException("玩家状态提交结果尚无法确认（" + domain
+                    + "）；个人状态读写已暂停，请联系管理员检查存储并重启服务器", failure);
         return new UnavailableException("无法保存或读取玩家状态（" + domain + "）；请联系管理员检查存储", failure);
+    }
+
+    static String failureMessage(String prefix, Throwable failure) {
+        if (failure instanceof UnavailableException
+                && failure.getCause() instanceof PlayerStateFileStore.CommitUncertainException)
+            return failure.getMessage();
+        return prefix + failure.getMessage();
     }
 
     static final class UnavailableException extends IllegalStateException {

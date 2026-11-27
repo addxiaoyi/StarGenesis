@@ -167,7 +167,7 @@ final class ProtocolMenu implements Listener {
             player.sendMessage(Component.text(message));
             inventory.setContents(render(holder.state));
         } catch (IllegalArgumentException | IllegalStateException failure) {
-            player.sendMessage(Component.text("协议芯片状态未更改：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("协议芯片状态未更改：", failure)));
         }
     }
 

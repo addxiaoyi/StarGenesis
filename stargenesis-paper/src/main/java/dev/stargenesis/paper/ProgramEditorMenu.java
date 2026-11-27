@@ -84,7 +84,7 @@ final class ProgramEditorMenu implements Listener {
             }
             laboratory.runProgram(player, program);
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("已保存行为图无效：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("已保存行为图无效：", failure)));
         }
     }
 
@@ -122,7 +122,7 @@ final class ProgramEditorMenu implements Listener {
             player.sendMessage(Component.text("行为图草稿已更新：" + edit.nodeId()
                     + "。可撤销；在 /genesis program 中编译并保存后用于运行。"));
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("行为图操作未应用：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图操作未应用：", failure)));
         }
     }
 
@@ -171,7 +171,7 @@ final class ProgramEditorMenu implements Listener {
             holder.page = originalPage;
             holder.firstInput = null;
             holder.secondInput = null;
-            player.sendMessage(Component.text("行为图操作未应用：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图操作未应用：", failure)));
             inventory.setContents(render(holder));
         }
     }

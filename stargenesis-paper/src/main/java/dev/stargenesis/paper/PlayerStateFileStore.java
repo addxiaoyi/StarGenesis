@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -21,6 +22,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Per-player, per-feature atomic records; independent of the platform's player save cycle. */
 final class PlayerStateFileStore {
@@ -31,6 +33,8 @@ final class PlayerStateFileStore {
     static final int MAX_RECORD_BYTES = 4 * MAX_FIELD_BYTES;
     private final Path dataDirectory;
     private final AtomicReplacer replacer;
+    private final DirectoryForcer directoryForcer;
+    private final AtomicReference<Throwable> uncertainCommit = new AtomicReference<>();
 
     PlayerStateFileStore(Path dataDirectory) {
         this(dataDirectory, (temporary, target) -> Files.move(temporary, target,
@@ -38,11 +42,17 @@ final class PlayerStateFileStore {
     }
 
     PlayerStateFileStore(Path dataDirectory, AtomicReplacer replacer) {
+        this(dataDirectory, replacer, PlayerStateFileStore::forceDirectory);
+    }
+
+    PlayerStateFileStore(Path dataDirectory, AtomicReplacer replacer, DirectoryForcer directoryForcer) {
         this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
         this.replacer = Objects.requireNonNull(replacer, "replacer");
+        this.directoryForcer = Objects.requireNonNull(directoryForcer, "directoryForcer");
     }
 
     Optional<Map<String, byte[]>> load(UUID owner, String domain) throws IOException {
+        requireAvailable();
         Path path = path(owner, domain);
         if (!checkDirectories(owner, false)) return Optional.empty();
         if (Files.notExists(path, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
@@ -51,15 +61,22 @@ final class PlayerStateFileStore {
             if (channel.size() < 60 || channel.size() > MAX_RECORD_BYTES)
                 throw new IOException("Player state record is outside its finite size bounds");
             byte[] encoded = Channels.newInputStream(channel).readNBytes(MAX_RECORD_BYTES + 1);
-            return Optional.of(decode(encoded, owner, domain));
+            Map<String, byte[]> decoded = decode(encoded, owner, domain);
+            // A previous process may have exited after rename but before its directory barrier.
+            directoryForcer.force(path.getParent());
+            requireAvailable();
+            return Optional.of(decoded);
         }
     }
 
     void save(UUID owner, String domain, Map<String, byte[]> fields) throws IOException {
+        requireAvailable();
         byte[] encoded = encode(owner, domain, fields);
         checkDirectories(owner, true);
         Path target = path(owner, domain);
         if (!Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) requireRegularFile(target);
+        // Check directory-sync support before attempting a commit, including on existing directories.
+        directoryForcer.force(target.getParent());
         Path temporary = Files.createTempFile(target.getParent(), domain + "-", ".tmp");
         try {
             try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,
@@ -69,9 +86,24 @@ final class PlayerStateFileStore {
                 channel.force(true);
             }
             // An unsupported atomic move is an error, never a non-atomic fallback.
-            replacer.replace(temporary, target);
-        } finally {
-            Files.deleteIfExists(temporary);
+            requireAvailable();
+            try {
+                replacer.replace(temporary, target);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                throw unsupported; // This exception explicitly guarantees that no atomic move occurred.
+            } catch (IOException | RuntimeException failure) {
+                throw uncertain(failure);
+            }
+            try {
+                directoryForcer.force(target.getParent());
+            } catch (IOException | RuntimeException failure) {
+                throw uncertain(failure);
+            }
+            // A successful rename consumed the temporary file. Do not turn cleanup into a post-commit error.
+        } catch (IOException | RuntimeException | Error failure) {
+            try { Files.deleteIfExists(temporary); }
+            catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
         }
     }
 
@@ -94,8 +126,33 @@ final class PlayerStateFileStore {
             }
             if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
                 throw new IOException("Player state directory is missing, inaccessible or not a real directory");
+            // Also flush existing entries: an earlier failure or another player may have created them.
+            if (directory.getParent() != null) directoryForcer.force(directory.getParent());
         }
         return true;
+    }
+
+    private void requireAvailable() throws CommitUncertainException {
+        Throwable failure = uncertainCommit.get();
+        if (failure != null) throw new CommitUncertainException(failure);
+    }
+
+    private CommitUncertainException uncertain(Throwable failure) {
+        // A caller may restore an old in-memory session after an exception. Fence all personal state
+        // access until restart so no such session can overwrite a possibly committed checkpoint.
+        // One shared failure keeps the fence bounded across player UUIDs and feature domains.
+        uncertainCommit.compareAndSet(null, failure);
+        return new CommitUncertainException(uncertainCommit.get());
+    }
+
+    static void forceDirectory(Path directory) throws IOException {
+        // The Windows provider does not expose directory fsync via FileChannel.
+        if (!directory.getFileSystem().supportedFileAttributeViews().contains("posix")) return;
+        try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
+            channel.force(true);
+        } catch (UnsupportedOperationException unsupported) {
+            throw new IOException("Player state directory sync is unsupported", unsupported);
+        }
     }
 
     private static void requireRegularFile(Path path) throws IOException {
@@ -179,5 +236,15 @@ final class PlayerStateFileStore {
 
     @FunctionalInterface interface AtomicReplacer {
         void replace(Path temporary, Path target) throws IOException;
+    }
+
+    @FunctionalInterface interface DirectoryForcer {
+        void force(Path directory) throws IOException;
+    }
+
+    static final class CommitUncertainException extends IOException {
+        CommitUncertainException(Throwable cause) {
+            super("Player state commit is uncertain; personal storage is fenced until restart", cause);
+        }
     }
 }

@@ -10,9 +10,11 @@ import java.io.IOException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -68,6 +70,48 @@ class PlayerStateStoreTest {
         assertThrows(IllegalStateException.class, () -> store.get(player, draft));
         assertThrows(IllegalStateException.class, () -> store.set(player, draft, new byte[] {3}));
         assertArrayEquals(new byte[] {0}, Files.readAllBytes(files.path(owner, "program")));
+    }
+
+    @Test void uncertainSaveCannotOverwriteVisibleCommitOrReimportStalePdc() throws IOException {
+        var player = player(Map.of(draft, new byte[] {90}, saved, new byte[] {91}));
+        new PlayerStateFileStore(directory).save(owner, "program", Map.of("draft", new byte[] {1}));
+        var moved = new AtomicBoolean();
+        var files = new PlayerStateFileStore(directory, (temporary, target) -> {
+            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            moved.set(true);
+        }, path -> {
+            if (moved.get()) throw new IOException("directory barrier failed");
+            PlayerStateFileStore.forceDirectory(path);
+        });
+        var store = new PlayerStateStore(files, "program", draft, saved);
+        var failure = assertThrows(PlayerStateStore.UnavailableException.class,
+                () -> store.set(player, Map.of(draft, new byte[] {2}, saved, new byte[] {3})));
+        assertTrue(failure.getMessage().contains("个人状态读写已暂停"));
+        assertTrue(failure.getMessage().contains("重启服务器"));
+        assertEquals(failure.getMessage(), PlayerStateStore.failureMessage("操作未保存：", failure));
+        assertEquals("操作未保存：invalid", PlayerStateStore.failureMessage("操作未保存：",
+                new IllegalArgumentException("invalid")));
+        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.set(player, draft, new byte[] {1}));
+        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.get(player, saved));
+        var restarted = new PlayerStateStore(new PlayerStateFileStore(directory), "program", draft, saved);
+        assertArrayEquals(new byte[] {2}, restarted.get(player, draft));
+        assertArrayEquals(new byte[] {3}, restarted.get(player, saved));
+    }
+
+    @Test void uncertainFirstImportDoesNotReadPdcAgainBeforeOrAfterRestart() {
+        Map<NamespacedKey, byte[]> pdc = new HashMap<>();
+        pdc.put(draft, new byte[] {1});
+        var player = player(pdc);
+        var files = new PlayerStateFileStore(directory, (temporary, target) -> {
+            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
+            throw new IOException("lost first-import commit result");
+        });
+        var store = new PlayerStateStore(files, "program", draft, saved);
+        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.get(player, draft));
+        pdc.put(draft, new byte[] {90});
+        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.get(player, draft));
+        var restarted = new PlayerStateStore(new PlayerStateFileStore(directory), "program", draft, saved);
+        assertArrayEquals(new byte[] {1}, restarted.get(player, draft));
     }
 
     private Player player(Map<NamespacedKey, byte[]> legacy) {
