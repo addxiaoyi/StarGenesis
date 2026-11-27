@@ -8,12 +8,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
@@ -26,17 +21,21 @@ final class FactoryRelayTransactionStore {
     private static final int VERSION = 1;
     private static final int DIGEST_BYTES = 32;
     private static final int MAX_BYTES = FactoryCheckpointCodec.MAX_ENCODED_BYTES + 8192;
-    private final Path dataDirectory;
+    private final FactoryStorage storage;
     private final Path path;
 
     FactoryRelayTransactionStore(Path dataDirectory) {
-        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
-        path = this.dataDirectory.resolve("factory-relay").resolve("transaction-v1.checkpoint");
+        this(new FactoryStorage(dataDirectory));
+    }
+
+    FactoryRelayTransactionStore(FactoryStorage storage) {
+        this.storage = java.util.Objects.requireNonNull(storage, "storage");
+        path = storage.dataDirectory().resolve("factory-relay/transaction-v1.checkpoint");
     }
 
     void prepare(FactoryCheckpoint before, FactoryCheckpoint after,
                  UUID requestId, String requestDigest, String response) throws IOException {
-        FactoryStoragePaths.checkDirectories(dataDirectory, true, false);
+        storage.checkDirectories(true, false);
         if (!BoundedFileReader.isAbsent(path))
             throw new IOException("A factory relay transaction still requires recovery");
         FactoryRelayReceiptStore.Receipt receipt = new FactoryRelayReceiptStore.Receipt(
@@ -58,24 +57,12 @@ final class FactoryRelayTransactionStore {
         bytes.write(digest(payload));
         byte[] encoded = bytes.toByteArray();
         if (encoded.length > MAX_BYTES) throw new IOException("Factory relay transaction exceeds its size limit");
-        FactoryStoragePaths.checkDirectories(dataDirectory, true, true);
-        Path temporary = Files.createTempFile(path.getParent(), "factory-transaction-", ".tmp");
-        try {
-            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,
-                    StandardOpenOption.TRUNCATE_EXISTING)) {
-                ByteBuffer buffer = ByteBuffer.wrap(encoded);
-                while (buffer.hasRemaining()) channel.write(buffer);
-                channel.force(true);
-            }
-            Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE);
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        storage.write(path, encoded, false);
     }
 
     Optional<FactoryCheckpoint> recover(FactoryCheckpointStore factory,
                                         FactoryRelayReceiptStore receipts) throws IOException {
-        if (!FactoryStoragePaths.checkDirectories(dataDirectory, true, false)) return Optional.empty();
+        if (!storage.checkDirectories(true, false)) return Optional.empty();
         Optional<byte[]> encoded = BoundedFileReader.readIfPresent(path, 64, MAX_BYTES,
                 "Factory relay transaction file");
         if (encoded.isEmpty()) return Optional.empty();
@@ -94,7 +81,7 @@ final class FactoryRelayTransactionStore {
                 throw new IOException("Factory relay transaction conflicts with its completed receipt");
             if (!alreadyCommitted) factory.save(transaction.after());
             receipts.complete(receipt.requestId(), receipt.digest(), receipt.response());
-            Files.delete(path);
+            storage.removeJournal(path);
             return Optional.of(transaction.after());
         } catch (IllegalArgumentException | IllegalStateException failure) {
             throw new IOException("Cannot reconcile factory relay transaction", failure);

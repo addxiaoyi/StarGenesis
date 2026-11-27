@@ -111,7 +111,12 @@ final class FactoryCommandRelayService {
             return;
         }
         String fingerprint = FactoryRelayPacketCodec.fingerprint(request);
-        FactoryRelayReceiptStore.Receipt receipt = receipts.find(request.requestId()).orElse(null);
+        final FactoryRelayReceiptStore.Receipt receipt;
+        try { receipt = receipts.find(request.requestId()).orElse(null); }
+        catch (IOException failure) {
+            plugin.getLogger().warning("Could not read factory relay receipts: " + failure.getMessage());
+            return;
+        }
         if (receipt != null && !receipt.digest().equals(fingerprint)) {
             sendResponse(peer, request, "远程请求 ID 已绑定到另一组命令。");
             return;

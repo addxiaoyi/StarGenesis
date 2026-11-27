@@ -60,8 +60,9 @@ class FactoryCheckpointStoreTest {
                 });
 
         assertThrows(IOException.class, () -> failingStore.save(staged.checkpoint()));
+        assertThrows(FactoryStorage.CommitUncertainException.class, failingStore::load);
         assertArrayEquals(committedBytes,
-                failingStore.load().map(FactoryCheckpointCodec::encode).orElseThrow());
+                new FactoryCheckpointStore(temporaryDirectory).load().map(FactoryCheckpointCodec::encode).orElseThrow());
         try (var files = Files.list(temporaryDirectory)) {
             assertEquals(List.of("factory-v1.checkpoint"),
                     files.map(path -> path.getFileName().toString()).sorted().toList());

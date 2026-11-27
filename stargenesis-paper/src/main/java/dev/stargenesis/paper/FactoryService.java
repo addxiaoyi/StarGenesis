@@ -24,6 +24,7 @@ final class FactoryService {
     private final Supplier<List<OnlineMember>> onlineMembers;
     private final Consumer<String> warning;
     private final PlayerRequestGate requests;
+    private final FactoryStorage storage;
     private final FactoryCheckpointStore store;
     private final FactoryOrganizationStore organizationStore;
     private final FactoryRelayReceiptStore relayReceipts;
@@ -42,14 +43,20 @@ final class FactoryService {
 
     FactoryService(Path dataDirectory, Consumer<Runnable> scheduler, Supplier<List<OnlineMember>> onlineMembers,
                    Consumer<String> warning, PlayerRequestGate requests) throws IOException {
+        this(new FactoryStorage(dataDirectory), scheduler, onlineMembers, warning, requests);
+    }
+
+    FactoryService(FactoryStorage storage, Consumer<Runnable> scheduler, Supplier<List<OnlineMember>> onlineMembers,
+                   Consumer<String> warning, PlayerRequestGate requests) throws IOException {
+        this.storage = Objects.requireNonNull(storage, "storage");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.onlineMembers = Objects.requireNonNull(onlineMembers, "onlineMembers");
         this.warning = Objects.requireNonNull(warning, "warning");
         this.requests = Objects.requireNonNull(requests, "requests");
-        store = new FactoryCheckpointStore(dataDirectory);
-        organizationStore = new FactoryOrganizationStore(dataDirectory);
-        relayReceipts = new FactoryRelayReceiptStore(dataDirectory);
-        relayTransactions = new FactoryRelayTransactionStore(dataDirectory);
+        store = new FactoryCheckpointStore(storage);
+        organizationStore = new FactoryOrganizationStore(storage);
+        relayReceipts = new FactoryRelayReceiptStore(storage);
+        relayTransactions = new FactoryRelayTransactionStore(storage);
         relayTransactions.recover(store, relayReceipts);
         Optional<FactoryCheckpoint> checkpoint = store.load();
         session = checkpoint.map(FactorySession::restore).orElse(null);
@@ -65,8 +72,9 @@ final class FactoryService {
                 recoverRelayTransaction();
                 message = apply(actorId, copiedArguments);
             } catch (IOException failure) {
-                warning.accept("Factory state was not committed: " + failure.getMessage());
-                message = "工厂操作等待持久化恢复，请稍后重试：" + failure.getMessage();
+                warning.accept((failure instanceof FactoryStorage.CommitUncertainException
+                        ? "Factory storage paused: " : "Factory state was not committed: ") + failure.getMessage());
+                message = FactoryStorage.failureMessage(failure);
             } catch (IllegalArgumentException | IllegalStateException | SecurityException | ArithmeticException failure) {
                 message = "工厂操作未完成：" + failure.getMessage();
             }
@@ -139,8 +147,12 @@ final class FactoryService {
         Objects.requireNonNull(actorId, "actorId");
         Objects.requireNonNull(reply, "reply");
         Objects.requireNonNull(rejected, "rejected");
-        schedule(actorId, () -> reply.accept(new OrganizationView(
-                organization == null ? null : organization.organization(), session != null, onlineMembers.get())),
+        schedule(actorId, () -> {
+            try { storage.requireAvailable(); }
+            catch (IOException failure) { rejected.accept(FactoryStorage.failureMessage(failure)); return; }
+            reply.accept(new OrganizationView(
+                    organization == null ? null : organization.organization(), session != null, onlineMembers.get()));
+        },
                 () -> rejected.accept(BUSY), () -> rejected.accept(EXPIRED));
     }
 

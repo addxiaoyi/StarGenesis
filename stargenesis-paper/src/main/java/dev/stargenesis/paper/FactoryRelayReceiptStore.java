@@ -6,15 +6,10 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
@@ -31,26 +26,27 @@ final class FactoryRelayReceiptStore {
     private static final int VERSION = 1;
     private static final int DIGEST_BYTES = 32;
     private static final int MAX_ENCODED_BYTES = 18 * 1024 * 1024;
-    private final Path dataDirectory;
+    private final FactoryStorage storage;
     private final Path checkpointPath;
-    private final FactoryCheckpointStore.AtomicFileReplacer fileReplacer;
     private Map<UUID, Receipt> receipts;
 
     FactoryRelayReceiptStore(Path dataDirectory) throws IOException {
-        this(dataDirectory, (temporary, target) -> Files.move(temporary, target,
-                StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING));
+        this(new FactoryStorage(dataDirectory));
     }
 
     FactoryRelayReceiptStore(Path dataDirectory, FactoryCheckpointStore.AtomicFileReplacer fileReplacer)
             throws IOException {
-        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
-        Path directory = this.dataDirectory.resolve("factory-relay");
-        checkpointPath = directory.resolve("inbox-v1.checkpoint");
-        this.fileReplacer = java.util.Objects.requireNonNull(fileReplacer, "fileReplacer");
+        this(new FactoryStorage(dataDirectory, FactoryCheckpointStore.replacing(fileReplacer)));
+    }
+
+    FactoryRelayReceiptStore(FactoryStorage storage) throws IOException {
+        this.storage = java.util.Objects.requireNonNull(storage, "storage");
+        checkpointPath = storage.dataDirectory().resolve("factory-relay/inbox-v1.checkpoint");
         receipts = load();
     }
 
     synchronized Receipt begin(UUID requestId, String digest) throws IOException {
+        storage.requireAvailable();
         validateDigest(digest);
         Receipt existing = receipts.get(requestId);
         if (existing != null) {
@@ -68,6 +64,7 @@ final class FactoryRelayReceiptStore {
     }
 
     synchronized Receipt complete(UUID requestId, String digest, String response) throws IOException {
+        storage.requireAvailable();
         validateDigest(digest);
         Receipt current = receipts.get(requestId);
         if (current == null || !current.digest().equals(digest))
@@ -85,16 +82,18 @@ final class FactoryRelayReceiptStore {
         return completed;
     }
 
-    synchronized Optional<Receipt> find(UUID requestId) {
+    synchronized Optional<Receipt> find(UUID requestId) throws IOException {
+        storage.requireAvailable();
         return Optional.ofNullable(receipts.get(requestId));
     }
 
-    synchronized int size() {
+    synchronized int size() throws IOException {
+        storage.requireAvailable();
         return receipts.size();
     }
 
     private Map<UUID, Receipt> load() throws IOException {
-        if (!FactoryStoragePaths.checkDirectories(dataDirectory, true, false)) return Map.of();
+        if (!storage.checkDirectories(true, false)) return Map.of();
         Optional<byte[]> encoded = BoundedFileReader.readIfPresent(checkpointPath, 44,
                 MAX_ENCODED_BYTES, "Factory relay receipt checkpoint");
         if (encoded.isEmpty()) return Map.of();
@@ -112,24 +111,7 @@ final class FactoryRelayReceiptStore {
         } catch (IllegalArgumentException failure) {
             throw new IOException("Factory relay receipt checkpoint failed validation before save", failure);
         }
-        FactoryStoragePaths.checkDirectories(dataDirectory, true, true);
-        FactoryStoragePaths.requireReplaceableRecord(checkpointPath);
-        Path temporary = Files.createTempFile(checkpointPath.getParent(), "factory-relay-inbox-v1-", ".tmp");
-        try {
-            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,
-                    StandardOpenOption.TRUNCATE_EXISTING)) {
-                ByteBuffer buffer = ByteBuffer.wrap(encoded);
-                while (buffer.hasRemaining()) channel.write(buffer);
-                channel.force(true);
-            }
-            try {
-                fileReplacer.replace(temporary, checkpointPath);
-            } catch (AtomicMoveNotSupportedException failure) {
-                throw new IOException("Factory relay receipt filesystem does not support atomic replacement", failure);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        storage.write(checkpointPath, encoded, true);
     }
 
     private static byte[] encode(Map<UUID, Receipt> receipts) {

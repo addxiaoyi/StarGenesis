@@ -185,7 +185,7 @@ class FactoryStoragePathsTest {
         service.close();
     }
 
-    private void assertDirectoryOperationsRejected(Fixture fixture, boolean relay) {
+    private void assertDirectoryOperationsRejected(Fixture fixture, boolean relay) throws IOException {
         if (!relay) {
             assertThrows(IOException.class, fixture.factory::load);
             assertThrows(IOException.class, fixture.organizations::load);
@@ -251,7 +251,7 @@ class FactoryStoragePathsTest {
             }
         }
 
-        void checkCachedReceipts() {
+        void checkCachedReceipts() throws IOException {
             assertEquals(2, receipts.size()); assertTrue(receipts.find(NEXT).isEmpty());
             assertEquals(FactoryRelayReceiptStore.State.PENDING, receipts.find(PENDING).orElseThrow().state());
         }
