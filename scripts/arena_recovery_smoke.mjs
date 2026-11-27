@@ -330,7 +330,7 @@ async function verifyPublishedStorageAccess(document, dependency) {
     const recovered = await consoleCommand(`genesis arena recover ${hash} ${reviewer} ${signature(document)}`,
       'Arena approval recovery failed:')
     check(`${label}_queries_and_recovery_report_errors`,
-      !listed.some(line => line.includes('已发布竞技规则集 0'))
+      !listed.some(line => line.startsWith('已发布竞技规则集 '))
       && !inspected.includes('publication=') && !recovered.includes('Recovered approved arena release'))
     const imported = await consoleCommand('genesis design import dependent', 'Design signing operation failed:')
     check(`${label}_exact_dependency_import_rejected`, !imported.includes('规则集已提交审核')
@@ -341,7 +341,7 @@ async function verifyPublishedStorageAccess(document, dependency) {
     check(`${label}_original_approval_preserved`, fileHash(decisionPath(hash)) === result.approvals.dependent.decision_sha256
       && fileHash(pendingPath(hash)) === result.approvals.dependent.pending_sha256
       && !existsSync(releasePath(document)))
-    await playerCommand('genesis arena releases', '已发布竞技规则集 4')
+    await playerCommand('genesis arena releases', '已发布竞技规则集 1/1 | 可见版本 4')
     await consoleCommand(`genesis arena decision ${hash}`, 'publication=APPROVED_AWAITING_PUBLICATION')
   }
   for (const [name, path, mode] of [['catalog', catalog, 0o600], ['identity', identity, 0o000],
