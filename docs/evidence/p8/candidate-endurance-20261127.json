@@ -1,0 +1,412 @@
+{
+  "phase": "P8 current candidate continuous 120-round storage endurance",
+  "checked_at": "2026-11-27T15:13:53.613769+00:00",
+  "base_commit": "d26886d29bfd8974a8923c6b16f19b699599e36e",
+  "passed": true,
+  "plugin_sha256": "c5c6a02af6820af44e655241350907ba805bdcca1dc4990e18ab53f929682cc9",
+  "production_source_commit": "f1fc7503c8119aa78b242f1235992cc958e5b242",
+  "production_code_changed": false,
+  "production_files_rechecked": 234,
+  "elapsed_seconds": 2470.900587797165,
+  "portable_audit": {
+    "consistent": true,
+    "plugin_sha256": "c5c6a02af6820af44e655241350907ba805bdcca1dc4990e18ab53f929682cc9",
+    "rounds": 120,
+    "faults": {
+      "partition": 72,
+      "lost_commit_response_then_partition": 36,
+      "owned_probe_crash": 12
+    },
+    "final_tick": 120,
+    "final_revision": 485,
+    "takeover_seconds_max": 21.162095069885254,
+    "owned_process_exit_records": 17,
+    "scope": "Validates recorded checkpoint integrity, continuity, scheduled faults and process exit records. Does not contact etcd, re-run the simulation or prove human, machine-power-loss or performance acceptance.",
+    "result_sha256": "a8f61552cf751f72cc5aeff17c89dd3b127a95a27a029791092ab125ee878199"
+  },
+  "independent_review": {
+    "consistent": true,
+    "rounds": 120,
+    "result_checkpoints": 241,
+    "transcript_snapshots": 241,
+    "unique_checkpoints": 241,
+    "simulation_state_hashes_recomputed": 241,
+    "design_hashes_recomputed": 3,
+    "successful_wait_submissions": 444,
+    "uncertain_response_wait_submissions": 36,
+    "rejected_guards": 228,
+    "probe_lifecycles": 14,
+    "owned_probe_crashes": 12,
+    "commands": {
+      "ACT": 480,
+      "CLOSE": 2,
+      "CREATE": 1,
+      "DELETE": 1,
+      "GUARD": 228,
+      "JOIN": 4,
+      "POLL": 11964,
+      "SEED": 1,
+      "SNAPSHOT": 241,
+      "START": 1
+    },
+    "final_tick": 120,
+    "final_revision": 485,
+    "scope": "Independent fixed-map WAIT replay, design and state hashes, exact transcript/result binding, ownership transitions and process accounting. Successful DELETE is in the probe transcript; the authoritative etcd absence check remains a runtime-harness observation. No HTTP packet capture, human, physical power-loss or performance acceptance."
+  },
+  "cleanup": {
+    "checked_at": "2026-11-27T15:13:53.613769+00:00",
+    "all_observed_processes_exited": true,
+    "coordinator": 2776963,
+    "worker": 2776964,
+    "probe_jvms": [
+      2777126,
+      2777150,
+      2784376,
+      2789963,
+      2797027,
+      2812331,
+      2825867,
+      2834698,
+      2845225,
+      2852859,
+      2860298,
+      2866099,
+      2873489,
+      2879194
+    ],
+    "etcd_members": [
+      2777031,
+      2777032,
+      2777033
+    ]
+  },
+  "scope": "One continuous run; no concatenated rounds. Three actual local mutual-TLS etcd members, two current production-store probes, 72 ordinary partitions, 36 lost-response partitions, 12 owned probe JVM crashes. All 120 rounds preserve pending input and fence the previous writer.",
+  "limitations": [
+    "Shared host with concurrent P11 profiles and unrelated workloads; no isolated performance claim.",
+    "Production Java stores, not Minecraft clients or human participants; no physical power loss or geographic faults.",
+    "Owners alternate each round; the every-tenth-round crash schedule always kills the current hub_b process. Partition cases exercise both logical owners.",
+    "Independent Python recomputes fixed-map WAIT state hashes and binds every command transcript to result snapshots.",
+    "Authoritative HTTP byte comparisons and final etcd absence remain harness assertions; no independent HTTP capture.",
+    "No private keys, PKCS12 files, etcd databases or JARs are included. No real settlement or release."
+  ],
+  "reproduce": {
+    "audit": "python3 docs/evidence/p8/candidate-endurance-20261127/portable_audit.py docs/evidence/p8/candidate-endurance-20261127.json"
+  },
+  "files": [
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/archive_completed.py",
+      "sha256": "1db459397fa410fbcaf6778b31387f88fe0eefee782b7ece67c932282a601554",
+      "bytes": 8017
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/benchmark-overlap.json",
+      "sha256": "abf5a3bd5aea23b356f86050393b5bc7c41ec5a6db5dd7490ca66b3bf59bd080",
+      "bytes": 5653
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/cleanup.json",
+      "sha256": "cd91f0f3456f781d9be1c55cfe3aa38eace82d04879c3d719810dbc05f21da34",
+      "bytes": 410
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/environment.json",
+      "sha256": "2abc44de82722e256971295bb2c6b011e864e78a439930b539cb639d71de0418",
+      "bytes": 14807
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/etcd/m0.log",
+      "sha256": "7759022922b18bea2d1b8739f051c4141989095be564d1db507b8b537e006c94",
+      "bytes": 17716
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/etcd/m1.log",
+      "sha256": "e27527a0df09090093f12a6fb59d64e5d5792e00aa998bb7e1519ee3e26eaa6e",
+      "bytes": 8409
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/etcd/m2.log",
+      "sha256": "b0a7ea3ce2d629c43e285845a497663ff281de08926e4588c9aa51ff7a275306",
+      "bytes": 10918
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/independent-review.json",
+      "sha256": "3fa5288a292b308331f02cacb0d775e5c7660a29ac8b3b236b4b50eff946e573",
+      "bytes": 962
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/plan.json",
+      "sha256": "931387254da74824f894cbb16b27401788a4b1bf5e4bbe303d1ed6e2a2c93e3d",
+      "bytes": 1687
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/portable-audit.json",
+      "sha256": "a9b8f3be443406b469d75e61e0c55f8e3f7b92a60ec514d5af844f53b2ef7487",
+      "bytes": 676
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/portable_audit.py",
+      "sha256": "5f71e0134e839f7e05c65f50041ba4e39f3208709ef7a4e51cf9d797eb210e8d",
+      "bytes": 2662
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/production-source-reference.json",
+      "sha256": "f23cdc9a7f87556f7be0b8efa3c1fdda5f237f20f8ae0feeddb0122ee3e015f3",
+      "bytes": 49318
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/result.json",
+      "sha256": "a8f61552cf751f72cc5aeff17c89dd3b127a95a27a029791092ab125ee878199",
+      "bytes": 206240
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/review_arena.py",
+      "sha256": "fd2a1e2ab80b6824113af1e021fb65768307aacc5e36c512fb50e5b5ff4ca5a9",
+      "bytes": 3442
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/review_endurance-preflight01.py",
+      "sha256": "2b69f6b06a056f46984e3368aaf4c36c3901f48165464d83cb8a3360966daea7",
+      "bytes": 11271
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/review_endurance.py",
+      "sha256": "7d87fc883dc9dac39166b95169e864f719f058270953f5e023b3b81e5946c322",
+      "bytes": 11391
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/reviewer-negative-checks.json",
+      "sha256": "2cf75efb48a367e264e39ed2529bdc6e8b779062a2884348450a2b50369c6be8",
+      "bytes": 907
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/reviewer-preparation-correction.json",
+      "sha256": "22a6559f95ddce5aff2a566c087f870263b68a76b49490a4597777de2688652e",
+      "bytes": 589
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/reviewer_negative_checks.py",
+      "sha256": "08aea8c3bbf45549ca79ee27f3ad14a1faab4c5ea6a2b8c04180069fd403ad68",
+      "bytes": 3217
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/run.py",
+      "sha256": "cab18d623e7a3cd5d54f19d7cee9c02b159811e175207efe68c3da650c86c511",
+      "bytes": 1408
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-0/hub_a-published/6826583d053309fc0b52143385c57573961f3874e5396f21d5cc3ea14d9c87b3/1.0.0-a2731ad46a19085849176ea672644e38f58a044d79016ab31ffb74766c0ad75e.json",
+      "sha256": "c65be69f08771eeec1966736da3242097574dc4e5f4df0cb3ac745168db72343",
+      "bytes": 874
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-0/hub_a-published/69cce788a08b47600eca92ee431db41af46785e7c55409f5243f72963791e3a8/1.0.0-4f88e05b0e30f97e6e1364cf2268a5ea43a1ef8fdbd2d423322aaa071f0febf0.json",
+      "sha256": "65c3168c4debb8e94069e3e90bde5e195364fd53de59da4fe96330d8479bfda7",
+      "bytes": 749
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-0/hub_a-published/a7734094023787e64ed326b102da9fc45d26ad1761b54623056f5631db17305e/1.0.0-913f800fa309844dbfc9cbed68a71b94b7072f70746bbc3e59a1211daf4aa558.json",
+      "sha256": "08103ce5fa90ca362100ace407b096173b7972b3fe292af290c553594d8509c6",
+      "bytes": 874
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-0/hub_a.probe.log",
+      "sha256": "d4464e884d1fbbfe29e19a61d4ae1efc83e995a626f4bbb4de2682671df35f99",
+      "bytes": 240383
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-0/hub_a.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-1/hub_b.probe.log",
+      "sha256": "d05d9381e89155704cc6372a00d7fddb6e8d49271f60ec2a55d131a6236d3ec6",
+      "bytes": 19572
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-1/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-10/hub_b.probe.log",
+      "sha256": "585c6f964507328a66dcb89b0c2e63c177818b956c45f162d3dcfa86aa28e377",
+      "bytes": 19728
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-10/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-11/hub_b.probe.log",
+      "sha256": "af19423d13cf18927544f9a4f30d8988f4ae8a35dea80dad47dc846677beafaa",
+      "bytes": 19840
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-11/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-12/hub_b.probe.log",
+      "sha256": "ef309c1856c2f755f5d7dfe4ff993567464d6395424c575c67328d7d231a9630",
+      "bytes": 19651
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-12/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-13/hub_b.probe.log",
+      "sha256": "03b205ead881936692d7aeffa99a21ddf3e0ebe419c7f8bd6e9a079331cdf11c",
+      "bytes": 106
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-13/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-2/hub_b.probe.log",
+      "sha256": "23b2f7f53721405446285edffe22ddfa2e320610eab611d63acc8cd47e5b29d9",
+      "bytes": 19627
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-2/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-3/hub_b.probe.log",
+      "sha256": "e8a3975069fc9cf12e0fbce8f4a5a8299829daf7fcc47e7e4e78fe792fa6db42",
+      "bytes": 19512
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-3/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-4/hub_b.probe.log",
+      "sha256": "a7aafeb78884f93f66f1d926a276db22a19332ca2e9a2cee898cb585425e291c",
+      "bytes": 19584
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-4/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-5/hub_b.probe.log",
+      "sha256": "aa71b706fad2604d1afe423213eb06a273062d3762c35dcc3d8cec98d6a77403",
+      "bytes": 19939
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-5/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-6/hub_b.probe.log",
+      "sha256": "434f2ae46bd429043bf63b17bac1e6e9bf5529c62b49ba2940d300c65a801a46",
+      "bytes": 19632
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-6/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-7/hub_b.probe.log",
+      "sha256": "75f99980a9afe1e32977a1a833be25895fcb5abc348cd2f8576645885c2e7a9e",
+      "bytes": 19608
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-7/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-8/hub_b.probe.log",
+      "sha256": "c71b41960918110b6d98f03f86189eaddf1c07955ccbb8f73e4fb2d66728bd17",
+      "bytes": 19915
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-8/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-9/hub_b.probe.log",
+      "sha256": "2dda99ac0490e624f8312732010df4f66e4b8ad716411324ed48d50ea4be2132",
+      "bytes": 19752
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/runtime/process-9/hub_b.probe.stderr",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/source/scripts/arena_cluster_endurance.py",
+      "sha256": "1fd7ffe9e28ff2e83bbaef590022cc274cff8d5d59bf726e02074f0de9c06616",
+      "bytes": 10869
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/source/scripts/arena_cluster_faults.py",
+      "sha256": "9324148050fe8ff1e949abd6f4756db4ca1d46502e84e48bb8c4ec30003e708e",
+      "bytes": 23338
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/source/scripts/audit_arena_endurance.py",
+      "sha256": "d09a63439f506c060ae3974593b035c650c8a67a4491fc92a89ee8dac1767dd4",
+      "bytes": 7527
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/source/scripts/fixtures/ArenaClusterProbe.java",
+      "sha256": "89a36f1cd853366fdf8218b7ae54b540c5f23b1983f0bdb9af1b31aeda9dac6c",
+      "bytes": 6148
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/source/scripts/test_audit_arena_endurance.py",
+      "sha256": "7743bebc6e5ccded44006d00d7ae9241f9a58bc0720acb920a6e494c8a563d80",
+      "bytes": 7740
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/source/stargenesis-design/src/main/resources/examples/arena_ruleset-v2.json",
+      "sha256": "b7f54cbb14c594a83ec0913ef9741ef486760397c5e5eef10605bd6b3faecba6",
+      "bytes": 998
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRoom.java",
+      "sha256": "10541a6c40ee63d1f34f10c645b75867c76f2f75b54d4c869f4ebc276dacca55",
+      "bytes": 9279
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRoomCheckpointCodec.java",
+      "sha256": "ad230391939b09d840a57a6785f07c5dc718199b864cac5305ec22231846e402",
+      "bytes": 8569
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/source/stargenesis-sim/src/main/java/dev/stargenesis/sim/ArenaMatchWorld.java",
+      "sha256": "290771cb4e2feda52470b19332c6f76978722ff4a24b3cddca3c27cb71acd346",
+      "bytes": 19903
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/upstream-release-recheck.json",
+      "sha256": "c1ade9f41d457000fcc3419b6484285be3d41d4593522530c1891c8785313550",
+      "bytes": 3838
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/worker.json",
+      "sha256": "5eb562341369e34c789db94c116c7c7e70b7cc8b6cccf37246d9c7ec15a4ffde",
+      "bytes": 766
+    },
+    {
+      "path": "docs/evidence/p8/candidate-endurance-20261127/worker.log",
+      "sha256": "4e27b7c40233a636eeff551bc8a0fd7e9c248c13ecacad3d328e96632c844144",
+      "bytes": 112
+    }
+  ]
+}

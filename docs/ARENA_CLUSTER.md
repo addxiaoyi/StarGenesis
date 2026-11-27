@@ -126,6 +126,15 @@ python3 scripts/audit_arena_endurance.py \
 复核默认要求至少 60 轮，逐轮核对检查点校验和、待提交动作、tick/revision 连续性、固定规则/名册、
 故障计划以及进程退出记录。它验证已记录的证据，不重新运行模拟或证明整机故障、真人及性能验收。
 
+2026-11-27 当前候选 `c5c6a02a...` 完成单次连续 **120** 轮，见 [candidate-endurance-20261127.json](evidence/p8/candidate-endurance-20261127.json)。运行 **2,470.9 秒**，含 72 次普通分区、36 次丢失提交响应后分区和 12 次自有探针 JVM 崩溃，最终 tick 120/revision 485，最长接管观测 21.16 秒。固定故障顺序使崩溃均发生在逻辑 `hub_b` 的不同进程，分区覆盖两端；19 个相关进程全部退出。
+
+本批额外独立重算 241 份检查点的固定地图 WAIT 状态哈希、三份设计哈希，并把全部快照、480 次动作和 228 次拒绝与原始探针日志逐条对应。三种篡改副本被拒绝；准备阶段对新待机探针尚未加载房间的解释修正已留档。通用连续性审计和此专项状态/轨迹审计范围不同，均已通过。最终 etcd 删除和事务字节比较仍由运行夹具检查，没有独立 HTTP 捕获。当前源码、候选 JAR 与 68 个依赖没有改变；共享主机与 P11/发布演练重叠，不构成 Minecraft 客户端、真人、物理断电或隔离性能验收。
+
+```bash
+python3 docs/evidence/p8/candidate-endurance-20261127/portable_audit.py \
+  docs/evidence/p8/candidate-endurance-20261127.json
+```
+
 2026-11-25 首次长测在 50/60 轮后中断，原因未能确定，全部相关 PID 已确认退出。保留的原始结果与
 新增 SIGTERM 清理验证见 [endurance-interruption-20261125.json](evidence/p8/endurance-interruption-20261125.json)。
 后者确认脚本记录失败且两个 probe、三个 etcd 均退出；这两次记录均不作为成功的 60 轮验收。
