@@ -50,6 +50,15 @@ function parseJson(bytes) {
   if (!Buffer.from(value, 'utf8').equals(bytes)) throw new Error('Malformed UTF-8')
   return JSON.parse(value)
 }
+function auditAnchor(value, maxRecords) {
+  object(value, ['sequence', 'receiptSha256'])
+  if (!Number.isInteger(value.sequence) || value.sequence < 0 || value.sequence > maxRecords)
+    throw new Error('Audit anchor sequence must be within the configured capacity')
+  text(value.receiptSha256, HASH)
+  if ((value.sequence === 0) !== (value.receiptSha256 === ZERO))
+    throw new Error('Only the empty audit anchor has an all-zero digest')
+  return Object.freeze({ sequence: value.sequence, receiptSha256: value.receiptSha256 })
+}
 function base64(value, limit) {
   if (typeof value !== 'string' || value.length > Math.ceil(limit / 3) * 4) throw new Error('Invalid Base64 size')
   const bytes = Buffer.from(value, 'base64')
@@ -101,9 +110,10 @@ function loadConfiguration(path) {
   const validator = { java: resolve(directory, config.validator.java), jar: resolve(directory, config.validator.jar),
     sha256: text(config.validator.sha256, HASH) }
   if (fileDigest(validator.jar) !== validator.sha256) throw new Error('Validator JAR digest mismatch')
-  object(config.audit, ['directory', 'maxRecords'])
+  object(config.audit, ['directory', 'maxRecords'], ['anchor'])
   if (!Number.isInteger(config.audit.maxRecords) || config.audit.maxRecords < 1 || config.audit.maxRecords > 4096)
     throw new Error('Audit capacity must be 1..4096 records')
+  const anchor = Object.hasOwn(config.audit, 'anchor') ? auditAnchor(config.audit.anchor, config.audit.maxRecords) : undefined
   if (!Array.isArray(config.keys) || config.keys.length < 1 || config.keys.length > 256
       || !Array.isArray(config.clients) || config.clients.length < 1 || config.clients.length > 128)
     throw new Error('Configure 1..256 keys and 1..128 clients')
@@ -144,7 +154,7 @@ function loadConfiguration(path) {
     clients.set(client.certificateSha256, { grants, requestsPerMinute: client.requestsPerMinute })
   }
   return { listen: config.listen, tls, validator, keys, clients, configurationSha256: sha(bytes),
-    auditDirectory: resolve(directory, config.audit.directory), maxRecords: config.audit.maxRecords }
+    auditDirectory: resolve(directory, config.audit.directory), maxRecords: config.audit.maxRecords, anchor }
 }
 
 function validateResult(result) {
@@ -174,11 +184,13 @@ function validateResult(result) {
 
 /** Immutable, contiguous receipts; return a signature only after its receipt was committed. */
 export class SigningAuditLedger {
-  constructor(directory, maxRecords, { create = true } = {}) {
+  constructor(directory, maxRecords, { create = true, anchor } = {}) {
     if (!Number.isInteger(maxRecords) || maxRecords < 1 || maxRecords > 4096)
       throw new Error('Audit capacity must be 1..4096 records')
     this.directory = directory; this.maxRecords = maxRecords; this.unavailable = false
-    if (create) mkdirSync(directory, { recursive: true, mode: 0o700 })
+    this.anchor = anchor === undefined ? undefined : auditAnchor(anchor, maxRecords)
+    // A nonempty external checkpoint must never initialize a replacement empty ledger.
+    if (create && (!this.anchor || this.anchor.sequence === 0)) mkdirSync(directory, { recursive: true, mode: 0o700 })
     this.reload()
   }
   checkDirectory() {
@@ -215,8 +227,12 @@ export class SigningAuditLedger {
       index.set(record.id, record)
       head = record.checksum
     }
+    // The pin identifies an accepted prefix, so later valid receipts remain recoverable.
+    if (this.anchor && this.anchor.sequence > 0
+        && records[this.anchor.sequence - 1]?.checksum !== this.anchor.receiptSha256)
+      throw new Error('Audit chain does not contain the independently retained anchor')
     // Recovery may extend the chain, but must not forget receipts already known to this process.
-    // A new process still needs an independently retained anchor to detect a rolled-back backup.
+    // Receipts after the external anchor are also pinned for the lifetime of this process.
     for (const [id, known] of this.records ?? []) {
       if (index.get(id)?.checksum !== known.checksum)
         throw new Error('Audit reload would remove or change an indexed receipt')
@@ -343,7 +359,7 @@ function response(res, status, value) {
 
 export async function startSigningService(configPath) {
   const config = loadConfiguration(resolve(configPath))
-  const audit = new SigningAuditLedger(config.auditDirectory, config.maxRecords)
+  const audit = new SigningAuditLedger(config.auditDirectory, config.maxRecords, { anchor: config.anchor })
   const lockPath = join(config.auditDirectory, '.signer.lock')
   const lock = json({ version: 1, token: randomUUID(), pid: process.pid, startedAt: Date.now() })
   try { audit.checkDirectory(); writeNewFile(lockPath, lock) }

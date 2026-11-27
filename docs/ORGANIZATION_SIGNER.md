@@ -76,7 +76,28 @@ Retries read and verify the original receipt again and require its checksum to m
 
 Reload after a failed commit must preserve every receipt already indexed by the running process. An empty ledger, shorter prefix or otherwise valid rewritten chain cannot replace that index. The service keeps the original index and head, and signing requests return `SIGNING_UNAVAILABLE` until the known receipts are restored. Repairing directory write permissions alone does not release a missing request identity. An unchanged chain or valid extension is accepted, including a new receipt published before directory synchronization failed; retries synchronize and return that original result.
 
-The checksum chain detects corruption and missing interior records. It is not an authenticated append-only store against the service account or an operator who can rewrite files. The running process's index protects its own reloads; detecting tail truncation or rollback across a fresh process requires independently retaining the latest response's `receiptSha256` and `sequence` outside that directory. Preserve the corresponding private configuration versions for authorization review; their digests are recorded in receipts. Use the read-only audit command against a stopped service or a consistent backup:
+The checksum chain detects corruption and missing interior records. It is not an authenticated append-only store against the service account or an operator who can rewrite files. The running process's index protects its own reloads; detecting tail truncation or rollback across a fresh process requires independently retaining the latest response's `receiptSha256` and `sequence` outside that directory. Preserve the corresponding private configuration versions for authorization review; their digests are recorded in receipts.
+
+Set the optional `audit.anchor` in the independently controlled service configuration to enforce that retained checkpoint at every startup and ledger reload:
+
+```json
+{
+  "directory": "audit",
+  "maxRecords": 4096,
+  "anchor": {
+    "sequence": 42,
+    "receiptSha256": "<independently-retained receiptSha256 at sequence 42>"
+  }
+}
+```
+
+Replace the digest placeholder with exactly 64 lowercase hexadecimal characters. Before listening or creating its lock, the service verifies the complete ledger and requires that checksum at the specified sequence. It rejects empty or truncated backups, a different valid chain, and a checksum associated with the wrong sequence. A nonempty anchor never initializes a missing audit directory. Rejection leaves existing receipts unchanged; restore the complete intended ledger and retry startup. The check runs again after acquiring the exclusive lock and during recovery reloads.
+
+The anchor pins a minimum prefix: a valid extension can start and append without editing configuration for each signature. It cannot detect rollback of receipts newer than the pinned sequence across a restart. Retain newer responses independently and advance the configured anchor to the latest independently verified receipt during controlled restarts. Never obtain the expected value from the backup being checked, or roll back the configuration alongside the ledger. The service does not automatically update the anchor or provide remote audit custody. Removing the optional field retains legacy startup behavior, so protect the configuration as part of the trust boundary.
+
+The example uses sequence `0` and an all-zero digest for initial empty provisioning. That genesis anchor permits any valid chain and offers no rollback protection until advanced. Zero is the only sequence allowed an all-zero digest; sequences must be integers within the configured record capacity. Existing configurations without an anchor remain compatible.
+
+Use the read-only audit command against a stopped service or a consistent backup:
 
 ```sh
 node scripts/organization_signer.mjs --audit-directory /private/backup/audit \
@@ -114,3 +135,5 @@ The [directory and lock evidence](evidence/p10/signer-audit-directory-20261125.j
 The [shutdown evidence](evidence/p10/signer-shutdown-20261125.json) records six added tests and 67 signer/interoperability checks per JDK. An identical before/after probe checks idle TLS, partial headers and a trickled partial body; the old close operation still waits after two seconds, while the revised one finishes before client cleanup. Tests cover pre-handshake TCP, SIGTERM with incomplete connections, and an actual Java validation held across shutdown: the active signature commits and returns, two queued requests are refused, and restart returns the exact stored result. This establishes the tested connection cleanup and recovery behavior; it does not establish a total shutdown-time bound or independently benchmark the response-drain fallback under adverse backpressure.
 
 The [validator lifecycle evidence](evidence/p10/signer-validator-lifecycle-20261125.json) records nine added tests and 76 signer/interoperability checks per JDK. The same before/after probe observes old validators starting before the preceding child emits exit/close after output overflow; the revised service waits for closure. Four output-bound regressions fail as expected against the old module. Tests exercise combined stdout/stderr bounds, failure during artifact verification, an actual 30-second timeout, nonzero/signal exits, executable repair, and shutdown with a failed validator. Rejected identities have no receipt, repaired requests sign once, and restart returns the exact stored response. Instrumentation forwards actual spawn/kill calls; event logs establish lifecycle ordering, not OS scheduling or a process-reaping deadline.
+
+The [2026-11-27 startup-anchor evidence](evidence/p10/signer-startup-anchor-20261127.json) records nine new regressions and 85 signer/interoperability checks per JDK. Fresh processes reject empty, truncated and valid divergent backups before listening, leave files unchanged, and recover exact mTLS retries after restoration. Tests cover valid prefix extension, deliberate anchor advancement, sequence/checksum binding, configuration bounds and the existing in-process recovery boundary. Full 4,096-record recovery now uses a nonempty startup anchor. Java 21/25 `clean verify` each passes 740 tests; both plugin hashes match the prior artifacts. Fifty independent Node tests and 18 Python auditor tests pass. These logs establish the tested behavior with synthetic identities; they do not supply independently retained operational anchors or remote audit custody.

@@ -457,6 +457,136 @@ test('offline audit verification needs an external anchor and detects a truncate
     '--expected-head', '0'.repeat(64), '--expected-records', '0'], { encoding: 'utf8', timeout: 10_000 })
   assert.notEqual(absent.status, 0); assert.equal(existsSync(missing), false)
 })
+test('startup audit anchors reject malformed or out-of-capacity pins before creating storage', async () => {
+  for (const anchor of [null, {}, [], { sequence: 1 }, { receiptSha256: 'a'.repeat(64) },
+    ...[-1, 1.5, '1', 65].map(sequence => ({ sequence, receiptSha256: 'a'.repeat(64) })),
+    { sequence: 1, receiptSha256: 'A'.repeat(64) }, { sequence: 1, receiptSha256: 'a'.repeat(63) },
+    { sequence: 1, receiptSha256: '0'.repeat(64) }, { sequence: 0, receiptSha256: 'a'.repeat(64) },
+    { sequence: 1, receiptSha256: 'a'.repeat(64), ignored: true }]) {
+    const f = configuration(config => { config.audit.anchor = anchor })
+    await assert.rejects(startSigningService(f.path))
+    assert.equal(existsSync(f.config.audit.directory), false)
+  }
+})
+test('a nonempty startup audit anchor never initializes a missing ledger', async () => {
+  const f = configuration(config => { config.audit.anchor = { sequence: 1, receiptSha256: 'a'.repeat(64) } })
+  const run = spawnSync(process.execPath, ['scripts/organization_signer.mjs', '--config', f.path],
+    { encoding: 'utf8', timeout: 10_000 })
+  assert.equal(run.status, 1); assert.equal(run.stdout, '')
+  assert.equal(existsSync(f.config.audit.directory), false)
+})
+test('an explicit genesis anchor permits initial provisioning and later valid receipts', async t => {
+  const f = await fixture(t, config => { config.audit.anchor = { sequence: 0, receiptSha256: '0'.repeat(64) } })
+  const request = designRequest(), first = await call(f, tls.author, '/v1/sign/design', request)
+  assert.equal(first.status, 200)
+  await f.close()
+  const restarted = await childService(t, f.path)
+  assert.deepEqual(await call(restarted.port, tls.author, '/v1/sign/design', request), first)
+  await stopChild(restarted.child)
+})
+for (const fault of ['empty-backup', 'shorter-prefix', 'valid-divergent-chain']) {
+  test(`a startup audit anchor rejects a ${fault} in a fresh process and permits intact recovery`, async t => {
+    const f = await fixture(t), requests = [designRequest(), designRequest()], responses = []
+    for (const request of requests) {
+      const response = await call(f, tls.author, '/v1/sign/design', request)
+      assert.equal(response.status, 200); responses.push(response)
+    }
+    await f.close()
+    const paths = requests.map(request => join(f.config.audit.directory,
+      `${f.audit.id(tls.author.fingerprint, request.requestId)}.receipt`))
+    const originals = paths.map(path => readFileSync(path)), last = responses[1].body
+    f.config.audit.anchor = { sequence: last.sequence, receiptSha256: last.receiptSha256 }
+    privateWrite(f.path, JSON.stringify(f.config))
+    try {
+      if (fault === 'empty-backup') paths.forEach(path => unlinkSync(path))
+      else if (fault === 'shorter-prefix') unlinkSync(paths[1])
+      else {
+        const changed = originals.map(bytes => JSON.parse(bytes))
+        changed[0].payload.signedAt++
+        changed[0].checksum = sha(canonicalReceiptJson(changed[0].payload))
+        changed[1].payload.previous = changed[0].checksum
+        changed[1].checksum = sha(canonicalReceiptJson(changed[1].payload))
+        changed.forEach((record, i) => privateWrite(paths[i], JSON.stringify(record)))
+      }
+      // Establish that checksum/signature/chain checks alone accept this alternate backup.
+      const unanchored = new SigningAuditLedger(f.config.audit.directory, f.config.audit.maxRecords, { create: false })
+      assert.notEqual(unanchored.head, last.receiptSha256)
+      const before = new Map(readdirSync(f.config.audit.directory).map(name => [name, readFileSync(join(f.config.audit.directory, name))]))
+      const run = spawnSync(process.execPath, ['scripts/organization_signer.mjs', '--config', f.path],
+        { encoding: 'utf8', timeout: 10_000 })
+      assert.equal(run.status, 1); assert.equal(run.stdout, '')
+      assert.match(run.stderr, /does not contain the independently retained anchor/)
+      assert.deepEqual(readdirSync(f.config.audit.directory).sort(), [...before.keys()].sort())
+      for (const [name, bytes] of before) assert.deepEqual(readFileSync(join(f.config.audit.directory, name)), bytes)
+    } finally { originals.forEach((bytes, i) => privateWrite(paths[i], bytes)) }
+    const recovered = await childService(t, f.path)
+    for (let i = 0; i < requests.length; i++)
+      assert.deepEqual(await call(recovered.port, tls.author, '/v1/sign/design', requests[i]), responses[i])
+    const next = await call(recovered.port, tls.author, '/v1/sign/design', designRequest())
+    assert.equal(next.status, 200); assert.equal(next.body.sequence, 3)
+    assert.equal(next.body.previous, last.receiptSha256)
+    await stopChild(recovered.child)
+    t.diagnostic(JSON.stringify({ startupAnchorFault: fault, sequence: 2, rejectedBeforeListening: true,
+      failedStartupFilesUnchanged: true, exactRetries: 2, resumedSequence: 3 }))
+  })
+}
+test('a startup audit anchor accepts a verified prefix and can advance at a controlled restart', async t => {
+  const f = await fixture(t), request = designRequest(), first = await call(f, tls.author, '/v1/sign/design', request)
+  assert.equal(first.status, 200); await f.close()
+  f.config.audit.anchor = { sequence: 1, receiptSha256: first.body.receiptSha256 }
+  privateWrite(f.path, JSON.stringify(f.config))
+  const pinned = await childService(t, f.path)
+  const nextRequest = designRequest(), second = await call(pinned.port, tls.author, '/v1/sign/design', nextRequest)
+  assert.equal(second.status, 200); assert.equal(second.body.sequence, 2)
+  await stopChild(pinned.child)
+  // The configured anchor is a minimum prefix, not an exact-head cap on future commits.
+  const extended = await childService(t, f.path)
+  assert.deepEqual(await call(extended.port, tls.author, '/v1/sign/design', request), first)
+  assert.deepEqual(await call(extended.port, tls.author, '/v1/sign/design', nextRequest), second)
+  await stopChild(extended.child)
+  f.config.audit.anchor = { sequence: 2, receiptSha256: second.body.receiptSha256 }
+  privateWrite(f.path, JSON.stringify(f.config))
+  const advanced = await childService(t, f.path)
+  assert.deepEqual(await call(advanced.port, tls.author, '/v1/sign/design', nextRequest), second)
+  const third = await call(advanced.port, tls.author, '/v1/sign/design', designRequest())
+  assert.equal(third.status, 200); assert.equal(third.body.sequence, 3)
+  assert.equal(third.body.previous, second.body.receiptSha256)
+  await stopChild(advanced.child)
+})
+test('a startup audit anchor must match the checksum at its exact sequence', async t => {
+  const f = await fixture(t), first = await call(f, tls.author, '/v1/sign/design', designRequest())
+  const second = await call(f, tls.author, '/v1/sign/design', designRequest())
+  assert.equal(first.status, 200); assert.equal(second.status, 200); await f.close()
+  for (const anchor of [
+    { sequence: 1, receiptSha256: second.body.receiptSha256 },
+    { sequence: 2, receiptSha256: first.body.receiptSha256 },
+    { sequence: 3, receiptSha256: second.body.receiptSha256 }
+  ]) {
+    f.config.audit.anchor = anchor; privateWrite(f.path, JSON.stringify(f.config))
+    await assert.rejects(startSigningService(f.path), /does not contain the independently retained anchor/)
+    assert.equal(existsSync(join(f.config.audit.directory, '.signer.lock')), false)
+  }
+})
+test('a startup audit anchor is copied and does not weaken the running ledger recovery boundary', async t => {
+  const f = await fixture(t), request = designRequest(), first = await call(f, tls.author, '/v1/sign/design', request)
+  assert.equal(first.status, 200)
+  const second = await call(f, tls.author, '/v1/sign/design', designRequest())
+  assert.equal(second.status, 200); await f.close()
+  const anchor = { sequence: 1, receiptSha256: first.body.receiptSha256 }
+  const audit = new SigningAuditLedger(f.config.audit.directory, f.config.audit.maxRecords, { create: false, anchor })
+  anchor.sequence = 0; anchor.receiptSha256 = '0'.repeat(64)
+  const path = readdirSync(f.config.audit.directory).map(name => join(f.config.audit.directory, name))
+    .find(path => JSON.parse(readFileSync(path)).payload.sequence === 2)
+  const original = readFileSync(path), index = audit.records
+  unlinkSync(path)
+  try {
+    assert.throws(() => audit.reload(), /remove or change an indexed receipt/)
+    assert.equal(audit.unavailable, true); assert.equal(audit.records, index)
+    assert.equal(audit.head, second.body.receiptSha256)
+    assert.deepEqual(audit.anchor, { sequence: 1, receiptSha256: first.body.receiptSha256 })
+  } finally { privateWrite(path, original) }
+  audit.reload(); assert.equal(audit.unavailable, false); assert.equal(audit.records.size, 2)
+})
 test('client revocation and key rotation take effect at a controlled restart', async t => {
   const f = await fixture(t), request = designRequest()
   assert.equal((await call(f, tls.author, '/v1/sign/design', request)).status, 200)
@@ -1049,6 +1179,8 @@ test('a full 4096-record ledger preserves mTLS retries and its anchored offline 
   const head = f.audit.head
   assert.equal(f.audit.records.size, 4096)
   await f.close()
+  f.config.audit.anchor = { sequence: 4096, receiptSha256: head }
+  privateWrite(f.path, JSON.stringify(f.config))
   const restored = await startSigningService(f.path); t.after(() => restored.close())
   for (const item of selected)
     assert.deepEqual(await call(restored, tls.author, '/v1/sign/design', item.request), item.response)

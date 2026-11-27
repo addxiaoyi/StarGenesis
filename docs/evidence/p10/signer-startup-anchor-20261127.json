@@ -1,0 +1,269 @@
+{
+  "checked_at": "2026-11-27T09:08:39.140926+00:00",
+  "base_commit": "189aa76e9e9d38a13753d79a38d318c0156ede45",
+  "change": "Optional independently retained startup audit anchor pins a receipt at its exact sequence; complete verified extensions are accepted. Nonempty anchors never create missing ledgers.",
+  "new_tests": 9,
+  "scope": [
+    "strict configuration bounds and genesis compatibility",
+    "fresh-process refusal of empty, truncated and valid divergent backups without lock or receipt changes",
+    "fresh-process intact recovery, exact mTLS retries and one next receipt",
+    "valid prefix extension and deliberate anchor advancement across process restarts",
+    "exact sequence/checksum binding and retained in-process recovery boundary",
+    "existing full-capacity 4096-record recovery now starts with an explicit nonempty anchor"
+  ],
+  "commands": {
+    "maven": "JAVA_HOME=<jdk> PATH=<jdk>/bin:$PATH MAVEN_OPTS='-Xmx384m -XX:MaxMetaspaceSize=192m -XX:ActiveProcessorCount=2' sh mvnw -B -ntp '-DargLine=-Xmx192m -XX:ActiveProcessorCount=2' clean verify",
+    "signing": "SGDESIGN_JAVA=<jdk>/bin/java SGDESIGN_VALIDATOR_JAR=<frozen-built-jar> node --test scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs",
+    "node": "node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs",
+    "boundaries": "python scripts/check_boundaries.py",
+    "python": "python -m unittest discover -s scripts -p 'test_audit_*.py'"
+  },
+  "builds": [
+    {
+      "jdk": 21,
+      "runtime": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+      "maven": {
+        "tests": 740,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "signing": {
+        "tests": 85,
+        "pass": 85,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "plugin_sha256": "1190f247a064c376f879d4e63eb50b25f12783fbdcc9c4c662de03a1c569cdca",
+      "matches_prior_review_storage_paths_artifact": true
+    },
+    {
+      "jdk": 25,
+      "runtime": "openjdk version \"25.0.2\" 2026-01-20 LTS\nOpenJDK Runtime Environment Zulu25.32+21-CA (build 25.0.2+10-LTS)\nOpenJDK 64-Bit Server VM Zulu25.32+21-CA (build 25.0.2+10-LTS, mixed mode, sharing)",
+      "maven": {
+        "tests": 740,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "signing": {
+        "tests": 85,
+        "pass": 85,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "plugin_sha256": "cd23fbab6d819f9d6f99d7239cb63a6fc0bba5524f3af733ccf340839c852b27",
+      "matches_prior_review_storage_paths_artifact": true
+    }
+  ],
+  "node": {
+    "tests": 50,
+    "pass": 50,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "python_auditor_tests": 18,
+  "module_boundaries": "passed",
+  "whitespace": "passed",
+  "node_runtime": "v22.22.2",
+  "cleanup": {
+    "observed_pids": [
+      2022215,
+      2025804,
+      2025811,
+      2025843,
+      2025879,
+      2025907,
+      2025940,
+      2025947,
+      2025973,
+      2026005,
+      2026032,
+      2026073,
+      2026081,
+      2026108,
+      2026136,
+      2026171,
+      2026197,
+      2026232,
+      2026239,
+      2026265,
+      2026296,
+      2026325,
+      2026366,
+      2027199,
+      2027815,
+      2027900,
+      2027968,
+      2028038,
+      2028105,
+      2028131,
+      2028179,
+      2028253,
+      2028322,
+      2028436,
+      2028443,
+      2028510,
+      2028586,
+      2028657,
+      2028963,
+      2028989,
+      2029037,
+      2029113,
+      2029638,
+      2030014,
+      2030288,
+      2030469,
+      2033552,
+      2033559,
+      2033638,
+      2033708,
+      2033763,
+      2033832,
+      2033850,
+      2033899,
+      2033970,
+      2034012,
+      2034092,
+      2034099,
+      2034188,
+      2034277,
+      2034341,
+      2034422,
+      2034452,
+      2034479,
+      2034487,
+      2034533,
+      2034563,
+      2034591,
+      2034637,
+      2034696,
+      2035486,
+      2035513,
+      2035544,
+      2035571,
+      2035602,
+      2035609,
+      2035643,
+      2035677,
+      2035708,
+      2035735,
+      2035742,
+      2035773,
+      2035800,
+      2035831,
+      2035905,
+      2035912,
+      2035955,
+      2035983,
+      2036163,
+      2036262,
+      2036373,
+      2036428,
+      2038468,
+      2038532
+    ],
+    "still_present": [],
+    "worker_sessions": "Both full signing test sessions returned exit code 0. Test teardown removes temporary synthetic keys, certificates and ledgers."
+  },
+  "limitations": [
+    "Synthetic mTLS identities and generated keys, not organization custody or human acceptance.",
+    "External anchor and configuration must be retained independently; no protection for receipts newer than the configured pin across a restart.",
+    "No remote append-only storage, automatic pin updates or machine power-loss validation.",
+    "No Minecraft or P11 performance tests in this change; Java source and both plugin artifact hashes are unchanged.",
+    "Archive validates test results and source/log hashes; it does not independently decode the ephemeral receipts."
+  ],
+  "source_sha256": {
+    "scripts/organization_signer.mjs": "3a69c5fb13b48080470a299de49a11e524a528e48df9a9a9c39c59b81cc24577",
+    "scripts/organization_signer.test.mjs": "8220f692ad02a5fff450a886d9e3068a04992c2ce79b014e777b29ed1dbde0a0",
+    "scripts/organization_signer.example.json": "89e84a20286f9fab686995dfface7063b5b1a55ffa33a82b9487275b64440ffa",
+    "scripts/design_exchange.mjs": "13694b62d2d8b91a18773f28bfad3089d6c279e007c7293d1913aef08d307282",
+    "scripts/design_exchange_interop.test.mjs": "faabee5fc7f68854724df850803d24b3e90dc369bcd3650b563cbef4ea19b15b",
+    "scripts/arena_review_sign.mjs": "7c196e4c09c9d9cb81a0c99a219db84e8701fd08048d168163bbf593fa2eff71",
+    "scripts/fixtures/signing_audit_memory.mjs": "8b91c05ded63afff78227a4d3fe9ea5bc0fde4776f11ed2388466189303f1354",
+    "scripts/server_benchmark.mjs": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+    "scripts/server_benchmark.test.mjs": "f1689f4a63b6020bb1c350912368664531d5099dafcd96fe51a3c898c6326073",
+    "scripts/protocol_proxy_smoke_helpers.mjs": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+    "scripts/protocol_proxy_smoke_helpers.test.mjs": "7ecdd87dacfc7d986779ac94bdb8b022d63ac1f26db6451ae38d40621c368323",
+    "scripts/arena_review_sign.test.mjs": "9e084aa16038c860fa827f6e9fab3ae6573a0cdee705d6c5187676fd782b3f6f",
+    "scripts/design_exchange.test.mjs": "90bec0ba62ba0498b549271b452aa5c31658eec59e8b4ecd9a39ed60d4587e36"
+  },
+  "files": [
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/organization_signer.mjs",
+      "sha256": "3a69c5fb13b48080470a299de49a11e524a528e48df9a9a9c39c59b81cc24577"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/organization_signer.test.mjs",
+      "sha256": "8220f692ad02a5fff450a886d9e3068a04992c2ce79b014e777b29ed1dbde0a0"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/organization_signer.example.json",
+      "sha256": "89e84a20286f9fab686995dfface7063b5b1a55ffa33a82b9487275b64440ffa"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/design_exchange.mjs",
+      "sha256": "13694b62d2d8b91a18773f28bfad3089d6c279e007c7293d1913aef08d307282"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/design_exchange_interop.test.mjs",
+      "sha256": "faabee5fc7f68854724df850803d24b3e90dc369bcd3650b563cbef4ea19b15b"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/arena_review_sign.mjs",
+      "sha256": "7c196e4c09c9d9cb81a0c99a219db84e8701fd08048d168163bbf593fa2eff71"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/fixtures/signing_audit_memory.mjs",
+      "sha256": "8b91c05ded63afff78227a4d3fe9ea5bc0fde4776f11ed2388466189303f1354"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/server_benchmark.test.mjs",
+      "sha256": "f1689f4a63b6020bb1c350912368664531d5099dafcd96fe51a3c898c6326073"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/protocol_proxy_smoke_helpers.mjs",
+      "sha256": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/protocol_proxy_smoke_helpers.test.mjs",
+      "sha256": "7ecdd87dacfc7d986779ac94bdb8b022d63ac1f26db6451ae38d40621c368323"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/arena_review_sign.test.mjs",
+      "sha256": "9e084aa16038c860fa827f6e9fab3ae6573a0cdee705d6c5187676fd782b3f6f"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/sources/scripts/design_exchange.test.mjs",
+      "sha256": "90bec0ba62ba0498b549271b452aa5c31658eec59e8b4ecd9a39ed60d4587e36"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/java21-verify.log",
+      "sha256": "1ce2958000e80fbaf5c1f8edd5904819358efe6d2954c1f09a8a2ab476ba0532"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/java25-verify.log",
+      "sha256": "78d980d0d83059b3b55d46b58937cfca08ed53a4d31335f5c6660e55e9322c5e"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/java21-signing.log",
+      "sha256": "fbd54d42bfd83f4085c3e9476c0526dd86db38eb7e1bb48ed202670dd5f7d9aa"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/java25-signing.log",
+      "sha256": "a3d4a9b632a4fef6941037e6db3fbd4d14f30d57040dea95a8402dba0f3bfc6c"
+    },
+    {
+      "path": "signer-startup-anchor-20261127/node.log",
+      "sha256": "21f583e20a8998a682911eacb95e905f01b5df695f42dac92a5ec2d0ec9109b0"
+    }
+  ],
+  "passed": true
+}
