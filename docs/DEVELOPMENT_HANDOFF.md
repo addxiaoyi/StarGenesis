@@ -10,7 +10,7 @@
 
 首轮便携审计误把包含夹具文件名的 javac 编译命令当成运行命令；保留 `audit-failure01/`，改为精确 main-class 参数匹配，直接重审已有字节。成功迁移工作目录为 `relocation-02/`；不重跑构建、原生、实服、暂存、归档或迁移脚本。
 
-当前 JAR 在本目录 `java21|java25/plugin.jar`；Java 21 SHA `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`，Java 25 SHA `65251890531e68f5e79dbf849632ef41fadd1a89e79408c7dcc8bbd000746ab0`。与结算后台执行 JAR 各仅四个导出存储类条目不同，SDK 未变。原持久化性能批次已完成，结算后台执行队列正在测量，新导出队列继续等待；各队列使用原冻结 JAR，没有新导出构件的性能或完整发布演练结果。
+当前 JAR 在本目录 `java21|java25/plugin.jar`；Java 21 SHA `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`，Java 25 SHA `65251890531e68f5e79dbf849632ef41fadd1a89e79408c7dcc8bbd000746ab0`。与结算后台执行 JAR 各仅四个导出存储类条目不同，SDK 未变。原持久化及结算后台执行性能批次已完成，新导出队列正在测量；各队列使用原冻结 JAR，没有新导出构件的完整性能或完整发布演练结果。
 
 ## 已完成的共享生态批次
 
@@ -89,25 +89,25 @@ Paper/Folia 默认定期采样门通过，堆峰值 466.24/470.36 MiB；GC 峰�
 
 原会话 `32192` / 协调器 `3388545`、四 worker、四 JVM 全部退出；归档会话 `67076` / PID `3445276` 也已退出，`finalization.json` 为 `completed/passed`。不重跑测量、归档、绘图或迁移脚本。只读入口为归档目录 `portable_archive_audit.py`，参数为同名清单 JSON。
 
-## 正在运行的结算后台执行构件性能队列
+## 已完成的结算后台执行构件性能队列
 
 `.work/async-candidate-benchmarks-20261127` 冻结 `41534b0` 的 Java 21 `f25f9c47…` 插件、原性能工具及独立审计器。原队列在前批归档完成后于 20:53:08 UTC 自动接续；随后会话 `69780` 返回 143。原队列 `3452813`、序列 `3563182`、worker `3563183` 和 JVM `3563209` 均确认退出，15 秒/一个常规样本的快照及服务端后续日志原样保存在 `interruption-01/`，不能作为完成结果。
 
-**20:54:59 UTC** 用相同冻结脚本和 JAR 恢复未完成队列，当前队列 PID **`3564697`**、序列 PID **`3564699`**，状态 `queue.json` 为 `measuring`。Paper 默认组于 **21:25:10 UTC** 完成 1,800 秒并正常停服，worker `3564700`、JVM `3564730` 已退出。119 常规/30 堆样本，堆峰值 **482.263671875 MiB** 超过 480 MiB，定期门失败；GC 峰值 **485 MiB**，补充堆检查失败。其余门通过：TPS P50 20、采样 tick P95 的 P95 7.8 ms、RSS 峰值 1,028.60546875 MiB，无 full GC。`paper-default.json` 和 `paper-default-audit.json` 的结果/GC 哈希及完整负载核对一致，最终工厂 72,000 tick、四人名册、1,000 虚拟信用和 224 物质质量独立解码通过。
+**20:54:59 UTC** 用相同冻结脚本和 JAR 恢复未完成队列，队列 PID **`3564697`**、序列 PID **`3564699`** 均已退出，`queue.json` 为 `completed/passed`，表示测量流程和归档审计完成，不表示四组数值门均通过。Paper 默认组于 **21:25:10 UTC** 完成 1,800 秒并正常停服，worker `3564700`、JVM `3564730` 已退出。119 常规/30 堆样本，堆峰值 **482.263671875 MiB** 超过 480 MiB，定期门失败；GC 峰值 **485 MiB**，补充堆检查失败。其余门通过：TPS P50 20、采样 tick P95 的 P95 7.8 ms、RSS 峰值 1,028.60546875 MiB，无 full GC。`paper-default.json` 和 `paper-default-audit.json` 的结果/GC 哈希及完整负载核对一致，最终工厂 72,000 tick、四人名册、1,000 虚拟信用和 224 物质质量独立解码通过。
 
 Folia 默认组于 **21:55:22 UTC** 完成 1,800 秒并正常停服，worker `3588037`、JVM `3588063` 已退出。119 常规/30 堆样本，堆峰值 **480.1640625 MiB** 超过 480 MiB，定期门失败；GC 峰值 **484 MiB**，补充堆检查失败。其余门通过：TPS P50 20、采样区域平均 MSPT 的 P95 为 0.26 ms、RSS 峰值 990.59375 MiB，无 full GC。`folia-default.json` 与 `folia-default-audit.json` 的结果/GC 哈希、完整负载及最终工厂/名册独立解码均一致。
 
 Paper reserve20 于 **22:25:33 UTC** 完成 1,800 秒并正常退出，worker `3611568`、JVM `3611594` 均退出。119 常规/30 堆样本，定期门和补充堆检查均通过；堆峰值 **417.4599609375 MiB**、GC 峰值 **434 MiB**，TPS P50 20、采样 tick P95 的 P95 8.4 ms、RSS 峰值 1,036.6796875 MiB，无 full GC。`paper-reserve20.json` 与 `paper-reserve20-audit.json` 的结果/GC 哈希及完整负载核对一致；最终工厂/名册独立解码通过，且与 Paper 默认组字节相同。
 
-Folia reserve20 已自动接续，worker **`3634824`**、JVM **`3634854`**，以 `folia-reserve20.json` 查询进度，这是本批最后一组。保留已完成默认组的堆门失败及调优组的通过结果，不重复任何已完成组。队列由独立进程会话启动，日志为 `resume-01-worker.log`；没有可轮询的原工具会话，应读取 JSON 并核对 `/proc`，不要再轮询或重启已退出的 `69780`。
+Folia reserve20 于 **22:55:45 UTC** 完成 1,800 秒，119 常规/30 堆样本，完整负载与正常退出均通过；worker **`3634824`**、JVM **`3634854`** 已退出。堆峰值 **427.7763671875 MiB**、GC 峰值 **434 MiB**，定期门和补充堆检查均通过；TPS P50 为 20、采样区域平均 MSPT 的 P95 为 0.24 ms、RSS 峰值 985.72265625 MiB，无 full GC。两端默认/调优最终工厂和名册字节一致。
 
-`run_after_previous.py` 依次执行 `run_sequence.py`、`archive_completed.py`、`relocate_archive.py`。各阶段日志为脚本同名 `*-worker.log`；预定归档 `docs/evidence/p11/async-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。它测量同一空闲工厂负载，不包含最大结算日志或真实 provider 负载。四组尚未全部完成，不重复启动；任何执行或审计错误先保留数据，再按实际失败阶段接续。数值门失败不阻止后续原定组和证据归档。
+**22:55:45 UTC** 自动完成 [69 文件归档](evidence/p11/async-candidate-benchmarks-20261127.json)及[迁移审计](evidence/p11/async-candidate-benchmarks-20261127-audit.json)，清单 SHA `eafdf8a47b9169c7daeb38a90e94746a3d468463564bdc130c79cb911e4f71c6`。四份最终工厂状态和四份名册通过独立解码，四种状态篡改及两种重算外层哈希归档篡改被拒绝；PNG 已检查，SVG 和两个默认堆门失败原样保留。九个测量 PID 及队列 PID 均退出。日志为 `resume-01-worker.log` 和各脚本同名 `*-worker.log`；不重跑序列、归档、绘图或迁移脚本，不再轮询旧工具会话。只读入口为归档内 `portable_archive_audit.py`，参数为同名清单 JSON。此批是空闲工厂负载，不包含最大结算日志或真实 provider 负载。
 
-## 等待启动的最新导出构件性能队列
+## 正在运行的最新导出构件性能队列
 
-`.work/export-candidate-benchmarks-20261127` 冻结 `bd88108` 的 Java 21 `e3c58a28…` 插件。原会话 `26520` 返回 143，原 PID `3526303` 已退出，尚未开始任何测量；原 `queue.json` 保存在 `interruption-01/`。20:54:59 UTC 以未改动的冻结脚本恢复，当前队列 PID **`3564698`**，`queue.json` 为 `waiting-for-preceding-queue`，日志为 `resume-01-worker.log`。它同样使用独立进程会话，应读取状态及 `/proc`，不再轮询旧会话。
+`.work/export-candidate-benchmarks-20261127` 冻结 `bd88108` 的 Java 21 `e3c58a28…` 插件。原会话 `26520` 返回 143，原 PID `3526303` 已退出，原队列尚未开始任何测量；原 `queue.json` 保存在 `interruption-01/`。20:54:59 UTC 以未改动的冻结脚本恢复，当前队列 PID **`3564698`**，`queue.json` 为 `measuring`，日志为 `resume-01-worker.log`。它使用独立进程会话，应读取状态及 `/proc`，不再轮询旧会话。
 
-只有上一异步结算队列全部测量、归档和迁移审计成功完成，且队列/序列/worker/JVM 都退出后，才接续四组默认/reserve20 各 1,800 秒。当前没有 `sequence.json`，没有新测试 JVM 或测量结果。
+上一异步结算队列全部测量、归档和迁移审计完成，且队列/序列/worker/JVM 都退出后，本队列于 **22:55:49 UTC** 自动启动四组默认/reserve20 各 1,800 秒。序列协调器 **`3658587`**、Paper 默认组 worker **`3658588`**、JVM **`3658618`** 正在运行；进度读取 `sequence.json` 和 `paper-default.json`。尚无完整测量结果，不重复启动。
 
 `verify_inputs.py` 已通过，只读核对冻结 JAR、工具、源构件的 1,171 项 Maven/28 原生/100 实服结果，以及完整归档、迁移和 Git 检出审计。协调器在每一阶段、序列在每组之前重新核对输入，不从当前 `target/` 取构件。[23 文件准备归档](evidence/p11/export-candidate-benchmarks-20261127-plan.json)保留脚本、冻结哈希、423 个生产类清单、预检和排队观察；不含二进制或任何性能通过声明。
 
@@ -149,6 +149,6 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 
 ## 后续工作与开放门槛
 
-本地存储持久化系列、结算后台执行、导出存储修复、旧构件整合回归和持久化构件四组长测归档已完成；继续异步结算、导出两条串行性能队列的独立审计与归档。最新导出构件的性能、默认堆门及目标硬件仍待验证。更早的 `f1fc750` 候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
+本地存储持久化系列、结算后台执行、导出存储修复、旧构件整合回归，以及持久化/后台结算构件各四组长测归档已完成；继续当前导出性能队列的独立审计与归档。最新导出构件的性能、默认堆门及目标硬件仍待验证。更早的 `f1fc750` 候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
 P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 20:25:10 UTC（`docs/evidence/p9/upstream-release-recheck-20261127-2025.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。
