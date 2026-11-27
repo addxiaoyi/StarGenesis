@@ -8,14 +8,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -32,20 +27,24 @@ final class DesignSigningTrustFileStore implements DesignSigningTrust {
     private static final int MAX_KEY_BYTES = 128;
     private static final int CHECKSUM_BYTES = 32;
     private final Path directory;
+    private final TrustStorage storage;
 
     DesignSigningTrustFileStore(Path dataDirectory) {
-        directory = dataDirectory.resolve("design-trust").toAbsolutePath().normalize();
+        this(new TrustStorage(dataDirectory, TrustStorage.Kind.PUBLISHER));
+    }
+
+    DesignSigningTrustFileStore(TrustStorage storage) {
+        this.storage = java.util.Objects.requireNonNull(storage, "storage");
+        directory = storage.directory(TrustStorage.Kind.PUBLISHER);
     }
 
     synchronized int count() throws IOException {
-        if (BoundedFileReader.isAbsent(directory)) return 0;
-        requireDirectory();
+        if (!storage.check(false)) return 0;
         return listFiles().size();
     }
 
     synchronized List<TrustedKey> loadAll() throws IOException {
-        if (BoundedFileReader.isAbsent(directory)) return List.of();
-        requireDirectory();
+        if (!storage.check(false)) return List.of();
         List<TrustedKey> result = new ArrayList<>();
         for (Path file : listFiles()) {
             UUID author = parseFileName(file);
@@ -63,13 +62,12 @@ final class DesignSigningTrustFileStore implements DesignSigningTrust {
     @Override
     public synchronized Optional<byte[]> publicKey(UUID author) {
         try {
-            if (BoundedFileReader.isAbsent(directory)) return Optional.empty();
-            requireDirectory();
+            if (!storage.check(false)) return Optional.empty();
             Path file = path(author);
             if (BoundedFileReader.isAbsent(file)) return Optional.empty();
             return Optional.of(read(file, author));
         } catch (IOException failure) {
-            throw new IllegalStateException("Cannot read trusted publisher key", failure);
+            throw new IllegalStateException("Cannot read trusted publisher key: " + failure.getMessage(), failure);
         }
     }
 
@@ -81,8 +79,7 @@ final class DesignSigningTrustFileStore implements DesignSigningTrust {
         } catch (IllegalArgumentException failure) {
             throw new IllegalArgumentException("Publisher key must be a valid Ed25519 X.509 public key", failure);
         }
-        Files.createDirectories(directory);
-        requireDirectory();
+        storage.check(true);
         Path target = path(author);
         boolean absent = BoundedFileReader.isAbsent(target);
         if (!absent && !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
@@ -90,32 +87,17 @@ final class DesignSigningTrustFileStore implements DesignSigningTrust {
         if (absent && listFiles().size() >= MAX_TRUSTED_AUTHORS)
             throw new IOException("Trusted publisher list is full");
         byte[] encoded = encode(author, publicKey);
-        Path temporary = Files.createTempFile(directory, "publisher-", ".tmp");
-        try {
-            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,
-                    StandardOpenOption.TRUNCATE_EXISTING)) {
-                ByteBuffer buffer = ByteBuffer.wrap(encoded);
-                while (buffer.hasRemaining()) channel.write(buffer);
-                channel.force(true);
-            }
-            try {
-                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException failure) {
-                throw new IOException("Publisher trust directory does not support atomic replacement", failure);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        storage.write(target, encoded);
     }
 
     synchronized boolean revoke(UUID author) throws IOException {
-        if (BoundedFileReader.isAbsent(directory)) return false;
-        requireDirectory();
+        if (!storage.check(false)) return false;
         Path target = path(author);
         if (BoundedFileReader.isAbsent(target)) return false;
         if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Trusted publisher path is not a regular file");
-        return Files.deleteIfExists(target);
+        storage.remove(target);
+        return true;
     }
 
     private List<Path> listFiles() throws IOException {
@@ -126,11 +108,6 @@ final class DesignSigningTrustFileStore implements DesignSigningTrust {
                 throw new IOException("Trusted publisher list exceeds its finite record limit");
             return files;
         }
-    }
-
-    private void requireDirectory() throws IOException {
-        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Publisher trust path is not a directory");
     }
 
     private Path path(UUID author) {
