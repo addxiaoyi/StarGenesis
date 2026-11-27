@@ -137,6 +137,74 @@ class ArenaQueryViewTest {
         assertUntruncated(ArenaMatchService.formatSpectator(room, 15, 15));
     }
 
+    @Test
+    void completeMaximumRosterHasStablePagesAndFitsSignedResponses() {
+        ArenaRoom room = started(rules(128, 64, false));
+        byte[] before = ArenaRoomCheckpointCodec.encode(room.checkpoint());
+        List<String> slots = room.slots().stream().sorted().toList();
+        List<String> seen = new ArrayList<>();
+        for (int page = 1; page <= 8; page++) {
+            String view = ArenaMatchService.formatRoster(room, page);
+            assertTrue(view.startsWith("竞技席位 " + page + "/8 | " + room.id()));
+            assertTrue(view.contains("revision " + room.revision()));
+            assertTrue(view.contains("对局中，席位已锁定 | 已入座 64/64 | 房主 " + room.host()));
+            List<String> rows = view.lines().skip(1).toList();
+            assertEquals(8, rows.size());
+            for (int row = 0; row < 8; row++) {
+                String slot = slots.get((page - 1) * 8 + row);
+                UUID occupant = room.seats().get(slot);
+                assertEquals(slot + " | " + occupant + (occupant.equals(room.host()) ? " | 房主" : ""), rows.get(row));
+                seen.add(slot);
+            }
+            assertUntruncated(view);
+        }
+        assertEquals(slots, seen);
+        assertArrayEquals(before, ArenaRoomCheckpointCodec.encode(room.checkpoint()));
+        for (int page : List.of(Integer.MIN_VALUE, 0, 9, Integer.MAX_VALUE))
+            assertThrows(IllegalArgumentException.class, () -> ArenaMatchService.formatRoster(room, page));
+    }
+
+    @Test
+    void lobbyRosterTracksAvailableSeatsMovesAndRemovalWithExactPageBounds() {
+        ArenaRoom room = new ArenaRoom(id(1), id(2), rules(16, 16, false));
+        List<String> slots = room.slots().stream().sorted().toList();
+        String empty = ArenaMatchService.formatRoster(room, 1);
+        assertTrue(empty.contains("等待加入 | 已入座 0/16 | 房主 " + room.host()));
+        assertEquals(8, empty.lines().skip(1).filter(row -> row.endsWith(" | 空闲")).count());
+        room.join(room.host(), slots.getLast());
+        room.join(id(3), slots.getFirst());
+        room.join(id(3), slots.get(8));
+        assertTrue(ArenaMatchService.formatRoster(room, 1).contains(slots.getFirst() + " | 空闲"));
+        String second = ArenaMatchService.formatRoster(room, 2);
+        assertTrue(second.contains(slots.get(8) + " | " + id(3)));
+        assertTrue(second.endsWith(slots.getLast() + " | " + room.host() + " | 房主"));
+        room.kick(room.host(), id(3));
+        assertTrue(ArenaMatchService.formatRoster(room, 2).contains(slots.get(8) + " | 空闲"));
+        assertThrows(IllegalArgumentException.class, () -> ArenaMatchService.formatRoster(room, 3));
+        ArenaRoom small = new ArenaRoom(id(4), id(5), rules(16, 8, false));
+        assertThrows(IllegalArgumentException.class, () -> ArenaMatchService.formatRoster(small, 2));
+    }
+
+    @Test
+    void restoredAndFinishedRostersExposeNoIndividualInputStateAndNeverMutateCheckpoints() {
+        ArenaRoom room = started(rules(16, 8, false));
+        room.submit(room.host(), 0, ArenaMatchWorld.Action.WEST, 1);
+        byte[] saved = ArenaRoomCheckpointCodec.encode(room.checkpoint());
+        ArenaRoom recovered = ArenaRoom.restore(ArenaRoomCheckpointCodec.decode(saved), room.ruleset(), 0);
+        String view = ArenaMatchService.formatRoster(recovered, 1);
+        assertEquals(ArenaMatchService.formatRoster(room, 1), view);
+        assertFalse(view.toLowerCase(java.util.Locale.ROOT).contains("west"));
+        assertFalse(view.contains("动作"));
+        assertFalse(view.contains("已提交"));
+        assertArrayEquals(saved, ArenaRoomCheckpointCodec.encode(recovered.checkpoint()));
+        for (int i = 0; i < 16; i++) recovered.expire(ArenaRoom.TURN_NANOS * (i + 1));
+        assertTrue(recovered.finished());
+        byte[] finished = ArenaRoomCheckpointCodec.encode(recovered.checkpoint());
+        assertTrue(ArenaMatchService.formatRoster(recovered, 1).contains("已结束 | 已入座 8/8"));
+        assertUntruncated(ArenaMatchService.formatRoster(recovered, 1));
+        assertArrayEquals(finished, ArenaRoomCheckpointCodec.encode(recovered.checkpoint()));
+    }
+
     private static void assertUntruncated(String view) {
         assertTrue(view.getBytes(StandardCharsets.UTF_8).length <= ArenaRelayPacket.MAX_RESPONSE_BYTES);
         assertEquals(view, PeerRelayResponse.bound(view, ArenaRelayPacket.MAX_RESPONSE_BYTES, "empty"));

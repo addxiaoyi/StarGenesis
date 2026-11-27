@@ -1,0 +1,561 @@
+TAP version 13
+# Subtest: Node-signed blueprint passes Java canonical/schema/hash checks and pinned verification
+ok 1 - Node-signed blueprint passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 681.587907
+  type: 'test'
+  ...
+# Subtest: Node-signed program passes Java canonical/schema/hash checks and pinned verification
+ok 2 - Node-signed program passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 718.758361
+  type: 'test'
+  ...
+# Subtest: Node-signed protocol passes Java canonical/schema/hash checks and pinned verification
+ok 3 - Node-signed protocol passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 673.902657
+  type: 'test'
+  ...
+# Subtest: Node-signed contract passes Java canonical/schema/hash checks and pinned verification
+ok 4 - Node-signed contract passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 692.957235
+  type: 'test'
+  ...
+# Subtest: Node-signed arena_ruleset passes Java canonical/schema/hash checks and pinned verification
+ok 5 - Node-signed arena_ruleset passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 661.733589
+  type: 'test'
+  ...
+# Subtest: Node-signed arena_ruleset-v2 passes Java canonical/schema/hash checks and pinned verification
+ok 6 - Node-signed arena_ruleset-v2 passes Java canonical/schema/hash checks and pinned verification
+  ---
+  duration_ms: 711.765758
+  type: 'test'
+  ...
+# Subtest: OpenSSL independently decrypts the standard PKCS8 key and confirms the documented work factor
+ok 7 - OpenSSL independently decrypts the standard PKCS8 key and confirms the documented work factor
+  ---
+  duration_ms: 102.506413
+  type: 'test'
+  ...
+# Subtest: seals new Unicode designs explicitly, and refuses stale hashes or the wrong author without creating output
+ok 8 - seals new Unicode designs explicitly, and refuses stale hashes or the wrong author without creating output
+  ---
+  duration_ms: 1681.366694
+  type: 'test'
+  ...
+# Subtest: a cryptographically valid but noncanonical or invalid design cannot pass full CLI verification
+ok 9 - a cryptographically valid but noncanonical or invalid design cannot pass full CLI verification
+  ---
+  duration_ms: 311.085743
+  type: 'test'
+  ...
+# Subtest: the actual Node CLI verifies using the packaged Java tool and emits no key or passphrase
+ok 10 - the actual Node CLI verifies using the packaged Java tool and emits no key or passphrase
+  ---
+  duration_ms: 235.725111
+  type: 'test'
+  ...
+# Subtest: mTLS author signing returns a Java-verified artifact only with a durable receipt
+ok 11 - mTLS author signing returns a Java-verified artifact only with a durable receipt
+  ---
+  duration_ms: 458.443876
+  type: 'test'
+  ...
+# Subtest: review signatures bind the validated candidate and exact Unicode reason
+ok 12 - review signatures bind the validated candidate and exact Unicode reason
+  ---
+  duration_ms: 233.988285
+  type: 'test'
+  ...
+# Subtest: no certificate fails TLS and a CA-issued but ungranted client gets no key access
+ok 13 - no certificate fails TLS and a CA-issued but ungranted client gets no key access
+  ---
+  duration_ms: 14.714951
+  type: 'test'
+  ...
+# Subtest: author identity, design namespace and kind grants are enforced after schema validation
+ok 14 - author identity, design namespace and kind grants are enforced after schema validation
+  ---
+  duration_ms: 990.965004
+  type: 'test'
+  ...
+# Subtest: self approval, changed signing pins and invalid design hashes produce no signature
+ok 15 - self approval, changed signing pins and invalid design hashes produce no signature
+  ---
+  duration_ms: 374.267432
+  type: 'test'
+  ...
+# Subtest: concurrent retries share one receipt and conflicting reuse of its ID is refused
+ok 16 - concurrent retries share one receipt and conflicting reuse of its ID is refused
+  ---
+  duration_ms: 449.860754
+  type: 'test'
+  ...
+# Subtest: capacity preserves replay records and never evicts a signature receipt
+ok 17 - capacity preserves replay records and never evicts a signature receipt
+  ---
+  duration_ms: 424.712545
+  type: 'test'
+  ...
+# Subtest: an unwritable audit directory withholds signatures and repaired storage can retry
+ok 18 - an unwritable audit directory withholds signatures and repaired storage can retry
+  ---
+  duration_ms: 825.172015
+  type: 'test'
+  ...
+# Subtest: restart replays exact receipts and corruption blocks startup
+ok 19 - restart replays exact receipts and corruption blocks startup
+  ---
+  duration_ms: 421.034053
+  type: 'test'
+  ...
+# Subtest: failure after receipt publication returns no signature and retry synchronizes the original record
+ok 20 - failure after receipt publication returns no signature and retry synchronizes the original record
+  ---
+  duration_ms: 826.295163
+  type: 'test'
+  ...
+# Subtest: a failed commit cannot forget an earlier receipt missing from disk
+ok 21 - a failed commit cannot forget an earlier receipt missing from disk
+  ---
+  duration_ms: 1270.04762
+  type: 'test'
+  ...
+# Subtest: reload refuses a shorter-prefix until the known receipts are restored
+ok 22 - reload refuses a shorter-prefix until the known receipts are restored
+  ---
+  duration_ms: 1267.657799
+  type: 'test'
+  ...
+# Subtest: reload refuses a valid-divergent-chain until the known receipts are restored
+ok 23 - reload refuses a valid-divergent-chain until the known receipts are restored
+  ---
+  duration_ms: 1243.783616
+  type: 'test'
+  ...
+# Subtest: narrowing namespace or kind grants also revokes access to earlier receipts
+ok 24 - narrowing namespace or kind grants also revokes access to earlier receipts
+  ---
+  duration_ms: 421.181215
+  type: 'test'
+  ...
+# Subtest: offline audit verification needs an external anchor and detects a truncated backup
+ok 25 - offline audit verification needs an external anchor and detects a truncated backup
+  ---
+  duration_ms: 673.904105
+  type: 'test'
+  ...
+# Subtest: startup audit anchors reject malformed or out-of-capacity pins before creating storage
+ok 26 - startup audit anchors reject malformed or out-of-capacity pins before creating storage
+  ---
+  duration_ms: 57.700777
+  type: 'test'
+  ...
+# Subtest: a nonempty startup audit anchor never initializes a missing ledger
+ok 27 - a nonempty startup audit anchor never initializes a missing ledger
+  ---
+  duration_ms: 34.502919
+  type: 'test'
+  ...
+# Subtest: an explicit genesis anchor permits initial provisioning and later valid receipts
+ok 28 - an explicit genesis anchor permits initial provisioning and later valid receipts
+  ---
+  duration_ms: 458.383096
+  type: 'test'
+  ...
+# Subtest: a startup audit anchor rejects a empty-backup in a fresh process and permits intact recovery
+ok 29 - a startup audit anchor rejects a empty-backup in a fresh process and permits intact recovery
+  ---
+  duration_ms: 1356.036538
+  type: 'test'
+  ...
+# {"startupAnchorFault":"empty-backup","sequence":2,"rejectedBeforeListening":true,"failedStartupFilesUnchanged":true,"exactRetries":2,"resumedSequence":3}
+# Subtest: a startup audit anchor rejects a shorter-prefix in a fresh process and permits intact recovery
+ok 30 - a startup audit anchor rejects a shorter-prefix in a fresh process and permits intact recovery
+  ---
+  duration_ms: 1326.129182
+  type: 'test'
+  ...
+# {"startupAnchorFault":"shorter-prefix","sequence":2,"rejectedBeforeListening":true,"failedStartupFilesUnchanged":true,"exactRetries":2,"resumedSequence":3}
+# Subtest: a startup audit anchor rejects a valid-divergent-chain in a fresh process and permits intact recovery
+ok 31 - a startup audit anchor rejects a valid-divergent-chain in a fresh process and permits intact recovery
+  ---
+  duration_ms: 1483.015719
+  type: 'test'
+  ...
+# {"startupAnchorFault":"valid-divergent-chain","sequence":2,"rejectedBeforeListening":true,"failedStartupFilesUnchanged":true,"exactRetries":2,"resumedSequence":3}
+# Subtest: a startup audit anchor accepts a verified prefix and can advance at a controlled restart
+ok 32 - a startup audit anchor accepts a verified prefix and can advance at a controlled restart
+  ---
+  duration_ms: 1473.512615
+  type: 'test'
+  ...
+# Subtest: a startup audit anchor must match the checksum at its exact sequence
+ok 33 - a startup audit anchor must match the checksum at its exact sequence
+  ---
+  duration_ms: 904.71311
+  type: 'test'
+  ...
+# Subtest: a startup audit anchor is copied and does not weaken the running ledger recovery boundary
+ok 34 - a startup audit anchor is copied and does not weaken the running ledger recovery boundary
+  ---
+  duration_ms: 889.605055
+  type: 'test'
+  ...
+# Subtest: client revocation and key rotation take effect at a controlled restart
+ok 35 - client revocation and key rotation take effect at a controlled restart
+  ---
+  duration_ms: 912.589814
+  type: 'test'
+  ...
+# Subtest: bounded requests, fixed endpoints and client rate limits reject excess input
+ok 36 - bounded requests, fixed endpoints and client rate limits reject excess input
+  ---
+  duration_ms: 40.122026
+  type: 'test'
+  ...
+# Subtest: a second service cannot concurrently use the same audit ledger
+ok 37 - a second service cannot concurrently use the same audit ledger
+  ---
+  duration_ms: 472.770029
+  type: 'test'
+  ...
+# Subtest: validator pinning rejects changed JARs at startup and before new signing
+ok 38 - validator pinning rejects changed JARs at startup and before new signing
+  ---
+  duration_ms: 15.588971
+  type: 'test'
+  ...
+# Subtest: the signing queue is bounded under concurrent authorized submissions
+ok 39 - the signing queue is bounded under concurrent authorized submissions
+  ---
+  duration_ms: 3628.123095
+  type: 'test'
+  ...
+# Subtest: validator stdout failure during canonicalize closes before queued work and permits exact recovery
+ok 40 - validator stdout failure during canonicalize closes before queued work and permits exact recovery
+  ---
+  duration_ms: 1142.217995
+  type: 'test'
+  ...
+# {"validatorFailure":"stdout","stage":"canonicalize","failedPid":2309591,"error":"VALIDATOR_OUTPUT_LIMIT","events":[{"event":"spawn","pid":2309591},{"event":"kill","pid":2309591,"signal":"SIGKILL"},{"event":"exit","pid":2309591,"code":null,"signal":"SIGKILL"},{"event":"close","pid":2309591,"code":null,"signal":"SIGKILL"},{"event":"spawn","pid":2309599},{"event":"response","pid":2309591},{"event":"exit","pid":2309599,"code":0,"signal":null},{"event":"close","pid":2309599,"code":0,"signal":null},{"event":"spawn","pid":2309633},{"event":"exit","pid":2309633,"code":0,"signal":null},{"event":"close","pid":2309633,"code":0,"signal":null},{"event":"spawn","pid":2309663},{"event":"exit","pid":2309663,"code":0,"signal":null},{"event":"close","pid":2309663,"code":0,"signal":null},{"event":"spawn","pid":2309694},{"event":"exit","pid":2309694,"code":0,"signal":null},{"event":"close","pid":2309694,"code":0,"signal":null}],"failedRequestAbsentBeforeRetry":true,"durableRecords":2,"exactRestartReplay":true}
+# Subtest: validator stderr failure during canonicalize closes before queued work and permits exact recovery
+ok 41 - validator stderr failure during canonicalize closes before queued work and permits exact recovery
+  ---
+  duration_ms: 1182.628041
+  type: 'test'
+  ...
+# {"validatorFailure":"stderr","stage":"canonicalize","failedPid":2309735,"error":"VALIDATOR_OUTPUT_LIMIT","events":[{"event":"spawn","pid":2309735},{"event":"kill","pid":2309735,"signal":"SIGKILL"},{"event":"exit","pid":2309735,"code":null,"signal":"SIGKILL"},{"event":"close","pid":2309735,"code":null,"signal":"SIGKILL"},{"event":"spawn","pid":2309744},{"event":"response","pid":2309735},{"event":"exit","pid":2309744,"code":0,"signal":null},{"event":"close","pid":2309744,"code":0,"signal":null},{"event":"spawn","pid":2309775},{"event":"exit","pid":2309775,"code":0,"signal":null},{"event":"close","pid":2309775,"code":0,"signal":null},{"event":"spawn","pid":2309811},{"event":"exit","pid":2309811,"code":0,"signal":null},{"event":"close","pid":2309811,"code":0,"signal":null},{"event":"spawn","pid":2309871},{"event":"exit","pid":2309871,"code":0,"signal":null},{"event":"close","pid":2309871,"code":0,"signal":null}],"failedRequestAbsentBeforeRetry":true,"durableRecords":2,"exactRestartReplay":true}
+# Subtest: validator combined failure during canonicalize closes before queued work and permits exact recovery
+ok 42 - validator combined failure during canonicalize closes before queued work and permits exact recovery
+  ---
+  duration_ms: 1249.181462
+  type: 'test'
+  ...
+# {"validatorFailure":"combined","stage":"canonicalize","failedPid":2309945,"error":"VALIDATOR_OUTPUT_LIMIT","events":[{"event":"spawn","pid":2309945},{"event":"kill","pid":2309945,"signal":"SIGKILL"},{"event":"exit","pid":2309945,"code":null,"signal":"SIGKILL"},{"event":"close","pid":2309945,"code":null,"signal":"SIGKILL"},{"event":"spawn","pid":2309952},{"event":"response","pid":2309945},{"event":"exit","pid":2309952,"code":0,"signal":null},{"event":"close","pid":2309952,"code":0,"signal":null},{"event":"spawn","pid":2310002},{"event":"exit","pid":2310002,"code":0,"signal":null},{"event":"close","pid":2310002,"code":0,"signal":null},{"event":"spawn","pid":2310034},{"event":"exit","pid":2310034,"code":0,"signal":null},{"event":"close","pid":2310034,"code":0,"signal":null},{"event":"spawn","pid":2310063},{"event":"exit","pid":2310063,"code":0,"signal":null},{"event":"close","pid":2310063,"code":0,"signal":null}],"failedRequestAbsentBeforeRetry":true,"durableRecords":2,"exactRestartReplay":true}
+# Subtest: validator stdout failure during verify closes before queued work and permits exact recovery
+ok 43 - validator stdout failure during verify closes before queued work and permits exact recovery
+  ---
+  duration_ms: 1399.488344
+  type: 'test'
+  ...
+# {"validatorFailure":"stdout","stage":"verify","failedPid":2310121,"error":"VALIDATOR_OUTPUT_LIMIT","events":[{"event":"spawn","pid":2310094},{"event":"exit","pid":2310094,"code":0,"signal":null},{"event":"close","pid":2310094,"code":0,"signal":null},{"event":"spawn","pid":2310121},{"event":"kill","pid":2310121,"signal":"SIGKILL"},{"event":"exit","pid":2310121,"code":null,"signal":"SIGKILL"},{"event":"close","pid":2310121,"code":null,"signal":"SIGKILL"},{"event":"spawn","pid":2310129},{"event":"response","pid":2310121},{"event":"exit","pid":2310129,"code":0,"signal":null},{"event":"close","pid":2310129,"code":0,"signal":null},{"event":"spawn","pid":2310160},{"event":"exit","pid":2310160,"code":0,"signal":null},{"event":"close","pid":2310160,"code":0,"signal":null},{"event":"spawn","pid":2310188},{"event":"exit","pid":2310188,"code":0,"signal":null},{"event":"close","pid":2310188,"code":0,"signal":null},{"event":"spawn","pid":2310219},{"event":"exit","pid":2310219,"code":0,"signal":null},{"event":"close","pid":2310219,"code":0,"signal":null}],"failedRequestAbsentBeforeRetry":true,"durableRecords":2,"exactRestartReplay":true}
+# Subtest: validator timeout failure during canonicalize closes before queued work and permits exact recovery
+ok 44 - validator timeout failure during canonicalize closes before queued work and permits exact recovery
+  ---
+  duration_ms: 31150.383001
+  type: 'test'
+  ...
+# {"validatorFailure":"timeout","stage":"canonicalize","failedPid":2310246,"error":"VALIDATOR_TIMEOUT","events":[{"event":"spawn","pid":2310246},{"event":"kill","pid":2310246,"signal":"SIGKILL"},{"event":"exit","pid":2310246,"code":null,"signal":"SIGKILL"},{"event":"close","pid":2310246,"code":null,"signal":"SIGKILL"},{"event":"spawn","pid":2311829},{"event":"response","pid":2310246},{"event":"exit","pid":2311829,"code":0,"signal":null},{"event":"close","pid":2311829,"code":0,"signal":null},{"event":"spawn","pid":2311860},{"event":"exit","pid":2311860,"code":0,"signal":null},{"event":"close","pid":2311860,"code":0,"signal":null},{"event":"spawn","pid":2311887},{"event":"exit","pid":2311887,"code":0,"signal":null},{"event":"close","pid":2311887,"code":0,"signal":null},{"event":"spawn","pid":2311923},{"event":"exit","pid":2311923,"code":0,"signal":null},{"event":"close","pid":2311923,"code":0,"signal":null}],"failedRequestAbsentBeforeRetry":true,"durableRecords":2,"exactRestartReplay":true}
+# Subtest: validator exit failure during canonicalize closes before queued work and permits exact recovery
+ok 45 - validator exit failure during canonicalize closes before queued work and permits exact recovery
+  ---
+  duration_ms: 1690.624867
+  type: 'test'
+  ...
+# {"validatorFailure":"exit","stage":"canonicalize","failedPid":2311955,"error":"DESIGN_VALIDATION_FAILED","events":[{"event":"spawn","pid":2311955},{"event":"exit","pid":2311955,"code":23,"signal":null},{"event":"close","pid":2311955,"code":23,"signal":null},{"event":"spawn","pid":2311963},{"event":"response","pid":2311955},{"event":"exit","pid":2311963,"code":0,"signal":null},{"event":"close","pid":2311963,"code":0,"signal":null},{"event":"spawn","pid":2311990},{"event":"exit","pid":2311990,"code":0,"signal":null},{"event":"close","pid":2311990,"code":0,"signal":null},{"event":"spawn","pid":2312046},{"event":"exit","pid":2312046,"code":0,"signal":null},{"event":"close","pid":2312046,"code":0,"signal":null},{"event":"spawn","pid":2312085},{"event":"exit","pid":2312085,"code":0,"signal":null},{"event":"close","pid":2312085,"code":0,"signal":null}],"failedRequestAbsentBeforeRetry":true,"durableRecords":2,"exactRestartReplay":true}
+# Subtest: validator signal failure during canonicalize closes before queued work and permits exact recovery
+ok 46 - validator signal failure during canonicalize closes before queued work and permits exact recovery
+  ---
+  duration_ms: 1514.127212
+  type: 'test'
+  ...
+# {"validatorFailure":"signal","stage":"canonicalize","failedPid":2312118,"error":"DESIGN_VALIDATION_FAILED","events":[{"event":"spawn","pid":2312118},{"event":"exit","pid":2312118,"code":null,"signal":"SIGTERM"},{"event":"close","pid":2312118,"code":null,"signal":"SIGTERM"},{"event":"spawn","pid":2312125},{"event":"response","pid":2312118},{"event":"exit","pid":2312125,"code":0,"signal":null},{"event":"close","pid":2312125,"code":0,"signal":null},{"event":"spawn","pid":2312157},{"event":"exit","pid":2312157,"code":0,"signal":null},{"event":"close","pid":2312157,"code":0,"signal":null},{"event":"spawn","pid":2312187},{"event":"exit","pid":2312187,"code":0,"signal":null},{"event":"close","pid":2312187,"code":0,"signal":null},{"event":"spawn","pid":2312226},{"event":"exit","pid":2312226,"code":0,"signal":null},{"event":"close","pid":2312226,"code":0,"signal":null}],"failedRequestAbsentBeforeRetry":true,"durableRecords":2,"exactRestartReplay":true}
+# Subtest: validator launch failure leaves no receipt and recovers the same request after executable repair
+ok 47 - validator launch failure leaves no receipt and recovers the same request after executable repair
+  ---
+  duration_ms: 429.790532
+  type: 'test'
+  ...
+# {"validatorLaunchFailure":true,"failedRecords":0,"exactRestartReplay":true}
+# Subtest: shutdown waits for a failed validator to close before releasing its audit lock
+ok 48 - shutdown waits for a failed validator to close before releasing its audit lock
+  ---
+  duration_ms: 563.378789
+  type: 'test'
+  ...
+# {"validatorFailureShutdown":true,"failedPid":2312307,"events":[{"event":"spawn","pid":2312307},{"event":"kill","pid":2312307,"signal":"SIGKILL"},{"event":"exit","pid":2312307,"code":null,"signal":"SIGKILL"},{"event":"close","pid":2312307,"code":null,"signal":"SIGKILL"},{"event":"service-close","pid":2312307},{"event":"spawn","pid":2312314},{"event":"exit","pid":2312314,"code":0,"signal":null},{"event":"close","pid":2312314,"code":0,"signal":null},{"event":"spawn","pid":2312345},{"event":"exit","pid":2312345,"code":0,"signal":null},{"event":"close","pid":2312345,"code":0,"signal":null}],"failedRecords":0,"lockReleasedAfterChildClose":true,"restartRecovered":true}
+# Subtest: shutdown closes a tcp connection and releases its lock without client cooperation
+ok 49 - shutdown closes a tcp connection and releases its lock without client cooperation
+  ---
+  duration_ms: 12.578527
+  type: 'test'
+  ...
+# {"incompleteShutdown":"tcp","shutdownMs":0.14533400000073016,"lockReleased":true,"auditRecords":0}
+# Subtest: shutdown closes a idle-tls connection and releases its lock without client cooperation
+ok 50 - shutdown closes a idle-tls connection and releases its lock without client cooperation
+  ---
+  duration_ms: 12.813179
+  type: 'test'
+  ...
+# {"incompleteShutdown":"idle-tls","shutdownMs":0.1291140000030282,"lockReleased":true,"auditRecords":0}
+# Subtest: shutdown closes a partial-headers connection and releases its lock without client cooperation
+ok 51 - shutdown closes a partial-headers connection and releases its lock without client cooperation
+  ---
+  duration_ms: 14.125561
+  type: 'test'
+  ...
+# {"incompleteShutdown":"partial-headers","shutdownMs":0.151464999995369,"lockReleased":true,"auditRecords":0}
+# Subtest: shutdown closes a partial-body connection and releases its lock without client cooperation
+ok 52 - shutdown closes a partial-body connection and releases its lock without client cooperation
+  ---
+  duration_ms: 14.765567
+  type: 'test'
+  ...
+# {"incompleteShutdown":"partial-body","shutdownMs":0.14109499999904074,"lockReleased":true,"auditRecords":0}
+# Subtest: SIGTERM closes incomplete transports and exits without stale lock cleanup
+ok 53 - SIGTERM closes incomplete transports and exits without stale lock cleanup
+  ---
+  duration_ms: 58.817267
+  type: 'test'
+  ...
+# {"signalShutdown":true,"processPid":2312374,"exitCode":0,"incompleteTransports":4,"lockReleased":true}
+# Subtest: shutdown drains the current Java-validated signature and refuses queued work before releasing its lock
+ok 54 - shutdown drains the current Java-validated signature and refuses queued work before releasing its lock
+  ---
+  duration_ms: 569.362819
+  type: 'test'
+  ...
+# {"shutdownDrainedSignature":true,"queuedRefused":2,"incompleteBodyClosed":true,"durableRecords":1,"exactRestartReplay":true}
+# Subtest: a killed owned process retains its lock and its durable receipt can be explicitly recovered
+ok 55 - a killed owned process retains its lock and its durable receipt can be explicitly recovered
+  ---
+  duration_ms: 543.482154
+  type: 'test'
+  ...
+# Subtest: named pipes in provisioned inputs reject startup without waiting for a writer
+ok 56 - named pipes in provisioned inputs reject startup without waiting for a writer
+  ---
+  duration_ms: 169.43913
+  type: 'test'
+  ...
+# {"namedPipeStartupInputs":["configuration","tls-key","tls-certificate","client-ca","author-key","validator"],"allRejectedWithoutTimeout":true}
+# Subtest: a named-pipe receipt withholds signing while mTLS stays responsive and exact retry recovers
+ok 57 - a named-pipe receipt withholds signing while mTLS stays responsive and exact retry recovers
+  ---
+  duration_ms: 1349.308488
+  type: 'test'
+  ...
+# {"namedPipeFault":"receipt","processPid":2312584,"rejectedStatus":503,"keysStatusDuringFault":200,"exactRetryRecovered":true,"nextSequence":2,"exitCode":0}
+# Subtest: a named-pipe validator withholds signing while mTLS stays responsive and exact retry recovers
+ok 58 - a named-pipe validator withholds signing while mTLS stays responsive and exact retry recovers
+  ---
+  duration_ms: 759.307599
+  type: 'test'
+  ...
+# {"namedPipeFault":"validator","processPid":2312684,"rejectedStatus":503,"keysStatusDuringFault":200,"exactRetryRecovered":true,"nextSequence":2,"exitCode":0}
+# Subtest: a named-pipe lock fails shutdown without blocking and permits explicit owned recovery
+ok 59 - a named-pipe lock fails shutdown without blocking and permits explicit owned recovery
+  ---
+  duration_ms: 441.380075
+  type: 'test'
+  ...
+# {"namedPipeFault":"lock","processPid":2312778,"exitCode":1,"originalLockPreserved":true,"explicitOwnedRecovery":true,"recoveryProcessPid":2312833}
+# Subtest: a readable-link audit directory refuses access until its original identity is restored
+ok 60 - a readable-link audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 733.395753
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"readable-link","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a dangling-link audit directory refuses access until its original identity is restored
+ok 61 - a dangling-link audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 735.706421
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"dangling-link","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a file audit directory refuses access until its original identity is restored
+ok 62 - a file audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 740.120362
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"file","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a missing audit directory refuses access until its original identity is restored
+ok 63 - a missing audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 747.722179
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"missing","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a empty-replacement audit directory refuses access until its original identity is restored
+ok 64 - a empty-replacement audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 731.65742
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"empty-replacement","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a copied-replacement audit directory refuses access until its original identity is restored
+ok 65 - a copied-replacement audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 730.562112
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"copied-replacement","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a relaxed-permissions audit directory refuses access until its original identity is restored
+ok 66 - a relaxed-permissions audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 740.747867
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"relaxed-permissions","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a unreadable audit directory refuses access until its original identity is restored
+ok 67 - a unreadable audit directory refuses access until its original identity is restored
+  ---
+  duration_ms: 725.352759
+  type: 'test'
+  ...
+# {"auditDirectoryFault":"unreadable","filesUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a absent signing lock refuses requests until the original owned lock returns
+ok 68 - a absent signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 1088.040775
+  type: 'test'
+  ...
+# {"auditLockFault":"absent","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a readable-link signing lock refuses requests until the original owned lock returns
+ok 69 - a readable-link signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 948.613683
+  type: 'test'
+  ...
+# {"auditLockFault":"readable-link","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a dangling-link signing lock refuses requests until the original owned lock returns
+ok 70 - a dangling-link signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 730.683153
+  type: 'test'
+  ...
+# {"auditLockFault":"dangling-link","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a directory signing lock refuses requests until the original owned lock returns
+ok 71 - a directory signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 1087.288439
+  type: 'test'
+  ...
+# {"auditLockFault":"directory","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a changed signing lock refuses requests until the original owned lock returns
+ok 72 - a changed signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 1044.203637
+  type: 'test'
+  ...
+# {"auditLockFault":"changed","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a unreadable signing lock refuses requests until the original owned lock returns
+ok 73 - a unreadable signing lock refuses requests until the original owned lock returns
+  ---
+  duration_ms: 855.574359
+  type: 'test'
+  ...
+# {"auditLockFault":"unreadable","originalReceiptUnchanged":true,"exactRetryRecovered":true,"nextSequence":2}
+# Subtest: a directory change while Java validation is running is checked again before commit
+ok 74 - a directory change while Java validation is running is checked again before commit
+  ---
+  duration_ms: 1232.491067
+  type: 'test'
+  ...
+# {"validationOwnershipFault":"directory","originalHeadRetained":true,"nextSequence":2}
+# Subtest: a lock change while Java validation is running is checked again before commit
+ok 75 - a lock change while Java validation is running is checked again before commit
+  ---
+  duration_ms: 1287.049696
+  type: 'test'
+  ...
+# {"validationOwnershipFault":"lock","originalHeadRetained":true,"nextSequence":2}
+# Subtest: shutdown through an audit-directory link preserves the original lock and receipts
+ok 76 - shutdown through an audit-directory link preserves the original lock and receipts
+  ---
+  duration_ms: 491.069073
+  type: 'test'
+  ...
+# {"auditDirectoryShutdown":true,"originalFilesPreserved":true,"processPid":2314596,"exitCode":1,"recoveryProcessPid":2314650,"exactRetryRecovered":true}
+# Subtest: a absent receipt withholds replay and restoring it returns the original result
+ok 77 - a absent receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 395.574412
+  type: 'test'
+  ...
+# Subtest: a unreadable receipt withholds replay and restoring it returns the original result
+ok 78 - a unreadable receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 416.722231
+  type: 'test'
+  ...
+# Subtest: a readable-link receipt withholds replay and restoring it returns the original result
+ok 79 - a readable-link receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 406.127549
+  type: 'test'
+  ...
+# Subtest: a dangling-link receipt withholds replay and restoring it returns the original result
+ok 80 - a dangling-link receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 413.145835
+  type: 'test'
+  ...
+# Subtest: a directory receipt withholds replay and restoring it returns the original result
+ok 81 - a directory receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 410.055694
+  type: 'test'
+  ...
+# Subtest: a checksum receipt withholds replay and restoring it returns the original result
+ok 82 - a checksum receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 409.801837
+  type: 'test'
+  ...
+# Subtest: a resealed receipt withholds replay and restoring it returns the original result
+ok 83 - a resealed receipt withholds replay and restoring it returns the original result
+  ---
+  duration_ms: 414.273996
+  type: 'test'
+  ...
+# Subtest: large receipt commits and restart verification fit a 64 MiB old-space limit
+ok 84 - large receipt commits and restart verification fit a 64 MiB old-space limit
+  ---
+  duration_ms: 3398.976132
+  type: 'test'
+  ...
+# [{"mode":"commit","count":512,"documentBytes":114767,"heapBefore":5596888,"heapUsed":5873280,"rss":66670592,"maxRssKiB":80356,"auditHead":"ac76e2cf4e0085c7635c0072e4327ad5d9b3709f57cf30f8c23710a3c634f7f3","indexedBytes":166805,"firstAndLastVerified":true,"capacityAndConflictVerified":true},{"mode":"reload","count":512,"documentBytes":114767,"heapBefore":5593784,"heapUsed":5630432,"rss":89714688,"maxRssKiB":100328,"auditHead":"ac76e2cf4e0085c7635c0072e4327ad5d9b3709f57cf30f8c23710a3c634f7f3","indexedBytes":166805,"firstAndLastVerified":true,"capacityAndConflictVerified":true}]
+# Subtest: a full 4096-record ledger preserves mTLS retries and its anchored offline audit
+ok 85 - a full 4096-record ledger preserves mTLS retries and its anchored offline audit
+  ---
+  duration_ms: 34209.279344
+  type: 'test'
+  ...
+# {"seededReceipts":4095,"realMtlSSigningRequests":1,"replayedSequences":[1,2048,4096],"documentBytes":114767,"auditHead":"444bafda9cbde5a0f7d119ace1b17b4ae292d7b8119fae75e82bc766877327c5","anchoredOfflineAuditOldSpaceMiB":64,"invalidMiddleSignatureRejected":true}
+1..85
+# tests 85
+# suites 0
+# pass 85
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 122867.473723

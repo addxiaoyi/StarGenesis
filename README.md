@@ -131,6 +131,8 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 
 P8 跨服玩家可用 `/genesis arena remote <server-id> rooms` 发现房间，`match <room>` 查询自己的席位、锁定动作和当前 revision，再执行远程入座、离组、开局、回合动作、观战和房主管理。两端须设置 `arena-relay.enabled: true` 并配置 P4 peer 密钥。房间只由所属服务器持有；远程管理使用 expected revision，动作使用 expected tick。请求最多重试 30 秒；超时结果未知，需查询后再决定是否提交新操作。旧 v1 房间可读取并在下次变更时保存为 v2。详见 [跨服竞技说明](docs/ARENA_RULESETS.md#cross-server-room-commands)。
 
+`/genesis arena roster <房间> [页码]` 可查看空闲席位、已入座玩家 UUID 和房主；每页 8 项，最多 8 页，显示当前 revision。用空闲席位加入，房主可用名册中的 UUID 移除大厅成员。跨服使用 `arena remote <server-id> roster <房间> [页码]`。查询不写存档，也不显示其他玩家的待提交动作或个人提交状态。
+
 可选 `arena-cluster` 使用 etcd 多数派复制完整房间与精确规则依赖，通过租约和每次提交的版本比较实现自动接管。`/genesis arena remote auto ...` 查询当前房间服务器并重试尚未过期的请求；网络故障或提交结果不明确时暂停写入。默认关闭，正式连接要求双向 TLS，启用前须关闭旧的本地房间。配置、容量和恢复语义见 [竞技集群说明](docs/ARENA_CLUSTER.md)。
 
 P6 跨服成员可使用 `/genesis factory remote <server-id> <factory-command...>` 查询或操作工厂所属服务器的账本，包括查单、竞价、贡献、交付、推进和工位操作。两端须启用 `protocol-relay`、互配 peer 密钥并单独设 `factory-relay.enabled: true`，代理需支持 BungeeCord 插件消息；创建工厂、创建订单和组织管理仍在工厂所属服务器执行。远程操作复用同一个工厂检查点和虚拟账本，相关边界见 [docs/FACTORY_ENGINE.md](docs/FACTORY_ENGINE.md) 与 [docs/PROTOCOL_ENGINE.md](docs/PROTOCOL_ENGINE.md)。Paper/Folia 双后端与 Velocity 3.5.1-615 各 22 项提交边界故障检查通过，包含账本/回执写入失败、进程崩溃与重放去重；仍待真人四人联机、机器断电和长时间故障验收。

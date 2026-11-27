@@ -17,6 +17,9 @@ record ArenaRelayCommand(String verb, UUID roomId, long expected, String slot, U
                     args.size() == 1 ? 1 : (int) number(args.get(1), 1, ArenaMatchService.MAX_ROOM_PAGES), null, args);
         if (args.size() < 2) throw new IllegalArgumentException(usage());
         UUID room = uuid(args.get(1));
+        if (verb.equals("roster") && (args.size() == 2 || args.size() == 3))
+            return new ArenaRelayCommand(verb, room, 0, null, null, null,
+                    args.size() == 2 ? 1 : rosterPage(args.get(2)), null, args);
         if ((verb.equals("match") || verb.equals("spectate")) && args.size() == 2)
             return new ArenaRelayCommand(verb, room, 0, null, null, null, 0, null, args);
         if (verb.equals("spectate") && args.size() == 4)
@@ -43,6 +46,10 @@ record ArenaRelayCommand(String verb, UUID roomId, long expected, String slot, U
         return (int) number(value, 0, dev.stargenesis.design.ArenaRuleset.MAX_DIMENSION - 1);
     }
 
+    static int rosterPage(String value) {
+        return (int) number(value, 1, ArenaMatchService.MAX_ROSTER_PAGES);
+    }
+
     private static UUID uuid(String value) {
         UUID id = UUID.fromString(value);
         if (!id.toString().equals(value)) throw new IllegalArgumentException("Use a canonical room/player UUID");
@@ -57,7 +64,7 @@ record ArenaRelayCommand(String verb, UUID roomId, long expected, String slot, U
     }
 
     static String usage() {
-        return "rooms [page] | match <room> | spectate <room> [x y] | join <room> <revision> <slot> | "
+        return "rooms [page] | match <room> | roster <room> [page] | spectate <room> [x y] | join <room> <revision> <slot> | "
                 + "ready/leave/stop <room> <revision> | kick <room> <revision> <player-uuid> | act <room> <tick> <action>";
     }
 }

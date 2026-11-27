@@ -85,6 +85,27 @@ class ArenaRelayTest {
     }
 
     @Test
+    void rosterPagesAreOptionalBoundedAndPreservedInAllTransportModes() {
+        assertEquals(1, ArenaRelayCommand.parse(List.of("roster", ROOM)).page());
+        for (int page = 1; page <= 8; page++) {
+            List<String> args = List.of("roster", ROOM, Integer.toString(page));
+            ArenaRelayCommand command = ArenaRelayCommand.parse(args);
+            assertEquals(page, command.page());
+            assertEquals(UUID.fromString(ROOM), command.roomId());
+            for (ArenaRelayPacket packet : List.of(request(args), request(args).coordinatedBy("hub_b"),
+                    request(args).inCluster("test_network"))) {
+                ArenaRelayPacket decoded = ArenaRelayPacketCodec.decode(ArenaRelayPacketCodec.encode(packet, SECRET),
+                        SECRET, "hub_b", Set.of("hub_a"));
+                assertEquals(command, ArenaRelayCommand.parse(decoded.arguments()));
+            }
+        }
+        for (List<String> args : List.of(List.of("roster"), List.of("roster", "0-0-0-0-1"),
+                List.of("roster", ROOM, "0"), List.of("roster", ROOM, "9"), List.of("roster", ROOM, "01"),
+                List.of("roster", ROOM, "-1"), List.of("roster", ROOM, "1.0"), List.of("roster", ROOM, "1", "2")))
+            assertThrows(IllegalArgumentException.class, () -> ArenaRelayCommand.parse(args), args.toString());
+    }
+
+    @Test
     void arenaOutboxSurvivesRestartWithoutSharingFactoryRecords(@TempDir Path data) throws IOException {
         PeerCommandOutboxStore arena = new PeerCommandOutboxStore(data, "arena-relay", 8192);
         FactoryRelayOutboxStore factory = new FactoryRelayOutboxStore(data);

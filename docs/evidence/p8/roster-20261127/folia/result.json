@@ -1,0 +1,1053 @@
+{
+  "phase": "P8 arena folia and Velocity relay",
+  "kind": "folia",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "3e7519b5f9bf25e79c4601e331db0eb87ac16e48c6aefcc3d983ab9934cd4b37",
+  "server_jar_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "backend_jar_sha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "d10dcd9f3c778693d155ec7be5c256546dc706f370cbde94f9d3a7c4f2a5e1b5",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 2308101,
+        "description": "org.bukkit.craftbukkit.Main --nogui"
+      },
+      {
+        "pid": 2311005,
+        "description": "/home/add/stargenesis/.work/server-artifacts/velocity-3.5.1-615.jar"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 2316023,
+        "jvm": "org.bukkit.craftbukkit.Main --nogui",
+        "first_observed_at": "2026-11-27T11:01:35.401Z"
+      },
+      {
+        "pid": 2317252,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -B -ntp spotless:apply -Dspotless.ratchetFrom=HEAD",
+        "first_observed_at": "2026-11-27T11:02:20.353Z"
+      },
+      {
+        "pid": 2319519,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -B -ntp spotless:apply -Dspotless.ratchetFrom=HEAD test -Dtest=DurableMarketEscrowTest",
+        "first_observed_at": "2026-11-27T11:03:50.357Z"
+      },
+      {
+        "pid": 2319946,
+        "jvm": "paper.jar nogui",
+        "first_observed_at": "2026-11-27T11:03:50.357Z"
+      },
+      {
+        "pid": 2320651,
+        "jvm": "/home/add/starcore-national-epic/target/surefire/surefirebooter-20261127110405934_3.jar /home/add/starcore-national-epic/target/surefire 2026-11-27T11-04-05_901-jvmRun1 surefire-20261127110405934_1tmp surefire_0-20261127110405934_2tmp",
+        "first_observed_at": "2026-11-27T11:04:10.348Z"
+      },
+      {
+        "pid": 2320724,
+        "jvm": "dev.starcore.starcore.module.resource.DurableMarketEscrowTest$CrashProbe /tmp/junit-6036651089836145538 924be701-de77-402d-b332-caea6e1bd3d8 reserve 81",
+        "first_observed_at": "2026-11-27T11:04:10.348Z"
+      },
+      {
+        "pid": 2321273,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -q -f /home/add/helsteramob/tools/paper-integration/random-spawn-fixture/pom.xml package",
+        "first_observed_at": "2026-11-27T11:04:35.576Z"
+      },
+      {
+        "pid": 2321562,
+        "jvm": "paper.jar nogui",
+        "first_observed_at": "2026-11-27T11:04:40.350Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 369600864256,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 2321562,
+        "description": "paper.jar nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write/search denial and SIGKILL of the owned target JVM, not machine power loss. Console-only trusted diagnostics hold production admission permits; real signed requests still travel through Velocity and the source outbox. No admission or chat limit is disabled. Maximum room pagination and movable spectator viewports are tested with synthetic fixtures.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 2315644,
+      "version": "1.21.11-14-ver/1.21.11@529aabc",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "0eabb86f267f8216e97cc89f2f34389e84db708b839faecb2080d7f6e950a7c7",
+      "log_file": "hub_a-1795777279209-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 2319324,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "9b49951ec2de92c167243e289545b0247c027b38ba64d20aa1dd27e4cf2a297f",
+      "log_file": "hub_b-1795777279209-5.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 2316318,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "546d60dcd260dc5121bc3b784f2caa04af1ba3dff86fad96124634d069c4fc45",
+      "log_file": "velocity-1795777279209-1.log"
+    }
+  },
+  "intentional_restarts": [
+    {
+      "name": "hub_b",
+      "pid": 2315932,
+      "reason": "intentional process crash",
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "log_file": "hub_b-1795777279209-1.log",
+      "log_sha256": "58db439d8f4aeef99fffa10bd7e7bbd55302994ba39e79b850c13a4787c92ac0"
+    },
+    {
+      "name": "hub_b",
+      "pid": 2317813,
+      "reason": "normal stop for expired arena request",
+      "exit_code": 0,
+      "signal": null,
+      "log_file": "hub_b-1795777279209-2.log",
+      "log_sha256": "7ea6e6dd6adb9466322ce0f6a35c27515235284fae1953dad373b0a2db381405"
+    },
+    {
+      "name": "hub_b",
+      "pid": 2318747,
+      "reason": "stop authority for gateway reconfiguration guard",
+      "exit_code": 0,
+      "signal": null,
+      "log_file": "hub_b-1795777279209-3.log",
+      "log_sha256": "cb93bf8cc389b687ca3a42ca6c1debd2a2bc02965362736f551c80d601e709e2"
+    },
+    {
+      "name": "hub_b",
+      "pid": 2319122,
+      "reason": "stop gateway and restore authority configuration",
+      "exit_code": 0,
+      "signal": null,
+      "log_file": "hub_b-1795777279209-4.log",
+      "log_sha256": "c67a5331dd2d1e750b7d4d498e5544b911cfe0282abdb5b39f3811c26879ed06"
+    }
+  ],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "远程竞技结果 | 竞技房间 18/32\n00000000-0000-0000-0000-000000002798 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002799 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=c0210e39-1e9a-4d66-a760-422544f0a8b9。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 19/32\n00000000-0000-0000-0000-0000000027a0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027a1 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=9a5f2d6d-428b-455c-b7c7-c5a04a8cb81a。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 20/32\n00000000-0000-0000-0000-0000000027a8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027a9 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=5a7f4257-7e23-4181-857f-eef8ff4853b3。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 21/32\n00000000-0000-0000-0000-0000000027b0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027b1 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=0479d142-549f-4996-91ae-bde2786d06e2。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 22/32\n00000000-0000-0000-0000-0000000027b8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027b9 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=21632c64-1500-4a99-bd44-d9f3d30c7a58。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 23/32\n00000000-0000-0000-0000-0000000027c0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027c1 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=a6803ea4-0a8c-4d79-8933-17b83f253e02。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 24/32\n00000000-0000-0000-0000-0000000027c8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027c9 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=b020c469-b145-4221-b9f0-01daeffa4932。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 25/32\n00000000-0000-0000-0000-0000000027d0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027d1 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=975e1586-ba2a-450c-9e44-1e042a61652e。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 26/32\n00000000-0000-0000-0000-0000000027d8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027d9 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=a7629fec-30c6-4eb7-b897-a5fcd1b1bde8。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 27/32\n00000000-0000-0000-0000-0000000027e0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027e1 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=53038e3f-da34-4758-940d-51c63b7cf072。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 28/32\n00000000-0000-0000-0000-0000000027e8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027e9 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=474cb91c-e707-470c-b956-e60a633ee8e5。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 29/32\n00000000-0000-0000-0000-0000000027f0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027f1 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=62b6c1fc-8959-46ed-a94b-9b489b7dae33。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 30/32\n00000000-0000-0000-0000-0000000027f8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027f9 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=1dce042e-ea6f-422b-b387-b4656637794f。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 31/32\n00000000-0000-0000-0000-000000002800 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002801 | nnnnnnnnnnnnnnnnnnnn",
+        "跨服竞技请求已持久排队，requestId=64fb837a-434f-4626-87ba-b55e2e18ca71。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 32/32\n00000000-0000-0000-0000-000000002808 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002809 | nnnnnnnnnnnnnnnnnnnn",
+        "远程竞技命令无效：Number outside allowed range"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "localhost",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game",
+        "跨服竞技请求已持久排队，requestId=76d9f9c0-2cf0-4f36-a8e8-c4020e0af0f4。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间已停止并删除。",
+        "跨服竞技请求已持久排队，requestId=54cf98e7-8b19-48be-9c94-56689840698f。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间已停止并删除。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgArenaBlue": {
+      "username": "SgArenaBlue",
+      "host": "localhost",
+      "uuid": "c2f17ff2-e8bb-3ca6-baee-8ace54bc9ae2",
+      "messages": [
+        "SgArenaBlue joined the game",
+        "SgArenaPeer joined the game",
+        "SgArenaWatch joined the game",
+        "SgRelaySource left the game",
+        "SgRelaySource joined the game",
+        "跨服竞技请求已持久排队，requestId=bfa91b7b-c2a3-4421-b738-54d230279966。有效期 30 秒。",
+        "远程竞技结果 | 已加入竞技房间 9afa395b-38cc-49a5-8ace-77dd039c7049 的 blue:1。",
+        "竞技对局开始。使用 /genesis arena act 9afa395b-38cc-49a5-8ace-77dd039c7049 0 wait 提交单位动作；未提交动作将在 30 秒后视为等待。",
+        "跨服竞技请求已持久排队，requestId=a12acfdf-5c7b-40d3-98d7-a8c5abae9dd6。有效期 30 秒。",
+        "远程竞技结果 | tick 0/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(0,1)] | hash b6556a61aadb | revision 10 | 已提交本回合动作 3/4",
+        "9afa395b-38cc-49a5-8ace-77dd039c7049 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 11 | 动作 0/4",
+        "跨服竞技请求已持久排队，requestId=38305ac9-f500-437e-ad2d-1d1b41449bf5。有效期 30 秒。",
+        "远程竞技请求超时，结果未知；请查询房间当前状态后再提交新操作。",
+        "跨服竞技请求已持久排队，requestId=325d7fa2-a082-48e9-aaf4-63143a2df504。有效期 30 秒。",
+        "远程竞技结果 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 14 | 已提交本回合动作 3/4",
+        "9afa395b-38cc-49a5-8ace-77dd039c7049 | tick 2/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(2,1)] | hash a463308f977f | revision 15 | 动作 0/4",
+        "SgRelayTarget joined the game",
+        "竞技房间已停止。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgArenaPeer": {
+      "username": "SgArenaPeer",
+      "host": "localhost",
+      "uuid": "655d5010-a2ec-39df-8ab7-4774bac695c5",
+      "messages": [
+        "SgArenaPeer joined the game",
+        "SgArenaWatch joined the game",
+        "SgRelaySource left the game",
+        "SgRelaySource joined the game",
+        "跨服竞技请求已持久排队，requestId=013db408-b3a3-4824-8608-e81be461f8b8。有效期 30 秒。",
+        "远程竞技结果 | 已加入竞技房间 9afa395b-38cc-49a5-8ace-77dd039c7049 的 blue:2。",
+        "竞技对局开始。使用 /genesis arena act 9afa395b-38cc-49a5-8ace-77dd039c7049 0 wait 提交单位动作；未提交动作将在 30 秒后视为等待。",
+        "跨服竞技请求已持久排队，requestId=deeebf21-2490-4e6b-af35-fe0e22e51d4e。有效期 30 秒。",
+        "远程竞技结果 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 11 | 已提交本回合动作 0/4",
+        "跨服竞技请求已持久排队，requestId=d29ff897-ddfb-447a-88ed-772f49885c3c。有效期 30 秒。",
+        "远程竞技结果 | tick 2/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(2,1)] | hash a463308f977f | revision 15 | 已提交本回合动作 0/4",
+        "SgRelayTarget joined the game",
+        "竞技房间已停止。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgArenaWatch": {
+      "username": "SgArenaWatch",
+      "host": "localhost",
+      "uuid": "863b9b76-a791-3b59-a482-29a8002c9d58",
+      "messages": [
+        "远程竞技结果 | 竞技操作未完成：Spectators cannot submit match actions",
+        "跨服竞技请求已持久排队，requestId=71b006ac-1e3e-48d4-810c-4265b9a4538a。有效期 30 秒。",
+        "远程竞技结果 | 竞技席位 1/1 | 9afa395b-38cc-49a5-8ace-77dd039c7049 | revision 12 | 对局中，席位已锁定 | 已入座 4/4 | 房主 d0b5e70c-681a-3409-b706-b8dcb1ff5dce\nblue:1 | c2f17ff2-e8bb-3ca6-baee-8ace54bc9ae2\nblue:2 | 655d5010-a2ec-39df-8ab7-4774bac695c5\nred:1 | d0b5e70c-681a-3409-b706-b8dcb1ff5dce | 房主\nred:2 | ed72fb90-7439-3",
+        "跨服竞技请求已持久排队，requestId=10b72026-be77-4efe-a53c-30a205a111ee。有效期 30 秒。",
+        "远程竞技结果 | 竞技席位 1/1 | 9afa395b-38cc-49a5-8ace-77dd039c7049 | revision 12 | 对局中，席位已锁定 | 已入座 4/4 | 房主 d0b5e70c-681a-3409-b706-b8dcb1ff5dce\nblue:1 | c2f17ff2-e8bb-3ca6-baee-8ace54bc9ae2\nblue:2 | 655d5010-a2ec-39df-8ab7-4774bac695c5\nred:1 | d0b5e70c-681a-3409-b706-b8dcb1ff5dce | 房主\nred:2 | ed72fb90-7439-3",
+        "跨服竞技请求已持久排队，requestId=65689dad-6c17-4920-95c5-3f389a997762。有效期 30 秒。",
+        "远程竞技结果 | 你的座位 未入座 | 你的待提交动作 无 | 9afa395b-38cc-49a5-8ace-77dd039c7049 | tick 1/1200 | ACTIVE | [blue 控点=0 积分=0, red 控点=0 积分=0] | 单位 [blue:1@(15,15), blue:2@(15,14), red:1@(0,0), red:2@(1,1)] | hash 39c37f002355 | revision 12 | 动作 1/4",
+        "SgRelayTarget joined the game",
+        "跨服竞技请求已持久排队，requestId=33fd67d5-52f1-498a-b43d-65ae61a69a83。有效期 30 秒。",
+        "远程竞技结果 | 观战 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | tick 0/16 | ACTIVE | [t0xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t1xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t2xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t3xx",
+        "跨服竞技请求已持久排队，requestId=19731683-5c4e-4ef2-94c8-c319bd60bb96。有效期 30 秒。",
+        "远程竞技结果 | 观战 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | tick 0/16 | ACTIVE | [t0xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t1xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t2xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t3xx",
+        "跨服竞技请求已持久排队，requestId=56e9cec8-fc16-4ff2-a254-ee3b42175961。有效期 30 秒。",
+        "远程竞技结果 | 观战 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | tick 0/16 | ACTIVE | [t0xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t1xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t2xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t3xx",
+        "跨服竞技请求已持久排队，requestId=2d6ae04b-0204-4083-84b7-d4f3b9dc0cbc。有效期 30 秒。",
+        "远程竞技结果 | 竞技席位 1/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt0xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000004f1f | 房主\nt0xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007531\nt0xxxxxxxxxxxxxxxxxxxxxx:3 | 00",
+        "跨服竞技请求已持久排队，requestId=89d44de1-0e97-441b-819c-93089578aec5。有效期 30 秒。",
+        "远程竞技结果 | 竞技席位 2/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt1xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007538\nt1xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007539\nt1xxxxxxxxxxxxxxxxxxxxxx:3 | 0000000",
+        "跨服竞技请求已持久排队，requestId=7f32f9ea-8380-4c73-bf72-d6092fdf423d。有效期 30 秒。",
+        "远程竞技结果 | 竞技席位 3/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt2xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007540\nt2xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007541\nt2xxxxxxxxxxxxxxxxxxxxxx:3 | 0000000",
+        "跨服竞技请求已持久排队，requestId=6190b4cf-ea3e-4b56-9b11-48275726b5d0。有效期 30 秒。",
+        "远程竞技结果 | 竞技席位 4/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt3xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007548\nt3xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007549\nt3xxxxxxxxxxxxxxxxxxxxxx:3 | 0000000",
+        "跨服竞技请求已持久排队，requestId=e718a760-8bf9-49d6-ac31-c1238f5073af。有效期 30 秒。",
+        "远程竞技结果 | 竞技席位 5/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt4xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007550\nt4xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007551\nt4xxxxxxxxxxxxxxxxxxxxxx:3 | 0000000",
+        "跨服竞技请求已持久排队，requestId=b4a942d4-465f-41af-b9e6-03125cd30d42。有效期 30 秒。",
+        "远程竞技结果 | 竞技席位 6/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt5xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007558\nt5xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007559\nt5xxxxxxxxxxxxxxxxxxxxxx:3 | 0000000",
+        "跨服竞技请求已持久排队，requestId=5ed18c5c-3e23-4a9e-99d0-6067885bf45f。有效期 30 秒。",
+        "远程竞技结果 | 竞技席位 7/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt6xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007560\nt6xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007561\nt6xxxxxxxxxxxxxxxxxxxxxx:3 | 0000000",
+        "跨服竞技请求已持久排队，requestId=3204c3ad-801e-4c4d-8237-f34516e88778。有效期 30 秒。",
+        "远程竞技结果 | 竞技席位 8/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt7xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007568\nt7xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007569\nt7xxxxxxxxxxxxxxxxxxxxxx:3 | 0000000"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgArenaOther": {
+      "username": "SgArenaOther",
+      "host": "127.0.0.1",
+      "uuid": "07fcfe25-6c5d-332b-95a4-ed24390d947c",
+      "messages": [
+        "SgArenaOther joined the game",
+        "竞技房间已创建 6a5acff8-d626-4c82-9ee5-14b7224fe6c0，规则 genesis:arena_ruleset@1.1.0。使用 /genesis arena roster 6a5acff8-d626-4c82-9ee5-14b7224fe6c0 查看空闲席位。",
+        "SgRelaySource joined the game",
+        "SgRelaySource left the game",
+        "竞技房间已停止并删除。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "secondary lobby test complete"
+        }
+      ]
+    },
+    "SgArenaCarrier": {
+      "username": "SgArenaCarrier",
+      "host": "127.0.0.1",
+      "uuid": "afbfaf13-e07e-321d-8b3b-03fbdc7510d2",
+      "messages": [
+        "SgArenaCarrier joined the game",
+        "SgRelayTarget left the game"
+      ],
+      "events": [
+        {
+          "event": "kicked",
+          "reason": "[object Object]"
+        },
+        {
+          "event": "end",
+          "reason": "socketClosed"
+        }
+      ]
+    },
+    "SgArenaGuard": {
+      "username": "SgArenaGuard",
+      "host": "127.0.0.1",
+      "uuid": "4a3b7a88-bf51-30b6-aff1-1e9c9baf10c6",
+      "messages": [
+        "SgArenaGuard joined the game",
+        "竞技房间未能恢复：Arena gateway has existing local rooms; restore the prior configuration and close or migrate them while all affected servers are stopped. No room was changed."
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "restore authority configuration"
+        }
+      ]
+    },
+    "SgArenaRestored": {
+      "username": "SgArenaRestored",
+      "host": "127.0.0.1",
+      "uuid": "39b9616a-d37c-329c-9a31-a678e0abedb2",
+      "messages": [
+        "SgArenaRestored joined the game",
+        "SgArenaViews joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgArenaViews": {
+      "username": "SgArenaViews",
+      "host": "127.0.0.1",
+      "uuid": "cfa97845-92f5-372c-8ce9-142e5d04f2fb",
+      "messages": [
+        "SgArenaViews joined the game",
+        "竞技房间 32/32\n00000000-0000-0000-0000-000000002808 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002809 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "观战 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | tick 0/16 | ACTIVE | [t0xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t1xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t2xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t3xxxxxxxxxxx",
+        "观战 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | tick 0/16 | ACTIVE | [t0xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t1xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t2xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t3xxxxxxxxxxx",
+        "竞技席位 1/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt0xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000004f1f | 房主\nt0xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007531\nt0xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-00",
+        "竞技席位 2/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt1xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007538\nt1xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007539\nt1xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-00",
+        "竞技席位 3/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt2xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007540\nt2xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007541\nt2xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-00",
+        "竞技席位 4/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt3xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007548\nt3xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007549\nt3xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-00",
+        "竞技席位 5/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt4xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007550\nt4xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007551\nt4xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-00",
+        "竞技席位 6/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt5xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007558\nt5xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007559\nt5xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-00",
+        "竞技席位 7/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt6xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007560\nt6xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007561\nt6xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-00",
+        "竞技席位 8/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt7xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007568\nt7xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007569\nt7xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-00",
+        "观战坐标须为 0..127 的整数，并在地图范围内。",
+        "竞技操作未完成：房间页码须为 1..32"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "gateway_refuses_local_creation_and_room_operations": true,
+    "roster_empty_lobby_host_and_actual_page_limits": true,
+    "remote_room_discovery": true,
+    "remote_uuid_takes_one_seat": true,
+    "join_packet_replay_preserves_checkpoint": true,
+    "roster_reveals_new_vacancy_and_identifies_seated_host": true,
+    "delayed_join_cannot_restore_a_left_seat": true,
+    "one_network_membership_survives_backend_switch": true,
+    "roster_maps_actual_local_and_remote_players_to_exact_slots": true,
+    "remote_seat_and_host_checks_preserve_checkpoint": true,
+    "remote_participants_receive_start_notification": true,
+    "remote_spectator_cannot_act": true,
+    "same_pending_action_retry_does_not_rewrite": true,
+    "remote_locked_action_cannot_change": true,
+    "failed_remote_turn_keeps_previous_checkpoint_and_outbox": true,
+    "remote_turn_retry_advances_once": true,
+    "completed_action_replay_cannot_advance_again": true,
+    "roster_does_not_reveal_locked_actions_before_crash": true,
+    "room_revision_and_partial_input_survive_crash": true,
+    "roster_after_crash_matches_exact_committed_roster": true,
+    "remote_status_reports_callers_own_seat_and_locked_action": true,
+    "spectator_status_does_not_disclose_another_players_pending_action": true,
+    "replayed_partial_after_crash_is_idempotent": true,
+    "offline_request_expires_without_late_execution": true,
+    "expired_offline_action_did_not_enter_room": true,
+    "recovered_move_applies_once": true,
+    "room_has_one_authoritative_backend": true,
+    "remote_host_can_stop_using_current_revision": true,
+    "host_stop_removes_authoritative_room": true,
+    "different_network_modes_are_rejected_before_room_access": true,
+    "gateway_reconfiguration_preserves_existing_checkpoint": true,
+    "restoring_authority_config_recovers_original_room": true,
+    "recovered_authority_room_can_be_closed": true,
+    "all_256_rooms_reachable_over_32_untruncated_remote_pages": true,
+    "local_and_remote_last_page_are_identical": true,
+    "local_and_remote_viewports_reach_opposite_map_corners_with_distinct_team_glyphs": true,
+    "eight_team_legend_is_complete": true,
+    "all_64_seats_and_player_uuids_reachable_in_read_only_storage": true,
+    "query_pages_viewports_and_invalid_coordinates_leave_all_256_checkpoints_unchanged": true,
+    "real_settlement_stays_disabled": true
+  },
+  "passed": true,
+  "arena_authority": "hub_b",
+  "arena_scenario_sha256": "139ddfe8297b294e296d83578c07099b1d2d88589f5f9c1207e291299aa29a2a",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "admission_fixture": {
+    "jar_sha256": "dfe32f8dd9b3e93528bdb19567f77e36f94041f29ac31b22bab160428397452d",
+    "sources": {
+      "ArenaInputFixture.java": "93790403a660b060a2175d5e45a5958f2045db4e6d61f7b074765f2e23a36732",
+      "plugin.yml": "4529ec202a47138c6f2df1e767ee40366021a9c652349741294bb97c57c529a2"
+    }
+  },
+  "arena_room_id": "9afa395b-38cc-49a5-8ace-77dd039c7049",
+  "arena_query_views": {
+    "pages": [
+      {
+        "page": 1,
+        "utf8_bytes": 1913,
+        "text": "竞技房间 1/32\n00000000-0000-0000-0000-000000002710 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002711 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002712 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002713 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002714 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002715 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002716 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002717 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 2,
+        "utf8_bytes": 1913,
+        "text": "竞技房间 2/32\n00000000-0000-0000-0000-000000002718 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002719 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000271a | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000271b | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000271c | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000271d | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000271e | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000271f | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 3,
+        "utf8_bytes": 1913,
+        "text": "竞技房间 3/32\n00000000-0000-0000-0000-000000002720 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002721 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002722 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002723 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002724 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002725 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002726 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002727 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 4,
+        "utf8_bytes": 1913,
+        "text": "竞技房间 4/32\n00000000-0000-0000-0000-000000002728 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002729 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000272a | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000272b | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000272c | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000272d | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000272e | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000272f | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 5,
+        "utf8_bytes": 1913,
+        "text": "竞技房间 5/32\n00000000-0000-0000-0000-000000002730 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002731 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002732 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002733 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002734 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002735 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002736 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002737 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 6,
+        "utf8_bytes": 1913,
+        "text": "竞技房间 6/32\n00000000-0000-0000-0000-000000002738 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002739 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000273a | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000273b | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000273c | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000273d | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000273e | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000273f | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 7,
+        "utf8_bytes": 1913,
+        "text": "竞技房间 7/32\n00000000-0000-0000-0000-000000002740 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002741 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002742 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002743 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002744 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002745 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002746 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002747 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 8,
+        "utf8_bytes": 1913,
+        "text": "竞技房间 8/32\n00000000-0000-0000-0000-000000002748 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002749 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000274a | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000274b | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000274c | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000274d | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000274e | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000274f | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 9,
+        "utf8_bytes": 1913,
+        "text": "竞技房间 9/32\n00000000-0000-0000-0000-000000002750 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002751 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002752 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002753 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002754 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002755 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002756 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002757 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 10,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 10/32\n00000000-0000-0000-0000-000000002758 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002759 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000275a | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000275b | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000275c | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000275d | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000275e | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000275f | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 11,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 11/32\n00000000-0000-0000-0000-000000002760 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002761 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002762 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002763 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002764 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002765 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002766 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002767 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 12,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 12/32\n00000000-0000-0000-0000-000000002768 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002769 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000276a | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000276b | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000276c | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000276d | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000276e | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000276f | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 13,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 13/32\n00000000-0000-0000-0000-000000002770 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002771 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002772 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002773 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002774 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002775 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002776 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002777 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 14,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 14/32\n00000000-0000-0000-0000-000000002778 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002779 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000277a | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000277b | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000277c | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000277d | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000277e | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000277f | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 15,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 15/32\n00000000-0000-0000-0000-000000002780 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002781 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002782 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002783 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002784 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002785 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002786 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002787 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 16,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 16/32\n00000000-0000-0000-0000-000000002788 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002789 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000278a | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000278b | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000278c | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000278d | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000278e | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000278f | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 17,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 17/32\n00000000-0000-0000-0000-000000002790 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002791 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002792 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002793 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002794 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002795 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002796 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002797 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 18,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 18/32\n00000000-0000-0000-0000-000000002798 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002799 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000279a | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000279b | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000279c | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000279d | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000279e | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000279f | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 19,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 19/32\n00000000-0000-0000-0000-0000000027a0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027a1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027a2 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027a3 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027a4 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027a5 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027a6 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027a7 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 20,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 20/32\n00000000-0000-0000-0000-0000000027a8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027a9 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027aa | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ab | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ac | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ad | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ae | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027af | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 21,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 21/32\n00000000-0000-0000-0000-0000000027b0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027b1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027b2 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027b3 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027b4 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027b5 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027b6 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027b7 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 22,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 22/32\n00000000-0000-0000-0000-0000000027b8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027b9 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ba | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027bb | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027bc | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027bd | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027be | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027bf | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 23,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 23/32\n00000000-0000-0000-0000-0000000027c0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027c1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027c2 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027c3 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027c4 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027c5 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027c6 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027c7 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 24,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 24/32\n00000000-0000-0000-0000-0000000027c8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027c9 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ca | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027cb | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027cc | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027cd | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ce | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027cf | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 25,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 25/32\n00000000-0000-0000-0000-0000000027d0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027d1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027d2 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027d3 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027d4 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027d5 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027d6 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027d7 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 26,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 26/32\n00000000-0000-0000-0000-0000000027d8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027d9 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027da | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027db | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027dc | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027dd | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027de | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027df | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 27,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 27/32\n00000000-0000-0000-0000-0000000027e0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027e1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027e2 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027e3 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027e4 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027e5 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027e6 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027e7 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 28,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 28/32\n00000000-0000-0000-0000-0000000027e8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027e9 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ea | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027eb | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ec | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ed | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ee | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ef | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 29,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 29/32\n00000000-0000-0000-0000-0000000027f0 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027f1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027f2 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027f3 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027f4 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027f5 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027f6 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027f7 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 30,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 30/32\n00000000-0000-0000-0000-0000000027f8 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027f9 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027fa | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027fb | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027fc | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027fd | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027fe | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-0000000027ff | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 31,
+        "utf8_bytes": 1914,
+        "text": "竞技房间 31/32\n00000000-0000-0000-0000-000000002800 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002801 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002802 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002803 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002804 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002805 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002806 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002807 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始"
+      },
+      {
+        "page": 32,
+        "utf8_bytes": 1916,
+        "text": "竞技房间 32/32\n00000000-0000-0000-0000-000000002808 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-000000002809 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000280a | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000280b | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000280c | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000280d | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000280e | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 0/64 座位 | revision 0 | 等待房主开始\n00000000-0000-0000-0000-00000000280f | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | 64/64 座位 | revision 64 | 等待房主开始"
+      }
+    ],
+    "corners": [
+      {
+        "x": 0,
+        "y": 0,
+        "text": "观战 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | tick 0/16 | ACTIVE | [t0xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t1xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t2xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t3xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t4xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t5xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t6xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t7xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0] | hash 3d3da01ccfbf | revision 64 | 座位 64/64 | 视窗 x=0..4 y=0..2\n.....\n.....\n.....\n图例 . 空格 # 障碍 o 目标 | [A=t0xxxxxxxxxxxxxxxxxxxxxx, C=t1xxxxxxxxxxxxxxxxxxxxxx, D=t2xxxxxxxxxxxxxxxxxxxxxx, E=t3xxxxxxxxxxxxxxxxxxxxxx, F=t4xxxxxxxxxxxxxxxxxxxxxx, G=t5xxxxxxxxxxxxxxxxxxxxxx, H=t6xxxxxxxxxxxxxxxxxxxxxx, I=t7xxxxxxxxxxxxxxxxxxxxxx]"
+      },
+      {
+        "x": 127,
+        "y": 127,
+        "text": "观战 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd@999999.999999.999999 | tick 0/16 | ACTIVE | [t0xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t1xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t2xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t3xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t4xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t5xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t6xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0, t7xxxxxxxxxxxxxxxxxxxxxx 控点=0 积分=0] | hash 3d3da01ccfbf | revision 64 | 座位 64/64 | 视窗 x=123..127 y=125..127\nGGGGG\nHHHHH\nIIIII\n图例 . 空格 # 障碍 o 目标 | [A=t0xxxxxxxxxxxxxxxxxxxxxx, C=t1xxxxxxxxxxxxxxxxxxxxxx, D=t2xxxxxxxxxxxxxxxxxxxxxx, E=t3xxxxxxxxxxxxxxxxxxxxxx, F=t4xxxxxxxxxxxxxxxxxxxxxx, G=t5xxxxxxxxxxxxxxxxxxxxxx, H=t6xxxxxxxxxxxxxxxxxxxxxx, I=t7xxxxxxxxxxxxxxxxxxxxxx]"
+      }
+    ],
+    "legend": "图例 . 空格 # 障碍 o 目标 | [A=t0xxxxxxxxxxxxxxxxxxxxxx, C=t1xxxxxxxxxxxxxxxxxxxxxx, D=t2xxxxxxxxxxxxxxxxxxxxxx, E=t3xxxxxxxxxxxxxxxxxxxxxx, F=t4xxxxxxxxxxxxxxxxxxxxxx, G=t5xxxxxxxxxxxxxxxxxxxxxx, H=t6xxxxxxxxxxxxxxxxxxxxxx, I=t7xxxxxxxxxxxxxxxxxxxxxx]",
+    "checkpoints": {
+      "00000000-0000-0000-0000-000000002710.match": "5e5804cd5543bee98eff248ab246796d9aafc1d631101a491f6752c818ce3b0d",
+      "00000000-0000-0000-0000-000000002711.match": "10be3afa4158a44ed71f56837459491bfcccde96e6517de5a1ac51bc24e3b035",
+      "00000000-0000-0000-0000-000000002712.match": "094f4d1ba284de32bd5621e459f6e90cada4941f76d1aa91cf9cb8334e369bf6",
+      "00000000-0000-0000-0000-000000002713.match": "a27c9742b12e97930832ad05cf3f49407e9b47e0f496567aac03f04acd2ef1c1",
+      "00000000-0000-0000-0000-000000002714.match": "d8c25ed7913eed46fee4b0d0f0c41f7b1db2583d0f799f96084517bcc45f205a",
+      "00000000-0000-0000-0000-000000002715.match": "cc83e3cd206a7f7285820961aa58b883f4f8ba01a38650fc6dd81f3082f6629a",
+      "00000000-0000-0000-0000-000000002716.match": "b6be2cf36c05776e28815c0fe1ab8e3d59e1eb4ac5ae9b2bf00735ba51e3ed5d",
+      "00000000-0000-0000-0000-000000002717.match": "82c6de904b311f32263714f11d25f2a8fe482776d6d0fbc211e037ce40d6c145",
+      "00000000-0000-0000-0000-000000002718.match": "88fbf7f2add70760277a2d065f04a710628e5f49a5318cbb241acf7f54d175a3",
+      "00000000-0000-0000-0000-000000002719.match": "aad5c6d57b477b748996979483b264a61c665db482e68efc0125a7e2a90e0fa8",
+      "00000000-0000-0000-0000-00000000271a.match": "54fd50f7d41eaefe217f1d66806f1d77a15590742d92c7b9a686dd49313215fa",
+      "00000000-0000-0000-0000-00000000271b.match": "7c9fca459a2fe01425bfa8226cccdde6733a9add68c804ddbf57c1690ffa627d",
+      "00000000-0000-0000-0000-00000000271c.match": "b222ed77c76ed4b8c43fe9d3ed835bc87954c49f9d7b0af50c1bd3833d7a6a86",
+      "00000000-0000-0000-0000-00000000271d.match": "7f9c1273f2e44eb0a15870e53e4d71f2426f88bf4dd950c4502aaf283cd01c9d",
+      "00000000-0000-0000-0000-00000000271e.match": "17df4a69871b8a12cd11f076d37a3799b4da8df2367c769e4de224cf268ceb49",
+      "00000000-0000-0000-0000-00000000271f.match": "77d6b5579cd96e493f4bb0970216f45808914dabdc680bfd41751d1a4ac18a44",
+      "00000000-0000-0000-0000-000000002720.match": "df3e0b1486fccb90ad19169050993288d4e91c994e46a76ac23475a71a7250aa",
+      "00000000-0000-0000-0000-000000002721.match": "7aae37f5edc563c7bc5c289d1d20fab2ebef1fcc03b4d222229ada23bd78d8c2",
+      "00000000-0000-0000-0000-000000002722.match": "b0cea83e79903918bca925688709ac00090914d6f634ca215710e8669dfd5318",
+      "00000000-0000-0000-0000-000000002723.match": "4eae43657de1484208aaf383a63600a0c4f1bc239da27c63a01f32e97dfea097",
+      "00000000-0000-0000-0000-000000002724.match": "0fbc5e84301726eeb271a901101496d1b047a0a36c383cc4fc70d6ebe045a6c2",
+      "00000000-0000-0000-0000-000000002725.match": "bbc62152b7533f8bae783110bedd679cc04a4fe446af2c881416dfcddf3633c8",
+      "00000000-0000-0000-0000-000000002726.match": "996683639bba626be142c37d4b67480788bf3d3065ae4ef3574d5d33f9368117",
+      "00000000-0000-0000-0000-000000002727.match": "4fa4a05bd6a240f12af977ef100472e33e89617829f9a8884b28007bb374d3dd",
+      "00000000-0000-0000-0000-000000002728.match": "ef9da1c9de5c4e1705b8721260beffaac89d99458bbc887cf59cd37bcc74d287",
+      "00000000-0000-0000-0000-000000002729.match": "36addfcaaf9d7ab6850f3c3bfa6a8b7ea050d9807add3131765433c24d8d562d",
+      "00000000-0000-0000-0000-00000000272a.match": "c9840de2b7a8346af2cbda46c6910fbb747ddd1a7bce5669eefc8e7d1f3f92e6",
+      "00000000-0000-0000-0000-00000000272b.match": "933906c4fe48f95ded64d6bfc3c3f2441d81572daadd5c912f29d98c9c0f5fb8",
+      "00000000-0000-0000-0000-00000000272c.match": "0face7be0aec217e4e0e5866fe1b589dddc7608f602e46eeb75a5a982f3de3a1",
+      "00000000-0000-0000-0000-00000000272d.match": "1586ab3c05d3cd3260df96a914c5a153036de8c2cf57bd99d85efd323da2b91c",
+      "00000000-0000-0000-0000-00000000272e.match": "13bb278d584921eaa35844d3fcf26c273a4a6336920d47baa7ce0af2f4927546",
+      "00000000-0000-0000-0000-00000000272f.match": "26f552be5ba3d522c04de554d855f0248024ce189c2eb71143d8ced12ed4e01c",
+      "00000000-0000-0000-0000-000000002730.match": "e1a61914a2929478378dddf9f85ad4ec826589e6bbb6350d655a1c35b8511f80",
+      "00000000-0000-0000-0000-000000002731.match": "63b29792093a0ba7b67aa5a4d8e8381c28d23463b16edbcee7caec117f26cf97",
+      "00000000-0000-0000-0000-000000002732.match": "6525399e075c2c7c01bfa4046fcf6edb483f9922936f5a438cb3905af15d942a",
+      "00000000-0000-0000-0000-000000002733.match": "fab4aaa9df95c4816da35613b3afe5af315270203718163aceecfbd1d80287b1",
+      "00000000-0000-0000-0000-000000002734.match": "c1299fe2aaeab5b8dcd40ae519ffb78a161559a8c2ee7f4bc0a14ac220ac90f2",
+      "00000000-0000-0000-0000-000000002735.match": "78b1fd232f93264cc3bf42dac34a645aa5ea44b9c55634d614242aa8d65a1c00",
+      "00000000-0000-0000-0000-000000002736.match": "63b6bb382fe92a4518c8011ddc72d7d9784524ebc0182af37b8a2e6f4e09f871",
+      "00000000-0000-0000-0000-000000002737.match": "1d288ea48c7f71c9af11df6da27ea21ed68768de3f381b0ebae013b30bf8f2cd",
+      "00000000-0000-0000-0000-000000002738.match": "f064e556f08da2b953484032f705e0c91ad504b2ab79401aacbe681b332c6bff",
+      "00000000-0000-0000-0000-000000002739.match": "d0154f99af9d643cb21d1ed46c8ada21b07a003c799bd62c8ca1995b26e3a14c",
+      "00000000-0000-0000-0000-00000000273a.match": "2a6b6d6d3d603acdb8f25e847e201b74170fd13bb54c13c728edcc15f1991b61",
+      "00000000-0000-0000-0000-00000000273b.match": "35bebd8e6785f1b950ac3ce43fc19483b3a12d5d188d9bd610299733f2f95836",
+      "00000000-0000-0000-0000-00000000273c.match": "7ac39ea4cf9b51aaf99a0b023b1d7ac01f0a0c2731fd0f8ad0a2302321cb57dc",
+      "00000000-0000-0000-0000-00000000273d.match": "29be4deb3375613fe80c75168ff82d8db2a091662257b08078afa16f5fc45731",
+      "00000000-0000-0000-0000-00000000273e.match": "8e5350cc2d53d67c3616213d61eb245ac7560ac5cffba0644f6219e5a714a3c8",
+      "00000000-0000-0000-0000-00000000273f.match": "d392f0793ed493d538ded5c52f3df09f5c78f26b132c1096c1d33a255c7f6d15",
+      "00000000-0000-0000-0000-000000002740.match": "4eaa3a36d300ed6d3fa65fe4f6a98eef428702ad4bfdb2be5eb615e2ab6b9baf",
+      "00000000-0000-0000-0000-000000002741.match": "e32530158ef072c2e513ada1c8f9591990e9ad4fdaf36dcf783f1ea86d719073",
+      "00000000-0000-0000-0000-000000002742.match": "08a20dcab7bc42b89941d508bc28e848e56ee7bd2d3222c487cb8c113d0f9b95",
+      "00000000-0000-0000-0000-000000002743.match": "abd0eb63f6e414f5b3af32aba0b06238ca5134eb2a483b3ae1b59b5d642fab3f",
+      "00000000-0000-0000-0000-000000002744.match": "7174493a0bbd0e871d39a939573e6555a5b07f906785d6110262364547ae488a",
+      "00000000-0000-0000-0000-000000002745.match": "06e248b061188c06c1700855125845459132455b5c686652e424b58239f16f2b",
+      "00000000-0000-0000-0000-000000002746.match": "e40dd92677e08be21de02accfde0c59c6f74ddd750d337a3aeb031b68911b68e",
+      "00000000-0000-0000-0000-000000002747.match": "71349973be2de5b7751bc27a3fc080e3fb7ccfe53850d8d54362233ab934e46e",
+      "00000000-0000-0000-0000-000000002748.match": "8a28dc92705b0669657b3bc02649fec8c3321bd23b673973ebf037ac4562dae4",
+      "00000000-0000-0000-0000-000000002749.match": "e4e2884cd941ab3e430221d83226a058f199b35b3149d51121ee460ae767724c",
+      "00000000-0000-0000-0000-00000000274a.match": "013d1444ce47160df71bc246693551a46f68b03f9719ce6abf778934e88436cd",
+      "00000000-0000-0000-0000-00000000274b.match": "6b38215341b0b996cfd4054ff59ce8d64cee542b4448442274b846a90c8e585a",
+      "00000000-0000-0000-0000-00000000274c.match": "060224fc62445ac95b92926df1d44a43476326986e11ea2bdf4fc8aad3fd5ad6",
+      "00000000-0000-0000-0000-00000000274d.match": "d389ff05afb4af126002e09f6d7d8a47d3507a86f6803c15f606b9e0fec5c973",
+      "00000000-0000-0000-0000-00000000274e.match": "85c4f5498d14f139396cb21bce6991df3cd87d02e3a2bf6b9b04b6a1f3b1bdbd",
+      "00000000-0000-0000-0000-00000000274f.match": "a1736aaf4f0dd207ec2ea2261e242472867125764bd45e9a17c89b4083fcb9d5",
+      "00000000-0000-0000-0000-000000002750.match": "fc4349c6d1183a567cf923106ca2f81a1f394bc56ba4be8872549baed0ad587b",
+      "00000000-0000-0000-0000-000000002751.match": "67ff20c8b5d2d6c72ebd9db58ba4f946c2106c85f017dac9d6b0297d9bf7d6bd",
+      "00000000-0000-0000-0000-000000002752.match": "15b13865b0ceb979a443492a4d4391c63f11409649d96196e25d234616cbf92e",
+      "00000000-0000-0000-0000-000000002753.match": "e38580e3f46e2d25a085401d88edc4e6ad325c2e03f799a802ea340f2db9344f",
+      "00000000-0000-0000-0000-000000002754.match": "51801aa4485015899a358be71ba565ef8a0818b0eb84e1972f9be02a55e95251",
+      "00000000-0000-0000-0000-000000002755.match": "c4539eaf718d264f7ff8dc0da50cdf8aca9929fb63e8b5dffb015ca5283f3d78",
+      "00000000-0000-0000-0000-000000002756.match": "dbc7e53b8101aed15da644c3f63999728bc574eeb385e893d662d2acb11c3288",
+      "00000000-0000-0000-0000-000000002757.match": "4298e2f1dc7bd31e29e350f0b912e92480db55881210ab67f84fc492108efe08",
+      "00000000-0000-0000-0000-000000002758.match": "e30340277dec723e126d6f392398232f34edf777bd52ceecd97052a47b2c02c3",
+      "00000000-0000-0000-0000-000000002759.match": "769aa54a90d07c1cafafafe17233bd34d3896988c18d4d2625ab74e4fe673a8d",
+      "00000000-0000-0000-0000-00000000275a.match": "9b83a98c3a1acf2bcaefd81461fab739c9c777ed655219189dccf93a50382af6",
+      "00000000-0000-0000-0000-00000000275b.match": "b00cdef59f7a516f44d5ec6816d6188b0a07b965445b9c2292c01e6e0da5c798",
+      "00000000-0000-0000-0000-00000000275c.match": "00e48e1f36a78f2c230720f03ceb3026dcc3281bb327d77cad8509045da8845e",
+      "00000000-0000-0000-0000-00000000275d.match": "c9cef64ab827e2828b2d0bdc72ccc6ba44911fdb3d2c1e7d95e101f9fd53e290",
+      "00000000-0000-0000-0000-00000000275e.match": "1e6f83123ae4d862c8847da67e87d730e70027537e3ded3eb164773ffe9bcb24",
+      "00000000-0000-0000-0000-00000000275f.match": "0941625e6f235bcc97afbf4d57c8c59caad6849c9cdf30e0cf87c0d682f6a65e",
+      "00000000-0000-0000-0000-000000002760.match": "98fbc9a51c50464ae05c47d6ca0ae0d55bc64439bb83e8f6b79744ad5871f2d3",
+      "00000000-0000-0000-0000-000000002761.match": "e9399881e5078e694a82c40f78731a4fd370a7920665cdc7507a859b95d55c41",
+      "00000000-0000-0000-0000-000000002762.match": "ce687cd7eee75bb13245efe43b97dd7f05f14d4a59cc4cc4ef8ffee4df679297",
+      "00000000-0000-0000-0000-000000002763.match": "f6398934a4255705907d18bfe2a16c0ee41f38213d98691400cdc0f55ef0407f",
+      "00000000-0000-0000-0000-000000002764.match": "225522c790ae1c8cedb28e820cc8a79a403ed3d011c6764416f2eb6b375f1efb",
+      "00000000-0000-0000-0000-000000002765.match": "67346c373421cca224df9f052ac92247653aa867be7de7de136478065a79eaa1",
+      "00000000-0000-0000-0000-000000002766.match": "3020e37cbd3f5c76c93cb6811107a7a2227779c591d39b8ce91210b079f4f5ea",
+      "00000000-0000-0000-0000-000000002767.match": "a5a382c691790c441bc149647dc1ad54ac91890944b21ee13ff88018865db47b",
+      "00000000-0000-0000-0000-000000002768.match": "c78764cc4a426dac9af30c729281f27a9efc063d531468035974bb1f61b6ad7f",
+      "00000000-0000-0000-0000-000000002769.match": "ac19c23c419a0bdb08ce3e24f7779c9777bf25f581adf4c12656cf0c5ec834da",
+      "00000000-0000-0000-0000-00000000276a.match": "5745b353be1c6d8b5080592131212573c86542b58f4a564b6d5834e370af9dca",
+      "00000000-0000-0000-0000-00000000276b.match": "4137df67b0a0707cb98c89b1a0c6ae493bb32606784e05baf90f027929ad6956",
+      "00000000-0000-0000-0000-00000000276c.match": "ce4d71fe151b559ba06afa6065e1ddb7a28c5e01683e0fec2f90c213eb199ee4",
+      "00000000-0000-0000-0000-00000000276d.match": "febb2a5477b050488926d987db1b06a781c44d56114149b1d2e2d5af39f93e63",
+      "00000000-0000-0000-0000-00000000276e.match": "3c8ef1ab20321d4c2a68cdc05ed0ce67fadfd0e6966af542a10ef9e9a7eb5d0e",
+      "00000000-0000-0000-0000-00000000276f.match": "43f770844017701d541162de0d3ff05bbd251e990ebf3bd1cee7262dc423873c",
+      "00000000-0000-0000-0000-000000002770.match": "b02a8b813c1bff4b902c8651d478a90c10f1edd556fbc0d20afaeb66224d05ea",
+      "00000000-0000-0000-0000-000000002771.match": "b7c85ee3664c844de33566ca2cfbd05742875a00df05388fb070f8618a0990a5",
+      "00000000-0000-0000-0000-000000002772.match": "809a485d9942bb0bfee0c1c5b05bf4eae89900d77e8d05733040645b21f9f509",
+      "00000000-0000-0000-0000-000000002773.match": "dd2e2ccc1150d29e2f0e36f90a0ac99fd2dcbe210c27d1ab0ea8f99c4384f304",
+      "00000000-0000-0000-0000-000000002774.match": "1b7ab95dcdaf4f8dbc359466fbe2c6e7425afdf1fbd0a9c03b74b6a9c9e4754f",
+      "00000000-0000-0000-0000-000000002775.match": "3152f25a33710bfd1fa71eb63cdd604a5a96540d913c449bb94ad6dc9598072b",
+      "00000000-0000-0000-0000-000000002776.match": "fa7530beeb2a475a110d317c3ae82ec7c4e1f7fb62f4240afd9fff1e328f8e1e",
+      "00000000-0000-0000-0000-000000002777.match": "53db191c0e9d6b6b178407bd9f1227216a4a1f7e9fc9172158b11bf755eadf83",
+      "00000000-0000-0000-0000-000000002778.match": "9621ed34474760427cf618005ae7404e4d762e591b4e9c265835da16df8833de",
+      "00000000-0000-0000-0000-000000002779.match": "f80555310e016cca704edcc5f1d421a6261ea22cd1088d28d8f16f4025f41c4e",
+      "00000000-0000-0000-0000-00000000277a.match": "f0f87d8da6072b5e2354e20fae726a05c7e31923306fba91d9b1fc87cba118f7",
+      "00000000-0000-0000-0000-00000000277b.match": "3f28c73209ca55df472a10c26e80a19b725a8fcd11a71d57ab4294d1a456d4b7",
+      "00000000-0000-0000-0000-00000000277c.match": "e67f4611fde41a2d8bf368aa5cdf9e3589ecf52e2d7c8250c68b6b53272bda31",
+      "00000000-0000-0000-0000-00000000277d.match": "69d879a4ea27d64250f465029fc2046f27c56c0b37ad1b01aaeb9c23736bd0cc",
+      "00000000-0000-0000-0000-00000000277e.match": "8a7ac7f30bffaca608285356e1e20bd6940ef399082f045c67ceb796b6a7fd82",
+      "00000000-0000-0000-0000-00000000277f.match": "f5586abe59311c14d00eedd7a85fc7747884ba2a379ac6a504ec189d4d89f416",
+      "00000000-0000-0000-0000-000000002780.match": "3327a4a9aa67358cdabd2cce1302355edc9861a0961174a0f701726538eaa8d5",
+      "00000000-0000-0000-0000-000000002781.match": "9eb1dbfc7594761f8903f124171b07f6ca41f187c950f61db5a84397087d3d4e",
+      "00000000-0000-0000-0000-000000002782.match": "693320bfb04779ae01f72378b4a0566be676df26dd4670ea18828faf63ee5cc5",
+      "00000000-0000-0000-0000-000000002783.match": "2ec3156c169198da653e472bbf951166d6e08810d11218d22d7b4a63f4f946a4",
+      "00000000-0000-0000-0000-000000002784.match": "c7d54d48f1ca42d040d53ab1ef36e8b4311c65a1c8c594c66939cd64df613cf0",
+      "00000000-0000-0000-0000-000000002785.match": "17a068b131659343a8fd67e3950a99ba33a1f9e5fe80b03fde1180f4f5838b6c",
+      "00000000-0000-0000-0000-000000002786.match": "20074dce54d50736332e396a35fc87de65bf85decf6596dd7ae2f2a07982aa3f",
+      "00000000-0000-0000-0000-000000002787.match": "8d15e006c026f803afd2ce7a1568a7fe4132c25ddfdc12bd349d7a7e992835d6",
+      "00000000-0000-0000-0000-000000002788.match": "cb8097c172d27f884d6731348897df827e108bfd8311148dae3c663a808429ad",
+      "00000000-0000-0000-0000-000000002789.match": "d6c5946444623a137cb5ea29f6dabe610eb64d25cd98bf1416c096847d29e589",
+      "00000000-0000-0000-0000-00000000278a.match": "4a458aafafde8ea01b152a0fea87abdb50c59134fa2af96e3514eb969f4f5aca",
+      "00000000-0000-0000-0000-00000000278b.match": "d0547ca12142e33e4384909c4c9e98f8b00d81aa9060e1e9b9012d36324bec9c",
+      "00000000-0000-0000-0000-00000000278c.match": "b8a0d20afb44875ee37282a05f5ad289618b01b2910fb8ddb38333f5b80dc5f3",
+      "00000000-0000-0000-0000-00000000278d.match": "4f20f07427a51c421bcd9f9a985a69bc18fc2c046a80700a2380214fbca5dfee",
+      "00000000-0000-0000-0000-00000000278e.match": "36f0e0b388eafb8036b6067a019b191f51630cc81be20b6e66a8a5290a29b593",
+      "00000000-0000-0000-0000-00000000278f.match": "d707faf4e0ab7f63dab327bb9e6667049cd3c6f5cf6c4e62f309c49d7749c7c8",
+      "00000000-0000-0000-0000-000000002790.match": "310bd717210111fe09821b08bebafd0a286fb422af5d2a9fafa7d08728d89eda",
+      "00000000-0000-0000-0000-000000002791.match": "b66f916104b23506dab8cf23e4f7e8d7b828332823c1e0428a29ff74d1b46433",
+      "00000000-0000-0000-0000-000000002792.match": "43406dd1348a4a02548c8fbe5f0495233f10643a301398d2e1a9edae2e357a1f",
+      "00000000-0000-0000-0000-000000002793.match": "7c7c2a0aeb257c60258863a12eb7dc4cd489ee52a06d90885f460548947383f7",
+      "00000000-0000-0000-0000-000000002794.match": "85efa156eccf3033055c07c78050d0919ca5a79f4a3c4339859d4db0def5f32b",
+      "00000000-0000-0000-0000-000000002795.match": "190855848cbc6fd57b28da2d2718602fd86f66a77c4263b97384188f14fdffb3",
+      "00000000-0000-0000-0000-000000002796.match": "539d5baedc9400bd417e1030bad2a897508443848962b5fe35f04bace0a5a155",
+      "00000000-0000-0000-0000-000000002797.match": "d922ef0b7bab4fdee0d3a3a3b6ea0de7c509ca216b6de880c719a56eb03ba2d2",
+      "00000000-0000-0000-0000-000000002798.match": "7c1bd0ad17b650388688db618a0f0499c97a518459b91908c614c36ebf9b0feb",
+      "00000000-0000-0000-0000-000000002799.match": "2cb93bf572186f56b638021a72c20996624cfae5c3386ae8da0c27635085fc81",
+      "00000000-0000-0000-0000-00000000279a.match": "41870ec74a7f0bb057ddfd7ce1c67e9d94ecb40c220006a27c80dee16b630d42",
+      "00000000-0000-0000-0000-00000000279b.match": "15d07a3d24cda11240867aad08e1e32e954a5efb6afe12e915958d24b789b076",
+      "00000000-0000-0000-0000-00000000279c.match": "ad49fee24edc05070be42bf12266a51569c9edf7bada109246306a5afe9a62b1",
+      "00000000-0000-0000-0000-00000000279d.match": "674f9d9407f2ae7ff1e42ed4cc558466f607e7b273261f9ad1b4e624a9ba57fa",
+      "00000000-0000-0000-0000-00000000279e.match": "94e2f7c7646ef25e411ccf445e984b284d39fd8188b4b7982019a033ee22cef9",
+      "00000000-0000-0000-0000-00000000279f.match": "50f226e563d640cc004896f9050941f54da4a25c067f4c3e01242ed4ac18d8c0",
+      "00000000-0000-0000-0000-0000000027a0.match": "c514fecffcd8a17a4551b79490a54fc9dd44658dc0e3a98b5302f3b0cc91c3c4",
+      "00000000-0000-0000-0000-0000000027a1.match": "aa4cebaddb56d6b2ef5a74281b78664325736f92435339cf7bd2c6ba81511800",
+      "00000000-0000-0000-0000-0000000027a2.match": "0cfe06c7674774398d348ea6a7a8db151b3dc018349dec4cde18a81508eca29f",
+      "00000000-0000-0000-0000-0000000027a3.match": "dd545ed16a802a43ac712d2e0510f3ee8aa3aafa497183953f5688da5bf0dffb",
+      "00000000-0000-0000-0000-0000000027a4.match": "5f4337cf81923c8513f50efc2f21e932d4e6145c7f6070778cef030aa037c7af",
+      "00000000-0000-0000-0000-0000000027a5.match": "643420ee24b7a603a647a195557fe98fbd6272ec8fc3e529c2b51fba3208bf6a",
+      "00000000-0000-0000-0000-0000000027a6.match": "e0b3916498a45eba2affd3ad4ca92a9da32c99d055bea93aa39b39425cad8ec0",
+      "00000000-0000-0000-0000-0000000027a7.match": "0b5a95348288949336658255270defc3146e039ac06366ff0b6cf041f330710c",
+      "00000000-0000-0000-0000-0000000027a8.match": "692175dab329db6903d16ea14acd9e962719d6cfe7b9dbd8007e2f4069dfffbc",
+      "00000000-0000-0000-0000-0000000027a9.match": "b30a9605e52fdfdbfcfefa47061fbf4799c154bb5a9227628661ef11a3b337da",
+      "00000000-0000-0000-0000-0000000027aa.match": "1d4e991c49788dfb6b7e242f5f081ad4ea6997c209c165027c26d07c93b334e9",
+      "00000000-0000-0000-0000-0000000027ab.match": "8b91b5dae32ebaeff848dbb14ae35420d3fe25b225a3feffad4e79710a61b25b",
+      "00000000-0000-0000-0000-0000000027ac.match": "810af8ac7295739600c4ae1bb00c1c6e0fa749d3d602bc5cfbf233ad930ad4d5",
+      "00000000-0000-0000-0000-0000000027ad.match": "a422fa4c4090ff121d181fbfaf4532c756ad6df84f063ad28421b1acbda87b72",
+      "00000000-0000-0000-0000-0000000027ae.match": "90c809da7e22bee704d54ed76a867963b4db2fa5c627e82be95331fdfb2669eb",
+      "00000000-0000-0000-0000-0000000027af.match": "5f5097854415ddc4e0f346dafc3bdfcbdae6553eb4fc189c67d1d546546c5ee7",
+      "00000000-0000-0000-0000-0000000027b0.match": "996a1b382b4c2ae49703bf1fcb13754774d89a60cc96b745b7998c0165847972",
+      "00000000-0000-0000-0000-0000000027b1.match": "2bd4d438d17cae85166d48960a553994fa2f0a3a6d1fe328dc0858a9ef1b1382",
+      "00000000-0000-0000-0000-0000000027b2.match": "e49eb19538b6137c4e84f7b8b2d216349e25ba8815ec5f3143fb642cad6f9959",
+      "00000000-0000-0000-0000-0000000027b3.match": "fa0ecad0d1edbfbb9c2ae7eddd49debd2dd2855f086df09f995112214d096024",
+      "00000000-0000-0000-0000-0000000027b4.match": "685198c5e6dd79d4b43fc16f5de66818f801ca79ab7e8fbe75727a5b78f61275",
+      "00000000-0000-0000-0000-0000000027b5.match": "5f5cca5a428bd89d7a342e7fc6a84a9b6bdf3903055a83fee6f5175f21ca8930",
+      "00000000-0000-0000-0000-0000000027b6.match": "d2cb1fd413b709a52f3bd3eea19c076476d20c97c530dfc0afa75a5673aaee48",
+      "00000000-0000-0000-0000-0000000027b7.match": "1efd3a4d355f6b13ab72a143f4b4a16c0168f04346ad45deb3bffd5ceeffa5e9",
+      "00000000-0000-0000-0000-0000000027b8.match": "56df4c43041ecc0418f8d360d7f100da6a5d793bba9daa823e89904e2e68a72b",
+      "00000000-0000-0000-0000-0000000027b9.match": "8b0ab75082fca34d4d5f433d2f2d48a6cba27450090ade303040c26281dbf5d2",
+      "00000000-0000-0000-0000-0000000027ba.match": "0310c8c2d8bff00103942944271cc292a6b051d05056cce1992db1702e009d87",
+      "00000000-0000-0000-0000-0000000027bb.match": "c8723b691d96ab8f8a87a03b81b4f550546e047ad3e3cc57ea21ccfa13c43bd4",
+      "00000000-0000-0000-0000-0000000027bc.match": "0af7c8d1bac11b01d554997927322a3345e282cd47ce210ce1b23f84cbdf808f",
+      "00000000-0000-0000-0000-0000000027bd.match": "4f5620d7ea4de7a3c0c3d278a7ad1227b79a632d65e06c45dc9a446efc631e6c",
+      "00000000-0000-0000-0000-0000000027be.match": "851a70f1d01731cfc4ca94ef0d3c0ea4ac1079ca688ae4ce72d292e3143c02e9",
+      "00000000-0000-0000-0000-0000000027bf.match": "0a1f55ec9960f147e961ef083a3eb779a036847d67194c1cbc14872bfae80237",
+      "00000000-0000-0000-0000-0000000027c0.match": "0a1c9afa957ee2ef60502413c63930d07939f560385f8e6cc86043853d600e95",
+      "00000000-0000-0000-0000-0000000027c1.match": "0ae690e9d1d0a275f0e8c032aadbbbdae0c048c49644828d70522db9dc0ece46",
+      "00000000-0000-0000-0000-0000000027c2.match": "f770086b3fce300b7b8e2076aab72e1dcf4d5fff2d511eb852df3d76121ed85a",
+      "00000000-0000-0000-0000-0000000027c3.match": "f97a2fd7a59518313e6444b62270529066d18c1ddee6db1202fa8809cfbdcdec",
+      "00000000-0000-0000-0000-0000000027c4.match": "3bab2864ed6c96d379be21b616442787978595dca511b955ad0c94a37eacdb67",
+      "00000000-0000-0000-0000-0000000027c5.match": "033d699c5c41effb82584aa50e9c104da5d14ca5a796b01d917062dfdc17f108",
+      "00000000-0000-0000-0000-0000000027c6.match": "3bd3f56ff51905df92c8bfc9315e408846332f0040592559db6672836ddf1d1b",
+      "00000000-0000-0000-0000-0000000027c7.match": "a1878c2338401e736c96ddc314040e2f9bb43631c54f42cc81d486f5b478167a",
+      "00000000-0000-0000-0000-0000000027c8.match": "e4fcc52f213fe28c63b018a85fdfaf74c18126c5f517965851ba61232e9d77d2",
+      "00000000-0000-0000-0000-0000000027c9.match": "88484da484397721aea43810946eae0498d89ea9fafec97622906636e33db767",
+      "00000000-0000-0000-0000-0000000027ca.match": "78125dbc6696533108bcee528ea886fe621bccae6c2f0070904f89141de18447",
+      "00000000-0000-0000-0000-0000000027cb.match": "05162f255191c929e8cacbfc2d54751b5b468a35a5961a302a225bb072e3e13c",
+      "00000000-0000-0000-0000-0000000027cc.match": "6b66233d623c6c7071766d0497b41e1c618777dd20e4e1b4e4d9dcd4aaffb3b0",
+      "00000000-0000-0000-0000-0000000027cd.match": "87b5c67e32740859a9c809ebccc3476df9d8856d650174106aecda9abf3b9678",
+      "00000000-0000-0000-0000-0000000027ce.match": "d2eb591345a72ae907c857ea1bbe2f2c2899ab78e8422ffd615bff08792788ea",
+      "00000000-0000-0000-0000-0000000027cf.match": "f39f1bd312a5b9dc4e450cd686ead90b1584d143963f05cd86fdd3b36fca2e76",
+      "00000000-0000-0000-0000-0000000027d0.match": "2513add62bcd1d406cfc28aa7c261fd1c17aefb5ff43578e7558ef78348b070c",
+      "00000000-0000-0000-0000-0000000027d1.match": "31eb2edb9699496d54096c2316e759924df9e9d24e8a38106434113139925b9a",
+      "00000000-0000-0000-0000-0000000027d2.match": "bd3e0cd5b34ae60d48cccda64ece1cd70a7bd11a8812d6baf27cf08873ade13b",
+      "00000000-0000-0000-0000-0000000027d3.match": "037fabeeb6b3b50e5e2e7d34dca59512777036c51d09dca19dd89228566871e7",
+      "00000000-0000-0000-0000-0000000027d4.match": "8db4937a17e648ad11af0f44fe8b9e844cdfca7e554763c644f2d5d572292ac2",
+      "00000000-0000-0000-0000-0000000027d5.match": "331d4f02321c1bbaf2fe49107d5599c3f5ab4419ce34666a1d945a1cae3fcdaa",
+      "00000000-0000-0000-0000-0000000027d6.match": "242b973e6f460c43122b1f7a4c4930309732a4a355523e7692fdbcb4b4904c8d",
+      "00000000-0000-0000-0000-0000000027d7.match": "37410ba688c206999e523071d5ac8bc4256df64baea255f1c2f98a8ab3e34c4b",
+      "00000000-0000-0000-0000-0000000027d8.match": "30920d914d820e96c1804bd8e85753a9c79a08d62793587fa713f15adbe31155",
+      "00000000-0000-0000-0000-0000000027d9.match": "dd9295068ee8728efe84be7b9104ecfe266b9c89be8748263086661f04e060c8",
+      "00000000-0000-0000-0000-0000000027da.match": "ac52741736e271f98f76628016af6a2e5d392f6e5962760fbe116607f4761277",
+      "00000000-0000-0000-0000-0000000027db.match": "fe01797577aa5549431c658d2250489dd3b5256b32752b27b28d03d93e685b5d",
+      "00000000-0000-0000-0000-0000000027dc.match": "b7b15328b1964b3b0481778f8134b5d68c2cbe40260548a37eafd8a5ab981f97",
+      "00000000-0000-0000-0000-0000000027dd.match": "da221735ba9015506dd266137d51022cbcca5d85795d52bb53f6522c578e9fb1",
+      "00000000-0000-0000-0000-0000000027de.match": "fc6c8f4b0cd7100d7b64d955237bfaa42cb07f3d9615d7eb98dc2a910b43668a",
+      "00000000-0000-0000-0000-0000000027df.match": "d68bbbe5f2a1f96fc6debad93401dd57a28ed911ce1885945ca297d823e49f61",
+      "00000000-0000-0000-0000-0000000027e0.match": "bea79f4407a3736aa5f734a09a110bae2e543b7d42b445161adea9fadd841f1b",
+      "00000000-0000-0000-0000-0000000027e1.match": "d73dc446ca127d51e1557033528ea885bbaaab7ddacce6eb5d29d917a3042c3c",
+      "00000000-0000-0000-0000-0000000027e2.match": "5c2d83ef62d2225a554272b97dc76d4c5b9db7bb1bff162237c4c2f13800c245",
+      "00000000-0000-0000-0000-0000000027e3.match": "cb30ee5288d910f1e05162f127cac28a86ff1679f1c213dc357946e0bc68fa9f",
+      "00000000-0000-0000-0000-0000000027e4.match": "cd3c74bc15e434a2b6cea2741298ffe84b46c4ce5681e49af9cff023c14fd493",
+      "00000000-0000-0000-0000-0000000027e5.match": "12eed2460e4d55a1ea7fa66f3f7393291b42dbdb1eddb2247141e00c5bc05d5c",
+      "00000000-0000-0000-0000-0000000027e6.match": "794b693262ee992d1280927e99875a5c3a21ef62d7fe363bebbb326f915a4ff7",
+      "00000000-0000-0000-0000-0000000027e7.match": "0b6d339d11ebd34a1e29be36b54a6c3f2ac51b805b20070efff20ada45df24b8",
+      "00000000-0000-0000-0000-0000000027e8.match": "2addaa2dfbb3d081bca0bd22df61e92307c01d7ab28923a1d35c127a9927e806",
+      "00000000-0000-0000-0000-0000000027e9.match": "5293f519db611b265e8890dcd0b61297938ff17f4017df00c7a54c1d623a7828",
+      "00000000-0000-0000-0000-0000000027ea.match": "ddaa45da21376b0b38c0c5124944ccbf04afa4a196c366821e7e6db82817a8a0",
+      "00000000-0000-0000-0000-0000000027eb.match": "f5d5e6fd317903bc27718afeda2b53128cccfbe1a2ddabab92ee6d7ecf72d879",
+      "00000000-0000-0000-0000-0000000027ec.match": "6b9f7ec04e733fe2d2ccc08d2c4752e44d02cf33b14a4e34f7e21a01efd335b8",
+      "00000000-0000-0000-0000-0000000027ed.match": "dd04be70f4ccb2186ec8b3d23450cdcde4388058bf6e109a3a2992a81755c652",
+      "00000000-0000-0000-0000-0000000027ee.match": "ffd2d9b98cd5634d6d1c4bfa64528298b948a029b39c2f23552a56c544866034",
+      "00000000-0000-0000-0000-0000000027ef.match": "08d6c9019d264424578cb0ce0d5403749f2e58194da919914dce3bd63a263dad",
+      "00000000-0000-0000-0000-0000000027f0.match": "bf87199ba5b9e75b332c38c038697807685b7b5bf7b215b318960e705e13b502",
+      "00000000-0000-0000-0000-0000000027f1.match": "df28a21810543d39887e91e1f8d39f29fd0e91f0d8e98c1522f221b3f214df95",
+      "00000000-0000-0000-0000-0000000027f2.match": "a43e3d720093d0054af84f16205ceae10c05da3654a2981f7abd9ac9ac386393",
+      "00000000-0000-0000-0000-0000000027f3.match": "ca9485b00e04fbd80f2036d415d4b38874add250f965a78b0c16e23d5bf1105a",
+      "00000000-0000-0000-0000-0000000027f4.match": "186cb08ec9f6591c4911e914dcc6b18931269735321b2eb0390321492f0c9a59",
+      "00000000-0000-0000-0000-0000000027f5.match": "743aaefa5f9c7e1b5d82116e2113bd98925f394c82579bcd615b0064936ec27c",
+      "00000000-0000-0000-0000-0000000027f6.match": "3cc3df6dcdc6caa45b3ad36e8cd9c6c0438aa37a576bbd6b73b6cda1ba0fb820",
+      "00000000-0000-0000-0000-0000000027f7.match": "66921f71247ea0bf3ca1cdb15de48a4f5421e8549e322c6177cd411d5c392b33",
+      "00000000-0000-0000-0000-0000000027f8.match": "f2358f7fafd3af1d63eaff8dacb7a4ce1af7c434e1f839bd658819ce2c11a913",
+      "00000000-0000-0000-0000-0000000027f9.match": "ec0a3c368a9a0efed6bfed4246b5d8fa5158b0be4b1759605ad228a43f340edc",
+      "00000000-0000-0000-0000-0000000027fa.match": "5254a4cea1261a205599d0e6b30635233ff54d85c7f364b0785c86474174a74f",
+      "00000000-0000-0000-0000-0000000027fb.match": "c27f4bcf3e76fcfe8fe1c1972abeba61dedc89adf3d78e5ce4d926e21de089f9",
+      "00000000-0000-0000-0000-0000000027fc.match": "275adaa13741137e4f5e3be19b1eeed1e2774006302ea4ca19373c1d536c3cc7",
+      "00000000-0000-0000-0000-0000000027fd.match": "324ead79eb764a7a6846cf511445e6cc03bed38963859cd4604b6d911a120d58",
+      "00000000-0000-0000-0000-0000000027fe.match": "12beeb03716cb1e2286e7883afa5c5cccf319a7e652322eaa3891a2d4d6e1a71",
+      "00000000-0000-0000-0000-0000000027ff.match": "856aebcadc6b47a81bbd686fe2ff8071b904a8363c5d10dd138ca8bfe7916ff1",
+      "00000000-0000-0000-0000-000000002800.match": "f3d0a02a7ac330dcc0849200d50c4f5025ea9cb2957fbc7c194898d6fa4225fb",
+      "00000000-0000-0000-0000-000000002801.match": "4fea2f3d549dae3093db166b136c544b23d3de30fbf0bd3ceb20d551e7c679cd",
+      "00000000-0000-0000-0000-000000002802.match": "fdca90fc9d3f4398c9467e975c566f4b2766f861230124c3d3871cd8c178e97d",
+      "00000000-0000-0000-0000-000000002803.match": "ccc20d78b4212ea442fa70adbc4c2653ff88b745a98a51516e8596a96d0fea27",
+      "00000000-0000-0000-0000-000000002804.match": "b87e7c5d6f802e984d05e246a281e95eef26b909a6c30e2ae89d1a4d6577f4d8",
+      "00000000-0000-0000-0000-000000002805.match": "3c51d025d405e486fec071ac47b205299b4f0a58c89ba3c32ac2050e156be554",
+      "00000000-0000-0000-0000-000000002806.match": "07adbefdfa7a8b97fb9c9fd522799d87a7021141fd9973e8d6a3358f5cdd08c8",
+      "00000000-0000-0000-0000-000000002807.match": "8732fc1369c4c9a7cd7fbd92cd9a9c5953f236144436ca882d219533857d809c",
+      "00000000-0000-0000-0000-000000002808.match": "da50e98e41d71127459aba4931027866c8164fed461e97178dfb566b7d23c660",
+      "00000000-0000-0000-0000-000000002809.match": "65b8b2b724d132fc5d3948ecdef5b47f54de39645fe6f17a4f7f8492ad0f7a40",
+      "00000000-0000-0000-0000-00000000280a.match": "5f816fe755183233ff5a0344ffe352c2f4b21d1946118c67fc9d3db45e0476aa",
+      "00000000-0000-0000-0000-00000000280b.match": "e85faf47826d9dd19c265452feffddc248cc7ac3868281b104790cf1bc3584d8",
+      "00000000-0000-0000-0000-00000000280c.match": "efa85f59a8219312d3b63257220160155a7916eb0cb9fd183eb4c01c4575ad7b",
+      "00000000-0000-0000-0000-00000000280d.match": "14a43491b40951c9773e27249cea5f431295e8effd9f39439173e6df3bce9f89",
+      "00000000-0000-0000-0000-00000000280e.match": "b68dbb7befea9a0bf64b0f6c234db4cfb5477ff651371e3a88bcb4fc810e81a2",
+      "00000000-0000-0000-0000-00000000280f.match": "86ebeb31991d39ed1c11b256aa8eb20c7ae42e85474fa1d6c5df84e508cbecea"
+    },
+    "scope": "Trusted console seeds a synthetic 8-team/64-unit maximum-name ruleset and 256 persisted lobbies, with 64 UUID seats in the last lobby; local and real proxy client queries use production commands. No 64/256-player or human test."
+  },
+  "arena_roster": {
+    "views": [
+      {
+        "name": "empty-lobby",
+        "page": 1,
+        "utf8_bytes": 207,
+        "text": "竞技席位 1/1 | 9afa395b-38cc-49a5-8ace-77dd039c7049 | revision 0 | 等待加入 | 已入座 0/4 | 房主 d0b5e70c-681a-3409-b706-b8dcb1ff5dce\nblue:1 | 空闲\nblue:2 | 空闲\nred:1 | 空闲\nred:2 | 空闲"
+      },
+      {
+        "name": "after-leave",
+        "page": 1,
+        "utf8_bytes": 246,
+        "text": "竞技席位 1/1 | 9afa395b-38cc-49a5-8ace-77dd039c7049 | revision 3 | 等待加入 | 已入座 1/4 | 房主 d0b5e70c-681a-3409-b706-b8dcb1ff5dce\nblue:1 | 空闲\nblue:2 | 空闲\nred:1 | d0b5e70c-681a-3409-b706-b8dcb1ff5dce | 房主\nred:2 | 空闲"
+      },
+      {
+        "name": "full-lobby",
+        "page": 1,
+        "utf8_bytes": 336,
+        "text": "竞技席位 1/1 | 9afa395b-38cc-49a5-8ace-77dd039c7049 | revision 6 | 等待加入 | 已入座 4/4 | 房主 d0b5e70c-681a-3409-b706-b8dcb1ff5dce\nblue:1 | c2f17ff2-e8bb-3ca6-baee-8ace54bc9ae2\nblue:2 | 655d5010-a2ec-39df-8ab7-4774bac695c5\nred:1 | d0b5e70c-681a-3409-b706-b8dcb1ff5dce | 房主\nred:2 | ed72fb90-7439-3e52-94a4-639a0a05eff3"
+      },
+      {
+        "name": "pending-before-crash",
+        "page": 1,
+        "utf8_bytes": 352,
+        "text": "竞技席位 1/1 | 9afa395b-38cc-49a5-8ace-77dd039c7049 | revision 12 | 对局中，席位已锁定 | 已入座 4/4 | 房主 d0b5e70c-681a-3409-b706-b8dcb1ff5dce\nblue:1 | c2f17ff2-e8bb-3ca6-baee-8ace54bc9ae2\nblue:2 | 655d5010-a2ec-39df-8ab7-4774bac695c5\nred:1 | d0b5e70c-681a-3409-b706-b8dcb1ff5dce | 房主\nred:2 | ed72fb90-7439-3e52-94a4-639a0a05eff3"
+      },
+      {
+        "name": "pending-after-crash",
+        "page": 1,
+        "utf8_bytes": 352,
+        "text": "竞技席位 1/1 | 9afa395b-38cc-49a5-8ace-77dd039c7049 | revision 12 | 对局中，席位已锁定 | 已入座 4/4 | 房主 d0b5e70c-681a-3409-b706-b8dcb1ff5dce\nblue:1 | c2f17ff2-e8bb-3ca6-baee-8ace54bc9ae2\nblue:2 | 655d5010-a2ec-39df-8ab7-4774bac695c5\nred:1 | d0b5e70c-681a-3409-b706-b8dcb1ff5dce | 房主\nred:2 | ed72fb90-7439-3e52-94a4-639a0a05eff3"
+      },
+      {
+        "name": "maximum-page-1",
+        "page": 1,
+        "utf8_bytes": 685,
+        "text": "竞技席位 1/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt0xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000004f1f | 房主\nt0xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007531\nt0xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-0000-0000-000000007532\nt0xxxxxxxxxxxxxxxxxxxxxx:4 | 00000000-0000-0000-0000-000000007533\nt0xxxxxxxxxxxxxxxxxxxxxx:5 | 00000000-0000-0000-0000-000000007534\nt0xxxxxxxxxxxxxxxxxxxxxx:6 | 00000000-0000-0000-0000-000000007535\nt0xxxxxxxxxxxxxxxxxxxxxx:7 | 00000000-0000-0000-0000-000000007536\nt0xxxxxxxxxxxxxxxxxxxxxx:8 | 00000000-0000-0000-0000-000000007537"
+      },
+      {
+        "name": "maximum-page-2",
+        "page": 2,
+        "utf8_bytes": 676,
+        "text": "竞技席位 2/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt1xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007538\nt1xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007539\nt1xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-0000-0000-00000000753a\nt1xxxxxxxxxxxxxxxxxxxxxx:4 | 00000000-0000-0000-0000-00000000753b\nt1xxxxxxxxxxxxxxxxxxxxxx:5 | 00000000-0000-0000-0000-00000000753c\nt1xxxxxxxxxxxxxxxxxxxxxx:6 | 00000000-0000-0000-0000-00000000753d\nt1xxxxxxxxxxxxxxxxxxxxxx:7 | 00000000-0000-0000-0000-00000000753e\nt1xxxxxxxxxxxxxxxxxxxxxx:8 | 00000000-0000-0000-0000-00000000753f"
+      },
+      {
+        "name": "maximum-page-3",
+        "page": 3,
+        "utf8_bytes": 676,
+        "text": "竞技席位 3/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt2xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007540\nt2xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007541\nt2xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-0000-0000-000000007542\nt2xxxxxxxxxxxxxxxxxxxxxx:4 | 00000000-0000-0000-0000-000000007543\nt2xxxxxxxxxxxxxxxxxxxxxx:5 | 00000000-0000-0000-0000-000000007544\nt2xxxxxxxxxxxxxxxxxxxxxx:6 | 00000000-0000-0000-0000-000000007545\nt2xxxxxxxxxxxxxxxxxxxxxx:7 | 00000000-0000-0000-0000-000000007546\nt2xxxxxxxxxxxxxxxxxxxxxx:8 | 00000000-0000-0000-0000-000000007547"
+      },
+      {
+        "name": "maximum-page-4",
+        "page": 4,
+        "utf8_bytes": 676,
+        "text": "竞技席位 4/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt3xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007548\nt3xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007549\nt3xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-0000-0000-00000000754a\nt3xxxxxxxxxxxxxxxxxxxxxx:4 | 00000000-0000-0000-0000-00000000754b\nt3xxxxxxxxxxxxxxxxxxxxxx:5 | 00000000-0000-0000-0000-00000000754c\nt3xxxxxxxxxxxxxxxxxxxxxx:6 | 00000000-0000-0000-0000-00000000754d\nt3xxxxxxxxxxxxxxxxxxxxxx:7 | 00000000-0000-0000-0000-00000000754e\nt3xxxxxxxxxxxxxxxxxxxxxx:8 | 00000000-0000-0000-0000-00000000754f"
+      },
+      {
+        "name": "maximum-page-5",
+        "page": 5,
+        "utf8_bytes": 676,
+        "text": "竞技席位 5/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt4xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007550\nt4xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007551\nt4xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-0000-0000-000000007552\nt4xxxxxxxxxxxxxxxxxxxxxx:4 | 00000000-0000-0000-0000-000000007553\nt4xxxxxxxxxxxxxxxxxxxxxx:5 | 00000000-0000-0000-0000-000000007554\nt4xxxxxxxxxxxxxxxxxxxxxx:6 | 00000000-0000-0000-0000-000000007555\nt4xxxxxxxxxxxxxxxxxxxxxx:7 | 00000000-0000-0000-0000-000000007556\nt4xxxxxxxxxxxxxxxxxxxxxx:8 | 00000000-0000-0000-0000-000000007557"
+      },
+      {
+        "name": "maximum-page-6",
+        "page": 6,
+        "utf8_bytes": 676,
+        "text": "竞技席位 6/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt5xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007558\nt5xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007559\nt5xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-0000-0000-00000000755a\nt5xxxxxxxxxxxxxxxxxxxxxx:4 | 00000000-0000-0000-0000-00000000755b\nt5xxxxxxxxxxxxxxxxxxxxxx:5 | 00000000-0000-0000-0000-00000000755c\nt5xxxxxxxxxxxxxxxxxxxxxx:6 | 00000000-0000-0000-0000-00000000755d\nt5xxxxxxxxxxxxxxxxxxxxxx:7 | 00000000-0000-0000-0000-00000000755e\nt5xxxxxxxxxxxxxxxxxxxxxx:8 | 00000000-0000-0000-0000-00000000755f"
+      },
+      {
+        "name": "maximum-page-7",
+        "page": 7,
+        "utf8_bytes": 676,
+        "text": "竞技席位 7/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt6xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007560\nt6xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007561\nt6xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-0000-0000-000000007562\nt6xxxxxxxxxxxxxxxxxxxxxx:4 | 00000000-0000-0000-0000-000000007563\nt6xxxxxxxxxxxxxxxxxxxxxx:5 | 00000000-0000-0000-0000-000000007564\nt6xxxxxxxxxxxxxxxxxxxxxx:6 | 00000000-0000-0000-0000-000000007565\nt6xxxxxxxxxxxxxxxxxxxxxx:7 | 00000000-0000-0000-0000-000000007566\nt6xxxxxxxxxxxxxxxxxxxxxx:8 | 00000000-0000-0000-0000-000000007567"
+      },
+      {
+        "name": "maximum-page-8",
+        "page": 8,
+        "utf8_bytes": 676,
+        "text": "竞技席位 8/8 | 00000000-0000-0000-0000-00000000280f | revision 64 | 等待加入 | 已入座 64/64 | 房主 00000000-0000-0000-0000-000000004f1f\nt7xxxxxxxxxxxxxxxxxxxxxx:1 | 00000000-0000-0000-0000-000000007568\nt7xxxxxxxxxxxxxxxxxxxxxx:2 | 00000000-0000-0000-0000-000000007569\nt7xxxxxxxxxxxxxxxxxxxxxx:3 | 00000000-0000-0000-0000-00000000756a\nt7xxxxxxxxxxxxxxxxxxxxxx:4 | 00000000-0000-0000-0000-00000000756b\nt7xxxxxxxxxxxxxxxxxxxxxx:5 | 00000000-0000-0000-0000-00000000756c\nt7xxxxxxxxxxxxxxxxxxxxxx:6 | 00000000-0000-0000-0000-00000000756d\nt7xxxxxxxxxxxxxxxxxxxxxx:7 | 00000000-0000-0000-0000-00000000756e\nt7xxxxxxxxxxxxxxxxxxxxxx:8 | 00000000-0000-0000-0000-00000000756f"
+      }
+    ],
+    "checkpoints": {
+      "empty-lobby": {
+        "sha256": "011357ea6d639fe8f53a5a7f72e74b188231fc8edb30bd480c2b41aef9a32e8f",
+        "room_id": "9afa395b-38cc-49a5-8ace-77dd039c7049"
+      },
+      "after-leave": {
+        "sha256": "5999e673c0d3d09a350c01f0f7c4c0ff74f615338a488abc70e91121181367d6",
+        "room_id": "9afa395b-38cc-49a5-8ace-77dd039c7049"
+      },
+      "full-lobby": {
+        "sha256": "e84bb8a075f5297455bc99bd154ac63fee4e2c0c860d7b271fd14920e43b3b32",
+        "room_id": "9afa395b-38cc-49a5-8ace-77dd039c7049"
+      },
+      "pending-before-crash": {
+        "sha256": "0715042d8b8012808dbcef5bd7df78b4dc7426824721d60772c309a8b5ad2991",
+        "room_id": "9afa395b-38cc-49a5-8ace-77dd039c7049"
+      },
+      "pending-after-crash": {
+        "sha256": "0715042d8b8012808dbcef5bd7df78b4dc7426824721d60772c309a8b5ad2991",
+        "room_id": "9afa395b-38cc-49a5-8ace-77dd039c7049"
+      },
+      "maximum-page-1": {
+        "sha256": "86ebeb31991d39ed1c11b256aa8eb20c7ae42e85474fa1d6c5df84e508cbecea",
+        "room_id": "00000000-0000-0000-0000-00000000280f"
+      },
+      "maximum-page-2": {
+        "sha256": "86ebeb31991d39ed1c11b256aa8eb20c7ae42e85474fa1d6c5df84e508cbecea",
+        "room_id": "00000000-0000-0000-0000-00000000280f"
+      },
+      "maximum-page-3": {
+        "sha256": "86ebeb31991d39ed1c11b256aa8eb20c7ae42e85474fa1d6c5df84e508cbecea",
+        "room_id": "00000000-0000-0000-0000-00000000280f"
+      },
+      "maximum-page-4": {
+        "sha256": "86ebeb31991d39ed1c11b256aa8eb20c7ae42e85474fa1d6c5df84e508cbecea",
+        "room_id": "00000000-0000-0000-0000-00000000280f"
+      },
+      "maximum-page-5": {
+        "sha256": "86ebeb31991d39ed1c11b256aa8eb20c7ae42e85474fa1d6c5df84e508cbecea",
+        "room_id": "00000000-0000-0000-0000-00000000280f"
+      },
+      "maximum-page-6": {
+        "sha256": "86ebeb31991d39ed1c11b256aa8eb20c7ae42e85474fa1d6c5df84e508cbecea",
+        "room_id": "00000000-0000-0000-0000-00000000280f"
+      },
+      "maximum-page-7": {
+        "sha256": "86ebeb31991d39ed1c11b256aa8eb20c7ae42e85474fa1d6c5df84e508cbecea",
+        "room_id": "00000000-0000-0000-0000-00000000280f"
+      },
+      "maximum-page-8": {
+        "sha256": "86ebeb31991d39ed1c11b256aa8eb20c7ae42e85474fa1d6c5df84e508cbecea",
+        "room_id": "00000000-0000-0000-0000-00000000280f"
+      }
+    },
+    "scope": "Real local/proxy player UUIDs in a four-player match; a separate console fixture supplies the maximum 64-seat roster. Public roster has no individual pending action or submission status."
+  },
+  "duration_seconds": 205.8
+}

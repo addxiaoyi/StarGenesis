@@ -27,6 +27,8 @@ import java.util.function.Consumer;
 final class ArenaMatchService {
     static final int ROOMS_PER_PAGE = 8;
     static final int MAX_ROOM_PAGES = Math.ceilDiv(ArenaRoomStore.MAX_ROOMS, ROOMS_PER_PAGE);
+    static final int SEATS_PER_PAGE = 8;
+    static final int MAX_ROSTER_PAGES = 8; // The ruleset unit budget is at most 64.
     private final JavaPlugin plugin;
     private final PublishedDesignStore releases;
     private final ArenaRoomStore store;
@@ -103,7 +105,7 @@ final class ArenaMatchService {
             saveRoom(room);
             rooms.put(room.id(), room);
             return "竞技房间已创建 " + room.id() + "，规则 " + reference.id().value() + "@"
-                    + reference.version() + "。其他玩家可用 /genesis arena join 加入。";
+                    + reference.version() + "。使用 /genesis arena roster " + room.id() + " 查看空闲席位。";
         });
     }
 
@@ -179,6 +181,10 @@ final class ArenaMatchService {
 
     void status(UUID roomId, UUID actor, Consumer<String> reply) {
         execute(actor, reply, () -> formatFor(requireRoom(roomId), actor));
+    }
+
+    void roster(UUID roomId, UUID actor, int page, Consumer<String> reply) {
+        execute(actor, reply, () -> formatRoster(requireRoom(roomId), page));
     }
 
     void spectate(UUID roomId, UUID actor, Consumer<String> reply) {
@@ -356,9 +362,10 @@ final class ArenaMatchService {
                 return "远程竞技请求已过期；请查询房间当前状态。";
             if (command.verb().equals("rooms")) return listRoomsNow(command.page());
             ArenaRoom room = requireRoom(command.roomId());
-            if (!List.of("act", "match", "spectate").contains(command.verb())) room.requireRevision(command.expected());
+            if (!List.of("act", "match", "roster", "spectate").contains(command.verb())) room.requireRevision(command.expected());
             return switch (command.verb()) {
                 case "match" -> formatFor(room, actor);
+                case "roster" -> formatRoster(room, command.page());
                 case "spectate" -> command.viewport() == null ? formatSpectator(room)
                         : formatSpectator(room, command.viewport().x(), command.viewport().y());
                 case "join" -> joinNow(room.id(), actor, command.slot());
@@ -472,6 +479,25 @@ final class ArenaMatchService {
         return "你的座位 " + (seat == null ? "未入座" : seat)
                 + " | 你的待提交动作 " + (pending == null ? "无" : pending.name().toLowerCase(Locale.ROOT))
                 + " | " + format(room);
+    }
+
+    /** Public seats only; never include another player's locked action or its submission status. */
+    static String formatRoster(ArenaRoom room, int page) {
+        List<String> slots = room.slots().stream().sorted().toList();
+        int pages = Math.ceilDiv(slots.size(), SEATS_PER_PAGE);
+        if (page < 1 || page > pages) throw new IllegalArgumentException("席位页码须为 1.." + pages);
+        Map<String, UUID> seats = room.seats();
+        String phase = room.finished() ? "已结束" : room.started() ? "对局中，席位已锁定" : "等待加入";
+        StringBuilder output = new StringBuilder("竞技席位 ").append(page).append('/').append(pages)
+                .append(" | ").append(room.id()).append(" | revision ").append(room.revision())
+                .append(" | ").append(phase).append(" | 已入座 ").append(seats.size()).append('/').append(slots.size())
+                .append(" | 房主 ").append(room.host());
+        for (String slot : slots.stream().skip((long) (page - 1) * SEATS_PER_PAGE).limit(SEATS_PER_PAGE).toList()) {
+            UUID occupant = seats.get(slot);
+            output.append('\n').append(slot).append(" | ").append(occupant == null ? "空闲" : occupant);
+            if (room.host().equals(occupant)) output.append(" | 房主");
+        }
+        return output.toString();
     }
 
     static String formatSpectator(ArenaRoom room) {

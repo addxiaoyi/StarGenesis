@@ -79,6 +79,34 @@ export async function testArenaRelay(context) {
     assert.equal(payload.readInt32BE(), 2)
     return { sha256: hash(checkpoint), revision: Number(payload.readBigInt64BE(payload.length - 8)) }
   }
+  const rosterViews = [], rosterCheckpoints = {};
+  async function compareRoster(name, expected, page = null, roomId = room, localBot = target) {
+    const path = join(matches, `${roomId}.match`), before = hash(path)
+    const query = `roster ${roomId}${page == null ? '' : ` ${page}`}`
+    const remoteView = await remote(spectator, query, expected)
+    const view = await local(localBot, query, expected)
+    assert.equal(remoteView.message, '远程竞技结果 | ' + view)
+    assert.ok(Buffer.byteLength(view, 'utf8') <= 4096 && !view.includes('输出已截断'))
+    assert.ok(!view.includes('动作') && !view.includes('已提交') && !view.includes('east'))
+    assert.equal(hash(path), before, 'Roster reads do not write checkpoints')
+    const checkpointDirectory = join(options.directory, 'roster-checkpoints')
+    mkdirSync(checkpointDirectory, { recursive: true })
+    writeFileSync(join(checkpointDirectory, `${name}.match`), readFileSync(path))
+    rosterCheckpoints[name] = { sha256: before, room_id: roomId }
+    rosterViews.push({ name, page: page ?? 1, utf8_bytes: Buffer.byteLength(view, 'utf8'), text: view })
+    return view
+  }
+  if (options.arenaQueryViews) {
+    const empty = await compareRoster('empty-lobby', '已入座 0/4')
+    assert.equal(empty.split('\n').slice(1).filter(row => row.endsWith(' | 空闲')).length, 4)
+    assert.ok(empty.includes('房主 ' + target.player.uuid))
+    await remote(spectator, `roster ${room} 2`, '席位页码须为 1..1')
+    await local(target, `roster ${room} 2`, '席位页码须为 1..1')
+    await local(target, `roster ${room} 01`, '席位页码须为 1..8')
+    const invalid = waitForMessage(spectator, message => message.includes('远程竞技命令无效'), 'invalid roster page')
+    await pace(spectator); spectator.chat(`/genesis arena remote hub_b roster ${room} 9`); await invalid
+    check('roster_empty_lobby_host_and_actual_page_limits')
+  }
   await remote(source, 'rooms', room)
   check('remote_room_discovery')
   if (options.relayPathChecks) await testRelayOutboxPaths({ options, result, children, source,
@@ -94,6 +122,11 @@ export async function testArenaRelay(context) {
   await replay(source, joined, 'Room revision is 2')
   check('join_packet_replay_preserves_checkpoint', hash(checkpoint) === before)
   await remote(source, `leave ${room} 2`, '已离开竞技房间')
+  if (options.arenaQueryViews) {
+    const vacancy = await compareRoster('after-leave', '已入座 1/4')
+    check('roster_reveals_new_vacancy_and_identifies_seated_host',
+      vacancy.includes('red:2 | 空闲') && vacancy.includes(`red:1 | ${target.player.uuid} | 房主`))
+  }
   before = hash(checkpoint)
   await replay(source, joined, 'Room revision is 3')
   check('delayed_join_cannot_restore_a_left_seat', hash(checkpoint) === before)
@@ -122,6 +155,12 @@ export async function testArenaRelay(context) {
   }
   await remote(memberOne, `join ${room} 4 blue:1`, '已加入竞技房间')
   await remote(memberTwo, `join ${room} 5 blue:2`, '已加入竞技房间')
+  if (options.arenaQueryViews) {
+    const full = await compareRoster('full-lobby', '已入座 4/4')
+    check('roster_maps_actual_local_and_remote_players_to_exact_slots',
+      full.includes(`red:1 | ${target.player.uuid} | 房主`) && full.includes(`red:2 | ${source.player.uuid}`)
+      && full.includes(`blue:1 | ${memberOne.player.uuid}`) && full.includes(`blue:2 | ${memberTwo.player.uuid}`))
+  }
   before = hash(checkpoint)
   await remote(spectator, `join ${room} 6 red:1`, 'Slot is already taken')
   await remote(spectator, `ready ${room} 6`, 'Only the match host can do this')
@@ -163,6 +202,11 @@ export async function testArenaRelay(context) {
   check('completed_action_replay_cannot_advance_again', hash(checkpoint) === before)
   // A fresh partial action will remain within its signed 30-second lifetime during the target restart.
   const partial = await remote(source, `act ${room} 1 east`, '已提交本回合动作 1/4')
+  let pendingRoster
+  if (options.arenaQueryViews) {
+    pendingRoster = await compareRoster('pending-before-crash', '对局中，席位已锁定')
+    check('roster_does_not_reveal_locked_actions_before_crash')
+  }
   const committed = state()
   const savedRoom = readFileSync(checkpoint)
   await crashOwnedTarget()
@@ -172,6 +216,10 @@ export async function testArenaRelay(context) {
   assert.ok(result.servers.hub_b.output.includes('StarGenesis ready'))
   target = await connectBot(target.username, '127.0.0.1')
   check('room_revision_and_partial_input_survive_crash', hash(checkpoint) === committed.sha256)
+  if (options.arenaQueryViews) {
+    const restored = await compareRoster('pending-after-crash', '对局中，席位已锁定')
+    check('roster_after_crash_matches_exact_committed_roster', restored === pendingRoster)
+  }
   const ownState = await remote(source, `match ${room}`, '动作 1/4')
   check('remote_status_reports_callers_own_seat_and_locked_action', ownState.message.includes('你的座位 red:2')
     && ownState.message.includes('你的待提交动作 east'))
@@ -279,6 +327,20 @@ export async function testArenaRelay(context) {
     const legend = defaultView.message.split('\n').at(-1)
     check('eight_team_legend_is_complete', 'ACDEFGHI'.split('').every((symbol, i) =>
       legend.includes(`${symbol}=t${i}${'x'.repeat(22)}`)))
+    const rosterMode = statSync(matches).mode & 0o777
+    chmodSync(matches, 0o555)
+    try {
+      assert.throws(() => writeFileSync(join(matches, 'roster-write-probe.tmp'), ''), { code: 'EACCES' })
+      const slotRows = []
+      for (let page = 1; page <= 8; page++) {
+        const view = await compareRoster(`maximum-page-${page}`, `竞技席位 ${page}/8`, page, queryRoom, carrier)
+        assert.ok(view.includes('已入座 64/64')); slotRows.push(...view.split('\n').slice(1))
+      }
+      const slots = Array.from({ length: 64 }, (_, i) => `t${Math.floor(i / 8)}${'x'.repeat(22)}:${i % 8 + 1}`)
+      assert.deepEqual(slotRows.map(row => row.split(' | ')[0]), slots)
+      check('all_64_seats_and_player_uuids_reachable_in_read_only_storage', slotRows.every(row =>
+        /\| [0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?: \| 房主)?$/.test(row)))
+    } finally { chmodSync(matches, rosterMode) }
     await local(carrier, `spectate ${queryRoom} 128 0`, '观战坐标须为')
     const invalid = waitForMessage(source, message => message.includes('远程竞技命令无效'), 'wire coordinate bound')
     await pace(source); source.chat(`/genesis arena remote hub_b spectate ${queryRoom} 0 128`); await invalid
@@ -288,7 +350,9 @@ export async function testArenaRelay(context) {
     check('query_pages_viewports_and_invalid_coordinates_leave_all_256_checkpoints_unchanged',
       JSON.stringify(originals) === JSON.stringify(after))
     result.arena_query_views = { pages, corners, legend, checkpoints: originals,
-      scope: 'Trusted console seeds a synthetic 8-team/64-unit maximum-name ruleset and 256 persisted lobbies; local and real proxy client queries use production commands. No 256-player or human test.' }
+      scope: 'Trusted console seeds a synthetic 8-team/64-unit maximum-name ruleset and 256 persisted lobbies, with 64 UUID seats in the last lobby; local and real proxy client queries use production commands. No 64/256-player or human test.' }
+    result.arena_roster = { views: rosterViews, checkpoints: rosterCheckpoints,
+      scope: 'Real local/proxy player UUIDs in a four-player match; a separate console fixture supplies the maximum 64-seat roster. Public roster has no individual pending action or submission status.' }
     result.scope += ' Maximum room pagination and movable spectator viewports are tested with synthetic fixtures.'
   }
   check('real_settlement_stays_disabled', ['hub_a', 'hub_b'].every(name => /allow-real-settlement:\s*false/.test(

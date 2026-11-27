@@ -291,6 +291,8 @@ final class ArenaRulesetMenu implements Listener {
 
     void matchStatus(Player player, UUID roomId) { matches.status(roomId, player.getUniqueId(), reply(player)); }
 
+    void matchRoster(Player player, UUID roomId, int page) { matches.roster(roomId, player.getUniqueId(), page, reply(player)); }
+
     void spectateMatch(Player player, UUID roomId) { matches.spectate(roomId, player.getUniqueId(), reply(player)); }
 
     void spectateMatch(Player player, UUID roomId, int x, int y) {

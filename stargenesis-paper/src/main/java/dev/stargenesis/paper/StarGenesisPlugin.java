@@ -305,12 +305,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                                 .mapToObj(Integer::toString).toList();
                 }
                 if (args.length == 2 && args[0].equalsIgnoreCase("arena") && sender.hasPermission("stargenesis.arena"))
-                    options = List.of("reset", "publish", "releases", "review", "approve", "reject", "grant", "revoke", "map", "play", "rooms", "join", "leave", "ready", "act", "match", "spectate", "kick", "stop", "remote");
+                    options = List.of("reset", "publish", "releases", "review", "approve", "reject", "grant", "revoke", "map", "play", "rooms", "join", "leave", "ready", "act", "match", "roster", "spectate", "kick", "stop", "remote");
                 if (args.length == 3 && args[0].equalsIgnoreCase("arena") && args[1].equalsIgnoreCase("remote")
                         && sender.hasPermission("stargenesis.arena")) options = arenaCommandRelay.trustedPeers();
                 if (args.length == 4 && args[0].equalsIgnoreCase("arena") && args[1].equalsIgnoreCase("remote")
                         && sender.hasPermission("stargenesis.arena"))
-                    options = List.of("rooms", "match", "spectate", "join", "leave", "kick", "ready", "act", "stop");
+                    options = List.of("rooms", "match", "roster", "spectate", "join", "leave", "kick", "ready", "act", "stop");
                 if (args.length == 2 && args[0].equalsIgnoreCase("arena")) {
                     options = options.stream().filter(option -> !ArenaReviewCommands.requiresReviewPermission(option)).toList();
                     if (sender.hasPermission("stargenesis.arena.review"))
@@ -710,6 +710,15 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             } else if (args.length == 3 && args[1].equalsIgnoreCase("match")) {
                 UUID roomId = readArenaRoomId(player, args[2]);
                 if (roomId != null) arenaRulesetMenu.matchStatus(player, roomId);
+            } else if ((args.length == 3 || args.length == 4) && args[1].equalsIgnoreCase("roster")) {
+                UUID roomId = readArenaRoomId(player, args[2]);
+                if (roomId != null) {
+                    try {
+                        arenaRulesetMenu.matchRoster(player, roomId, args.length == 3 ? 1 : ArenaRelayCommand.rosterPage(args[3]));
+                    } catch (IllegalArgumentException failure) {
+                        player.sendMessage(Component.text("席位页码须为 1..8 的整数，并在当前房间页数内。"));
+                    }
+                }
             } else if ((args.length == 3 || args.length == 5) && args[1].equalsIgnoreCase("spectate")) {
                 UUID roomId = readArenaRoomId(player, args[2]);
                 if (roomId != null) {
@@ -739,7 +748,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                     player.sendMessage(Component.text("请提供完整的玩家 UUID。"));
                 }
             } else {
-                sender.sendMessage("Usage: /genesis arena [reset|map|publish|releases|review|decisions [page]|decision <sha256>|recover <sha256> <reviewer-uuid> <signature>|approve <sha256> <signature>|reject <sha256> <signature> <reason>|play [design-id version]|rooms [page]|join <room> <slot>|ready <room>|act <room> <tick> <action>|match <room>|spectate <room> [x y]|leave <room>|kick <room> <uuid>|stop <room>]");
+                sender.sendMessage("Usage: /genesis arena [reset|map|publish|releases|review|decisions [page]|decision <sha256>|recover <sha256> <reviewer-uuid> <signature>|approve <sha256> <signature>|reject <sha256> <signature> <reason>|play [design-id version]|rooms [page]|join <room> <slot>|ready <room>|act <room> <tick> <action>|match <room>|roster <room> [page]|spectate <room> [x y]|leave <room>|kick <room> <uuid>|stop <room>]");
             }
         } else if (sub.equals("factory")) {
             if (args.length == 2 && args[1].equalsIgnoreCase("identity")) {
@@ -876,7 +885,8 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("/genesis ecosystem share menu - open the shared ecology Inventory");
             sender.sendMessage("/genesis ecosystem share <list|create|add|remove|leave|disband|status|step> - manage a shared ecology group");
             sender.sendMessage("/genesis factory - manage a four-member virtual factory, production stations and orders");
-            sender.sendMessage("/genesis arena [reset|map|publish|releases|review|decisions|decision|recover|approve|reject|play|rooms|join|ready|act|match|spectate|leave|kick|stop] - edit and play shared arena matches");
+            sender.sendMessage("/genesis arena [reset|map|publish|releases|review|decisions|decision|recover|approve|reject|play|rooms|roster|join|ready|act|match|spectate|leave|kick|stop] - edit and play shared arena matches");
+            sender.sendMessage("/genesis arena roster <room> [page] - list available seats, player UUIDs and the host");
             sender.sendMessage("/genesis debug capabilities | /genesis debug budgets - operator diagnostics");
             if (sender.hasPermission("stargenesis.settlement.review"))
                 sender.sendMessage("/genesis settlement list [page] | inspect <saga-uuid> | reviews <saga-uuid> [page] - review the settlement journal");

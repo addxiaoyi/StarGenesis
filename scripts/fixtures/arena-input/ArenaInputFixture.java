@@ -107,6 +107,15 @@ public final class ArenaInputFixture extends JavaPlugin {
                 for (int i = 0; i < 256; i++) {
                     UUID id = new UUID(0, 10_000 + i);
                     Object room = constructor.newInstance(id, new UUID(0, 20_000 + i), rules);
+                    if (i == 255) {
+                        Method join = method(roomClass, "join", UUID.class, String.class);
+                        int seat = 0;
+                        for (var team : rules.layout().teams()) for (int unit = 1; unit <= team.spawns().size(); unit++) {
+                            UUID player = seat == 0 ? new UUID(0, 20_000 + i) : new UUID(0, 30_000 + seat);
+                            join.invoke(room, player, team.id() + ":" + unit);
+                            seat++;
+                        }
+                    }
                     save.invoke(service, room);
                     rooms.put(id, room);
                 }
