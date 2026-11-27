@@ -39,6 +39,7 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 | `/genesis program clone <artifact-sha256>` | stargenesis.program | 所有人 |
 | `/genesis blueprint export <id> <version> [private\|cloneable]` | stargenesis.blueprint | 所有人 |
 | `/genesis program export <id> <version> [private\|cloneable]` | stargenesis.program | 所有人 |
+| `/genesis arena export <id> <version> [private\|cloneable]` | stargenesis.arena | 所有人 |
 | `/genesis program run` | stargenesis.program | 所有人 |
 | `/genesis program debug` | stargenesis.program | 所有人 |
 | `/genesis program params <node> <key=value>...` | stargenesis.program | 所有人 |
@@ -108,7 +109,7 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 
 行为图编辑器每页显示 42 个节点，支持完整 256 节点图。翻页保留操作、跨页输入选择和预览；新增节点自动定位，删除缩小页面后自动调整视图。新增节点仍受程序自身指令预算限制，默认新图为 64；大图撤销历史按原有 1 MiB 检查点预算保留最近的连续步骤。见 [行为图编辑](docs/PROGRAM_ENGINE.md)。
 
-`/genesis blueprint export <id> <version> [private|cloneable]` 与对应的 `program export` 经确认导出已保存设计，默认私有。`cloneable` 明确允许公开读取和复制。导出保持草稿、保存内容和来源依赖；管理员从 `plugins/StarGenesis/design-exports/` 取出 JSON，交作者在服务器外签名后再导入。编辑器保存和 JSON 导出都不生成作者签名，也不发布版本。详见 [导出与离线签名](docs/DESIGN_EXCHANGE.md)。
+`/genesis blueprint export <id> <version> [private|cloneable]` 与对应的 `program export` / `arena export` 经确认导出作者本人的已保存设计，默认私有。`cloneable` 明确允许公开读取和复制。导出保持草稿、保存内容和来源依赖；管理员从 `plugins/StarGenesis/design-exports/` 取出 JSON，交作者在服务器外签名后再导入。协作编辑者不能代原作者导出；竞技导入仍须签名审核，旧格式不会自动升级。编辑器保存和 JSON 导出都不生成作者签名，也不发布版本。详见 [导出与离线签名](docs/DESIGN_EXCHANGE.md)。
 
 `/genesis blueprint clone <artifact-sha256>` 与 `/genesis program clone <artifact-sha256>` 从管理员已导入的签名归档复制设计。打开和确认时都检查当前作者密钥、读取权限和 `allowClone`；确认后替换个人草稿及撤销历史，保留已保存设计，须重新预览和保存。复制品为私有设计，并记录准确来源 ID、版本和内容哈希。详见 [设计交换](docs/DESIGN_EXCHANGE.md)。
 

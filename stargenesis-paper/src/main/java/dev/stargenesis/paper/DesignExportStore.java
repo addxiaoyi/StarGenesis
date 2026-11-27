@@ -28,8 +28,8 @@ final class DesignExportStore {
     synchronized Exported write(UUID actor, String canonical) throws IOException {
         var document = codec.load(canonical);
         if (!document.metadata().author().equals(actor)) throw new SecurityException("只能导出自己创作的设计。");
-        if (document.kind() != DesignKind.BLUEPRINT && document.kind() != DesignKind.PROGRAM)
-            throw new IllegalArgumentException("只支持导出蓝图或行为图。");
+        if (document.kind() != DesignKind.BLUEPRINT && document.kind() != DesignKind.PROGRAM && document.kind() != DesignKind.ARENA_RULESET)
+            throw new IllegalArgumentException("只支持导出蓝图、行为图或竞技规则。");
         if (!codec.write(document).equals(canonical)) throw new IllegalArgumentException("导出内容必须为规范 JSON。");
         byte[] bytes = canonical.getBytes(StandardCharsets.UTF_8);
         String fileName = actor + "-" + document.kind().name().toLowerCase(java.util.Locale.ROOT)
@@ -86,7 +86,7 @@ final class DesignExportStore {
                 if (++temporaryCount > 32) throw new IOException("导出目录临时文件过多，请管理员检查。");
                 continue;
             }
-            if (!name.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-(blueprint|program)-[0-9a-f]{64}\\.json"))
+            if (!name.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-(blueprint|program|arena_ruleset)-[0-9a-f]{64}\\.json"))
                 throw new IOException("导出目录含未知文件。");
             files.add(path);
         }

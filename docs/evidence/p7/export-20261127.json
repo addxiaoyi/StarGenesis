@@ -1,0 +1,1423 @@
+{
+  "phase": "P7/P10 saved arena JSON export and offline author signing",
+  "checked_at": "2026-11-27T12:30:43.858635+00:00",
+  "base_commit": "2c0fff09b16052a26b380cb379ef899699e9afe2",
+  "new_java_tests": 6,
+  "targeted_tests": 24,
+  "changes": [
+    "Export a player-authored saved arena ruleset with explicit identity/version/private-or-cloneable ACL using the existing confirmation and bounded canonical JSON store.",
+    "Preserve schema 1/2, all parameters/map/victory rules and exact dependencies; clear editor grants and reject collaborative editors impersonating the author.",
+    "Recheck exact saved bytes and player permission on confirmation, allow draft-only edits, and retry storage failures safely without changing player state.",
+    "Support arena_ruleset export filenames within the existing shared 256 total/16 per author quotas, and expose player command/help/completion.",
+    "Verify offline author signatures enter moderation, persist the verified author fingerprint, and require a separate signed reviewer decision before exact immutable publication and reuse."
+  ],
+  "compatibility": "No design, player-state, signature or moderation format change. Arena export never publishes/reserves a version, upgrades legacy schema or inherits editor grants. Private keys remain outside the server process.",
+  "builds": {
+    "21": {
+      "counts": {
+        "tests": 849,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "1cd675f5c28faf917d73f554727a2ae07b9eb90a2e5630f108225e3665a9865a",
+      "signing_and_interoperability": 85,
+      "changed_jar_entries": [
+        "dev/stargenesis/paper/DesignExportMenu$1.class",
+        "dev/stargenesis/paper/DesignExportMenu$Holder.class",
+        "dev/stargenesis/paper/DesignExportMenu.class",
+        "dev/stargenesis/paper/DesignExportService$Confirmation.class",
+        "dev/stargenesis/paper/DesignExportService.class",
+        "dev/stargenesis/paper/DesignExportStore.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$1.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$RegisteredExtensionProvider.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ]
+    },
+    "25": {
+      "counts": {
+        "tests": 849,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "e9bbde25d7c92bfb4a9bcfc3c6ad6de83220f1c86d74917ed305868869c6a8ce",
+      "signing_and_interoperability": 85,
+      "changed_jar_entries": [
+        "dev/stargenesis/paper/DesignExportMenu$1.class",
+        "dev/stargenesis/paper/DesignExportMenu$Holder.class",
+        "dev/stargenesis/paper/DesignExportMenu.class",
+        "dev/stargenesis/paper/DesignExportService$Confirmation.class",
+        "dev/stargenesis/paper/DesignExportService.class",
+        "dev/stargenesis/paper/DesignExportStore.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$1.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$RegisteredExtensionProvider.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ]
+    }
+  },
+  "preliminary_attempts": [
+    {
+      "name": "paper-01",
+      "exit_code": 0,
+      "runtime_checks_passed": true,
+      "checks": 25,
+      "intended_three_team_map_coverage": false,
+      "finding": "Initial harness edited the map but omitted preview/save before grant. The existing grant command starts from the saved rule, so the actual exported and signed documents contain the original two-team map. Independent review detected the missing custom-map coverage. Final harness explicitly saves and asserts the three-team rule before granting; production export code and JAR are unchanged.",
+      "follow_up": "Arena grant/revoke currently replace unsaved edits with the saved baseline; address this separately to preserve pending drafts.",
+      "plugin_sha256": "1cd675f5c28faf917d73f554727a2ae07b9eb90a2e5630f108225e3665a9865a"
+    },
+    {
+      "name": "folia-01",
+      "exit_code": 0,
+      "runtime_checks_passed": true,
+      "checks": 25,
+      "intended_three_team_map_coverage": false,
+      "finding": "Initial harness edited the map but omitted preview/save before grant. The existing grant command starts from the saved rule, so the actual exported and signed documents contain the original two-team map. Independent review detected the missing custom-map coverage. Final harness explicitly saves and asserts the three-team rule before granting; production export code and JAR are unchanged.",
+      "follow_up": "Arena grant/revoke currently replace unsaved edits with the saved baseline; address this separately to preserve pending drafts.",
+      "plugin_sha256": "1cd675f5c28faf917d73f554727a2ae07b9eb90a2e5630f108225e3665a9865a"
+    }
+  ],
+  "node_tests": 50,
+  "python_auditor_tests": 18,
+  "module_boundaries": "passed",
+  "runtime": [
+    {
+      "kind": "paper",
+      "attempt": "paper-02",
+      "checks": 25,
+      "passed": true,
+      "command": [
+        "node",
+        "scripts/arena_export_smoke.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/arena-export-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/arena-export-20261127/paper-02",
+        "--result",
+        "/home/add/stargenesis/.work/arena-export-20261127/paper-02.json",
+        "--eula",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper/eula.txt"
+      ],
+      "independent_review": {
+        "consistent": true,
+        "player_checkpoints": 8,
+        "canonical_design_hashes": 39,
+        "signed_author_packages": 3,
+        "signed_decisions": 5,
+        "exact_export_to_publication": true,
+        "review_persists_verified_author_fingerprint": true,
+        "collaborator_is_not_author": true,
+        "source_map_and_dependencies_preserved": true,
+        "pending_draft_and_completed_export_recovery": true,
+        "legacy_schema_preserved": true
+      }
+    },
+    {
+      "kind": "folia",
+      "attempt": "folia-02",
+      "checks": 25,
+      "passed": true,
+      "command": [
+        "node",
+        "scripts/arena_export_smoke.mjs",
+        "--kind",
+        "folia",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/arena-export-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia",
+        "--directory",
+        "/home/add/stargenesis/.work/arena-export-20261127/folia-02",
+        "--result",
+        "/home/add/stargenesis/.work/arena-export-20261127/folia-02.json",
+        "--eula",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia/eula.txt"
+      ],
+      "independent_review": {
+        "consistent": true,
+        "player_checkpoints": 8,
+        "canonical_design_hashes": 39,
+        "signed_author_packages": 3,
+        "signed_decisions": 5,
+        "exact_export_to_publication": true,
+        "review_persists_verified_author_fingerprint": true,
+        "collaborator_is_not_author": true,
+        "source_map_and_dependencies_preserved": true,
+        "pending_draft_and_completed_export_recovery": true,
+        "legacy_schema_preserved": true
+      }
+    }
+  ],
+  "development_verification": "All 24 targeted tests and final full builds/signing checks passed. First Paper/Folia runs passed 25 runtime checks but independent review detected missing custom-map coverage: the harness had omitted preview/save before the existing grant command. Both final runs use the corrected explicit-save fixture; the initial scripts, outputs, files and independent findings are retained. No production JAR changed during runtime correction.",
+  "cleanup": {
+    "observed_pids": [
+      2498943,
+      2500229,
+      2503328,
+      2503335,
+      2503361,
+      2503391,
+      2503419,
+      2503445,
+      2503454,
+      2503484,
+      2503510,
+      2503537,
+      2503566,
+      2503574,
+      2503600,
+      2503633,
+      2503659,
+      2503685,
+      2503716,
+      2503723,
+      2503749,
+      2503779,
+      2503841,
+      2503871,
+      2504637,
+      2504663,
+      2504691,
+      2504721,
+      2504747,
+      2504754,
+      2504780,
+      2504810,
+      2504836,
+      2504866,
+      2504874,
+      2504900,
+      2504926,
+      2504983,
+      2505052,
+      2505061,
+      2505089,
+      2505119,
+      2505312,
+      2505401,
+      2505502,
+      2507502,
+      2508531,
+      2508541,
+      2509880,
+      2510775,
+      2511320,
+      2514395,
+      2514405,
+      2514432,
+      2514463,
+      2514494,
+      2514521,
+      2514528,
+      2514559,
+      2514589,
+      2514616,
+      2514647,
+      2514654,
+      2514681,
+      2514708,
+      2514739,
+      2514766,
+      2514797,
+      2514804,
+      2514831,
+      2514858,
+      2514890,
+      2514919,
+      2515841,
+      2515870,
+      2515902,
+      2515929,
+      2515960,
+      2515967,
+      2515996,
+      2516023,
+      2516054,
+      2516083,
+      2516090,
+      2516121,
+      2516148,
+      2516175,
+      2516248,
+      2516261,
+      2516288,
+      2516315,
+      2516496,
+      2516611,
+      2516725,
+      2518669,
+      2519719,
+      2519729,
+      2520879,
+      2521112,
+      2521113,
+      2522000,
+      2522019,
+      2522401,
+      2523989,
+      2524001,
+      2524235,
+      2526178
+    ],
+    "all_observed_processes_exited": true
+  },
+  "scope": [
+    "Three non-operator offline players and one offline operator reviewer per server on a shared Linux host.",
+    "Actual editor/collaboration/save/export/cancel commands, a real concurrent save, storage read/write faults, owned-JVM SIGKILL and restart reuse with unchanged file mtimes.",
+    "Three exported and signed artifacts per server include private and public schema-2 rules and a legacy rule; each waits for signed review. Two additional local signed publications cover source and peer copy.",
+    "Public exports are copied into a peer private draft with exact provenance and separately reviewed, and other players create/join a room from the published export.",
+    "Independent Python decodes checkpoints, rehashes documents, verifies author/reviewer signatures and decision fingerprints, and compares both servers' corresponding records/exports/releases."
+  ],
+  "limitations": [
+    "No human usability, production identity/key custody, physical power-loss, cluster takeover or target-hardware performance acceptance.",
+    "Administrators retrieve JSON files manually; export does not provide downloading, reserve a version or bypass dependency/review constraints.",
+    "P9 still lacks a published atomic two-nation/domain-bound provider. Real settlement remains disabled and P1-P11 are not all accepted."
+  ],
+  "commands": {
+    "maven": "JAVA_HOME=<jdk> PATH=<jdk>/bin:$PATH MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2' sh mvnw -B -ntp '-DargLine=-Xmx192m -XX:ActiveProcessorCount=2' clean verify",
+    "signing": "SGDESIGN_JAVA=<jdk>/bin/java SGDESIGN_VALIDATOR_JAR=<frozen-jar> node --test scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs",
+    "node": "node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs",
+    "python": "python3 -m unittest discover -s scripts -p test_audit_*.py",
+    "independent": "python3 docs/evidence/p7/export-20261127/review_export.py"
+  },
+  "files": [
+    {
+      "path": "docs/evidence/p7/export-20261127/archive.py",
+      "sha256": "cb0084cb0fbc019da2381cb32e71572bd1901dbbe4e7e786bb5c33c88b51273b",
+      "bytes": 12286
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/checkpoints/collaborator-saved.state",
+      "sha256": "61f957bc6c74083f9e6f3a8518bf9f469015d242be5ec0e85d034a91672cd86a",
+      "bytes": 3065
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/checkpoints/legacy-recovered.state",
+      "sha256": "534c4693810cda85123a02a07b793b22a809b92d2d341f5b5ed43cc049e17ac1",
+      "bytes": 1886
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/checkpoints/legacy-saved.state",
+      "sha256": "534c4693810cda85123a02a07b793b22a809b92d2d341f5b5ed43cc049e17ac1",
+      "bytes": 1886
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/checkpoints/owner-pending.state",
+      "sha256": "73c1284cae14c80480a9bcdf731c4033aee4c0b23755ca6390e20c928df5b9c6",
+      "bytes": 4192
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/checkpoints/owner-recovered.state",
+      "sha256": "73c1284cae14c80480a9bcdf731c4033aee4c0b23755ca6390e20c928df5b9c6",
+      "bytes": 4192
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/checkpoints/owner-saved.state",
+      "sha256": "e54268419bf3b96a224d53e149ea9c0d916496f618195833656804ed258b3b65",
+      "bytes": 3182
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/checkpoints/peer-clone-draft.state",
+      "sha256": "7b13ff90ed03cc5f8751e94e6c21d9828678ba9ff6cf7e3a65d6f4c691ac7f7b",
+      "bytes": 2941
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/checkpoints/peer-clone-saved.state",
+      "sha256": "9954bd0456d832b81ea0146efddfec85a73c4e0c5040016bc64f3452318ba831",
+      "bytes": 2936
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/commands.log",
+      "sha256": "94584dce4edfa725eba17a281723d73b6c51ab4bbbf8a68312c44f556bed6e2f",
+      "bytes": 12748
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/exports/cloneable.json",
+      "sha256": "6fb3d9686a7517539f045584bd8aa67c9d48eccf4bc6ffb25572b2537f733bcc",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/exports/cloneable.sgdesign",
+      "sha256": "2d0a951870f68485f611524fa55572595529316838999ba8c59bdf834b3311ba",
+      "bytes": 1089
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/exports/legacy.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/exports/legacy.sgdesign",
+      "sha256": "23fdaf56ec7fa486049d6a826849c7e7436e749da92c60de1d95ef0c69778089",
+      "bytes": 731
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/exports/private.json",
+      "sha256": "6f5854c7aadf40fd8fb39306531e57b73451a0415bf62ecf7e70c622ce82f67b",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/exports/private.sgdesign",
+      "sha256": "1aa8d282bd3cbaa6473a0e692281a9466abd10401aead1d75314423b9d287917",
+      "bytes": 1089
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/cloneable-approval.json",
+      "sha256": "f002c82130909283c0db0939ebb1cca765e5938824b5b6cc6b7ce4f8abc20027",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/cloneable.decision",
+      "sha256": "505b0b70a605a517524c01fc24365c2f81a0613feee4551a6cbcbdcc7d6bd54f",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/cloneable.json",
+      "sha256": "6fb3d9686a7517539f045584bd8aa67c9d48eccf4bc6ffb25572b2537f733bcc",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/legacy-approval.json",
+      "sha256": "e047d45463a4575b8b2b42bef583e8ac8d097d951d7b8bcae8b286804bf91477",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/legacy.decision",
+      "sha256": "ff507e41b7a5a9210dfdbb6c7ab579d0aa8447c490077c2392f7228e9790bd6f",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/legacy.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/peer-copy-approval.json",
+      "sha256": "f6cb3b8e5db80de21ba06aa3cf75eafe53853e20d0b58922a356b7b34991ba2d",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/peer-copy.decision",
+      "sha256": "06473206d0e601d94f61e8625140ced3fd2e4099a8ac8eb5be3b661daab04b14",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/peer-copy.json",
+      "sha256": "962d1d6130317cdc6b57303f72de483f7212e78900f4e85336f62b849575fa22",
+      "bytes": 924
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/private-approval.json",
+      "sha256": "f51461a62328215c59d468efb779820d38809ba852540e373c6fca470f72743d",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/private.decision",
+      "sha256": "f53b3331dbdb3fe7aa71790a9c0013592ab4ac5ae9e9596c1366e28eb7699e66",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/private.json",
+      "sha256": "6f5854c7aadf40fd8fb39306531e57b73451a0415bf62ecf7e70c622ce82f67b",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/publisher-0.json",
+      "sha256": "4ac8043b9ae07c4f3de021094d37e03f788ecb8afbf69ad28e9e3e3fe845343a",
+      "bytes": 227
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/publisher-2.json",
+      "sha256": "d320952e519ada6c1219e08ffd5689e5ecc41620c6a964751a735f5454a1babf",
+      "bytes": 227
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/reviewer.json",
+      "sha256": "e1ce1c310fc285236458ba836e13d7d3c7514c35aeb79714061b1fbf1e6987aa",
+      "bytes": 229
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/source-approval.json",
+      "sha256": "9bf1ab3979761ba26bba17b99c0d7214a326c3dc13eb8c8ce17a5c31691d39ea",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/source.decision",
+      "sha256": "b565049a7f02b7af741aa6414135b3ee54fd4285386fbc5671b81f6ba6981749",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/fixtures/source.json",
+      "sha256": "ac260c230ebffd1519b28798fa4636e3b076e1f819bf6234356c9058ec14a1fe",
+      "bytes": 967
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/independent-review-findings.json",
+      "sha256": "62fed8b481a0bc02aab03eb88b519db8de128f0bde49c0825180deecf816f5e8",
+      "bytes": 737
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/ops.json",
+      "sha256": "717833313dbf152786f4d34ed73f76bafa508a0b8da2fb9beffcf5703dba2166",
+      "bytes": 141
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/result.json",
+      "sha256": "5901dd91c8e13766e12abe6b0cef528e74200c9cbf5fe5389ba6b1548b781edb",
+      "bytes": 10160
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/runtime-script.mjs",
+      "sha256": "597d3b5b4b40382a86c45bd014d839539c747d3770cab6a88ae54bd53b0224a0",
+      "bytes": 29507
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/server.log",
+      "sha256": "06ff86a46a83367868f01339297713913e4ea61e8d8d5cad68c4ba3dc075e676",
+      "bytes": 28000
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/worker.json",
+      "sha256": "3fd5bbb5493953ab0900e183287e84371f3ff31e72b8bd8690dd5ea04ceb479c",
+      "bytes": 843
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/folia-01/worker.log",
+      "sha256": "fed369573189147a259961b74e759dd8a3e383d499bc7845c23b58418f077194",
+      "bytes": 316
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/checkpoints/collaborator-saved.state",
+      "sha256": "61f957bc6c74083f9e6f3a8518bf9f469015d242be5ec0e85d034a91672cd86a",
+      "bytes": 3065
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/checkpoints/legacy-recovered.state",
+      "sha256": "534c4693810cda85123a02a07b793b22a809b92d2d341f5b5ed43cc049e17ac1",
+      "bytes": 1886
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/checkpoints/legacy-saved.state",
+      "sha256": "534c4693810cda85123a02a07b793b22a809b92d2d341f5b5ed43cc049e17ac1",
+      "bytes": 1886
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/checkpoints/owner-pending.state",
+      "sha256": "73c1284cae14c80480a9bcdf731c4033aee4c0b23755ca6390e20c928df5b9c6",
+      "bytes": 4192
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/checkpoints/owner-recovered.state",
+      "sha256": "73c1284cae14c80480a9bcdf731c4033aee4c0b23755ca6390e20c928df5b9c6",
+      "bytes": 4192
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/checkpoints/owner-saved.state",
+      "sha256": "e54268419bf3b96a224d53e149ea9c0d916496f618195833656804ed258b3b65",
+      "bytes": 3182
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/checkpoints/peer-clone-draft.state",
+      "sha256": "7b13ff90ed03cc5f8751e94e6c21d9828678ba9ff6cf7e3a65d6f4c691ac7f7b",
+      "bytes": 2941
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/checkpoints/peer-clone-saved.state",
+      "sha256": "9954bd0456d832b81ea0146efddfec85a73c4e0c5040016bc64f3452318ba831",
+      "bytes": 2936
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/commands.log",
+      "sha256": "260efeaea2d34efaf3a785ddc21887ba6075d181ecf8647a605cc858cbfdc4d8",
+      "bytes": 12748
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/exports/cloneable.json",
+      "sha256": "6fb3d9686a7517539f045584bd8aa67c9d48eccf4bc6ffb25572b2537f733bcc",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/exports/cloneable.sgdesign",
+      "sha256": "3c8a6552bdf79a524c31955733d7475e6bed5dbb742d15607c41da73d95138ea",
+      "bytes": 1089
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/exports/legacy.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/exports/legacy.sgdesign",
+      "sha256": "6772e09cbaefaef2570cd5ff56e643f88a1cc7e14da439804f9fda33bfd3fdcd",
+      "bytes": 731
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/exports/private.json",
+      "sha256": "6f5854c7aadf40fd8fb39306531e57b73451a0415bf62ecf7e70c622ce82f67b",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/exports/private.sgdesign",
+      "sha256": "1052c651f4c8b63579c7d5eee45aa933aea9cd72a691c1ff4360a35ec353c6e3",
+      "bytes": 1089
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/cloneable-approval.json",
+      "sha256": "1054b87baa78eba819ca260fe2eb975cdb30bece7a3892bdd3aaba00158e79f6",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/cloneable.decision",
+      "sha256": "f27257bea948fd01ec559e527a63c5c5dfaa0c49573403b6a4afb3536e30f8cd",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/cloneable.json",
+      "sha256": "6fb3d9686a7517539f045584bd8aa67c9d48eccf4bc6ffb25572b2537f733bcc",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/legacy-approval.json",
+      "sha256": "bba0507c3c2914cc0dae22d0dcdfb3f03131f3884f925de2847b8f95df6f2dba",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/legacy.decision",
+      "sha256": "dff19469472e37818777c6dcfb888a022c35d757ca2fb5dfcbf4f009e3ebce89",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/legacy.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/peer-copy-approval.json",
+      "sha256": "04b02d51132e3b5dd8e024414d171e2f4db025b594c04760cf15c610df0d356e",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/peer-copy.decision",
+      "sha256": "3648ccc78ed1400f2f6eaa37a3c5fbe92f48812c39edf0c4669e0dbf49bc89f7",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/peer-copy.json",
+      "sha256": "962d1d6130317cdc6b57303f72de483f7212e78900f4e85336f62b849575fa22",
+      "bytes": 924
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/private-approval.json",
+      "sha256": "7d0e4f249e347ec7b7a3d259c9c4fce5860faf09715969086a931c592c910eef",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/private.decision",
+      "sha256": "35009b2944018b6a6dd6fa71a781b865fff33a7b4ff724a975c73b758b5290c0",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/private.json",
+      "sha256": "6f5854c7aadf40fd8fb39306531e57b73451a0415bf62ecf7e70c622ce82f67b",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/publisher-0.json",
+      "sha256": "8f8a67a28c6cff585c309947b1eabf8cfed55e8ddbd88e0530dadd6f07e59a6a",
+      "bytes": 227
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/publisher-2.json",
+      "sha256": "99eb1d62ff6680c3856e2b6b87ba9d7de6bbef7ca03961b5550c0a2275a7061f",
+      "bytes": 227
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/reviewer.json",
+      "sha256": "d63b4312470664aa86231d0125b288c236d1a0920ebf4b8bce433e1a5b5ab2c4",
+      "bytes": 229
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/source-approval.json",
+      "sha256": "438a92ee95a446a6432f22e9fb0b91fa75003014f035c2612b11364aff2387f1",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/source.decision",
+      "sha256": "c802ff7410181cb5d7d9ed0f23c9de19206550cd677c007c45b341ebd4a23163",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/fixtures/source.json",
+      "sha256": "ac260c230ebffd1519b28798fa4636e3b076e1f819bf6234356c9058ec14a1fe",
+      "bytes": 967
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/independent-review-findings.json",
+      "sha256": "62fed8b481a0bc02aab03eb88b519db8de128f0bde49c0825180deecf816f5e8",
+      "bytes": 737
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/ops.json",
+      "sha256": "717833313dbf152786f4d34ed73f76bafa508a0b8da2fb9beffcf5703dba2166",
+      "bytes": 141
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/result.json",
+      "sha256": "e3b10aa7c86e242eb9638bfb5f7d54bbbf7dd15a4251a98053afccbda87830a5",
+      "bytes": 10161
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/runtime-script.mjs",
+      "sha256": "597d3b5b4b40382a86c45bd014d839539c747d3770cab6a88ae54bd53b0224a0",
+      "bytes": 29507
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/server.log",
+      "sha256": "437dc6dc98d7b2b60dd3677b2b16fdc537baa27a64d5ae8d00ae50db2b250a67",
+      "bytes": 28024
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/worker.json",
+      "sha256": "cef63269eb02eff1c8dc472b1d094d9271e50f083208c9691c64e8eb60c7a380",
+      "bytes": 844
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/attempts/paper-01/worker.log",
+      "sha256": "a8dd776c24ed83994e863e0dc177e2f86194e31ce3da10e459a8e69145d69301",
+      "bytes": 316
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/boundaries.log",
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+      "bytes": 89
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/checks-launcher.py",
+      "sha256": "7dd750404042792c9f99614322bc609aeb0e0e896a7db79f144e21cef8dd5ab8",
+      "bytes": 1612
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/checks-processes.json",
+      "sha256": "87986f2cb432681db646ea589c801761213b921dd4f3a78c545aa370b9ba3784",
+      "bytes": 1613
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/checkpoints/collaborator-saved.state",
+      "sha256": "4a2f0e3d662103db23450206b4360db23ed7873a3c7e71b3de598b7017fa9bf7",
+      "bytes": 3134
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/checkpoints/legacy-recovered.state",
+      "sha256": "534c4693810cda85123a02a07b793b22a809b92d2d341f5b5ed43cc049e17ac1",
+      "bytes": 1886
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/checkpoints/legacy-saved.state",
+      "sha256": "534c4693810cda85123a02a07b793b22a809b92d2d341f5b5ed43cc049e17ac1",
+      "bytes": 1886
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/checkpoints/owner-pending.state",
+      "sha256": "3f002fe8ef2d4ac5a1cfcc960ae6f5b6741997c5a34ff23fc34d0e11899a4895",
+      "bytes": 4284
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/checkpoints/owner-recovered.state",
+      "sha256": "3f002fe8ef2d4ac5a1cfcc960ae6f5b6741997c5a34ff23fc34d0e11899a4895",
+      "bytes": 4284
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/checkpoints/owner-saved.state",
+      "sha256": "179fbf0070ecf7fd59b91cde33dc7e1989612177637eee2ce6f32165aa1ef09b",
+      "bytes": 3251
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/checkpoints/peer-clone-draft.state",
+      "sha256": "91d9be82a34f647fec46e04e564832a3d8f5b28dcd890dc577de9bc75d9d3797",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/checkpoints/peer-clone-saved.state",
+      "sha256": "eb008f3653680cd97d711f56bda2b1885219651800a955f78afb97d7c39efe48",
+      "bytes": 3011
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/commands.log",
+      "sha256": "bd20a5a6a7884d8c55c208a1f218b56dfebeb05598e388932e9ac2736eccd007",
+      "bytes": 12958
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/design-exports/8b8efccb-e281-30bf-9a32-aa3084b9b66d-arena_ruleset-091802aff7fc583cbdee3e0a73eaf18e96530ae9136299303ec78a3c60bd16b7.json",
+      "sha256": "640bcd4bc8e955cc49101c519c168f68b8b6db7ea10480d8dba95041c83e82d6",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/design-exports/8b8efccb-e281-30bf-9a32-aa3084b9b66d-arena_ruleset-eaf581aa5a7b87792d049e2846600fb176c944933ec11d0695c1dbab3c880d42.json",
+      "sha256": "1601f3af93a1dbd9a56496d291915d58075db67be673c3c60e7eafad8d47381c",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/design-exports/e7c7c25a-d16c-3024-874f-d8f02aa5af28-arena_ruleset-b52fe7dc735912a4707e66ce53a6975774dd66eb272f4bdd30451f13c380d172.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/exports/cloneable.json",
+      "sha256": "1601f3af93a1dbd9a56496d291915d58075db67be673c3c60e7eafad8d47381c",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/exports/cloneable.sgdesign",
+      "sha256": "c721f22fa9c228c1e6c932ecd1b19bb4c37c10ca22240b388e8f4b47858cb334",
+      "bytes": 1114
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/exports/legacy.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/exports/legacy.sgdesign",
+      "sha256": "61132c695c9dcaa15c1ee8bc08b700a738877e8dc8f9a1164cb426b8ff4ba067",
+      "bytes": 731
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/exports/private.json",
+      "sha256": "640bcd4bc8e955cc49101c519c168f68b8b6db7ea10480d8dba95041c83e82d6",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/exports/private.sgdesign",
+      "sha256": "f4a3fceb4467316ed9c84014c35bde87a80860d67cbe418dc21df5fda03f521f",
+      "bytes": 1114
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/cloneable-approval.json",
+      "sha256": "93efeb8a869b3b69305c5f9786da7579041e017d5a2fb5e2c85c4678da31a429",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/cloneable.decision",
+      "sha256": "5736c97cd7c1bfd0fcabca410af6428c0ae7d081eb801daf161a18635995139f",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/cloneable.json",
+      "sha256": "1601f3af93a1dbd9a56496d291915d58075db67be673c3c60e7eafad8d47381c",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/legacy-approval.json",
+      "sha256": "409c0cf95e40e9d3528f3981cc4719cc207225ece933dcad7c38a13ee6be58a0",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/legacy.decision",
+      "sha256": "22c2ccbee36017d82b1a66e3771177ef726e0b8bdf34dccd558847c224ed7a2f",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/legacy.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/peer-copy-approval.json",
+      "sha256": "16dd82206c2060d5bb50f9ea107929ee8119cae96919ca0e4df7b1c20afa9775",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/peer-copy.decision",
+      "sha256": "adb146d8db83d93d5a626e3dde702ffcd0670030f682af4bcd644b22182709a3",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/peer-copy.json",
+      "sha256": "5301fe039e05d9d5de4615f1be627013be181f37e91e5909124607bfa7fbcfea",
+      "bytes": 949
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/private-approval.json",
+      "sha256": "85e19302bcb589be275653690641b24bfee0f50b6cafbbffc23e0720c15465ac",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/private.decision",
+      "sha256": "a853081d09992a1d4c88669d88a036bbff9c60a8666d797752563f71705ff376",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/private.json",
+      "sha256": "640bcd4bc8e955cc49101c519c168f68b8b6db7ea10480d8dba95041c83e82d6",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/publisher-0.json",
+      "sha256": "38982f69942ffcf98171ada176bde92fd4ab6776d5a34e715bd09cfcf7d40c53",
+      "bytes": 227
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/publisher-2.json",
+      "sha256": "1b9b921cce7612cb2f2c401bd29f9800a3bf12f78622844683b1b5b7e5ff94ff",
+      "bytes": 227
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/reviewer.json",
+      "sha256": "e7f46cf61bc0658c3d8dd6d475482a1286803cffab4544bbd2eb307e9e0d8703",
+      "bytes": 229
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/source-approval.json",
+      "sha256": "2928ccaa796a4738586154c045eca8828c3cc5518eaafdcf16a8206aa57625b1",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/source.decision",
+      "sha256": "d03985075c5c628b69ccbbbecb280ff9a3dcd070c3ff8da029da89c8a20e1a1c",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/fixtures/source.json",
+      "sha256": "eb3c05ef19321d115405043ba45ac4add0339489fb5e478c1d8c7073f843ae95",
+      "bytes": 990
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/independent-review.json",
+      "sha256": "8371d6af166592a459c499c8fa6659c40365e6b75a55701aacc700a7148e6213",
+      "bytes": 412
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/ops.json",
+      "sha256": "717833313dbf152786f4d34ed73f76bafa508a0b8da2fb9beffcf5703dba2166",
+      "bytes": 141
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/published-designs/1f6133185e21e0f3283ee0c2e03aa9bdae8e6418949a4ef6eb0d4e3410076936/1.0.1-48fd465c19f1a16e349ff65c4387c38b1cfbfce86c8ed4adf371a5b3fb24aa92.json",
+      "sha256": "5301fe039e05d9d5de4615f1be627013be181f37e91e5909124607bfa7fbcfea",
+      "bytes": 949
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/published-designs/4f43f0cf22158fe9c8f7aed3630dd53f78cb6ffde25db559d293d200fb9cad85/2.0.0-b52fe7dc735912a4707e66ce53a6975774dd66eb272f4bdd30451f13c380d172.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.0.0-f6c427b6933bc200208842d84a649a5532d6fa51e4c40de3588774517bfde7c1.json",
+      "sha256": "fcd0380183f9e659d8e4304090184d4defdaf55e859b3d39d3b49a98be8d0003",
+      "bytes": 410
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json",
+      "sha256": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+      "bytes": 765
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/published-designs/74bf33eb763df0e161210fd6a418b4d21df9af89a579d152885db16c79df1baf/1.0.3-7db5e59e793069744cae527236196be5eacf188d222831ff441e8b1d599161cf.json",
+      "sha256": "eb3c05ef19321d115405043ba45ac4add0339489fb5e478c1d8c7073f843ae95",
+      "bytes": 990
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/published-designs/c0f2b3c1d00cdb019bc07aa26857ce79cd635cbdec9c9b70c2a6ba2eacc4fc90/2.0.0-eaf581aa5a7b87792d049e2846600fb176c944933ec11d0695c1dbab3c880d42.json",
+      "sha256": "1601f3af93a1dbd9a56496d291915d58075db67be673c3c60e7eafad8d47381c",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/published-designs/f83485f94eab7f77116e83bf90aae989a21201451385b7cb6f6e46eda81566bc/2.0.0-091802aff7fc583cbdee3e0a73eaf18e96530ae9136299303ec78a3c60bd16b7.json",
+      "sha256": "640bcd4bc8e955cc49101c519c168f68b8b6db7ea10480d8dba95041c83e82d6",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/result.json",
+      "sha256": "f2a6182bf08dccd36927a810862db2c51ed216270bc79875d862cc761999bbbd",
+      "bytes": 10160
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/runtime-script.mjs",
+      "sha256": "34f27bf84184f1816f08fb010ad063648ff50f2f3288566f73cee992898a4e7f",
+      "bytes": 29597
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/server.log",
+      "sha256": "32b249477e488d0e05a44d6d3bda600d2a9e7a53d6b4c7290074c1053a4eff60",
+      "bytes": 28423
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/worker.json",
+      "sha256": "e019a3875407d90d15097563419b9a100fec782acc70bfb360d609449cac3c5b",
+      "bytes": 843
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/folia/worker.log",
+      "sha256": "f6d5a43f4f128a7ac3d9bc2d88d5f0fa6e6c762b46737d860b18a7a58114b462",
+      "bytes": 316
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/independent-review.json",
+      "sha256": "9d530d982fbd41dcd9cddcb3da46760fb408e98d46997313f7180a7df04a2126",
+      "bytes": 1056
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/java21-signing.log",
+      "sha256": "3f37d9f6c708c4662c01185c12eb6646d33957e4aedc0bc201cff27b71b236ac",
+      "bytes": 32896
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/java21-verify.log",
+      "sha256": "7f8a6361721acbd222edad0372535dd789ab05a131a3bd2337940c9f92f08e3b",
+      "bytes": 34282
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/java25-signing.log",
+      "sha256": "1c3952e9396a70b84966801f3d4b4bac1994fefd193021386cbce1227c2f5eee",
+      "bytes": 32890
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/java25-verify.log",
+      "sha256": "38d4320dbcfe3bc637fd5e77b60ee84700ac459379c397ff3752f2fea7e0a192",
+      "bytes": 33798
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/node.log",
+      "sha256": "bab014493ac50cbbeec242febdcaa4b349e9b3dcd7d51d15f474bcf088a9cf15",
+      "bytes": 10645
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/checkpoints/collaborator-saved.state",
+      "sha256": "4a2f0e3d662103db23450206b4360db23ed7873a3c7e71b3de598b7017fa9bf7",
+      "bytes": 3134
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/checkpoints/legacy-recovered.state",
+      "sha256": "534c4693810cda85123a02a07b793b22a809b92d2d341f5b5ed43cc049e17ac1",
+      "bytes": 1886
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/checkpoints/legacy-saved.state",
+      "sha256": "534c4693810cda85123a02a07b793b22a809b92d2d341f5b5ed43cc049e17ac1",
+      "bytes": 1886
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/checkpoints/owner-pending.state",
+      "sha256": "3f002fe8ef2d4ac5a1cfcc960ae6f5b6741997c5a34ff23fc34d0e11899a4895",
+      "bytes": 4284
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/checkpoints/owner-recovered.state",
+      "sha256": "3f002fe8ef2d4ac5a1cfcc960ae6f5b6741997c5a34ff23fc34d0e11899a4895",
+      "bytes": 4284
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/checkpoints/owner-saved.state",
+      "sha256": "179fbf0070ecf7fd59b91cde33dc7e1989612177637eee2ce6f32165aa1ef09b",
+      "bytes": 3251
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/checkpoints/peer-clone-draft.state",
+      "sha256": "91d9be82a34f647fec46e04e564832a3d8f5b28dcd890dc577de9bc75d9d3797",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/checkpoints/peer-clone-saved.state",
+      "sha256": "eb008f3653680cd97d711f56bda2b1885219651800a955f78afb97d7c39efe48",
+      "bytes": 3011
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/commands.log",
+      "sha256": "85380b4c5d0e4a638788969291cf1e0dc4426b02887070e5ad54d275d3a08185",
+      "bytes": 12958
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/design-exports/8b8efccb-e281-30bf-9a32-aa3084b9b66d-arena_ruleset-091802aff7fc583cbdee3e0a73eaf18e96530ae9136299303ec78a3c60bd16b7.json",
+      "sha256": "640bcd4bc8e955cc49101c519c168f68b8b6db7ea10480d8dba95041c83e82d6",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/design-exports/8b8efccb-e281-30bf-9a32-aa3084b9b66d-arena_ruleset-eaf581aa5a7b87792d049e2846600fb176c944933ec11d0695c1dbab3c880d42.json",
+      "sha256": "1601f3af93a1dbd9a56496d291915d58075db67be673c3c60e7eafad8d47381c",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/design-exports/e7c7c25a-d16c-3024-874f-d8f02aa5af28-arena_ruleset-b52fe7dc735912a4707e66ce53a6975774dd66eb272f4bdd30451f13c380d172.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/exports/cloneable.json",
+      "sha256": "1601f3af93a1dbd9a56496d291915d58075db67be673c3c60e7eafad8d47381c",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/exports/cloneable.sgdesign",
+      "sha256": "b50db2c6a7711d559de281d11456be39b7a9e980cf5825923992466412114a25",
+      "bytes": 1114
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/exports/legacy.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/exports/legacy.sgdesign",
+      "sha256": "bb5f68467545d4a29aa8c0266c32f0a29d8b90880593ab5f31072e4ae421d7a5",
+      "bytes": 731
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/exports/private.json",
+      "sha256": "640bcd4bc8e955cc49101c519c168f68b8b6db7ea10480d8dba95041c83e82d6",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/exports/private.sgdesign",
+      "sha256": "e7ca351bbb856af577bae68de5f866245465d8be7637d8f24360cfe1e2863c3a",
+      "bytes": 1114
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/cloneable-approval.json",
+      "sha256": "403dbcb7291d242231ac69215048b34c5e1c0233c165c6c811bacfb4587a680c",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/cloneable.decision",
+      "sha256": "85dfd520fd8d99d4710a0a6451e32cdff076087f64461727d9298d0b388e8fbb",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/cloneable.json",
+      "sha256": "1601f3af93a1dbd9a56496d291915d58075db67be673c3c60e7eafad8d47381c",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/legacy-approval.json",
+      "sha256": "2ff1009dc1c0da143e6fd51b98c2da974b3ee3c2fa63e1a22ca37b55160e9c41",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/legacy.decision",
+      "sha256": "3b95b1280330830b8153ed2d098c90e7c0a57b0198facedcffb9b1116d2765e6",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/legacy.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/peer-copy-approval.json",
+      "sha256": "cc91aefce0ccc369a0440ffb664de07b325972ed2713579e103a5dc292b48ea5",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/peer-copy.decision",
+      "sha256": "55a3e5fac7866b50d82c8c2caa831632f606ec1b30f8e68c3d9e66dbd27738a0",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/peer-copy.json",
+      "sha256": "5301fe039e05d9d5de4615f1be627013be181f37e91e5909124607bfa7fbcfea",
+      "bytes": 949
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/private-approval.json",
+      "sha256": "da01c872163183d71f6750af28f2a6243d106cc8afb59501b79282ee7c9a6c82",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/private.decision",
+      "sha256": "931d25fb9bd07fd56bcfb16d4abdcf8484ef3fe015929261af45a0c988b7ba1e",
+      "bytes": 359
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/private.json",
+      "sha256": "640bcd4bc8e955cc49101c519c168f68b8b6db7ea10480d8dba95041c83e82d6",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/publisher-0.json",
+      "sha256": "aef60114bb3101db0c226f20462ae75bfe6e16f148d9ce46c58bd642d5686e4b",
+      "bytes": 227
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/publisher-2.json",
+      "sha256": "48e04463bacfdb4d59902f754321fb2e898f035d1b79e0cce9856c776239d587",
+      "bytes": 227
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/reviewer.json",
+      "sha256": "257685cd1df04a01ceca375f10b07f246a92abc0de3fe69ebe89b386e897787d",
+      "bytes": 229
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/source-approval.json",
+      "sha256": "e7f023f1e776f6d03b3e7eb6f1a13a7e00ea9d272337d7b675df1b131bb10f45",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/source.decision",
+      "sha256": "951af622d48906e4e02320c117c5b15b74aa9177684b9b9cf1449501d6976b09",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/fixtures/source.json",
+      "sha256": "eb3c05ef19321d115405043ba45ac4add0339489fb5e478c1d8c7073f843ae95",
+      "bytes": 990
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/independent-review.json",
+      "sha256": "8371d6af166592a459c499c8fa6659c40365e6b75a55701aacc700a7148e6213",
+      "bytes": 412
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/ops.json",
+      "sha256": "717833313dbf152786f4d34ed73f76bafa508a0b8da2fb9beffcf5703dba2166",
+      "bytes": 141
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/published-designs/1f6133185e21e0f3283ee0c2e03aa9bdae8e6418949a4ef6eb0d4e3410076936/1.0.1-48fd465c19f1a16e349ff65c4387c38b1cfbfce86c8ed4adf371a5b3fb24aa92.json",
+      "sha256": "5301fe039e05d9d5de4615f1be627013be181f37e91e5909124607bfa7fbcfea",
+      "bytes": 949
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/published-designs/4f43f0cf22158fe9c8f7aed3630dd53f78cb6ffde25db559d293d200fb9cad85/2.0.0-b52fe7dc735912a4707e66ce53a6975774dd66eb272f4bdd30451f13c380d172.json",
+      "sha256": "bf582c8b5381b1e09fb4a591c148b1251a6e6eca3a01e6a562ba445be6d92466",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.0.0-f6c427b6933bc200208842d84a649a5532d6fa51e4c40de3588774517bfde7c1.json",
+      "sha256": "fcd0380183f9e659d8e4304090184d4defdaf55e859b3d39d3b49a98be8d0003",
+      "bytes": 410
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json",
+      "sha256": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+      "bytes": 765
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/published-designs/74bf33eb763df0e161210fd6a418b4d21df9af89a579d152885db16c79df1baf/1.0.3-7db5e59e793069744cae527236196be5eacf188d222831ff441e8b1d599161cf.json",
+      "sha256": "eb3c05ef19321d115405043ba45ac4add0339489fb5e478c1d8c7073f843ae95",
+      "bytes": 990
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/published-designs/c0f2b3c1d00cdb019bc07aa26857ce79cd635cbdec9c9b70c2a6ba2eacc4fc90/2.0.0-eaf581aa5a7b87792d049e2846600fb176c944933ec11d0695c1dbab3c880d42.json",
+      "sha256": "1601f3af93a1dbd9a56496d291915d58075db67be673c3c60e7eafad8d47381c",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/published-designs/f83485f94eab7f77116e83bf90aae989a21201451385b7cb6f6e46eda81566bc/2.0.0-091802aff7fc583cbdee3e0a73eaf18e96530ae9136299303ec78a3c60bd16b7.json",
+      "sha256": "640bcd4bc8e955cc49101c519c168f68b8b6db7ea10480d8dba95041c83e82d6",
+      "bytes": 915
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/result.json",
+      "sha256": "4ccfdbaf32819d494b1440a027cc8195e832cd5b91c7697577613f054dacdf4e",
+      "bytes": 10161
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/runtime-script.mjs",
+      "sha256": "34f27bf84184f1816f08fb010ad063648ff50f2f3288566f73cee992898a4e7f",
+      "bytes": 29597
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/server.log",
+      "sha256": "d46b984d69e8551346b824abecba1776a40306d16c16824b4afca55939e4f4b5",
+      "bytes": 28026
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/worker.json",
+      "sha256": "c2ca891f4d78e6edefa15151ecc6ce85b695e6ca5bdf52ce0bb2196ddf0ef3db",
+      "bytes": 844
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/paper/worker.log",
+      "sha256": "4be2245225a0669f9a4eec6686bb69c0c38b70e1f87a35844090dc569e6f26cb",
+      "bytes": 614
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/python.log",
+      "sha256": "7c556eb6397782ace4120008c45e307cf7a5cdf9a3b312aeddc7dc5badd1e735",
+      "bytes": 117
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/review_export.py",
+      "sha256": "ecb0aba07f1ddcc662a549152bd437f6aac6fee62f2256132558293e1bd6ebbf",
+      "bytes": 10896
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/runtime-launcher.py",
+      "sha256": "fdb05b66c6bed165e410c71636f7752213142f9cc0c31837dbde36086c7aa37c",
+      "bytes": 1488
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/README.md",
+      "sha256": "804e76147d8fedfb9097d76bad23c3a3e432f7fbd3b5fffe50c178197cb82114",
+      "bytes": 27822
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/docs/ARENA_RULESETS.md",
+      "sha256": "98f03dfcc4cc1d43c237409e0d182b202a8b6c8a2a3d1434b2ac6af008866885",
+      "bytes": 46190
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/docs/DESIGN_EXCHANGE.md",
+      "sha256": "b319479e3110fc3cbedf5b75a85517074046a35fb60044dea6bcc1f6e9504522",
+      "bytes": 25446
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/docs/DEVELOPMENT_HANDOFF.md",
+      "sha256": "f4cf33d8b73a071d102a67dfe2833116197a21feb0df1f1d3e1d05f656d9fff7",
+      "bytes": 110907
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/docs/PHASE_STATUS.md",
+      "sha256": "a6ca873ed8cec06f96e1518d7f3eed62b250b904e3bfdc6272097ee999c638e9",
+      "bytes": 73482
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/docs/PRODUCT_CONTRACT.md",
+      "sha256": "c073e2913ad7dbb6e52b714bdbb79e50c515f203dcf5686b3f14a9db57687eb0",
+      "bytes": 19547
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/scripts/arena_export_smoke.mjs",
+      "sha256": "34f27bf84184f1816f08fb010ad063648ff50f2f3288566f73cee992898a4e7f",
+      "bytes": 29597
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/scripts/arena_review_sign.mjs",
+      "sha256": "7c196e4c09c9d9cb81a0c99a219db84e8701fd08048d168163bbf593fa2eff71",
+      "bytes": 6529
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/scripts/check_boundaries.py",
+      "sha256": "35e6a7c15528c99433047031391011678fac14b3a2fc76019092054cf230a04f",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/scripts/design_exchange.mjs",
+      "sha256": "13694b62d2d8b91a18773f28bfad3089d6c279e007c7293d1913aef08d307282",
+      "bytes": 12144
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/scripts/protocol_proxy_smoke_helpers.mjs",
+      "sha256": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+      "bytes": 1488
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/scripts/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/ArenaRuleset.java",
+      "sha256": "ce49f2694908d723eaa7cef305e4b850972f172fcb4989eff62990968ed22683",
+      "bytes": 4963
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/ArenaRulesetEditorSession.java",
+      "sha256": "0747a074f176a05a068a6a16b6b6db8f5aed5c82cb8ec13bf580de336c2eaa59",
+      "bytes": 19022
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/ArenaRulesetValidator.java",
+      "sha256": "c449cee3c195ac391367cde6533bc6c888f6a0feeca79d02bb8ff65589682ff0",
+      "bytes": 6821
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java",
+      "sha256": "955618c8870a565c33981463edfbe5ab5596d838b2fb7b4be0d2786913438c5c",
+      "bytes": 15744
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-design/src/main/resources/examples/arena_ruleset-v2.json",
+      "sha256": "b7f54cbb14c594a83ec0913ef9741ef486760397c5e5eef10605bd6b3faecba6",
+      "bytes": 998
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-design/src/main/resources/examples/arena_ruleset.json",
+      "sha256": "79c093efae6ab6468f6919218e68e56160bbf3f807052484004d5cbece0d5c34",
+      "bytes": 529
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaReviewQueue.java",
+      "sha256": "52abff619fa2e04c7fa3467d20309b8245134e696990e426ace2d41e975c4965",
+      "bytes": 31722
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/BoundedFileReader.java",
+      "sha256": "d20eeba2e795748c32bac2d61dc8e870ef85f26b4d08fb7d3101e3bd9a49627f",
+      "bytes": 2860
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/DesignExportMenu.java",
+      "sha256": "79c99e805d8e8ad3897d9a7adf7fcc1dbea5c35ce7f7b1cb89a33b36acd8b894",
+      "bytes": 6848
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/DesignExportService.java",
+      "sha256": "09e7d4a7007156d5eab6ed036c2b26dd3b121ce67df9600b76819e36d35ede9f",
+      "bytes": 4454
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/DesignExportStore.java",
+      "sha256": "5c8684ae2120b8b06da0ee52362e1a691c5a34dd4aba3f2555bc3a4c32715c18",
+      "bytes": 5765
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java",
+      "sha256": "9d18346874562212f5fd09ff6c1346e6ac617a3a70aec54560ff2b01ad5513c9",
+      "bytes": 8937
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java",
+      "sha256": "6f34295625eef0fbc1f07fb0b370f080d0724890ec2eaa37b23a3d42faa3e882",
+      "bytes": 3254
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PublishedDesignStore.java",
+      "sha256": "354c29c0554db8be98a3a418dde434f143e7c979beddc91410240de82b91a34d",
+      "bytes": 18582
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java",
+      "sha256": "48483a96f63e2c0fe770aa3dd2d4457b09088854813403cf72988b8c74107fab",
+      "bytes": 74326
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/test/java/dev/stargenesis/paper/DesignExportServiceTest.java",
+      "sha256": "290f0807e2dc839d1e9ae3b48cf67fee5829eac59036fc7a683e1acf8d742991",
+      "bytes": 14747
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/source/stargenesis-paper/src/test/java/dev/stargenesis/paper/DesignExportStoreTest.java",
+      "sha256": "877376fc35a38a3a03dd3d99bebc13605ab808c6cc469f91d478e1d905303e66",
+      "bytes": 10660
+    },
+    {
+      "path": "docs/evidence/p7/export-20261127/targeted.log",
+      "sha256": "4b41b9d5f5146a2ca08c47e2e13a231e210fa92d3ed2c178ab1b33efe4e790e0",
+      "bytes": 8858
+    }
+  ]
+}

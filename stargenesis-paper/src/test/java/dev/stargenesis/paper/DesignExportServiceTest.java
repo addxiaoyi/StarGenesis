@@ -20,8 +20,8 @@ class DesignExportServiceTest {
     private DesignExportService service() { return new DesignExportService(new DesignExportStore(directory)); }
     private DesignExportService.Request request(String sharing) { return DesignExportService.Request.parse("author:export", "2.0.0", sharing); }
 
-    @Test void bothKindsPreserveSavedBodyAndProvenanceWithExplicitAcl() throws Exception {
-        for (var kind : List.of(DesignKind.BLUEPRINT, DesignKind.PROGRAM)) {
+    @Test void allExportKindsPreserveSavedBodyAndProvenanceWithExplicitAcl() throws Exception {
+        for (var kind : List.of(DesignKind.BLUEPRINT, DesignKind.PROGRAM, DesignKind.ARENA_RULESET)) {
             var source = example(kind);
             var old = source.metadata();
             var dependencies = List.of(new DesignDependency(old.id(), old.version(), old.hash()));
@@ -41,9 +41,13 @@ class DesignExportServiceTest {
                 assertEquals(exported, codec.load(prepared.canonical()));
                 if (source instanceof Blueprint b) {
                     assertEquals(b.components(), ((Blueprint) exported).components()); assertEquals(b.connections(), ((Blueprint) exported).connections());
-                } else {
-                    Program p = (Program) source, q = (Program) exported;
+                } else if (source instanceof Program p) {
+                    Program q = (Program) exported;
                     assertEquals(p.nodes(), q.nodes()); assertEquals(p.edges(), q.edges()); assertEquals(p.maxInstructionsPerStep(), q.maxInstructionsPerStep());
+                } else {
+                    ArenaRuleset a = (ArenaRuleset) source, b = (ArenaRuleset) exported;
+                    assertEquals(1, m.schemaVersion()); assertNull(b.layout()); assertNull(b.victory());
+                    assertArenaBody(a, b);
                 }
                 assertArrayEquals(before, saved);
             }
@@ -114,12 +118,85 @@ class DesignExportServiceTest {
         assertFalse(confirm.apply(AUTHOR, service(), saved).existing());
     }
 
+    @Test void exportsCompleteSchemaTwoMapWithoutChangingSourceOrPromotingEditors() throws Exception {
+        ArenaRuleset source = arenaV2(); var old = source.metadata();
+        var metadata = new DesignMetadata(old.id(), 2, old.version(), AUTHOR, old.source(),
+                List.of(new DesignDependency(old.id(), old.version(), old.hash())), "", new DesignPermissions(true, true, Set.of(OTHER)));
+        // Use every allowed team and 64 spawns, including coordinates outside the initial editor page.
+        var teams = IntStream.range(0, 8).mapToObj(i -> new ArenaRuleset.Team("team" + i,
+                IntStream.range(0, 8).mapToObj(x -> new ArenaRuleset.Cell(x, i)).toList())).toList();
+        var map = new ArenaRuleset.Layout(List.of(new ArenaRuleset.Cell(30, 30)), teams, List.of(new ArenaRuleset.Cell(16, 16)));
+        var victory = new ArenaRuleset.Victory(ArenaRuleset.Combination.ALL,
+                List.of(new ArenaRuleset.Condition(ArenaRuleset.Metric.CONTROLLED_OBJECTIVES, 1),
+                        new ArenaRuleset.Condition(ArenaRuleset.Metric.OBJECTIVE_POINTS, 2)));
+        source = new ArenaRuleset(metadata, 32, 32, 128, 64, map, victory);
+        byte[] saved = codec.writeEdited(source, AUTHOR).getBytes(StandardCharsets.UTF_8), original = saved.clone();
+        for (String sharing : List.of("private", "cloneable")) {
+            var exported = (ArenaRuleset) service().prepare(AUTHOR, saved, DesignKind.ARENA_RULESET, request(sharing)).document();
+            assertArenaBody(source, exported); assertEquals(2, exported.metadata().schemaVersion());
+            assertEquals(metadata.dependencies(), exported.metadata().dependencies());
+            assertEquals(Set.of(), exported.metadata().permissions().editors());
+        }
+        assertArrayEquals(original, saved);
+    }
+
+    @Test void collaborativeArenaEditorCannotExportAsTheAuthor() throws Exception {
+        ArenaRuleset source = arenaV2(); var old = source.metadata();
+        var metadata = new DesignMetadata(old.id(), 2, old.version(), AUTHOR, old.source(), old.dependencies(), "",
+                new DesignPermissions(true, true, Set.of(OTHER)));
+        byte[] saved = codec.writeEdited(withMetadata(source, metadata), AUTHOR).getBytes(StandardCharsets.UTF_8);
+        assertThrows(SecurityException.class, () -> service().prepare(OTHER, saved, DesignKind.ARENA_RULESET, request("private")));
+        var confirmation = new DesignExportService.Confirmation(OTHER, DesignKind.ARENA_RULESET, request("cloneable"), saved);
+        assertThrows(SecurityException.class, () -> confirmation.apply(OTHER, service(), saved));
+        assertFalse(Files.exists(directory.resolve("design-exports")));
+    }
+
+    @Test void rejectsInvalidArenaWorkAndMapBeforeExport() throws Exception {
+        ArenaRuleset source = arenaV2();
+        var overlap = new ArenaRuleset.Layout(List.of(source.layout().teams().getFirst().spawns().getFirst()),
+                source.layout().teams(), source.layout().objectives());
+        for (var invalid : List.of(new ArenaRuleset(source.metadata(), 128, 128, 72000, 64, source.layout(), source.victory()),
+                new ArenaRuleset(source.metadata(), source.width(), source.height(), source.durationSteps(), source.unitBudget(), overlap, source.victory()))) {
+            byte[] saved = codec.writeEdited(invalid, AUTHOR).getBytes(StandardCharsets.UTF_8);
+            assertThrows(IllegalArgumentException.class, () -> service().prepare(AUTHOR, saved, DesignKind.ARENA_RULESET, request("private")));
+        }
+        assertFalse(Files.exists(directory.resolve("design-exports")));
+    }
+
+    @Test void arenaConfirmationChecksExactSavedBytesAndRetriesStorageWithoutRewritingState() throws Exception {
+        byte[] saved = codec.write(arenaV2()).getBytes(StandardCharsets.UTF_8), original = saved.clone();
+        var confirmation = new DesignExportService.Confirmation(AUTHOR, DesignKind.ARENA_RULESET, request("private"), saved);
+        saved[0] ^= 1;
+        assertThrows(SecurityException.class, () -> confirmation.apply(OTHER, service(), original));
+        assertThrows(IllegalStateException.class, () -> confirmation.apply(AUTHOR, service(), saved));
+        assertThrows(IllegalStateException.class, () -> confirmation.apply(AUTHOR, service(), null));
+        Path path = directory.resolve("design-exports"); Files.writeString(path, "occupied");
+        assertThrows(java.io.IOException.class, () -> confirmation.apply(AUTHOR, service(), original));
+        assertEquals("occupied", Files.readString(path)); Files.delete(path);
+        var exported = confirmation.apply(AUTHOR, service(), original);
+        assertTrue(exported.fileName().contains("-arena_ruleset-"));
+        assertEquals(service().prepare(AUTHOR, original, DesignKind.ARENA_RULESET, request("private")).canonical(),
+                Files.readString(path.resolve(exported.fileName())));
+        assertThrows(IllegalStateException.class, () -> confirmation.apply(AUTHOR, service(), original));
+        assertArrayEquals(original, codec.write(arenaV2()).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private ArenaRuleset arenaV2() throws Exception {
+        return (ArenaRuleset) codec.load(Files.readString(Path.of("../stargenesis-design/src/main/resources/examples/arena_ruleset-v2.json")));
+    }
+    private static void assertArenaBody(ArenaRuleset a, ArenaRuleset b) {
+        assertEquals(a.width(), b.width()); assertEquals(a.height(), b.height());
+        assertEquals(a.durationSteps(), b.durationSteps()); assertEquals(a.unitBudget(), b.unitBudget());
+        assertEquals(a.layout(), b.layout()); assertEquals(a.victory(), b.victory());
+    }
+
     private DesignDocument example(DesignKind kind) throws Exception {
         return codec.load(Files.readString(Path.of("../stargenesis-design/src/main/resources/examples/" + kind.name().toLowerCase(Locale.ROOT) + ".json")));
     }
     private byte[] bytes(DesignKind kind) throws Exception { return codec.write(example(kind)).getBytes(StandardCharsets.UTF_8); }
     private DesignDocument withMetadata(DesignDocument source, DesignMetadata metadata) {
         if (source instanceof Blueprint b) return new Blueprint(metadata, b.components(), b.connections());
+        if (source instanceof ArenaRuleset a) return new ArenaRuleset(metadata, a.width(), a.height(), a.durationSteps(), a.unitBudget(), a.layout(), a.victory());
         Program p = (Program) source; return new Program(metadata, p.nodes(), p.edges(), p.maxInstructionsPerStep());
     }
 }

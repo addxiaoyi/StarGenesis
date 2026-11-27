@@ -1,0 +1,89 @@
+[
+  {
+    "name": "java21-verify",
+    "pid": 2498943,
+    "exit_code": 0,
+    "command": [
+      "sh",
+      "mvnw",
+      "-B",
+      "-ntp",
+      "-DargLine=-Xmx192m -XX:ActiveProcessorCount=2",
+      "clean",
+      "verify"
+    ]
+  },
+  {
+    "name": "java21-signing",
+    "pid": 2500229,
+    "exit_code": 0,
+    "command": [
+      "node",
+      "--test",
+      "scripts/design_exchange_interop.test.mjs",
+      "scripts/organization_signer.test.mjs"
+    ]
+  },
+  {
+    "name": "java25-verify",
+    "pid": 2509880,
+    "exit_code": 0,
+    "command": [
+      "sh",
+      "mvnw",
+      "-B",
+      "-ntp",
+      "-DargLine=-Xmx192m -XX:ActiveProcessorCount=2",
+      "clean",
+      "verify"
+    ]
+  },
+  {
+    "name": "java25-signing",
+    "pid": 2511320,
+    "exit_code": 0,
+    "command": [
+      "node",
+      "--test",
+      "scripts/design_exchange_interop.test.mjs",
+      "scripts/organization_signer.test.mjs"
+    ]
+  },
+  {
+    "name": "node",
+    "pid": 2520879,
+    "exit_code": 0,
+    "command": [
+      "node",
+      "--test",
+      "scripts/server_benchmark.test.mjs",
+      "scripts/protocol_proxy_smoke_helpers.test.mjs",
+      "scripts/arena_review_sign.test.mjs",
+      "scripts/design_exchange.test.mjs"
+    ]
+  },
+  {
+    "name": "python",
+    "pid": 2521112,
+    "exit_code": 0,
+    "command": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "scripts",
+      "-p",
+      "test_audit_*.py"
+    ]
+  },
+  {
+    "name": "boundaries",
+    "pid": 2521113,
+    "exit_code": 0,
+    "command": [
+      "python3",
+      "scripts/check_boundaries.py"
+    ]
+  }
+]

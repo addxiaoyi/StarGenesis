@@ -1,0 +1,8 @@
+{
+  "runtime_checks_passed": true,
+  "checks": 25,
+  "intended_three_team_map_coverage": false,
+  "finding": "Initial harness edited the map but omitted preview/save before grant. The existing grant command starts from the saved rule, so the actual exported and signed documents contain the original two-team map. Independent review detected the missing custom-map coverage. Final harness explicitly saves and asserts the three-team rule before granting; production export code and JAR are unchanged.",
+  "follow_up": "Arena grant/revoke currently replace unsaved edits with the saved baseline; address this separately to preserve pending drafts.",
+  "plugin_sha256": "1cd675f5c28faf917d73f554727a2ae07b9eb90a2e5630f108225e3665a9865a"
+}

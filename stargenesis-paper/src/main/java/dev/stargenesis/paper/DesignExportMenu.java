@@ -22,15 +22,17 @@ import java.util.UUID;
 
 final class DesignExportMenu implements Listener {
     private final DesignExportService service;
-    private final PlayerStateStore blueprintState, programState;
-    private final NamespacedKey blueprintSaved, programSaved;
+    private final PlayerStateStore blueprintState, programState, arenaState;
+    private final NamespacedKey blueprintSaved, programSaved, arenaSaved;
 
     DesignExportMenu(JavaPlugin plugin, PlayerStateFileStore files, DesignExportService service) {
         this.service = service;
         blueprintSaved = new NamespacedKey(plugin, "blueprint-saved-v1");
         programSaved = new NamespacedKey(plugin, "program-saved-v1");
+        arenaSaved = new NamespacedKey(plugin, "arena-ruleset-saved-v1");
         blueprintState = new PlayerStateStore(files, "blueprint", new NamespacedKey(plugin, "blueprint-editor-checkpoint-v1"), blueprintSaved);
         programState = new PlayerStateStore(files, "program", new NamespacedKey(plugin, "program-editor-checkpoint-v1"), programSaved);
+        arenaState = new PlayerStateStore(files, "arena", new NamespacedKey(plugin, "arena-editor-checkpoint-v1"), arenaSaved);
     }
 
     void open(Player player, DesignKind kind, String id, String version, String sharing) {
@@ -69,6 +71,8 @@ final class DesignExportMenu implements Listener {
             player.sendMessage(Component.text("设计 JSON 已导出" + (result.existing() ? "（已有相同文件）" : "") + "："));
             player.sendMessage(Component.text(result.fileName()).clickEvent(ClickEvent.copyToClipboard(result.fileName())));
             player.sendMessage(Component.text("请管理员从 design-exports 取出此文件，交作者离线签名后导入。"));
+            if (holder.kind == DesignKind.ARENA_RULESET)
+                player.sendMessage(Component.text("竞技规则导入后仍须签名审核通过，才能发布和游玩。"));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text("导出未完成：" + failure.getMessage()));
         }
@@ -80,9 +84,21 @@ final class DesignExportMenu implements Listener {
     }
 
     private byte[] saved(Player player, DesignKind kind) {
-        return kind == DesignKind.BLUEPRINT ? blueprintState.get(player, blueprintSaved) : programState.get(player, programSaved);
+        return switch (kind) {
+            case BLUEPRINT -> blueprintState.get(player, blueprintSaved);
+            case PROGRAM -> programState.get(player, programSaved);
+            case ARENA_RULESET -> arenaState.get(player, arenaSaved);
+            default -> throw new IllegalArgumentException("不支持导出此设计类型。");
+        };
     }
-    private static String permission(DesignKind kind) { return kind == DesignKind.BLUEPRINT ? "stargenesis.blueprint" : "stargenesis.program"; }
+    private static String permission(DesignKind kind) {
+        return switch (kind) {
+            case BLUEPRINT -> "stargenesis.blueprint";
+            case PROGRAM -> "stargenesis.program";
+            case ARENA_RULESET -> "stargenesis.arena";
+            default -> throw new IllegalArgumentException("不支持导出此设计类型。");
+        };
+    }
     private static ItemStack item(Material material, String title, List<String> lore) {
         ItemStack item = new ItemStack(material);
         var meta = item.getItemMeta(); meta.displayName(Component.text(title)); meta.lore(lore.stream().map(Component::text).toList());

@@ -89,6 +89,46 @@ class DesignExportStoreTest {
         assertTrue(store().write(OWNER, canonical(OWNER, 0)).existing()); assertEquals(256, count());
     }
 
+    @Test void arenaBlueprintAndProgramShareTheSameOwnerQuotaAndRetryAtCapacity() throws Exception {
+        List<String> documents = new ArrayList<>();
+        for (int i = 0; i < DesignExportStore.MAX_PER_OWNER; i++) {
+            var kind = List.of(DesignKind.ARENA_RULESET, DesignKind.BLUEPRINT, DesignKind.PROGRAM).get(i % 3);
+            String json = exported(kind, OWNER, i); documents.add(json);
+            assertFalse(store().write(OWNER, json).existing());
+        }
+        for (var kind : List.of(DesignKind.ARENA_RULESET, DesignKind.BLUEPRINT, DesignKind.PROGRAM))
+            assertThrows(IOException.class, () -> store().write(OWNER, exported(kind, OWNER, 99)));
+        for (String json : documents) assertTrue(store().write(OWNER, json).existing());
+        assertFalse(store().write(OTHER, exported(DesignKind.ARENA_RULESET, OTHER, 0)).existing());
+        assertEquals(17, count());
+    }
+
+    @Test void arenaExportsConsumeGlobalCapacityAlongsideOtherKinds() throws Exception {
+        for (int i = 0; i < DesignExportStore.MAX_EXPORTS; i++) {
+            UUID owner = new UUID(0, i + 1);
+            if (i % 2 == 0) store().write(owner, exported(DesignKind.ARENA_RULESET, owner, 0));
+            else store().write(owner, canonical(owner, 0));
+        }
+        UUID newOwner = new UUID(0, 999);
+        assertThrows(IOException.class, () -> store().write(newOwner, exported(DesignKind.ARENA_RULESET, newOwner, 0)));
+        assertTrue(store().write(OWNER, exported(DesignKind.ARENA_RULESET, OWNER, 0)).existing());
+        assertEquals(256, count());
+    }
+
+    private String exported(DesignKind kind, UUID owner, int revision) throws IOException {
+        byte[] saved = Files.readAllBytes(Path.of("../stargenesis-design/src/main/resources/examples/"
+                + kind.name().toLowerCase(Locale.ROOT) + ".json"));
+        var service = new DesignExportService(store());
+        var document = service.prepare(OWNER, saved, kind,
+                DesignExportService.Request.parse("export:mixed", "1.0." + revision, "private")).document();
+        if (document instanceof dev.stargenesis.design.ArenaRuleset a) {
+            var m = a.metadata();
+            document = new dev.stargenesis.design.ArenaRuleset(new DesignMetadata(m.id(), m.schemaVersion(), m.version(), owner,
+                    m.source(), m.dependencies(), "", m.permissions()), a.width(), a.height(), a.durationSteps(), a.unitBudget(), a.layout(), a.victory());
+        }
+        return codec.writeEdited(document, owner);
+    }
+
     @Test void orphanTemporariesAreBoundedAndNeverConsumedAsExports() throws Exception {
         Files.createDirectory(exports());
         for (int i = 0; i < 32; i++) Files.writeString(exports().resolve(".export-" + i + ".tmp"), "orphan");

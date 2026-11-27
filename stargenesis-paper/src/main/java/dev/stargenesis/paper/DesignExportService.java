@@ -49,7 +49,10 @@ final class DesignExportService {
         } else if (source instanceof Program p) {
             new ProgramCompiler().compile(p);
             candidate = new Program(metadata, p.nodes(), p.edges(), p.maxInstructionsPerStep());
-        } else throw new IllegalArgumentException("只支持导出蓝图或行为图。");
+        } else if (source instanceof ArenaRuleset a) {
+            new ArenaRulesetValidator().requireValid(a);
+            candidate = new ArenaRuleset(metadata, a.width(), a.height(), a.durationSteps(), a.unitBudget(), a.layout(), a.victory());
+        } else throw new IllegalArgumentException("只支持导出蓝图、行为图或竞技规则。");
         String canonical = codec.writeEdited(candidate, actor);
         return new Prepared(codec.load(canonical), canonical, old.hash());
     }
