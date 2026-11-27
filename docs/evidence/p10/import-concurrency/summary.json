@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-27T21:33:19.802763+00:00",
+  "baseCommit": "1f52ccdfd21e67ec29413448ff366041189d3f4e",
+  "unitChecksPassed": true,
+  "phaseGatesPassed": false,
+  "newTests": 12,
+  "sourceInputs": 311,
+  "java": {
+    "21": {
+      "tests": {
+        "tests": 838,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 101,
+      "passed": true
+    },
+    "25": {
+      "tests": {
+        "tests": 838,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 101,
+      "passed": true
+    }
+  },
+  "focused": {
+    "result": "focused-current-21/result.json",
+    "tests": {
+      "tests": 34,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "reports": 5
+  },
+  "archivedReports": 214,
+  "failures": {
+    "before-21": [
+      {
+        "test": "dev.stargenesis.paper.design.SignedDesignPackageStoreConcurrencyTest.concurrentImportsCannotExceedTheLastOwnerSlot",
+        "kind": "error",
+        "message": "Missing canonical SHA-256"
+      },
+      {
+        "test": "dev.stargenesis.paper.design.SignedDesignPackageStoreConcurrencyTest.conflictingHashCannotReplaceTheFirstImport",
+        "kind": "error",
+        "message": "Missing canonical SHA-256"
+      },
+      {
+        "test": "dev.stargenesis.paper.design.SignedDesignPackageStoreConcurrencyTest.conflictingPublisherCannotReplaceTheFirstImport",
+        "kind": "error",
+        "message": "Missing canonical SHA-256"
+      }
+    ],
+    "before-corrected-21": [
+      {
+        "test": "dev.stargenesis.paper.design.SignedDesignPackageStoreConcurrencyTest.concurrentImportsCannotExceedTheLastOwnerSlot",
+        "kind": "failure",
+        "message": "A second store must wait until the first publication finishes ==> Expected java.util.concurrent.TimeoutException to be thrown, but nothing was thrown."
+      },
+      {
+        "test": "dev.stargenesis.paper.design.SignedDesignPackageStoreConcurrencyTest.conflictingHashCannotReplaceTheFirstImport",
+        "kind": "failure",
+        "message": "A second store must wait until the first publication finishes ==> Expected java.util.concurrent.TimeoutException to be thrown, but nothing was thrown."
+      },
+      {
+        "test": "dev.stargenesis.paper.design.SignedDesignPackageStoreConcurrencyTest.conflictingPublisherCannotReplaceTheFirstImport",
+        "kind": "failure",
+        "message": "A second store must wait until the first publication finishes ==> Expected java.util.concurrent.TimeoutException to be thrown, but nothing was thrown."
+      }
+    ],
+    "focused-21": [],
+    "focused-current-21": [],
+    "java21-core": [],
+    "java21-gameplay": [],
+    "java21-communication": [],
+    "java21-operations": [],
+    "java25-core": [],
+    "java25-gameplay": [],
+    "java25-communication": [],
+    "java25-operations": []
+  },
+  "resourceRecovery": {
+    "method": "NTFS compression of completed local test directories, no deletion",
+    "files": 33861,
+    "allBeforeAfterHashesEqual": true,
+    "evidence": "compression.zip",
+    "freeBefore": 134291456,
+    "freeAfter": 985169920
+  },
+  "implementation": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/design/SignedDesignPackageStore.java",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/design/SignedDesignPackageStoreConcurrencyTest.java"
+  ],
+  "behavior": [
+    "Shared imports root JVM/OS directory lock covers inbox/trust validation, identity/quota decisions and atomic publication; list/load participate in the same lock",
+    "Independent stores cannot replace another signed identity or exceed the per-owner64-import budget; owners retain separate private data",
+    "Identical signed content returns the first envelope and manifest without rewriting, including post-publication failure retry",
+    "Queued operations validate current inbox and trust; publication failures release the lock and uncommitted temp bytes can be retried",
+    "Schema-v1 manifests, host-derived ID paths, signature verification and per-read trust checks remain unchanged"
+  ],
+  "reproduction": "Before implementation change, a package-private writer seam preserves production write behavior. Initial new test fixture omitted canonical sealing and failed3 setup checks; corrected fixture reproduces3 real concurrent-import failures. Both raw runs retained. First34-test focused pass predates evidence .gitattributes addition; strict input equality rejected it as final matrix baseline, then focused-current-21 repeated on all current inputs.",
+  "scope": "Windows real local files, Ed25519 ephemeral keys and controlled two-thread independent-store contention. Five base modules on Java21/25 in eight fresh serial192MiB batches,1000MiB physical/commit admission and no other Java at admission. Current source test inventory and exact case identities verified; all successful JVMs exited0. Module boundaries passed.",
+  "limits": [
+    "Publisher trust is a checked snapshot, not an atomic revocation lease: a previously verified in-flight writer may commit after revoke, but subsequent load/list/reimport rejects the stored package",
+    "The root import directory lock serializes owners and uses blocking filesystem locks; no cancellation or server latency guarantee is added",
+    "Lock exclusion covers cooperating stores; no new network-filesystem, adversarial out-of-band mutation or multi-process signed-import acceptance was run",
+    "Actual servers, optional bridges, candidate/SBOM, real trust roots, authorized asset delivery, human and formal release acceptance remain deferred"
+  ],
+  "trackedSourceInputs": 309,
+  "historicalDiagnosticInputs": {
+    "stargenesis-paper/hs_err_pid23208.log": "14c03d938ce8f5328d5eb872f7ab059b07b6bf9248460c9cae7ccf766a17c768",
+    "stargenesis-sim/hs_err_pid18784.log": "4e07f3bcb86dbe33952ec8db7fcffe5cfa11420ccfa0ee40bb17ec4f443782bf"
+  },
+  "inputNote": "Existing snapshot copier also captures2 ignored JVM diagnostics already present in the prior P9 evidence. They are not compiler inputs or part of this Git commit;309 tracked inputs match the index using declared line-ending filters. The original311-file test snapshots are preserved."
+}

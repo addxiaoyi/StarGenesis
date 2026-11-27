@@ -1,0 +1,112 @@
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/SignedDesignPackageStore.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/SignedDesignPackageStore.java
+index f9ca9f8..0e2b962 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/SignedDesignPackageStore.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/SignedDesignPackageStore.java
+@@ -5,6 +5,7 @@ import dev.stargenesis.api.design.DesignId;
+ import dev.stargenesis.design.DesignCodec;
+ import dev.stargenesis.design.DesignValidationException;
+ import dev.stargenesis.design.SignedDesignCodec;
++import dev.stargenesis.paper.runtime.DocumentDirectoryLock;
+ import com.fasterxml.jackson.core.JsonFactory;
+ import com.fasterxml.jackson.core.StreamReadConstraints;
+ import com.fasterxml.jackson.core.StreamReadFeature;
+@@ -36,14 +37,22 @@ public final class SignedDesignPackageStore {
+     private final PublisherKeyStore publishers;
+     private final SignedDesignCodec codec = new SignedDesignCodec(new DesignCodec());
+     private final ObjectMapper mapper;
++    private final EntryWriter writer;
++    private final DocumentDirectoryLock directoryLock;
+ 
+     public SignedDesignPackageStore(Path dataDirectory) throws IOException {
++        this(dataDirectory, SignedDesignPackageStore::writeAtomic);
++    }
++
++    SignedDesignPackageStore(Path dataDirectory, EntryWriter writer) throws IOException {
++        this.writer = java.util.Objects.requireNonNull(writer);
+         Path root = dataDirectory.toAbsolutePath().normalize();
+         inbox = root.resolve("design-inbox");
+         imported = root.resolve("imports");
+         Files.createDirectories(inbox);
+         Files.createDirectories(imported);
+         rejectSymlink(root); rejectSymlink(inbox); rejectSymlink(imported);
++        directoryLock = new DocumentDirectoryLock(imported);
+         publishers = new PublisherKeyStore(root.resolve("trusted-publishers"));
+         mapper = new ObjectMapper(JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                 .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(36)
+@@ -57,7 +66,13 @@ public final class SignedDesignPackageStore {
+         mapper.disable(MapperFeature.ALLOW_COERCION_OF_SCALARS);
+     }
+ 
+-    public synchronized Imported install(UUID owner, String packageName) throws IOException {
++    public Imported install(UUID owner, String packageName) throws IOException {
++        // Keep inbox validation, identity/quota checks and publication in the same shared transaction.
++        // Publisher trust is read inside this lock, but remains a snapshot rather than a revocation lease.
++        return directoryLock.execute(() -> installLocked(owner, packageName));
++    }
++
++    private Imported installLocked(UUID owner, String packageName) throws IOException {
+         if (owner == null) throw new IllegalArgumentException("Missing import owner");
+         if (packageName == null || !packageName.matches("[a-z0-9][a-z0-9_-]{0,63}"))
+             throw new IllegalArgumentException("Package name must be a bounded lowercase ID");
+@@ -87,7 +102,11 @@ public final class SignedDesignPackageStore {
+         return importedDesign;
+     }
+ 
+-    public synchronized List<Imported> list(UUID owner) throws IOException {
++    public List<Imported> list(UUID owner) throws IOException {
++        return directoryLock.execute(() -> listLocked(owner));
++    }
++
++    private List<Imported> listLocked(UUID owner) throws IOException {
+         Path directory = ownerDirectory(owner);
+         if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
+         rejectSymlink(directory);
+@@ -103,10 +122,12 @@ public final class SignedDesignPackageStore {
+         return entries.stream().sorted(Comparator.comparing(Imported::id)).toList();
+     }
+ 
+-    public synchronized DesignDocument load(UUID owner, DesignId id) throws IOException {
+-        Path file = path(owner, id);
+-        Imported saved = read(file);
+-        return verifyAgain(owner, file, saved);
++    public DesignDocument load(UUID owner, DesignId id) throws IOException {
++        return directoryLock.execute(() -> {
++            Path file = path(owner, id);
++            Imported saved = read(file);
++            return verifyAgain(owner, file, saved);
++        });
+     }
+ 
+     private DesignDocument verifyAgain(UUID owner, Path file, Imported saved) throws IOException {
+@@ -152,11 +173,15 @@ public final class SignedDesignPackageStore {
+     }
+ 
+     private void write(Path target, Imported imported) throws IOException {
+-        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
+-        rejectSymlink(target); rejectSymlink(temporary);
+         byte[] bytes = mapper.writeValueAsBytes(imported);
+         if (bytes.length > SignedDesignCodec.MAX_ENVELOPE_BYTES + 4096)
+             throw new IOException("Imported design package exceeds its size limit");
++        writer.write(target, bytes);
++    }
++
++    static void writeAtomic(Path target, byte[] bytes) throws IOException {
++        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
++        rejectSymlink(target); rejectSymlink(temporary);
+         try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.CREATE,
+                 StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+             var buffer = java.nio.ByteBuffer.wrap(bytes);
+@@ -191,10 +216,12 @@ public final class SignedDesignPackageStore {
+         } catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException("SHA-256 unavailable", impossible); }
+     }
+ 
+-    private void rejectSymlink(Path path) throws IOException {
++    private static void rejectSymlink(Path path) throws IOException {
+         if (Files.isSymbolicLink(path)) throw new IOException("Signed design import symlink rejected");
+     }
+ 
+     public record Imported(int schemaVersion, String publisherKeyId, String kind, DesignId id,
+                            String version, String documentHash, String signedEnvelope) { }
++
++    @FunctionalInterface interface EntryWriter { void write(Path target, byte[] bytes) throws IOException; }
+ }

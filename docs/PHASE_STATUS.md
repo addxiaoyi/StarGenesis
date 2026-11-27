@@ -197,6 +197,8 @@ Windows Java21/25完整三profile clean verify各通过646项测试、86份报�
 
 P10 signed design envelope 使用 domain-separated Ed25519。OP 可从 `publisher-inbox` 加入 X.509 PEM key，列出指纹、添加新 key 和记录撤销原因；撤销状态跨重启保持且旧 key ID 不可复用。玩家导入仅写入个人目录并在读取时按当前 trust root 再验签。重复导入同样复验已保存内容，load/list 核对 schema v1 与设计 ID 派生路径，拒绝未知版本、错路径和损坏签名。自动流程使用临时测试 key，不构成运营信任根。第三方只读模型桥接的新增证据见下文。
 
+2026-11-28私有导入进一步使用共享JVM/OS目录锁，把inbox/信任检查、ID冲突、每位玩家64项容量与原子发布串行化；读取/列表也取得同一锁。同内容重试返回首份envelope并保留原字节，提交前后故障均释放锁；排队请求取得锁后使用当前inbox和信任。已通过验签的在途写入可能在撤销后落盘，但之后读取/列表/重复导入拒绝，不把快照校验描述为原子撤销。新增12项实际文件/临时Ed25519密钥回归，修正夹具后旧实现复现三项竞态失败，34项定向测试通过；Java21/25各4个串行192 MiB批次通过相同的838项测试/101份报告，完整源码测试清单与311个捕获文件核对一致（309个版本控制输入及2份历史JVM诊断附件）。214份原始报告、失败夹具/竞态记录、源码及无损压缩校验见`evidence/p10/import-concurrency/summary.json`。实际服务器、运营公钥、授权交付和发行验收仍暂缓，P10阶段门未通过。
+
 2026-11-26新增独立Paper扩展`StarGenesisHelstera`，编译依赖固定上游实际API；基础插件保持无Helstera类型依赖。OP可查询已加载模型，debug每次重新检查服务。真实Paper1.21.11-132与上游a2969dfa构建物已通过模型未加载/解析/主线程注册/卸载/重载、provider停用、服务注销和旧引用拒绝。仅model.inspect激活，未创建实体或执行客户端验证。实际上游运行时注入renderer失败后保留1个有效实例，投影继续关闭。说明与原始证据见`HELSTERA_MODEL_CATALOG.md`和`docs/evidence/p10/model-catalog/summary.json`。
 
 该批Java21/25各564项（75类）全部通过，另有上游API222项、13项Python、6项Node及双JDK八项跨进程/签名探针；最终基础JAR在无扩展的Folia1.21.11-14控制台启停通过。Java21一次24 MiB代码缓存耗尽导致3项错误，保留日志并以64 MiB完整重跑成功。上述范围仍不包含实体渲染、Folia第三方兼容或运营/真人阶段门。
