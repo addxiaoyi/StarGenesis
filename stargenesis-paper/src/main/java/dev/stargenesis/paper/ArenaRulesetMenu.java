@@ -13,6 +13,7 @@ import dev.stargenesis.design.ArenaRuleset.Cell;
 import dev.stargenesis.design.ArenaRuleset.Combination;
 import dev.stargenesis.design.ArenaRuleset.Metric;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -66,10 +67,13 @@ final class ArenaRulesetMenu implements Listener {
     private static final int X_NEXT = 8;
     private static final int Y_PREVIOUS = 1;
     private static final int Y_NEXT = 7;
+    private static final int MAP_TOOLS = 35;
+    private static final int TOOLS_PREVIOUS = 45;
+    private static final int TOOLS_HELP = 47;
+    private static final int TOOLS_BACK = 48;
+    private static final int TOOLS_INFO = 49;
+    private static final int TOOLS_NEXT = 53;
     private static final int[] MAP_SLOTS = {10, 11, 12, 13, 14, 19, 20, 21, 22, 23, 28, 29, 30, 31, 32};
-    private static final String[] MAP_MODES = {
-            "障碍", "目标", "红队出生位 1", "红队出生位 2", "蓝队出生位 1", "蓝队出生位 2"
-    };
 
     private final JavaPlugin plugin;
     private final DesignCodec codec = new DesignCodec();
@@ -118,13 +122,48 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     private void openMap(Player player, ArenaHolder holder) {
-        holder.mapMode = true;
         holder.viewX = holder.session.draft().width() / 2;
         holder.viewY = holder.session.draft().height() / 2;
+        showMap(player, holder);
+    }
+
+    private void showMap(Player player, ArenaHolder holder) {
+        holder.mapMode = true;
+        holder.toolMode = false;
         Inventory inventory = Bukkit.createInventory(holder, 45, Component.text("竞技地图编辑器"));
         holder.inventory = inventory;
         inventory.setContents(render(holder));
         player.openInventory(inventory);
+    }
+
+    void editSpawn(Player player, String[] args) {
+        if (!player.hasPermission("stargenesis.arena")) {
+            player.sendMessage(Component.text("你没有编辑竞技规则集的权限。"));
+            return;
+        }
+        try {
+            ArenaSpawnEdit edit = ArenaSpawnEdit.parse(args);
+            ArenaRulesetEditorSession staged = loadEditor(player, false);
+            edit.apply(staged);
+            persistCheckpoint(player, staged);
+            if (player.getOpenInventory().getTopInventory().getHolder() instanceof ArenaHolder holder
+                    && holder.playerId.equals(player.getUniqueId())) {
+                holder.session = staged;
+                // Removal renumbers later slots, so require a fresh selection before another map edit.
+                holder.tool = edit.cell() == null ? ArenaMapTool.OBSTACLE
+                        : new ArenaMapTool(ArenaMapTool.Kind.SPAWN, edit.team(), edit.slot());
+                if (edit.cell() != null) {
+                    holder.viewX = edit.cell().x();
+                    holder.viewY = edit.cell().y();
+                }
+                holder.inventory.setContents(render(holder));
+            }
+            player.sendMessage(Component.text("竞技出生位草稿已更新：" + edit.team() + ":" + edit.slot()
+                    + (edit.cell() == null ? "。后续编号已顺移；最后一个出生位删除后队伍也会移除。" : "。")
+                    + "可撤销；请验证地图与预算后保存。"));
+        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            player.sendMessage(Component.text("竞技出生位操作未应用：" + failure.getMessage()));
+        }
     }
 
     void openMap(Player player) {
@@ -324,17 +363,24 @@ final class ArenaRulesetMenu implements Listener {
         ArenaRulesetEditorSession committed = holder.session;
         boolean save = holder.mapMode ? slot == MAP_SAVE || slot == MAP_PUBLISH : slot == SAVE || slot == PUBLISH;
         boolean publish = holder.mapMode ? slot == MAP_PUBLISH : slot == PUBLISH;
+        boolean preview = holder.mapMode ? slot == MAP_PREVIEW : slot == PREVIEW;
         try {
+            if (navigate(player, holder, slot)) return;
+            releases.requireCanEdit(committed.saved(), player.getUniqueId());
             holder.session = ArenaRulesetEditorSession.resume(holder.playerId, committed.encodeCheckpoint(codec), codec);
             if (save) {
                 ArenaRuleset ruleset = saveLocal(player, holder.session);
                 committed = holder.session;
                 if (publish) submitForReview(player, ruleset);
             } else {
-                if (holder.mapMode) activateMap(player, holder, slot);
+                ArenaRulesetValidator.Analysis analysis = null;
+                if (preview) analysis = holder.session.preview();
+                else if (holder.mapMode) activateMap(player, holder, slot);
                 else activate(player, holder, slot);
                 persistCheckpoint(player, holder.session);
+                if (analysis != null) showPreview(player, analysis);
             }
+            if (holder.mapMode && holder.session.draft().layout() == null) navigate(player, holder, MAP_BACK);
             if (player.getOpenInventory().getTopInventory().getHolder() == holder)
                 holder.inventory.setContents(render(holder));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
@@ -342,6 +388,75 @@ final class ArenaRulesetMenu implements Listener {
             player.sendMessage(Component.text("竞技规则集操作未应用：" + failure.getMessage()));
             holder.inventory.setContents(render(holder));
         }
+    }
+
+    /** View and tool selection do not consume undo history, clear preview, or write player storage. */
+    private boolean navigate(Player player, ArenaHolder holder, int slot) {
+        if (holder.toolMode) {
+            List<ArenaMapTool> tools = ArenaMapTool.all(holder.session.draft());
+            if (slot == TOOLS_BACK) showMap(player, holder);
+            else if (slot == TOOLS_HELP) showSpawnCommands(player, holder);
+            else if (slot == TOOLS_PREVIOUS || slot == TOOLS_NEXT) {
+                holder.toolPage = Math.clamp(holder.toolPage + (slot == TOOLS_PREVIOUS ? -1 : 1),
+                        0, (tools.size() - 1) / ArenaMapTool.PAGE_SIZE);
+                holder.inventory.setContents(render(holder));
+            } else if (slot < ArenaMapTool.PAGE_SIZE) {
+                int index = holder.toolPage * ArenaMapTool.PAGE_SIZE + slot;
+                if (index < tools.size()) {
+                    holder.tool = tools.get(index);
+                    Cell cell = holder.tool.existingCell(holder.session.draft());
+                    if (cell != null) { holder.viewX = cell.x(); holder.viewY = cell.y(); }
+                    showMap(player, holder);
+                }
+            }
+            return true;
+        }
+        if (!holder.mapMode) {
+            if (slot == CLOSE) { player.closeInventory(); return true; }
+            if (slot == MAP && holder.session.draft().layout() != null) {
+                openMap(player, holder); return true;
+            }
+            return false;
+        }
+        if (slot == MAP_BACK) {
+            holder.mapMode = false;
+            holder.inventory = Bukkit.createInventory(holder, SIZE, Component.text("竞技规则集编辑器"));
+            holder.inventory.setContents(render(holder));
+            player.openInventory(holder.inventory);
+            return true;
+        }
+        if (slot == MAP_CLOSE) { player.closeInventory(); return true; }
+        if (slot == MAP_TOOLS || slot == 4) {
+            holder.toolMode = true;
+            holder.inventory = Bukkit.createInventory(holder, 54, Component.text("竞技地图元素"));
+            holder.inventory.setContents(render(holder));
+            player.openInventory(holder.inventory);
+            return true;
+        }
+        if (slot == X_PREVIOUS) holder.viewX = Math.max(0, holder.viewX - 1);
+        else if (slot == X_NEXT) holder.viewX = Math.min(holder.session.draft().width() - 1, holder.viewX + 1);
+        else if (slot == Y_PREVIOUS) holder.viewY = Math.max(0, holder.viewY - 1);
+        else if (slot == Y_NEXT) holder.viewY = Math.min(holder.session.draft().height() - 1, holder.viewY + 1);
+        else if (slot == MODE_PREVIOUS || slot == MODE_NEXT) {
+            List<ArenaMapTool> tools = ArenaMapTool.all(holder.session.draft());
+            int index = Math.max(0, tools.indexOf(holder.tool));
+            holder.tool = tools.get(Math.floorMod(index + (slot == MODE_PREVIOUS ? -1 : 1), tools.size()));
+        } else return false;
+        holder.inventory.setContents(render(holder));
+        return true;
+    }
+
+    private void showSpawnCommands(Player player, ArenaHolder holder) {
+        player.closeInventory();
+        player.sendMessage(Component.text("最多 8 队，每队 16 位；新队从 1 开始，已有队伍只能追加下一位。"
+                + "总出生位须满足单位预算（最多 64），保存前还会检查重叠、路径及工作量。"));
+        String add = "/genesis arena spawn green 1 " + holder.viewX + " " + holder.viewY;
+        player.sendMessage(Component.text("新增/移动（点击填入后修改）：" + add).clickEvent(ClickEvent.suggestCommand(add)));
+        if (holder.tool.kind() == ArenaMapTool.Kind.SPAWN) {
+            String remove = "/genesis arena spawn remove " + holder.tool.team() + " " + holder.tool.slot();
+            player.sendMessage(Component.text("删除（后续编号顺移，可撤销）：" + remove)
+                    .clickEvent(ClickEvent.suggestCommand(remove)));
+        } else player.sendMessage(Component.text(ArenaSpawnEdit.usage()));
     }
 
     @EventHandler
@@ -404,15 +519,12 @@ final class ArenaRulesetMenu implements Listener {
             holder.session.setSharing(slot == PUBLIC_READ ? !permissions.publicRead() : permissions.publicRead(),
                     slot == ALLOW_CLONE ? !permissions.allowClone() : permissions.allowClone());
         }
-        else if (slot == PREVIEW) showPreview(player, holder.session.preview());
         else if (slot == UNDO) {
             if (!holder.session.undo()) player.sendMessage(Component.text("没有可撤销的规则集编辑。"));
         } else if (slot == VERSION) {
             holder.session.bumpPatchVersion();
         } else if (slot == UPGRADE) {
             holder.session.upgrade(codec);
-        } else if (slot == MAP && holder.session.draft().layout() != null) {
-            openMap(player, holder);
         } else if (slot == 6 && holder.session.draft().victory() != null) {
             Combination current = holder.session.draft().victory().combination();
             holder.session.setVictoryMode(current == Combination.ANY ? Combination.ALL : Combination.ANY);
@@ -424,32 +536,11 @@ final class ArenaRulesetMenu implements Listener {
             adjustVictory(holder.session, Metric.OBJECTIVE_POINTS, -25);
         } else if (slot == 18 && holder.session.draft().victory() != null) {
             adjustVictory(holder.session, Metric.OBJECTIVE_POINTS, 25);
-        } else if (slot == CLOSE) {
-            player.closeInventory();
         }
     }
 
     private void activateMap(Player player, ArenaHolder holder, int slot) throws IOException {
-        if (slot == MAP_BACK) {
-            holder.mapMode = false;
-            Inventory inventory = Bukkit.createInventory(holder, SIZE, Component.text("竞技规则集编辑器"));
-            holder.inventory = inventory;
-            inventory.setContents(render(holder));
-            player.openInventory(inventory);
-            return;
-        }
-        if (slot == MAP_CLOSE) {
-            player.closeInventory();
-            return;
-        }
-        if (slot == X_PREVIOUS) holder.viewX = Math.max(0, holder.viewX - 1);
-        else if (slot == X_NEXT) holder.viewX = Math.min(holder.session.draft().width() - 1, holder.viewX + 1);
-        else if (slot == Y_PREVIOUS) holder.viewY = Math.max(0, holder.viewY - 1);
-        else if (slot == Y_NEXT) holder.viewY = Math.min(holder.session.draft().height() - 1, holder.viewY + 1);
-        else if (slot == MODE_PREVIOUS) holder.mode = Math.floorMod(holder.mode - 1, MAP_MODES.length);
-        else if (slot == MODE_NEXT) holder.mode = (holder.mode + 1) % MAP_MODES.length;
-        else if (slot == MAP_PREVIEW) showPreview(player, holder.session.preview());
-        else if (slot == MAP_UNDO) {
+        if (slot == MAP_UNDO) {
             if (!holder.session.undo()) player.sendMessage(Component.text("没有可撤销的规则集编辑。"));
         } else {
             int cellSlot = -1;
@@ -464,15 +555,7 @@ final class ArenaRulesetMenu implements Listener {
             int y = holder.viewY + cellSlot / 5 - 1;
             if (x < 0 || y < 0 || x >= holder.session.draft().width() || y >= holder.session.draft().height()) return;
             Cell cell = new Cell(x, y);
-            switch (holder.mode) {
-                case 0 -> holder.session.toggleObstacle(cell);
-                case 1 -> holder.session.toggleObjective(cell);
-                case 2 -> holder.session.putSpawn("red", 1, cell);
-                case 3 -> holder.session.putSpawn("red", 2, cell);
-                case 4 -> holder.session.putSpawn("blue", 1, cell);
-                case 5 -> holder.session.putSpawn("blue", 2, cell);
-                default -> throw new IllegalStateException("Unknown arena map mode");
-            }
+            holder.tool.apply(holder.session, cell);
         }
     }
 
@@ -519,6 +602,7 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     private ItemStack[] render(ArenaHolder holder) {
+        if (holder.toolMode) return renderTools(holder);
         ArenaRuleset ruleset = holder.session.draft();
         ItemStack[] contents = new ItemStack[holder.mapMode ? 45 : SIZE];
         if (!holder.mapMode && ruleset.metadata().author().equals(holder.playerId)) {
@@ -575,12 +659,19 @@ final class ArenaRulesetMenu implements Listener {
 
     private void renderMap(ArenaHolder holder, ItemStack[] contents) {
         ArenaRuleset ruleset = holder.session.draft();
+        java.util.Arrays.fill(contents, null);
+        List<ArenaMapTool> tools = ArenaMapTool.all(ruleset);
+        if (!tools.contains(holder.tool)) holder.tool = ArenaMapTool.OBSTACLE;
+        int selected = tools.indexOf(holder.tool);
+        holder.viewX = Math.clamp(holder.viewX, 0, ruleset.width() - 1);
+        holder.viewY = Math.clamp(holder.viewY, 0, ruleset.height() - 1);
         contents[X_PREVIOUS] = item(Material.ARROW, "西移", List.of("X " + holder.viewX));
         contents[X_NEXT] = item(Material.ARROW, "东移", List.of("X " + holder.viewX));
         contents[Y_PREVIOUS] = item(Material.ARROW, "北移", List.of("Y " + holder.viewY));
         contents[Y_NEXT] = item(Material.ARROW, "南移", List.of("Y " + holder.viewY));
-        contents[MODE_PREVIOUS] = item(Material.SPECTRAL_ARROW, "上一种地图元素", List.of(MAP_MODES[Math.floorMod(holder.mode - 1, MAP_MODES.length)]));
-        contents[MODE_NEXT] = item(Material.SPECTRAL_ARROW, "下一种地图元素", List.of(MAP_MODES[(holder.mode + 1) % MAP_MODES.length]));
+        contents[MODE_PREVIOUS] = item(Material.SPECTRAL_ARROW, "上一种地图元素", List.of(tools.get(Math.floorMod(selected - 1, tools.size())).label()));
+        contents[MODE_NEXT] = item(Material.SPECTRAL_ARROW, "下一种地图元素", List.of(tools.get((selected + 1) % tools.size()).label()));
+        contents[MAP_TOOLS] = item(Material.CHEST, "选择地图元素", List.of("分页浏览所有队伍与出生位", "新增队伍 / 删除出生位命令"));
         contents[MAP_PREVIEW] = item(Material.SPYGLASS, "验证地图与规则", List.of("检查出生点到目标的路线"));
         contents[MAP_UNDO] = item(Material.SPECTRAL_ARROW, "撤销地图编辑", List.of(holder.session.canUndo() ? "撤销最近的更改" : "没有可撤销编辑"));
         contents[MAP_SAVE] = item(Material.BOOK, "保存地图草稿", List.of("保存当前规则版本"));
@@ -588,14 +679,42 @@ final class ArenaRulesetMenu implements Listener {
         contents[MAP_BACK] = item(Material.OAK_DOOR, "返回规则", List.of());
         contents[MAP_CLOSE] = item(Material.BARRIER, "关闭", List.of());
         contents[4] = item(Material.FILLED_MAP, "竞技地图", List.of("X " + holder.viewX + " / " + (ruleset.width() - 1)
-                + " | Y " + holder.viewY + " / " + (ruleset.height() - 1), "元素 " + MAP_MODES[holder.mode]));
+                + " | Y " + holder.viewY + " / " + (ruleset.height() - 1), "元素 " + holder.tool.label(), "点击选择其他元素"));
         for (int index = 0; index < MAP_SLOTS.length; index++) {
             int x = holder.viewX + index % 5 - 2;
             int y = holder.viewY + index / 5 - 1;
             contents[MAP_SLOTS[index]] = x < 0 || y < 0 || x >= ruleset.width() || y >= ruleset.height()
                     ? item(Material.GRAY_STAINED_GLASS_PANE, "边界外", List.of())
-                    : renderCell(ruleset, new Cell(x, y), MAP_MODES[holder.mode]);
+                    : renderCell(ruleset, new Cell(x, y), holder.tool.label());
         }
+    }
+
+    private ItemStack[] renderTools(ArenaHolder holder) {
+        ArenaRuleset ruleset = holder.session.draft();
+        List<ArenaMapTool> tools = ArenaMapTool.all(ruleset);
+        int pages = (tools.size() + ArenaMapTool.PAGE_SIZE - 1) / ArenaMapTool.PAGE_SIZE;
+        holder.toolPage = Math.clamp(holder.toolPage, 0, pages - 1);
+        ItemStack[] contents = new ItemStack[54];
+        for (int slot = 0; slot < ArenaMapTool.PAGE_SIZE; slot++) {
+            int index = holder.toolPage * ArenaMapTool.PAGE_SIZE + slot;
+            if (index >= tools.size()) break;
+            ArenaMapTool tool = tools.get(index);
+            Cell cell = tool.existingCell(ruleset);
+            String detail = tool.kind() != ArenaMapTool.Kind.SPAWN ? "点击选择，再点击地图格切换"
+                    : cell == null ? "追加下一出生位；选择后点击空地"
+                    : "(" + cell.x() + ", " + cell.y() + ") | 选择并定位，再点击地图格移动";
+            contents[slot] = item(tool.kind() == ArenaMapTool.Kind.SPAWN ? Material.WHITE_BED
+                    : tool.kind() == ArenaMapTool.Kind.OBJECTIVE ? Material.BEACON : Material.BLACK_STAINED_GLASS_PANE,
+                    tool.label(), List.of(detail));
+        }
+        int count = ruleset.layout().teams().stream().mapToInt(team -> team.spawns().size()).sum();
+        contents[TOOLS_PREVIOUS] = item(Material.ARROW, "上一页元素", List.of());
+        contents[TOOLS_NEXT] = item(Material.ARROW, "下一页元素", List.of());
+        contents[TOOLS_INFO] = item(Material.PAPER, "元素页 " + (holder.toolPage + 1) + "/" + pages,
+                List.of("队伍 " + ruleset.layout().teams().size() + "/8 | 出生位 " + count + "/" + ruleset.unitBudget()));
+        contents[TOOLS_HELP] = item(Material.WRITABLE_BOOK, "新增队伍 / 删除出生位", List.of("点击获取可填写的命令", "删除后编号顺移，可撤销；至少保留两队"));
+        contents[TOOLS_BACK] = item(Material.OAK_DOOR, "返回地图", List.of(holder.tool.label()));
+        return contents;
     }
 
     private static ItemStack renderCell(ArenaRuleset ruleset, Cell cell, String mode) {
@@ -611,7 +730,7 @@ final class ArenaRulesetMenu implements Listener {
             if (team.spawns().contains(cell)) {
                 material = team.id().equals("red") ? Material.RED_BED : team.id().equals("blue")
                         ? Material.BLUE_BED : Material.WHITE_BED;
-                details.add(team.id() + " 出生位");
+                details.add(team.id() + " 出生位 " + (team.spawns().indexOf(cell) + 1));
                 occupied = true;
             }
         }
@@ -660,9 +779,11 @@ final class ArenaRulesetMenu implements Listener {
         private ArenaRulesetEditorSession session;
         private Inventory inventory;
         private boolean mapMode;
+        private boolean toolMode;
+        private int toolPage;
         private int viewX;
         private int viewY;
-        private int mode;
+        private ArenaMapTool tool = ArenaMapTool.OBSTACLE;
 
         private ArenaHolder(java.util.UUID playerId, ArenaRulesetEditorSession session) {
             this.playerId = playerId;
