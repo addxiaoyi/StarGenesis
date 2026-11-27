@@ -1,0 +1,271 @@
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java
+index 37284ce..4b32f7e 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java
+@@ -114,12 +114,13 @@ public final class StarGenesisPlugin extends JavaPlugin {
+             command.setTabCompleter((sender, cmd, alias, args) -> {
+                 if (args.length > 1 && args[0].equalsIgnoreCase("settlement"))
+                     return settlements.complete(sender, Arrays.copyOfRange(args, 1, args.length));
++                if (args.length > 2 && args[0].equalsIgnoreCase("design") && args[1].equalsIgnoreCase("publishers"))
++                    return publisherTrust.complete(sender, Arrays.copyOfRange(args, 2, args.length));
++                if (args.length > 1 && args[0].equalsIgnoreCase("design"))
++                    return designImports.complete(sender, Arrays.copyOfRange(args, 1, args.length));
+                 List<String> options = args.length == 1 ? List.of("help", "status", "debug", "lab", "blueprint", "program", "radio", "ecology", "factory", "arena", "design", "model", "item", "settlement")
+                         : args.length == 2 && args[0].equalsIgnoreCase("item") && sender.hasPermission("stargenesis.items") ? List.of("status", "inspect", "held")
+                         : args.length == 2 && args[0].equalsIgnoreCase("model") ? List.of("status", "inspect")
+-                        : args.length == 2 && args[0].equalsIgnoreCase("design") ? List.of("list", "install", "inspect", "publishers")
+-                        : args.length == 3 && args[0].equalsIgnoreCase("design") && args[1].equalsIgnoreCase("publishers")
+-                        ? List.of("list", "add", "revoke")
+                         : args.length == 2 && args[0].equalsIgnoreCase("lab") ? List.of("start", "stop", "replay", "resume", "status")
+                         : args.length == 2 && args[0].equalsIgnoreCase("blueprint")
+                         ? List.of("create", "clone", "list", "open", "close", "add", "move", "rotate", "connect", "disconnect", "remove", "undo", "preview", "save", "access", "version")
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/DesignImportController.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/DesignImportController.java
+index a68f716..481813b 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/DesignImportController.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/DesignImportController.java
+@@ -1,40 +1,66 @@
+ package dev.stargenesis.paper.design;
+ 
+ import org.bukkit.entity.Player;
++import org.bukkit.command.CommandSender;
+ 
+ import java.io.IOException;
+ import java.nio.file.Path;
+ import java.util.List;
++import java.util.Objects;
++import java.util.UUID;
++import java.util.ArrayList;
++import dev.stargenesis.api.design.DesignDocument;
++import dev.stargenesis.api.design.DesignId;
+ 
+ /** Player entry to an administrator-staged, trusted-key signed design import inbox. */
+ public final class DesignImportController {
+-    private final SignedDesignPackageStore store;
++    public static final String PERMISSION = "stargenesis.import";
++    private static final int MAX_PAGES = DesignCommandOutput.pages(SignedDesignPackageStore.MAX_IMPORTS_PER_PLAYER);
++    private static final String USAGE = "/genesis design list [page] | install <packageName> | inspect <namespace:id>";
++    private final Access store;
+ 
+     public DesignImportController(Path dataDirectory) throws IOException {
+-        store = new SignedDesignPackageStore(dataDirectory);
++        this(new SignedDesignPackageStore(dataDirectory));
+     }
+ 
++    DesignImportController(SignedDesignPackageStore store) {
++        this(new Access() {
++            public List<SignedDesignPackageStore.Imported> list(UUID owner) throws IOException { return store.list(owner); }
++            public DesignDocument load(UUID owner, DesignId id) throws IOException { return store.load(owner, id); }
++            public SignedDesignPackageStore.Imported install(UUID owner, String alias) throws IOException { return store.install(owner, alias); }
++        });
++    }
++
++    DesignImportController(Access store) { this.store = Objects.requireNonNull(store); }
++
+     public boolean handle(Player player, String[] args) {
+-        if (!player.hasPermission("stargenesis.import")) {
+-            player.sendMessage("StarGenesis: permission denied (stargenesis.import)");
+-            return true;
+-        }
++        if (!DesignCommandOutput.begin(player, PERMISSION)) return true;
+         try {
+-            if (args.length == 1 && args[0].equalsIgnoreCase("list")) {
++            if ((args.length == 1 || args.length == 2) && args[0].equalsIgnoreCase("list")) {
++                int page = args.length == 2 ? DesignCommandOutput.page(args[1], MAX_PAGES) : 1;
+                 List<SignedDesignPackageStore.Imported> imports = store.list(player.getUniqueId());
+-                if (imports.isEmpty()) { player.sendMessage("没有已导入的签名设计。"); return true; }
+-                player.sendMessage("私有签名设计 " + imports.size() + "/" + SignedDesignPackageStore.MAX_IMPORTS_PER_PLAYER + ":");
+-                imports.forEach(item -> player.sendMessage(item.id().value() + " " + item.kind() + " v"
+-                        + item.version() + " · publisher=" + item.publisherKeyId() + " · hash="
+-                        + item.documentHash().substring(0, 12)));
++                int pages = DesignCommandOutput.pages(imports.size());
++                if (page > pages) {
++                    DesignCommandOutput.send(player, PERMISSION, "页码超出范围：1–" + pages + "。");
++                    return true;
++                }
++                if (imports.isEmpty()) { DesignCommandOutput.send(player, PERMISSION, "没有已导入的签名设计。page=1/1"); return true; }
++                var lines = new ArrayList<String>();
++                lines.add("私有签名设计 " + imports.size() + "/" + SignedDesignPackageStore.MAX_IMPORTS_PER_PLAYER + " · page=" + page + "/" + pages);
++                for (var item : imports.subList((page - 1) * DesignCommandOutput.PAGE_SIZE,
++                        Math.min(page * DesignCommandOutput.PAGE_SIZE, imports.size())))
++                    lines.add(item.id().value() + " " + item.kind() + " v" + item.version() + " · publisher="
++                            + item.publisherKeyId() + " · hash=" + item.documentHash().substring(0, 12));
++                if (page < pages) lines.add("下一页：/genesis design list " + (page + 1));
++                DesignCommandOutput.send(player, PERMISSION, lines);
+                 return true;
+             }
+             if (args.length == 2 && args[0].equalsIgnoreCase("inspect")) {
+-                var document = store.load(player.getUniqueId(), new dev.stargenesis.api.design.DesignId(args[1]));
+-                player.sendMessage(document.kind() + " " + document.metadata().id().value()
++                var document = store.load(player.getUniqueId(), new DesignId(args[1]));
++                DesignCommandOutput.send(player, PERMISSION, document.kind() + " " + document.metadata().id().value()
+                         + " v" + document.metadata().version() + " · publisher hash="
+-                        + document.metadata().hash());
+-                player.sendMessage("author=" + document.metadata().author() + " · source=" + document.metadata().source()
++                        + document.metadata().hash(),
++                        "author=" + document.metadata().author() + " · source=" + document.metadata().source()
+                         + " · dependencies=" + document.metadata().dependencies().size()
+                         + " · publicRead=" + document.metadata().permissions().publicRead()
+                         + " · allowClone=" + document.metadata().permissions().allowClone());
+@@ -42,17 +68,38 @@ public final class DesignImportController {
+             }
+             if (args.length == 2 && args[0].equalsIgnoreCase("install")) {
+                 SignedDesignPackageStore.Imported imported = store.install(player.getUniqueId(), args[1]);
+-                player.sendMessage("签名设计已导入到个人库 " + imported.id().value() + " · " + imported.kind()
++                DesignCommandOutput.send(player, PERMISSION, "签名设计已导入到个人库 " + imported.id().value() + " · " + imported.kind()
+                         + " v" + imported.version() + " · publisher=" + imported.publisherKeyId()
+                         + " · hash=" + imported.documentHash());
+                 return true;
+             }
+-        } catch (IOException | IllegalArgumentException | SecurityException failure) {
+-            player.sendMessage("设计导入未完成：" + failure.getMessage());
++        } catch (IllegalArgumentException invalid) {
++            DesignCommandOutput.send(player, PERMISSION, "设计参数无效，请检查包名、完整设计 ID 和页码（1–" + MAX_PAGES + "）。");
++            return true;
++        } catch (IOException | SecurityException failure) {
++            DesignCommandOutput.send(player, PERMISSION, "设计操作未确认完成，请检查签名、信任状态和个人库并重试原命令。");
+             return true;
+         }
+-        player.sendMessage("/genesis design list | install <packageName> | inspect <namespace:id>");
+-        player.sendMessage("只能导入服务器 inbox 中由 trusted-publishers 下的 Ed25519 key 签名的设计。");
++        DesignCommandOutput.send(player, PERMISSION, USAGE, "只能导入管理员暂存且由受信 Ed25519 公钥验证的签名设计。");
+         return true;
+     }
++
++    public List<String> complete(CommandSender sender, String[] args) {
++        boolean canImport = sender instanceof Player && DesignCommandOutput.authorized(sender, PERMISSION);
++        if (args.length == 1) {
++            var options = new ArrayList<String>();
++            if (canImport) options.addAll(List.of("list", "install", "inspect"));
++            if (DesignCommandOutput.authorized(sender, PublisherTrustController.PERMISSION)) options.add("publishers");
++            return DesignCommandOutput.complete(options, args[0]);
++        }
++        if (canImport && args.length == 2 && args[0].equalsIgnoreCase("list"))
++            return DesignCommandOutput.complete(List.of("1", "2", "3", "4", "5", "6", "7", "8"), args[1]);
++        return List.of();
++    }
++
++    interface Access {
++        List<SignedDesignPackageStore.Imported> list(UUID owner) throws IOException;
++        DesignDocument load(UUID owner, DesignId id) throws IOException;
++        SignedDesignPackageStore.Imported install(UUID owner, String alias) throws IOException;
++    }
+ }
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/PublisherTrustController.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/PublisherTrustController.java
+index e309186..6b87401 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/PublisherTrustController.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/design/PublisherTrustController.java
+@@ -5,54 +5,96 @@ import org.bukkit.command.CommandSender;
+ import java.io.IOException;
+ import java.nio.file.Path;
+ import java.util.Arrays;
++import java.util.List;
++import java.util.Objects;
++import java.util.ArrayList;
+ 
+ /** Operator entry point for adding and revoking publisher trust roots. */
+ public final class PublisherTrustController {
+-    private final PublisherKeyStore store;
++    public static final String PERMISSION = "stargenesis.publishers";
++    // Legacy stores may contain4096 revoked identities plus32 active keys.
++    private static final int MAX_PAGES = DesignCommandOutput.pages(PublisherKeyStore.MAX_REVOKED_KEYS + PublisherKeyStore.MAX_KEYS);
++    private static final String USAGE = "/genesis design publishers list [page] | add <keyId> <fileAlias> | revoke <keyId> <reason>";
++    private final Access store;
+ 
+     public PublisherTrustController(Path dataDirectory) throws IOException {
+-        store = new PublisherKeyStore(dataDirectory.resolve("trusted-publishers"));
++        this(new PublisherKeyStore(dataDirectory.resolve("trusted-publishers")));
+     }
+ 
++    PublisherTrustController(PublisherKeyStore store) {
++        this(new Access() {
++            public List<PublisherKeyStore.PublisherEntry> listEntries() throws IOException { return store.listEntries(); }
++            public PublisherKeyStore.PublisherEntry addFromInbox(String keyId, String alias) throws IOException { return store.addFromInbox(keyId, alias); }
++            public PublisherKeyStore.PublisherEntry revoke(String keyId, String reason) throws IOException { return store.revoke(keyId, reason); }
++        });
++    }
++
++    PublisherTrustController(Access store) { this.store = Objects.requireNonNull(store); }
++
+     public boolean handle(CommandSender sender, String[] args) {
+-        if (!sender.hasPermission("stargenesis.publishers")) {
+-            sender.sendMessage("StarGenesis: permission denied (stargenesis.publishers)");
+-            return true;
+-        }
++        if (!DesignCommandOutput.begin(sender, PERMISSION)) return true;
+         try {
+-            if (args.length == 0 || args.length == 1 && args[0].equalsIgnoreCase("list")) {
++            if (args.length == 0 || (args.length == 1 || args.length == 2) && args[0].equalsIgnoreCase("list")) {
++                int page = args.length == 2 ? DesignCommandOutput.page(args[1], MAX_PAGES) : 1;
+                 var entries = store.listEntries();
++                int pages = DesignCommandOutput.pages(entries.size());
++                if (page > pages) {
++                    DesignCommandOutput.send(sender, PERMISSION, "页码超出范围：1–" + pages + "。");
++                    return true;
++                }
+                 if (entries.isEmpty()) {
+-                    sender.sendMessage("没有配置 publisher trust root。");
++                    DesignCommandOutput.send(sender, PERMISSION, "没有配置 publisher trust root。page=1/1");
+                     return true;
+                 }
+-                entries.forEach(entry -> {
++                var lines = new ArrayList<String>();
++                lines.add("Publisher trust roots · total=" + entries.size() + " · page=" + page + "/" + pages);
++                for (var entry : entries.subList((page - 1) * DesignCommandOutput.PAGE_SIZE,
++                        Math.min(page * DesignCommandOutput.PAGE_SIZE, entries.size()))) {
+                     if (entry.trusted()) {
+-                        sender.sendMessage("TRUSTED " + entry.keyId() + " sha256=" + entry.fingerprint());
++                        lines.add("TRUSTED " + entry.keyId() + " sha256=" + entry.fingerprint());
+                     } else {
+-                        sender.sendMessage("REVOKED " + entry.keyId() + " sha256=" + entry.fingerprint()
++                        lines.add("REVOKED " + entry.keyId() + " sha256=" + entry.fingerprint()
+                                 + " at=" + entry.revokedAt() + " reason=" + entry.reason());
+                     }
+-                });
++                }
++                if (page < pages) lines.add("下一页：/genesis design publishers list " + (page + 1));
++                DesignCommandOutput.send(sender, PERMISSION, lines);
+                 return true;
+             }
+             if (args.length == 3 && args[0].equalsIgnoreCase("add")) {
+                 var entry = store.addFromInbox(args[1], args[2]);
+-                sender.sendMessage("Publisher trust root active " + entry.keyId() + " sha256=" + entry.fingerprint());
++                DesignCommandOutput.send(sender, PERMISSION, "Publisher trust root active " + entry.keyId() + " sha256=" + entry.fingerprint());
+                 return true;
+             }
+             if (args.length >= 3 && args[0].equalsIgnoreCase("revoke")) {
+                 String reason = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+                 var entry = store.revoke(args[1], reason);
+-                sender.sendMessage("Publisher trust root revoked " + entry.keyId() + " sha256=" + entry.fingerprint());
++                DesignCommandOutput.send(sender, PERMISSION, "Publisher trust root revoked " + entry.keyId() + " sha256=" + entry.fingerprint());
+                 return true;
+             }
+-        } catch (IOException | IllegalArgumentException failure) {
+-            sender.sendMessage("Publisher trust update failed: " + failure.getMessage());
++        } catch (IllegalArgumentException invalid) {
++            DesignCommandOutput.send(sender, PERMISSION, "公钥参数无效，请检查 keyId、文件别名、撤销原因和页码（1–" + MAX_PAGES + "）。");
++            return true;
++        } catch (IOException | SecurityException failure) {
++            DesignCommandOutput.send(sender, PERMISSION, "公钥操作未确认完成，请检查信任库并重试原命令。");
+             return true;
+         }
+-        sender.sendMessage("/genesis design publishers list | add <keyId> <fileAlias> | revoke <keyId> <reason>");
+-        sender.sendMessage("Stage public PEM files under plugins/StarGenesis/publisher-inbox/<fileAlias>.pub.");
++        DesignCommandOutput.send(sender, PERMISSION, USAGE,
++                "Stage public PEM files under plugins/StarGenesis/publisher-inbox/<fileAlias>.pub.");
+         return true;
+     }
++
++    public List<String> complete(CommandSender sender, String[] args) {
++        if (!DesignCommandOutput.authorized(sender, PERMISSION)) return List.of();
++        if (args.length == 1) return DesignCommandOutput.complete(List.of("list", "add", "revoke"), args[0]);
++        if (args.length == 2 && args[0].equalsIgnoreCase("list"))
++            return DesignCommandOutput.complete(List.of("1", "2", "3", "4", "5", "6", "7", "8"), args[1]);
++        return List.of();
++    }
++
++    interface Access {
++        List<PublisherKeyStore.PublisherEntry> listEntries() throws IOException;
++        PublisherKeyStore.PublisherEntry addFromInbox(String keyId, String alias) throws IOException;
++        PublisherKeyStore.PublisherEntry revoke(String keyId, String reason) throws IOException;
++    }
+ }

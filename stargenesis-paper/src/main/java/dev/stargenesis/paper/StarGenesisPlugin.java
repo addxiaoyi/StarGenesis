@@ -114,12 +114,13 @@ public final class StarGenesisPlugin extends JavaPlugin {
             command.setTabCompleter((sender, cmd, alias, args) -> {
                 if (args.length > 1 && args[0].equalsIgnoreCase("settlement"))
                     return settlements.complete(sender, Arrays.copyOfRange(args, 1, args.length));
+                if (args.length > 2 && args[0].equalsIgnoreCase("design") && args[1].equalsIgnoreCase("publishers"))
+                    return publisherTrust.complete(sender, Arrays.copyOfRange(args, 2, args.length));
+                if (args.length > 1 && args[0].equalsIgnoreCase("design"))
+                    return designImports.complete(sender, Arrays.copyOfRange(args, 1, args.length));
                 List<String> options = args.length == 1 ? List.of("help", "status", "debug", "lab", "blueprint", "program", "radio", "ecology", "factory", "arena", "design", "model", "item", "settlement")
                         : args.length == 2 && args[0].equalsIgnoreCase("item") && sender.hasPermission("stargenesis.items") ? List.of("status", "inspect", "held")
                         : args.length == 2 && args[0].equalsIgnoreCase("model") ? List.of("status", "inspect")
-                        : args.length == 2 && args[0].equalsIgnoreCase("design") ? List.of("list", "install", "inspect", "publishers")
-                        : args.length == 3 && args[0].equalsIgnoreCase("design") && args[1].equalsIgnoreCase("publishers")
-                        ? List.of("list", "add", "revoke")
                         : args.length == 2 && args[0].equalsIgnoreCase("lab") ? List.of("start", "stop", "replay", "resume", "status")
                         : args.length == 2 && args[0].equalsIgnoreCase("blueprint")
                         ? List.of("create", "clone", "list", "open", "close", "add", "move", "rotate", "connect", "disconnect", "remove", "undo", "preview", "save", "access", "version")

@@ -1,0 +1,218 @@
+package dev.stargenesis.paper.design;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
+import java.io.IOException;
+import java.util.List;
+import java.util.ArrayList;
+import static dev.stargenesis.paper.design.DesignCommandFixtures.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class DesignImportControllerTest {
+    @TempDir Path root;
+    private final Sender sender = new Sender();
+
+    @Test void defaultListIsBoundedToEightEntries() throws Exception {
+        var controller = new DesignImportController(imports(root, 19));
+        controller.handle(sender.player, new String[]{"list"});
+        assertEquals(8, sender.messages.stream().filter(line -> line.startsWith("player:design-")).count());
+        assertTrue(sender.messages.size() <= 10);
+    }
+
+    @Test void revocationDuringReadSuppressesTheWholeResponse() throws Exception {
+        var access = new ImportAccess(imports(root, 1));
+        access.afterRead = () -> sender.imports = false;
+        new DesignImportController(access).handle(sender.player, new String[]{"inspect", "player:design-00"});
+        assertTrue(sender.messages.isEmpty());
+        assertEquals(1, access.loads);
+    }
+
+    @Test void revocationAfterFirstLineStopsAllRemainingOutput() throws Exception {
+        var controller = new DesignImportController(imports(root, 1));
+        sender.afterMessage = () -> sender.imports = false;
+        controller.handle(sender.player, new String[]{"inspect", "player:design-00"});
+        assertEquals(1, sender.messages.size());
+    }
+
+    @Test void allPrivatePagesAreOrderedAndPreserveSavedPackages() throws Exception {
+        var store = imports(root, 19);
+        var before = savedData(root);
+        var access = new ImportAccess(store);
+        var controller = new DesignImportController(access);
+        var seen = new ArrayList<String>();
+        for (int page = 1; page <= 3; page++) {
+            sender.messages.clear();
+            controller.handle(sender.player, new String[]{"LIST", Integer.toString(page)});
+            assertTrue(sender.messages.getFirst().contains("19/64 · page=" + page + "/3"));
+            var rows = sender.messages.stream().filter(line -> line.startsWith("player:design-")).toList();
+            assertEquals(page == 3 ? 3 : 8, rows.size());
+            seen.addAll(rows.stream().map(line -> line.split(" ")[0]).toList());
+            assertEquals(page < 3, sender.messages.getLast().contains("下一页"));
+            assertTrue(sender.messages.size() <= 10);
+        }
+        assertEquals(java.util.stream.IntStream.range(0, 19).mapToObj(i -> String.format("player:design-%02d", i)).toList(), seen);
+        assertEquals(3, access.lists);
+        assertEquals(before, savedData(root));
+    }
+
+    @Test void fullPrivateLibraryCanBeReadThroughTheEighthPage() throws Exception {
+        var controller = new DesignImportController(imports(root, 64));
+        controller.handle(sender.player, new String[]{"list", "8"});
+        assertTrue(sender.messages.getFirst().contains("64/64 · page=8/8"));
+        assertEquals(9, sender.messages.size());
+        assertTrue(sender.messages.get(1).startsWith("player:design-56 "));
+        assertTrue(sender.messages.getLast().startsWith("player:design-63 "));
+    }
+
+    @Test void invalidPagesAndExtraArgumentsDoNotReadStorage() {
+        var access = new ImportAccess(null);
+        var controller = new DesignImportController(access);
+        for (String page : List.of("0", "-1", "01", "+1", "1.0", "9", "999999999999", " 1", "", "1\n"))
+            assertTrue(controller.handle(sender.player, new String[]{"list", page}));
+        controller.handle(sender.player, new String[]{"list", "1", "extra"});
+        assertEquals(0, access.calls());
+    }
+
+    @Test void anotherOwnerCannotListOrInspectPrivateImports() throws Exception {
+        var store = imports(root, 1);
+        var before = savedData(root);
+        var controller = new DesignImportController(store);
+        sender.owner = OTHER;
+        controller.handle(sender.player, new String[]{"list"});
+        assertTrue(sender.messages.getLast().contains("page=1/1"));
+        controller.handle(sender.player, new String[]{"list", "2"});
+        assertTrue(sender.messages.getLast().contains("页码超出范围"));
+        controller.handle(sender.player, new String[]{"inspect", "player:design-00"});
+        assertTrue(sender.messages.stream().noneMatch(line -> line.contains("author=") || line.contains("publisher.command-test")));
+        assertEquals(before, savedData(root));
+    }
+
+    @Test void missingPermissionBlocksEveryReadAndMutation() {
+        var access = new ImportAccess(null);
+        var controller = new DesignImportController(access);
+        sender.imports = false;
+        for (var args : List.of(new String[]{}, new String[]{"list", "1"},
+                new String[]{"inspect", "player:design"}, new String[]{"install", "package"}))
+            assertTrue(controller.handle(sender.player, args));
+        assertEquals(0, access.calls());
+        assertEquals(4, sender.messages.size());
+        assertTrue(sender.messages.stream().allMatch(line -> line.contains("permission denied")));
+    }
+
+    @Test void completionSeparatesPlayerImportAndOperatorTrustPermissionsWithoutStorageReads() {
+        var access = new ImportAccess(null);
+        var controller = new DesignImportController(access);
+        sender.publishers = false;
+        assertEquals(List.of("list", "install", "inspect"), controller.complete(sender.player, new String[]{""}));
+        assertEquals(List.of("install", "inspect"), controller.complete(sender.player, new String[]{"IN"}));
+        assertEquals(8, controller.complete(sender.player, new String[]{"list", ""}).size());
+        assertTrue(controller.complete(sender.console, new String[]{""}).isEmpty());
+        sender.publishers = true;
+        sender.imports = false;
+        assertEquals(List.of("publishers"), controller.complete(sender.player, new String[]{""}));
+        assertEquals(List.of("publishers"), controller.complete(sender.console, new String[]{""}));
+        assertTrue(controller.complete(sender.player, new String[]{"list", ""}).isEmpty());
+        assertTrue(controller.complete(sender.player, new String[]{"install", ""}).isEmpty());
+        assertTrue(controller.complete(sender.player, new String[]{"inspect", ""}).isEmpty());
+        sender.failPermission = true;
+        assertTrue(controller.complete(sender.player, new String[]{""}).isEmpty());
+        assertEquals(0, access.calls());
+    }
+
+    @Test void permissionLossAfterFirstRowSuppressesLaterRowsAndNavigation() throws Exception {
+        sender.afterMessage = () -> { if (sender.messages.size() == 2) sender.imports = false; };
+        new DesignImportController(imports(root, 19)).handle(sender.player, new String[]{"list"});
+        assertEquals(2, sender.messages.size());
+        assertTrue(sender.messages.getLast().startsWith("player:design-00 "));
+    }
+
+    @Test void permissionLossDuringListReadSuppressesThePage() throws Exception {
+        var access = new ImportAccess(imports(root, 2));
+        access.afterRead = () -> sender.imports = false;
+        new DesignImportController(access).handle(sender.player, new String[]{"list"});
+        assertTrue(sender.messages.isEmpty());
+    }
+
+    @Test void committedImportSurvivesPermissionLossWhileItsReceiptIsSuppressed() throws Exception {
+        var keys = trusted(root, KEY);
+        var expected = stage(root, keys, "new-design", "command-test");
+        var store = new SignedDesignPackageStore(root, (path, bytes) -> {
+            SignedDesignPackageStore.writeAtomic(path, bytes);
+            sender.imports = false;
+        });
+        assertTrue(new DesignImportController(store).handle(sender.player, new String[]{"install", "new-design"}));
+        assertTrue(sender.messages.isEmpty());
+        assertEquals(expected, new SignedDesignPackageStore(root).load(OWNER, expected.metadata().id()));
+    }
+
+    @Test void failedDeliveryAfterInstallDoesNotRepeatTheMutation() throws Exception {
+        var keys = trusted(root, KEY);
+        stage(root, keys, "new-design", "command-test");
+        var store = new SignedDesignPackageStore(root);
+        var access = new ImportAccess(store);
+        var controller = new DesignImportController(access);
+        sender.failSend = true;
+        assertTrue(controller.handle(sender.player, new String[]{"install", "new-design"}));
+        assertEquals(1, access.installs);
+        assertEquals(1, sender.sendCalls);
+        assertEquals(1, store.list(OWNER).size());
+        var before = savedData(root);
+        sender.failSend = false;
+        controller.handle(sender.player, new String[]{"install", "new-design"});
+        assertTrue(sender.messages.getLast().contains("已导入到个人库 player:new-design"));
+        assertEquals(before, savedData(root));
+    }
+
+    @Test void revokedPublisherInvalidatesCommandReadsWithoutChangingOriginalPackage() throws Exception {
+        var store = imports(root, 1);
+        new PublisherKeyStore(root.resolve("trusted-publishers")).revoke(KEY, "retired");
+        var before = savedData(root);
+        var controller = new DesignImportController(store);
+        controller.handle(sender.player, new String[]{"list"});
+        controller.handle(sender.player, new String[]{"inspect", "player:design-00"});
+        assertEquals(2, sender.messages.size());
+        assertTrue(sender.messages.stream().noneMatch(line -> line.contains("hash=") || line.contains("author=")));
+        assertEquals(before, savedData(root));
+    }
+
+    @Test void readErrorsAreGenericAndSuppressedIfPermissionWasWithdrawn() {
+        var access = new ImportAccess(null);
+        access.failure = new IOException("C:/private/inbox §c\nparser data");
+        new DesignImportController(access).handle(sender.player, new String[]{"list"});
+        assertEquals(1, sender.messages.size());
+        assertFalse(sender.messages.getFirst().contains("private"));
+        safeLines(sender.messages);
+        sender.messages.clear();
+        var revoked = new ImportAccess(null) {
+            @Override public List<SignedDesignPackageStore.Imported> list(java.util.UUID owner) throws IOException {
+                sender.imports = false; throw new IOException("private storage error");
+            }
+        };
+        new DesignImportController(revoked).handle(sender.player, new String[]{"list"});
+        assertTrue(sender.messages.isEmpty());
+    }
+
+    @Test void signedSourceTextCannotInjectChatFormattingOrExceedTheLineBudget() throws Exception {
+        var keys = trusted(root, KEY);
+        stage(root, keys, "noisy", "§\u202e\u2028\n" + "界".repeat(508));
+        var store = new SignedDesignPackageStore(root);
+        store.install(OWNER, "noisy");
+        var before = savedData(root);
+        new DesignImportController(store).handle(sender.player, new String[]{"inspect", "player:noisy"});
+        safeLines(sender.messages);
+        assertEquals(2, sender.messages.size());
+        assertTrue(sender.messages.getLast().endsWith("…"));
+        assertEquals(before, savedData(root));
+    }
+
+    @Test void permissionFailureOrResponseFailureStopsWithoutASecondSend() throws Exception {
+        var controller = new DesignImportController(imports(root, 1));
+        sender.afterMessage = () -> sender.failPermission = true;
+        assertTrue(controller.handle(sender.player, new String[]{"inspect", "player:design-00"}));
+        assertEquals(1, sender.sendCalls);
+        sender.failSend = true;
+        assertTrue(controller.handle(sender.player, new String[]{"list"}));
+        assertEquals(2, sender.sendCalls);
+    }
+}
