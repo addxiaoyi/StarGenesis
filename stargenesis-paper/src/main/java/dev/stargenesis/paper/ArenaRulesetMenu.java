@@ -30,7 +30,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -313,19 +312,27 @@ final class ArenaRulesetMenu implements Listener {
         }
     }
 
-    void listReleases(Player player) {
+    void listReleases(Player player, int requestedPage) {
         try {
-            List<ArenaRuleset> arenas = releases.list(DesignKind.ARENA_RULESET).stream()
-                    .map(ArenaRuleset.class::cast)
-                    .sorted(Comparator.comparing((ArenaRuleset ruleset) -> ruleset.metadata().id().value())
-                            .thenComparing(ruleset -> ruleset.metadata().version()))
-                    .toList();
-            player.sendMessage(Component.text("已发布竞技规则集 " + arenas.size()));
-            arenas.stream().limit(20).forEach(ruleset -> player.sendMessage(Component.text(
-                    ruleset.metadata().id().value() + "@" + ruleset.metadata().version() + " #"
-                            + ruleset.metadata().hash().substring(0, 12))));
-            if (arenas.size() > 20) player.sendMessage(Component.text("仅显示前 20 个版本。"));
-        } catch (IOException failure) {
+            ArenaReleaseCatalog.Page page = releases.arenaPage(player.getUniqueId(), requestedPage);
+            player.sendMessage(Component.text("已发布竞技规则集 " + page.number() + "/" + page.pages()
+                    + " | 可见版本 " + page.total()));
+            for (ArenaReleaseCatalog.Entry entry : page.entries()) {
+                Component row = Component.text(entry.label()).hoverEvent(
+                        Component.text(entry.ruleset().metadata().hash()));
+                if (entry.playable()) row = row.append(Component.text(" [游玩]")
+                        .clickEvent(ClickEvent.suggestCommand(entry.playCommand())));
+                if (entry.editable()) row = row.append(Component.text(" [编辑]")
+                        .clickEvent(ClickEvent.suggestCommand(entry.editCommand())));
+                player.sendMessage(row);
+            }
+            Component navigation = Component.empty();
+            if (page.number() > 1) navigation = navigation.append(Component.text("[上一页] ")
+                    .clickEvent(ClickEvent.runCommand("/genesis arena releases " + (page.number() - 1))));
+            if (page.number() < page.pages()) navigation = navigation.append(Component.text("[下一页]")
+                    .clickEvent(ClickEvent.runCommand("/genesis arena releases " + (page.number() + 1))));
+            if (page.pages() > 1) player.sendMessage(navigation);
+        } catch (IOException | IllegalArgumentException failure) {
             player.sendMessage(Component.text("无法读取竞技规则集发布目录：" + failure.getMessage()));
         }
     }

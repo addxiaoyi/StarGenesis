@@ -63,7 +63,7 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 | `/genesis arena` | stargenesis.arena | 所有人 |
 | `/genesis arena reset` | stargenesis.arena | 所有人 |
 | `/genesis arena publish` | stargenesis.arena | 所有人，提交管理员审核 |
-| `/genesis arena releases` | stargenesis.arena | 所有人 |
+| `/genesis arena releases [page]` | stargenesis.arena | 公开版本及当前作者/编辑者可见的私有版本；每页 20 条 |
 | `/genesis arena review` | stargenesis.arena.review | OP |
 | `/genesis arena decisions [page]` | stargenesis.arena.review | OP，玩家与控制台只读查询审核历史 |
 | `/genesis arena decision <sha256>` | stargenesis.arena.review | OP，查看签名证据及实际发布状态 |

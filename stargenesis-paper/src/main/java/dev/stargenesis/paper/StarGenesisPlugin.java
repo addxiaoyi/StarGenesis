@@ -325,6 +325,10 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                             Math.ceilDiv(ArenaReviewQueue.MAX_DECISIONS, ArenaReviewQueue.DECISION_PAGE_SIZE))
                             .mapToObj(Integer::toString).toList();
                 if (args.length == 3 && args[0].equalsIgnoreCase("arena")
+                        && args[1].equalsIgnoreCase("releases") && sender.hasPermission("stargenesis.arena"))
+                    options = java.util.stream.IntStream.rangeClosed(1, ArenaReleaseCatalog.MAX_PAGES)
+                            .mapToObj(Integer::toString).toList();
+                if (args.length == 3 && args[0].equalsIgnoreCase("arena")
                         && args[1].equalsIgnoreCase("rooms") && sender.hasPermission("stargenesis.arena"))
                     options = java.util.stream.IntStream.rangeClosed(1, (ArenaRoomStore.MAX_ROOMS + 19) / 20)
                             .mapToObj(Integer::toString).toList();
@@ -654,8 +658,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 arenaRulesetMenu.open(player, true);
             } else if (args.length == 2 && args[1].equalsIgnoreCase("publish")) {
                 arenaRulesetMenu.publishSaved(player);
-            } else if (args.length == 2 && args[1].equalsIgnoreCase("releases")) {
-                arenaRulesetMenu.listReleases(player);
+            } else if ((args.length == 2 || args.length == 3) && args[1].equalsIgnoreCase("releases")) {
+                try {
+                    arenaRulesetMenu.listReleases(player, args.length == 2 ? 1 : ArenaReleaseCatalog.parsePage(args[2]));
+                } catch (IllegalArgumentException failure) {
+                    player.sendMessage(Component.text(failure.getMessage()));
+                }
             } else if (args.length == 2 && args[1].equalsIgnoreCase("review")) {
                 arenaRulesetMenu.listReviews(player);
             } else if (args.length == 3 && args[1].equalsIgnoreCase("approve")) {
@@ -754,7 +762,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                     player.sendMessage(Component.text("请提供完整的玩家 UUID。"));
                 }
             } else {
-                sender.sendMessage("Usage: /genesis arena [reset|map|spawn|edit <design-id> <version>|publish|releases|review|decisions [page]|decision <sha256>|recover <sha256> <reviewer-uuid> <signature>|approve <sha256> <signature>|reject <sha256> <signature> <reason>|play [design-id version]|rooms [page]|join <room> <slot>|ready <room>|act <room> <tick> <action>|match <room>|roster <room> [page]|spectate <room> [x y]|leave <room>|kick <room> <uuid>|stop <room>]");
+                sender.sendMessage("Usage: /genesis arena [reset|map|spawn|edit <design-id> <version>|publish|releases [page]|review|decisions [page]|decision <sha256>|recover <sha256> <reviewer-uuid> <signature>|approve <sha256> <signature>|reject <sha256> <signature> <reason>|play [design-id version]|rooms [page]|join <room> <slot>|ready <room>|act <room> <tick> <action>|match <room>|roster <room> [page]|spectate <room> [x y]|leave <room>|kick <room> <uuid>|stop <room>]");
             }
         } else if (sub.equals("factory")) {
             if (args.length == 2 && args[1].equalsIgnoreCase("identity")) {
@@ -894,6 +902,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("/genesis arena [reset|map|spawn|edit <design-id> <version>|publish|releases|review|decisions|decision|recover|approve|reject|play|rooms|roster|join|ready|act|match|spectate|leave|kick|stop] - edit and play shared arena matches");
             sender.sendMessage(ArenaSpawnEdit.usage());
             sender.sendMessage("/genesis arena edit <design-id> <version> - confirm editing the latest published version you are authorized to edit");
+            sender.sendMessage("/genesis arena releases [page] - browse public versions and private versions authorized by the current author/editor ACL");
             sender.sendMessage("/genesis arena roster <room> [page] - list available seats, player UUIDs and the host");
             sender.sendMessage("/genesis debug capabilities | /genesis debug budgets - operator diagnostics");
             if (sender.hasPermission("stargenesis.settlement.review"))

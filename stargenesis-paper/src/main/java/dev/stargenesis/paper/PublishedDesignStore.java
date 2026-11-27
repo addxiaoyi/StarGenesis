@@ -31,7 +31,7 @@ import java.util.stream.Stream;
 
 /** Immutable, content-verified releases for player-authored designs. */
 final class PublishedDesignStore {
-    private static final int MAX_RELEASES = 10_000;
+    static final int MAX_RELEASES = 10_000;
     private static final int MAX_VERSIONS_PER_DESIGN = 256;
 
     private final Path root;
@@ -178,6 +178,11 @@ final class PublishedDesignStore {
         return List.copyOf(result);
     }
 
+    synchronized ArenaReleaseCatalog.Page arenaPage(UUID actor, int page) throws IOException {
+        return ArenaReleaseCatalog.page(list(DesignKind.ARENA_RULESET).stream()
+                .map(ArenaRuleset.class::cast).toList(), actor, page);
+    }
+
     private DesignDocument writeImmutable(DesignDocument document, String encoded) throws IOException {
         catalogPresent();
         Path identityDirectory = identityDirectory(document.metadata().id().value());
@@ -275,7 +280,7 @@ final class PublishedDesignStore {
         return versions;
     }
 
-    private static int compareVersions(String first, String second) {
+    static int compareVersions(String first, String second) {
         String[] left = first.split("\\.");
         String[] right = second.split("\\.");
         for (int index = 0; index < 3; index++) {
