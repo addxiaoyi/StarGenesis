@@ -218,6 +218,15 @@ try {
   await reconcile(6)
   check('audit_repair_retries_successfully', state(6).revision === 11)
   await fixture('seed 7 apply 0')
+  await fixture('mode slow-applied')
+  const slowSaga = sha(sagaPath(7)), slowAudits = reviewFiles().length
+  const slowStart = output.length
+  server.stdin.write(`genesis settlement reconcile ${saga(7)} 10 extension.recoveryfixture\ngenesis settlement list\n`)
+  await until(() => output.slice(slowStart).includes('Settlement request could not complete'), 'provider timeout')
+  check('concurrent_journal_command_is_rejected_without_backlog',
+    output.slice(slowStart).includes('Settlement journal is busy; retry after the pending request.'))
+  check('late_applied_observation_cannot_commit_after_timeout', sha(sagaPath(7)) === slowSaga
+    && reviewFiles().length === slowAudits)
   for (const mode of ['inactive', 'drift', 'replace-during-query', 'withdraw']) {
     await fixture(`mode ${mode}`)
     await reconcile(7, 10, mode === 'inactive' ? 'No verified settlement observer' : 'could not complete')
@@ -246,6 +255,10 @@ try {
   await command(`genesis settlement reviews ${saga(1)}`, `reviewer=${result.client_uuid}`)
   check('old_player_audit_is_unchanged_after_restarts', readFileSync(firstAudit).equals(savedAudit))
   await stop()
+  const threadCalls = [...readFileSync(serverLog, 'utf8').matchAll(/SGRECOVERY THREAD callback=(selection|identity|observation) global=(true|false) thread=([^\r\n]+)/g)]
+  result.callback_threads = threadCalls.map(match => ({ callback: match[1], global: match[2] === 'true', thread: match[3] }))
+  check('observer_callbacks_stay_on_global_scheduler', threadCalls.length > 0 && threadCalls.every(match => match[2] === 'true')
+    && ['selection', 'identity', 'observation'].every(callback => threadCalls.some(match => match[1] === callback)))
   result.passed = Object.values(result.checks).every(Boolean)
 } catch (error) {
   result.error = error.stack ?? String(error); process.exitCode = 1

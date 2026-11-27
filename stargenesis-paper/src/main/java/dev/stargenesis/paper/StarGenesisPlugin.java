@@ -93,7 +93,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
     private ArenaMatchService arenaMatches;
     private SettlementJournalCommands settlementJournal;
     private SettlementRecoveryCommands settlementRecovery;
-    private final java.util.concurrent.atomic.AtomicBoolean settlementRecoveryQueued = new java.util.concurrent.atomic.AtomicBoolean();
+    private SettlementCommandExecutor settlementExecutor;
     private DesignSigningTrustFileStore designTrust;
     private ArenaReviewTrustFileStore arenaReviewTrust;
     private DesignExchange designExchange;
@@ -176,6 +176,8 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             settlementJournal = new SettlementJournalCommands(settlementSagas, settlementAudit);
             getLogger().info(settlementJournal.startupReport());
             settlementRecovery = new SettlementRecoveryCommands(settlementSagas, settlementAudit, this::settlementObserver);
+            settlementExecutor = new SettlementCommandExecutor(
+                    work -> getServer().getGlobalRegionScheduler().execute(this, work), this::settlementObserver);
             designTrust = new DesignSigningTrustFileStore(getDataFolder().toPath());
             arenaReviewTrust = new ArenaReviewTrustFileStore(getDataFolder().toPath());
             designExchange = new DesignExchange(new DesignCodec());
@@ -643,18 +645,34 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         if (sub.equals("design")) {
             executeDesignCommand(sender, args);
         } else if (sub.equals("settlement")) {
-            if (args.length >= 2 && args[1].equalsIgnoreCase("reconcile")) {
-                if (!settlementRecoveryQueued.compareAndSet(false, true)) {
-                    sender.sendMessage(Component.text("Settlement reconciliation is busy; retry after the pending query."));
-                    return true;
-                }
-                String[] request = args.clone();
-                getServer().getGlobalRegionScheduler().run(this, task -> {
-                    try {
-                        if (settlementRecovery != null && isEnabled()) settlementRecovery.execute(sender, request);
-                    } finally { settlementRecoveryQueued.set(false); }
-                });
-            } else settlementJournal.execute(sender, args);
+            boolean reconcile = args.length >= 2 && args[1].equalsIgnoreCase("reconcile");
+            String reviewer = sender instanceof Player player ? player.getUniqueId().toString()
+                    : sender instanceof ConsoleCommandSender ? "CONSOLE" : null;
+            if (reconcile && reviewer == null) {
+                sender.sendMessage(Component.text("Settlement reconciliation requires a player or server console identity."));
+                return true;
+            }
+            String[] request = args.clone();
+            SettlementJournalCommands journal = settlementJournal;
+            SettlementRecoveryCommands recovery = settlementRecovery;
+            if (settlementExecutor == null || !settlementExecutor.submit(permission,
+                    () -> isEnabled() && sender.hasPermission(permission), work -> {
+                        List<String> messages = new java.util.ArrayList<>();
+                        if (reconcile) recovery.executeAuthorized(reviewer, request, work::provider, work, messages::add);
+                        else journal.execute(messages::add, request);
+                        return messages;
+                    }, messages -> {
+                        Runnable deliver = () -> {
+                            if (!isEnabled()) return;
+                            if (!sender.hasPermission(permission)) {
+                                sender.sendMessage(Component.text("StarGenesis: permission denied (" + permission + ")"));
+                                return;
+                            }
+                            messages.forEach(text -> sender.sendMessage(Component.text(text)));
+                        };
+                        if (sender instanceof Player player) player.getScheduler().run(this, task -> deliver.run(), () -> {});
+                        else deliver.run();
+                    })) sender.sendMessage(Component.text(SettlementCommandExecutor.BUSY));
         } else if (sub.equals("arena")) {
             if (ArenaReviewCommands.isQuery(args)) {
                 arenaReviewCommands.execute(sender, args);
@@ -1054,6 +1072,15 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
 
     @Override public void onDisable() {
         statuses = List.of();
+        boolean settlementStopped = true;
+        if (settlementExecutor != null) {
+            try { settlementExecutor.close(); }
+            catch (IllegalStateException failure) {
+                settlementStopped = false;
+                getLogger().severe(failure.getMessage());
+            }
+        }
+        settlementExecutor = null;
         if (protocolNetwork != null) protocolNetwork.stop();
         if (factoryService != null) factoryService.close();
         if (sharedEcology != null) sharedEcology.close();
@@ -1076,7 +1103,6 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         factoryService = null;
         settlementJournal = null;
         settlementRecovery = null;
-        settlementRecoveryQueued.set(false);
         designTrust = null;
         designExchange = null;
         importedDesigns = null;
@@ -1085,7 +1111,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         if (arenaMatches != null) arenaMatches.closeAll();
         arenaMatches = null;
         arenaRulesetMenu = null;
-        getLogger().info("StarGenesis stopped cleanly; no workers, entity projections or settlement jobs remain.");
+        if (settlementStopped)
+            getLogger().info("StarGenesis stopped cleanly; no workers, entity projections or settlement jobs remain.");
+        else getLogger().severe("StarGenesis shutdown is incomplete: settlement storage worker or callback exit was not confirmed.");
     }
 
     private static UUID parseArenaRoomId(String value) {

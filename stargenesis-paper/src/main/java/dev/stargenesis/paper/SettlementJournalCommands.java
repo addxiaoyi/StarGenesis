@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 final class SettlementJournalCommands {
     private static final int PAGE_SIZE = 20;
@@ -52,30 +53,34 @@ final class SettlementJournalCommands {
     }
 
     void execute(CommandSender sender, String[] args) {
+        execute(text -> message(sender, text), args);
+    }
+
+    void execute(Consumer<String> reply, String[] args) {
         try {
             if (args.length == 1 || ((args.length == 2 || args.length == 3) && args[1].equalsIgnoreCase("list"))) {
-                list(sender, args.length == 3 ? args[2] : "1");
+                list(reply, args.length == 3 ? args[2] : "1");
             } else if (args.length == 3 && args[1].equalsIgnoreCase("inspect")) {
-                inspect(sender, args[2]);
+                inspect(reply, args[2]);
             } else if ((args.length == 3 || args.length == 4) && args[1].equalsIgnoreCase("reviews")) {
-                reviews(sender, args[2], args.length == 4 ? args[3] : "1");
+                reviews(reply, args[2], args.length == 4 ? args[3] : "1");
             } else {
-                message(sender, "Usage: /genesis settlement list [page] | inspect <saga-uuid> | reviews <saga-uuid> [page]");
+                reply.accept("Usage: /genesis settlement list [page] | inspect <saga-uuid> | reviews <saga-uuid> [page]");
             }
         } catch (SettlementStorage.CommitUncertainException failure) {
-            message(sender, failure.getMessage());
+            reply.accept(failure.getMessage());
         } catch (IOException failure) {
-            message(sender, "Settlement journal could not be read; no record state is available.");
+            reply.accept("Settlement journal could not be read; no record state is available.");
         }
     }
 
-    private void reviews(CommandSender sender, String requestedId, String requestedPage) throws IOException {
+    private void reviews(Consumer<String> reply, String requestedId, String requestedPage) throws IOException {
         UUID id;
         try {
             id = UUID.fromString(requestedId);
             if (!id.toString().equalsIgnoreCase(requestedId)) throw new IllegalArgumentException("Non-canonical UUID");
         } catch (IllegalArgumentException failure) {
-            message(sender, "Supply the complete settlement saga UUID.");
+            reply.accept("Supply the complete settlement saga UUID.");
             return;
         }
         if (audit == null) throw new IOException("Recovery audit store is unavailable");
@@ -84,50 +89,50 @@ final class SettlementJournalCommands {
         var result = audit.readPage(id, safePage);
         int pages = Math.max(1, Math.ceilDiv(result.total(), PAGE_SIZE));
         if (page < 1 || page > pages) {
-            message(sender, "Settlement review page must be within 1.." + pages);
+            reply.accept("Settlement review page must be within 1.." + pages);
             return;
         }
-        message(sender, "Settlement recovery decisions | records=" + result.total() + " | page=" + page + "/" + pages
+        reply.accept("Settlement recovery decisions | records=" + result.total() + " | page=" + page + "/" + pages
                 + " | decisions precede cursor writes; inspect the saga to confirm current state");
         for (var decision : result.decisions()) {
-            message(sender, decision.id() + " | reviewer=" + decision.reviewer() + " | extension=" + decision.extensionId()
+            reply.accept(decision.id() + " | reviewer=" + decision.reviewer() + " | extension=" + decision.extensionId()
                     + "@" + decision.pluginVersion() + " | artifact=" + decision.artifactSha256()
                     + " | from=" + decision.before().state() + ":" + decision.before().revision()
                     + " | to=" + decision.after().state() + ":" + decision.after().revision());
         }
     }
 
-    private void list(CommandSender sender, String requestedPage) throws IOException {
+    private void list(Consumer<String> reply, String requestedPage) throws IOException {
         List<SettlementCheckpoint> checkpoints = store.loadAll();
         int pages = Math.max(1, Math.ceilDiv(checkpoints.size(), PAGE_SIZE));
         int page = requestedPage.matches("[1-9][0-9]{0,2}") ? Integer.parseInt(requestedPage) : 0;
         if (page < 1 || page > pages) {
-            message(sender, "Settlement journal page must be within 1.." + pages);
+            reply.accept("Settlement journal page must be within 1.." + pages);
             return;
         }
-        message(sender, "Settlement journal | records=" + checkpoints.size() + " | page=" + page + "/" + pages);
+        reply.accept("Settlement journal | records=" + checkpoints.size() + " | page=" + page + "/" + pages);
         int first = (page - 1) * PAGE_SIZE;
         for (SettlementCheckpoint checkpoint : checkpoints.subList(first, Math.min(first + PAGE_SIZE, checkpoints.size())))
-            message(sender, summary(checkpoint));
+            reply.accept(summary(checkpoint));
     }
 
-    private void inspect(CommandSender sender, String requestedId) throws IOException {
+    private void inspect(Consumer<String> reply, String requestedId) throws IOException {
         UUID id;
         try {
             id = UUID.fromString(requestedId);
             if (!id.toString().equalsIgnoreCase(requestedId)) throw new IllegalArgumentException("Non-canonical UUID");
         } catch (IllegalArgumentException failure) {
-            message(sender, "Supply the complete settlement saga UUID.");
+            reply.accept("Supply the complete settlement saga UUID.");
             return;
         }
         var match = store.loadAll().stream().filter(checkpoint -> checkpoint.plan().id().equals(id)).findFirst();
         if (match.isEmpty()) {
-            message(sender, "Unknown settlement saga.");
+            reply.accept("Unknown settlement saga.");
             return;
         }
         SettlementCheckpoint checkpoint = match.get();
-        message(sender, summary(checkpoint) + " | initiator=" + checkpoint.plan().initiator());
-        if (!checkpoint.diagnostic().isEmpty()) message(sender, checkpoint.diagnostic());
+        reply.accept(summary(checkpoint) + " | initiator=" + checkpoint.plan().initiator());
+        if (!checkpoint.diagnostic().isEmpty()) reply.accept(checkpoint.diagnostic());
         int cursor = checkpoint.cursor();
         boolean compensation = switch (checkpoint.state()) {
             case COMPENSATING, COMPENSATION_REVIEW -> true;
@@ -139,20 +144,20 @@ final class SettlementJournalCommands {
             case COMMITTED, ABORTED -> -1;
         };
         if (index < 0) {
-            message(sender, "No external effect pending.");
+            reply.accept("No external effect pending.");
             return;
         }
         SettlementTransfer transfer = checkpoint.plan().transfers().get(index);
         String source = compensation ? transfer.targetAccount() : transfer.sourceAccount();
         String target = compensation ? transfer.sourceAccount() : transfer.targetAccount();
-        message(sender, "Expected effect | step=" + (index + 1) + "/" + checkpoint.plan().transfers().size()
+        reply.accept("Expected effect | step=" + (index + 1) + "/" + checkpoint.plan().transfers().size()
                 + " | operation=" + (compensation ? "COMPENSATE" : "APPLY")
                 + " | source=" + source + " | target=" + target
                 + " | asset=" + transfer.assetId() + " | amount=" + transfer.amount());
         String key = compensation ? checkpoint.plan().compensationKey(index) : checkpoint.plan().applyKey(index);
         boolean review = checkpoint.state() == SettlementCheckpoint.State.APPLY_REVIEW
                 || checkpoint.state() == SettlementCheckpoint.State.COMPENSATION_REVIEW;
-        message(sender, (review ? "Provider review key=" : "Expected idempotency key=") + key);
+        reply.accept((review ? "Provider review key=" : "Expected idempotency key=") + key);
     }
 
     private static void message(CommandSender sender, String text) { sender.sendMessage(Component.text(text)); }

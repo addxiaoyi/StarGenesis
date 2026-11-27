@@ -22,6 +22,13 @@ public final class SettlementFixture extends JavaPlugin {
     private String identity = "fixture-ledger";
     private int queries;
 
+    private void requireGlobal(String callback) {
+        boolean global = Bukkit.isGlobalTickThread();
+        getLogger().info("SGRECOVERY THREAD callback=" + callback + " global=" + global
+                + " thread=" + Thread.currentThread().getName());
+        if (!global) throw new AssertionError("Receipt callback outside global scheduler: " + callback);
+    }
+
     @Override public void onEnable() { register(); }
     private void register() {
         getServer().getServicesManager().register(IntegrationExtension.class, new Provider(), this, ServicePriority.Normal);
@@ -74,14 +81,16 @@ public final class SettlementFixture extends JavaPlugin {
                     mode.equals("inactive") ? Set.of() : Set.of("settlement.observe"), "synthetic-recovery-test");
         }
         @Override public SettlementObserver settlementObserver() {
+            requireGlobal("selection");
             return new SettlementObserver() {
-                @Override public String providerId() { return identity; }
+                @Override public String providerId() { requireGlobal("identity"); return identity; }
                 @Override public SettlementGateway.Observation observe(String key, SettlementTransfer transfer,
                                                                        SettlementGateway.Operation operation) throws Exception {
-                    if (!Bukkit.isGlobalTickThread()) throw new AssertionError("Receipt queried outside global scheduler");
+                    requireGlobal("observation");
                     queries++;
                     getLogger().info("SGRECOVERY QUERY key=" + key + " operation=" + operation + " transfer=" + transfer);
                     if (mode.equals("throw")) throw new java.io.IOException("synthetic query failure");
+                    if (mode.equals("slow-applied")) Thread.sleep(5500);
                     if (mode.equals("withdraw")) getServer().getServicesManager().unregisterAll(SettlementFixture.this);
                     if (mode.equals("replace-during-query")) {
                         getServer().getServicesManager().unregisterAll(SettlementFixture.this);
@@ -90,7 +99,7 @@ public final class SettlementFixture extends JavaPlugin {
                     }
                     if (mode.equals("drift")) identity = "other-ledger";
                     return switch (mode) {
-                        case "applied", "withdraw", "drift", "replace-during-query" -> SettlementGateway.Observation.APPLIED;
+                        case "applied", "slow-applied", "withdraw", "drift", "replace-during-query" -> SettlementGateway.Observation.APPLIED;
                         case "not-applied" -> SettlementGateway.Observation.NOT_APPLIED;
                         default -> SettlementGateway.Observation.UNKNOWN;
                     };
