@@ -1,0 +1,233 @@
+# P11 Server Benchmarks
+
+`scripts/server_benchmark.mjs` runs a Paper or Folia server with the current StarGenesis plugin and four offline Mineflayer clients. By default it requires an isolated Java host; explicitly pass `--allow-concurrent-java` to measure on a shared developer host. The clients create a four-member virtual factory, query its persisted status concurrently, and advance the deterministic simulation in bounded batches. The factory has no orders, transfers or station jobs in this workload. It reaches 72,000 ticks around minute 24, then continues status queries through minute 30. The server uses the same view distance, simulation distance, JVM heap, processor count, and workload for either server kind.
+
+The benchmark records server-reported TPS windows, tick-time distributions, process CPU time, system available memory, resident/private memory, JVM heap usage, client command latency, artifact hashes, basic OS and hardware information, an operator-supplied note about other server workloads, and the server log. It prefers Spark output and also queries native `/tps` and `/mspt` commands. For Folia, it parses median region TPS and highest-utilization-region MSPT from the native health report when global TPS output is unavailable. Each sample records its metric source and window. JVM heap is sampled at the configured memory interval. System available memory is recorded at startup and every metric sample. Results include Java process descriptions at startup, newly observed process descriptions with PIDs and first observation times, five-second observation counts, plus benchmark server PID and lifecycle times. The default monitor uses the Linux OS process inventory (`ps -ww -eo pid=,comm=,args=`), the Windows `Win32_Process` inventory, and `jcmd -l` on other platforms; a failed query is an error, never an empty baseline. By default startup refuses any pre-existing Java process and any newly observed Java process stops the run; `--allow-concurrent-java` records concurrent processes and continues while preserving process-probe failure handling and all performance thresholds. Linux process discovery includes other users and Java processes with `-XX:+PerfDisableSharedMem`, which `jcmd -l` can miss; `jcmd` remains necessary for heap sampling. An empty or malformed Linux inventory fails closed. Results mark shared-host runs explicitly; their numbers are not isolated-host comparisons. Windows exit codes above `0x7fffffff` are reported in signed form with the original value retained. Failure JSON includes elapsed time, recent client chat messages, and disconnect or error events. Measurements do not establish human usability or behavior under machine power loss.
+
+Use an empty, unique `--directory` for every run. `--runtime-directory` must contain Paper's bootstrapped `cache`, `libraries`, and `versions` directories plus `config/paper-global.yml`. The script copies those runtime inputs, copies the Paper global configuration, and refuses to reuse a non-empty server directory. It also checks the local port before startup. The default run lasts 30 minutes, samples server metrics every 15 seconds, and samples JVM heap every 60 seconds.
+
+Pass `--detach` to launch the benchmark worker in a detached process group. The launcher prints the worker PID and result path, then exits. Before starting Java, the worker saves a snapshot with `lifecycle: "running"` and `passed: false`; the running snapshot includes worker/server PIDs, workload start time, and is refreshed after every metric sample. After cleanup it writes `lifecycle: "completed"` with the final outcome. Each JSON replacement uses a same-directory temporary file and rename. A result file's existence is not proof of completion: if the host terminates the worker, the initial snapshot can remain. Confirm the actual worker/server process state before treating an incomplete snapshot as stopped. This keeps server lifecycle independent of the launching terminal session.
+
+Log-write exceptions and asynchronous pipe errors are routed through the main failure and cleanup path. Every created client is registered before connection finishes, so partial connection failure still cleans up those clients. A client end, kick or runtime error before intentional cleanup aborts the run, including during idle intervals between commands; the initial connected-client count alone is not treated as sustained participation. A client cleanup exception does not prevent attempts to stop the owned server; stop timeout triggers termination and a bounded wait for process closure. The result retains the primary error and `cleanup_errors`. A cleanup failure keeps `passed` false. The regression suite uses short Node child processes and real filesystem failures to exercise these paths; it does not substitute for a Paper/Folia runtime benchmark.
+
+```powershell
+node scripts/server_benchmark.mjs `
+  --kind paper `
+  --server-jar .work/paper-1.21.11-132.jar `
+  --plugin-jar stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar `
+  --runtime-directory .work/factory-paper-cached `
+  --directory .work/p11-paper-run-01 `
+  --result docs/evidence/p11/paper-run-01.json `
+  --java C:/path/to/java.exe `
+  --port 25601 `
+  --environment-note "No other Java servers were running" `
+  --accept-eula
+```
+
+Run Folia separately with its matching server jar and bootstrapped runtime directory, a new empty `--directory`, another port, and a distinct result path. Do not run Paper and Folia benchmarks simultaneously when comparing measurements. Record the machine, OS, Java version, server build, plugin SHA-256, heap arguments, duration, workload, and other server activity when interpreting a comparison.
+
+On a shared host, add `--allow-concurrent-java` and an accurate `--environment-note`. The result records the full JVM baseline and every newly observed JVM, continues to sample the original server, and applies the same TPS, tick, system memory, RSS, heap, duration, and coverage gates. A shared-host pass meets those numeric limits under the recorded activity; it does not provide an isolated Paper/Folia comparison.
+
+A shorter `--duration-seconds` run validates the harness but does not satisfy the P11 duration gate. Folia does not expose bundled Spark commands in every configuration, so the harness falls back to native metrics and fails collection if neither path returns TPS and tick-time data.
+
+Folia fallback TPS is the median across regions, while MSPT comes from the highest-utilization region. These aggregates differ from Paper's Spark distributions and are interpreted separately.
+
+The initial release gate assumes the supplied four-core, 8 GiB host, four offline clients, and `-Xmx512M`. At least 80% of expected TPS, tick-time, available-memory, RSS, and heap samples must be present. TPS P50 must be at least 19, tick-time P95 at most 50 ms, available system memory at least 1,024 MiB, server RSS at most 1,536 MiB, and observed JVM heap at most 480 MiB. Paper uses server-reported tick P95 when available. Folia does not provide a region MSPT P95 distribution, so the gate uses sampled highest-utilization-region MSPT values and identifies that source in the result. These are initial project targets and can be revised when a production hardware profile is adopted.
+
+If a run stops after collecting samples, the result still includes summary statistics and individual gate outcomes. `passed` remains false unless the requested duration, workload, sample coverage, performance and memory gates, and normal server exit all complete.
+
+## Previous frozen candidate: 2026-11-27
+
+The previous frozen production candidate `f1fc750`, Java 21 plugin SHA-256 `c5c6a02af6820af44e655241350907ba805bdcca1dc4990e18ab53f929682cc9`, completed all four sequential 1,800-second profiles at **16:18:34 UTC**. Each recorded **119** regular samples and **30** heap samples, with four offline clients completing **720** advances, **72,000** ticks and **3,600** status queries. Every server exited normally; the coordinator, four workers and four servers have exited. No profile recorded a full GC. The later `9af3dd3` personal-state and `f17a7f4` relay-outbox durability changes have no performance result; these factory runs do not measure their additional synchronous directory flushes, including source outbox reads, retries and response cleanup.
+
+| Profile | TPS P50 | Sampled tick metric P95 | RSS peak MiB | Periodic heap peak MiB | GC peak MiB (rounded) | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper default | 20 | 1.1 ms | 1,028.25 | 482.25 | 484 | Periodic heap gate fails; original failure retained |
+| Folia default | 20 | 0.58 ms | 1,001.66 | 468.01 | 484 | Periodic gate passes; GC observation exceeds 480 MiB |
+| Paper reserve20 | 20 | 1.2 ms | 1,032.63 | 430.27 | 433 | Periodic gate and supplemental heap check pass |
+| Folia reserve20 | 20 | 0.47 ms | 986.49 | 427.87 | 436 | Periodic gate and supplemental heap check pass |
+
+All other numeric and coverage gates pass. Paper uses the sample P95 of reported tick-duration P95; Folia uses the sample P95 of regional mean MSPT. These are different measurements. Periodic heap observations and rounded pre-GC observations are reported separately: Folia's default periodic pass does not establish that all observed heap remained below 480 MiB. Explicit reserve20 results do not replace default outcomes or change the unchanged 512 MiB heap ceiling and acceptance limits.
+
+The [77-file archive](evidence/p11/candidate-benchmarks-20261127.json) contains raw results, worker/server/GC logs, configurations, frozen tools, the [PNG heap figure](evidence/p11/candidate-benchmarks-20261127/heap-observations.png) and [SVG figure](evidence/p11/candidate-benchmarks-20261127/heap-observations.svg). The portable audit independently recomputes all metrics and verifies the summary against the raw files, sequence, frozen tool hashes and manifest.
+
+An independent Python decoder also verifies four final factory states and four organization rosters: exact offline members, 72,000 ticks, canonical state hashes, 1,000 total virtual credits and 224 total material mass. Default and reserve20 checkpoint/roster bytes match within each server kind; Paper and Folia use different client UUIDs. Four altered copies are rejected, including shortened progress or extra credit with a recomputed valid hash. This verifies final persisted state, not an intermediate command replay. The benchmark measures idle factory restoration/persistence and queries; production orders, active stations and simultaneous load on all other systems are outside its scope.
+
+The shared Linux host retained other services and development jobs. Runtime JVM observations and supplemental overlap records include release builds, mTLS tests, the 120-round storage endurance run, Java 25 console smoke checks, local audits and Git operations. `ActiveProcessorCount=4` is not a four-core resource limit, and this host is not the target four-core/8 GiB machine. Isolation, target hardware, human usability, physical power loss and long-term leak freedom remain unverified. Real settlement stayed disabled. Separate [Java 25 runtime evidence](evidence/p11/candidate-java25-runtime-20261127.json) covers console lifecycle only and adds no Java 25 performance result.
+
+The sequence is complete; do not restart it or rerun its fresh-destination archive script. Read-only portable review, including from a relocated copy, uses:
+
+```sh
+python3 docs/evidence/p11/candidate-benchmarks-20261127/portable_archive_audit.py \
+  docs/evidence/p11/candidate-benchmarks-20261127.json
+```
+
+The sections below preserve older artifact measurements and diagnostics. Their results apply to their recorded hashes.
+
+## Linux validation on 2026-11-25
+
+Paper and Folia each completed a 90-second shared-host pilot with four clients and all numeric/coverage checks passing for that requested interval. These pilots validate collection only. See `docs/evidence/p11/linux-shared-pilots-20261125.json`. The Linux OS inventory also passed a real default-mode preflight: it detected concurrent Java workloads, including JVMs with disabled performance shared memory, and rejected startup with no benchmark JVM, clients or samples. See `docs/evidence/p11/linux-process-isolation-20261125.json`. The operator requested local-only measurements and deferred isolated-host acceptance; shared-host measurements must retain that distinction.
+
+## Linux 30-minute shared-host results
+
+Three runs completed sequentially on 2026-11-25. [Default-profile results and file hashes](evidence/p11/linux-shared-long-20261125.json) retain both original outcomes. The [Folia G1 reserve 20% result](evidence/p11/linux-shared-g1-reserve20-20261125.json) separately records the subsequent pass, full samples, server and GC logs, actual JVM flags and an independent audit. Folia's default heap failure is preserved.
+
+| Profile | Duration | TPS P50 | Tick gate value | RSS maximum | Observed heap maximum | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper 1.21.11-132, default G1 | 1,800 s | 20 | 1.3 ms | 1,041.3 MiB | 469.7 MiB | Pass on shared host |
+| Folia 1.21.11-14, default G1 | 1,800 s | 20 | 0.5 ms | 1,015.9 MiB | 483.8 MiB | Fail: heap exceeds 480 MiB |
+| Folia 1.21.11-14, G1 reserve 20% + GC log | 1,800 s | 20 | 0.39 ms | 957.7 MiB | 432.1 MiB | Pass on shared host |
+
+Each run collected 119 of 120 expected regular samples and all 30 expected heap samples, exceeding the 80% coverage requirement. All four clients remained connected until intentional cleanup; each run completed 3,600 status queries, 720 persisted advances and 72,000 simulation ticks, then shut down normally with exit code 0 and no cleanup errors. Advances stop at the existing 72,000-tick simulation limit (about minute 24); status queries continue for the full 30 minutes. This exercises the P6 factory workload, not all plugin features simultaneously.
+
+![Heap observations for the three completed shared-host runs, with the unchanged 480 MiB gate](evidence/p11/linux-shared-heap-20261125.png)
+
+The machine is an AMD Ryzen 9 9950X with 32 logical processors and 98,710,425,600 bytes of RAM, running Linux 7.0.0-28 and Ubuntu OpenJDK 21.0.10. The JVM uses `-Xms128M -Xmx512M -XX:ActiveProcessorCount=4 -XX:+UseG1GC`; `ActiveProcessorCount` controls JVM sizing, not CPU affinity or a four-core resource quota. Other Minecraft services and builds remained active. This larger shared machine does not validate the initial four-core, 8 GiB release host. The common plugin SHA-256 is `488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f`; the default-run harness is the version in commit `162049d` (SHA-256 `66bb12553907d57d2da734b38f9bfff6812f2854146beda1f080071b52b1d9ee`).
+
+Paper's table value is the nearest-rank P95 of the sampled Spark window P95 values. Folia's value is the nearest-rank P95 of sampled highest-utilization-region mean MSPT; it is not a per-tick P95 distribution. These sources and the shared-host activity prevent a direct speed comparison. Heap values are the original periodic `jcmd GC.heap_info` observations; no forced GC or post-GC substitution is used for the gate. The system-memory field uses Node's `os.freemem()` (free RAM on Linux), without adding reclaimable filesystem cache. Isolated-host acceptance, human acceptance and formal release remain open; real settlement remains disabled.
+
+To recheck the archived sample summaries and gate decisions without starting a server:
+
+```sh
+node --input-type=module - <<'JS'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { summarizeBenchmarkSamples, evaluatePerformanceGate } from './scripts/server_benchmark.mjs'
+for (const path of [
+  'docs/evidence/p11/linux-shared-long-20261125/paper.json',
+  'docs/evidence/p11/linux-shared-long-20261125/folia.json',
+  'docs/evidence/p11/linux-shared-g1-reserve20-20261125/folia.json'
+]) {
+  const result = JSON.parse(readFileSync(path))
+  const summary = summarizeBenchmarkSamples(result.samples)
+  assert.deepEqual(summary.performance, result.performance)
+  assert.deepEqual(evaluatePerformanceGate(summary.performance, {
+    durationSeconds: result.requested_duration_seconds,
+    sampleSeconds: result.sample_interval_seconds,
+    memorySampleSeconds: result.memory_sample_interval_seconds
+  }), result.performance_gate)
+  console.log(path, 'recorded outcome:', result.passed)
+}
+JS
+```
+
+Matching the recorded failure is a successful evidence check; it does not turn that run into a pass. The accompanying audit also independently recomputed the nearest-rank statistics and checked continuous client participation, workload completion, normal exit and disabled settlement.
+
+## Portable offline audit
+
+The later frozen P5 artifact `79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2` completed all four sequential 1,800-second profiles. The [complete P5 baseline archive](evidence/p11/p5-baseline-shared-20261125.json) contains raw results, server/GC logs, independent recomputation, portable audits and heap plots. Every run has 119 regular samples, 30 heap samples, the complete four-client workload and normal server shutdown.
+
+| Frozen P5 profile | TPS P50 | Tick gate value | RSS maximum | Sampled heap maximum | GC heap peak (rounded) | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper default | 20 | 1.2 ms | 1,010.3 MiB | 479.9 MiB | 485 MiB | Periodic gate passes; supplemental GC observation exceeds 480 MiB |
+| Folia default | 20 | 0.51 ms | 980.5 MiB | 483.2 MiB | 484 MiB | Heap gate fails |
+| Paper reserve20 | 20 | 1.3 ms | 1,025.0 MiB | 424.0 MiB | 434 MiB | Periodic gate and supplemental heap check pass |
+| Folia reserve20 | 20 | 0.75 ms | 1,010.6 MiB | 429.0 MiB | 438 MiB | Periodic gate and supplemental heap check pass |
+
+These remain shared-host results. Other Minecraft services were retained; short-lived organization-signer validation overlapped Folia reserve20, and P9 Maven verification overlapped Paper reserve20. The archive records this additional activity explicitly. The two tuned runs had no full GC. Their numerical outcomes do not certify the subsequent P8/P10 or P9 recovery artifacts, target hardware, isolation or long-term leak freedom. Paper/Folia tick metrics retain the different definitions above. Isolated acceptance remains deferred as requested.
+
+The frozen P9 recovery artifact `7fb11563d7a38cb42828380fd362d2249968b6c4a39611a31f5f01035b37cec8` subsequently completed its four sequential 1,800-second profiles. The [P9 recovery archive](evidence/p11/recovery-build-shared-20261125.json) preserves the two default failures and two tuned passes, independent recomputation and portable audits. Each run has 119 regular samples, 30 heap samples, four clients, 3,600 queries, 720 advances and 72,000 simulated ticks; all server JVMs exited normally, and all owned worker processes have exited.
+
+| Frozen P9 profile | TPS P50 | Tick gate value | RSS maximum | Sampled heap maximum | GC heap peak (rounded) | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper default | 20 | 1.2 ms | 1,044.8 MiB | 483.9 MiB | 484 MiB | Heap gate fails |
+| Folia default | 20 | 0.53 ms | 973.6 MiB | 481.9 MiB | 506 MiB | Heap gate fails |
+| Paper reserve20 | 20 | 1.5 ms | 1,021.1 MiB | 432.7 MiB | 434 MiB | Periodic gate and supplemental heap check pass |
+| Folia reserve20 | 20 | 0.56 ms | 988.9 MiB | 433.0 MiB | 439 MiB | Periodic gate and supplemental heap check pass |
+
+Only the heap gate fails in the default profiles; the original outcomes remain unchanged. None of the four measured workloads recorded a full GC. Unrelated Minecraft services, development Maven/signing JVMs, the before/after ledger JFR diagnostics and relay-ingress runtime checks overlapped this queue. The [supplemental activity and process review](evidence/p11/recovery-build-shared-20261125/completion-review.json) records these overlaps. This shared-host evidence applies only to the P9 artifact above; it does not certify the later ledger or ingress builds, isolation, target hardware or leak freedom.
+
+`scripts/audit_benchmark_evidence.py` independently recomputes the current harness's summaries and fixed numeric/coverage limits using Python's standard library. It checks sample ordering, recorded outcomes, the four clients' cleanup events, normal exit and the original full workload. It reads only the explicitly supplied files, so it can audit an archived run on another machine without using absolute paths embedded in its JSON or checking unrelated local PIDs.
+
+```sh
+python3 scripts/audit_benchmark_evidence.py \
+  --result docs/evidence/p11/linux-shared-g1-reserve20-20261125/folia.json \
+  --gc-log docs/evidence/p11/linux-shared-g1-reserve20-20261125/folia-gc.log \
+  --expected-plugin-sha256 488a187473743e2ea07524d770ad05158ba1ee8696dd2cc73f040b710c822e7f \
+  --output folia-offline-audit.json
+```
+
+Select the actual archived GC filename; `--gc-log` is optional. `--expected-result-sha256` can additionally pin the raw JSON against an independently retained manifest. The output path must be new. Exit code 0 means the supplied evidence is internally consistent, including when its recorded performance outcome is a failure. It does not certify hardware isolation, a live process state or authentic provenance by itself.
+
+The report separately exposes `recorded_run_passed`, `full_workload_sample_gate_passed` and `all_observed_heap_at_most_480_mib`. The last field includes GC heap summaries during the measured interval; it is null when no GC log was supplied. A passing periodic sample gate can coexist with a GC observation above 480 MiB. A supplied GC log with no matching measured-window summaries fails the audit instead of silently claiming a clean heap. Rounded GC values remain supplementary observations, not replacements for periodic samples or a changed threshold.
+
+The [offline audit evidence](evidence/p11/offline-auditor-20261125.json) records eight passing tests and six consistent historical/current run reviews, preserving the default-profile failures and the distinction between periodic heap samples and GC peaks. Its newer P5 runs use frozen JAR `79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2`; they do not certify the later P8/P10 plugin build.
+
+Run its regression checks with `python3 -m unittest discover -s scripts -p test_audit_benchmark_evidence.py -v`. The tests include recorded failures, tampered limits/summaries, missing samples, wrong artifact pins, client failures and GC events outside the measurement window. The CI and release verification jobs include these checks.
+
+## Explicit G1 memory tuning
+
+`--g1-reserve-percent 20` sets `-XX:G1ReservePercent=20` for a recorded tuning run. The default omits this flag and retains the JVM default. Allowed explicit values are 10..50. `--gc-log` writes JVM GC events to `benchmark-gc.log` in the new server directory. Neither option changes `-Xmx512M`, workload, duration, sampling or any performance threshold. Keep default failures and tuned results separately; a tuned pass does not retroactively pass the default profile. JVM arguments and the explicit reserve percentage are recorded in every result.
+
+The first Linux Folia 30-minute default run observed 483.8 MiB of heap at 1,155 seconds, above the unchanged 480 MiB gate. Later samples returned to lower heap usage; that alone does not establish a memory leak or its absence. The subsequent explicit reserve-space run with GC logging passed the same gates with a 432.1 MiB observed heap peak. It ran from `2026-11-25T09:42:38.807Z` for 1,800 seconds and exited normally at `10:12:39.541Z`. Its harness is commit `5827955`, SHA-256 `61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92`.
+
+During the measured workload, the GC log contains 109 young-collection summaries, no full collections, and no `To-space exhausted` messages. The largest rounded pre-collection heap in those summaries is 434 MiB; young-collection pause P95 is 3.051 ms. These supplementary GC observations do not replace the periodic heap gate and do not establish long-term leak freedom. See [GC review](evidence/p11/linux-shared-g1-reserve20-20261125/gc-review.json). The two Folia runs used different explicit JVM settings and encountered different shared-host activity; this single tuned pass establishes only the recorded local outcome.
+
+To reproduce that explicit profile, use the normal Folia command with `--duration-seconds 1800 --g1-reserve-percent 20 --gc-log`, a new directory and result path. Add `--allow-concurrent-java` only when intentionally recording a shared-host result, with an accurate environment note. Keep the default and tuned profiles distinct during later isolated acceptance; the script's default remains unchanged. Node regression tests covering the new options pass all 39 cases; their log is included with the tuned evidence.
+
+## Ledger identifier allocation diagnostic (2026-11-25)
+
+Repeated `String.matches` calls compiled the same identifier pattern during ledger reads, initialization and checkpoint copies. The current implementation checks the same bounded ASCII grammar directly. Grammar equivalence, Unicode and length boundaries, invalid-transfer atomicity and restore/replay behavior are covered; Java 21/25 each pass 454 tests and 28 signing/interoperability checks. Each JDK's old/new JAR entry comparison changes only `ConservingResourceLedger.class`.
+
+The [diagnostic archive](evidence/p11/ledger-name-allocation-20261125.json) pairs frozen Java 21 JAR `1173b8e10591520e3493a561e5b072a970532817e7b0b831063ed3c90d759d94` with optimized JAR `b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4`. Each Paper run lasts 300 seconds with the same four clients, 150 advances, 15,000 ticks, 600 status requests, JVM settings, server/backend and JFR profile. Only allocation events within the measured workload are analyzed. Extraction prints up to 128 frames; the JFR tool's default five-frame display hides deeper plugin callers.
+
+| Observation | Before | After |
+|---|---:|---:|
+| Allocation samples | 10,856 | 3,716 |
+| All sampled allocation weight | 4,425,331,216 bytes | 1,701,180,640 bytes |
+| Weight with a plugin stack frame | 3,039,336,280 bytes | 404,711,112 bytes |
+| Weight first attributed to ledger name validation | 2,680,431,856 bytes | 0 bytes |
+| Periodic heap maximum | 464.8 MiB | 414.6 MiB |
+| Rounded pre-GC heap maximum | 484 MiB | 484 MiB |
+
+These weights are JFR sampling estimates, not exact allocated bytes or retained heap. The observed plugin-frame weight drops by about 86.7%, and the replaced validation hotspot no longer appears in the after sample. This is one short pair on a shared host with different background activity, including the ongoing frozen P9 benchmark; it does not establish a general performance percentage, a fixed default heap gate, leak freedom or isolated acceptance. Both runs exit normally and pass their periodic numeric checks, while the independent auditor rejects full-duration acceptance and reports GC observations above 480 MiB.
+
+The archive preserves build/signing logs, source files, JAR hashes and entry differences, JFR settings/launchers, measured allocation CSVs, server/GC logs and independent audits. Original recordings and full JFR JSON remain local. The initial diagnostic analyzer incorrectly expected 120 advances; its failure and correction to the actual 150-advance workload are retained. The benchmark and recorded workload were unchanged. The archived `audit-allocation-csv.py` accepts explicit `--csv`, `--analysis`, `--result` and new `--output` paths and independently recomputes the allocation totals without JFR or the original host. It also rejects a deliberately altered aggregate.
+
+The optimized Java 21 JAR completed its separate four-profile 30-minute queue at 18:03 UTC. Every profile has 119 regular samples, 30 heap samples, four clients, 72,000 simulated ticks and a normal server exit. The sequence worker and all four owned server JVMs have exited; all four portable audits agree with the raw evidence. The [completed archive](evidence/p11/ledger-name-build-shared-20261125.json) contains 44 files, including the frozen auditor, raw samples, GC logs, heap plots and completion review.
+
+| Profile | Periodic heap peak (MiB) | GC peak (MiB, rounded) | Original sample gate | All observed heap ≤480 MiB |
+|---|---:|---:|---|---|
+| Paper default | 476.7 | 484 | Pass | No |
+| Folia default | 482.4 | 484 | Fail: heap | No |
+| Paper reserve20 | 430.2 | 434 | Pass | Yes |
+| Folia reserve20 | 428.8 | 440 | Pass | Yes |
+
+The default heap-margin issue remains. The reserve20 results are specific to frozen artifact `b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4` and the recorded configuration. Thirteen archived activity snapshots document overlapping ingress/source-admission work, quorum-read builds and runtime, 60-round takeover endurance, factory/ecology admission and the latest protocol queue regressions. Other Minecraft services remained active. This is a shared-host result, with no isolated-hardware or human acceptance.
+
+The archived auditor can recompute a profile without the original absolute paths or a running server:
+
+```sh
+python3 docs/evidence/p11/ledger-name-build-shared-20261125/portable-auditor.py \
+  --result docs/evidence/p11/ledger-name-build-shared-20261125/folia-reserve20.json \
+  --gc-log docs/evidence/p11/ledger-name-build-shared-20261125/folia-reserve20-gc.log \
+  --expected-plugin-sha256 b535b3985e64a96ff75248a0815d853d2edd03bd24c3bfddbcdf0912cbfc22a4
+```
+
+The newer ingress, source-admission, quorum-read, factory target, shared ecology and protocol task queue artifacts are outside this performance queue. Current protocol JAR `eccf5e615a6f2a1a0289a1dfd985f058b96a05d396119a401c44b4a5ce70bc19` passes 492 tests and 28 signing/interoperability checks on each JDK, plus 236 Paper/Folia runtime checks; these do not establish performance acceptance.
+
+The frozen protocol-task queue completed all four sequential 30-minute profiles at 20:05:45 UTC on 2026-11-25. It used JAR `eccf5e615a6f2a1a0289a1dfd985f058b96a05d396119a401c44b4a5ce70bc19`, after checking its 236 runtime checks and the preceding ledger queue archive. Every profile recorded 119 regular samples, 30 heap samples and four clients completing 72,000 factory ticks. All four portable audits agree with the raw outcomes; the coordinator, workers and server JVMs have exited.
+
+| Profile | TPS P50 | Sampled tick metric P95 | RSS peak MiB | Periodic heap peak MiB | GC peak MiB (rounded) | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper default | 20 | 0.9 ms | 1,020.22 | 474.50 | 484 | Periodic gate passes; GC peak exceeds 480 MiB |
+| Folia default | 20 | 0.51 ms | 1,018.02 | 482.17 | 485 | Periodic heap gate fails; original failure retained |
+| Paper reserve20 | 20 | 1.2 ms | 1,032.27 | 428.17 | 433 | Periodic gate and supplemental heap check pass |
+| Folia reserve20 | 20 | 0.47 ms | 1,019.06 | 432.80 | 433 | Periodic gate and supplemental heap check pass |
+
+Paper uses the sample P95 of the server's reported tick-duration P95. Folia uses the sample P95 of the reported regional mean MSPT; it is not a tick-level P95. GC peaks are rounded pre-collection observations within the measured interval. None of the four runs recorded a full GC. Passing the periodic gate does not imply that every observed heap value stayed below 480 MiB, as Paper default demonstrates.
+
+The [42-file archive](evidence/p11/protocol-task-build-shared-20261125.json) includes the original samples, server/GC logs, independent summaries, [heap curves](evidence/p11/protocol-task-build-shared-20261125/heap-observations.png), frozen scripts, portable auditors and post-run completion review. Eleven supplemental activity records cover factory, settlement, protocol, arena, trust, review, published-design, signed-archive, ecology, arena-directory and factory-path work overlapping this queue. Other Minecraft services also remained running. This is a shared-host offline-client result, with real settlement disabled; it does not certify later storage artifacts, isolated target hardware, human usability or long-term leak freedom.
+
+`.work/p11-protocol-tasks-sequence-20261125.json` is complete. Do not restart the completed queue or modify its frozen runner, tools or JAR. Reproduce an individual numerical audit from the archive without starting a server:
+
+```sh
+python3 docs/evidence/p11/protocol-task-build-shared-20261125/portable-auditor.py \
+  --result docs/evidence/p11/protocol-task-build-shared-20261125/folia-reserve20.json \
+  --gc-log docs/evidence/p11/protocol-task-build-shared-20261125/folia-reserve20-gc.log \
+  --expected-plugin-sha256 eccf5e615a6f2a1a0289a1dfd985f058b96a05d396119a401c44b4a5ce70bc19
+```
+
+The later shared-outbox path artifact `1ef1ed79b576116ccc63e4463b8449347033a42b6d9043d5e846adf60ee33608` passes 699 repository tests per JDK and 396 functional Paper/Folia checks across protocol, factory and standalone arena. Its [path-recovery evidence](evidence/p4/relay-storage-paths-20261125.json) is separate from the completed frozen performance queue. No benchmark outcome is transferred to this newer artifact.
+
+The later review-path artifact `1190f247a064c376f879d4e63eb50b25f12783fbdcc9c4c662de03a1c569cdca` passes 740 repository tests per JDK and 416 functional Paper/Folia checks. Its [review-path evidence](evidence/p7/review-storage-paths-20261125.json) covers preserved submissions/decisions and retry after directory or record replacement, with six normal server lifecycles. The frozen P11 runs had already completed; this artifact has no performance result.

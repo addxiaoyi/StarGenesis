@@ -1,0 +1,212 @@
+{
+  "passed": true,
+  "scope": "Three real etcd members and two production store probes on a shared local host; not Minecraft, human, physical power-loss or isolated performance acceptance.",
+  "checks": {
+    "mutual_tls_rejects_client_without_certificate": true,
+    "one_owner_only": true,
+    "replicated_room_includes_complete_dependency_closure": true,
+    "partitioned_owner_cannot_commit": true,
+    "automatic_takeover_preserves_exact_roster_pending_action_and_world": true,
+    "old_owner_discovers_successor": true,
+    "old_owner_is_fenced_after_network_recovery": true,
+    "successor_can_finish_preserved_round": true,
+    "lost_commit_response_changes_authoritative_state_and_revokes_local_authority": true,
+    "uncertain_commit_is_reloaded_before_any_retry": true,
+    "same_action_retry_preserves_checkpoint_bytes": true,
+    "no_quorum_stops_both_writers": true,
+    "quorum_recovery_does_not_invent_uncommitted_action": true,
+    "one_etcd_member_failure_retains_quorum_progress": true,
+    "deletion_is_replicated": true,
+    "deleted_room_cannot_resurrect_on_takeover": true
+  },
+  "plugin_sha256": "fb7fb8af16e565658d92187d578913f07647d2ab18deec1579bbbf33ea0d9a9b",
+  "script_sha256": "9324148050fe8ff1e949abd6f4756db4ca1d46502e84e48bb8c4ec30003e708e",
+  "started_at": 1795808689.5455434,
+  "fixture_sha256": "89a36f1cd853366fdf8218b7ae54b540c5f23b1983f0bdb9af1b31aeda9dac6c",
+  "cluster": {
+    "cluster_id": "5602475054557636036",
+    "tls_directory": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls",
+    "endpoints": {
+      "hub_a": "https://127.0.0.1:28399",
+      "hub_b": "https://127.0.0.1:13069"
+    },
+    "members": [
+      {
+        "pid": 3485341,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-tools-validated/etcd",
+          "--name",
+          "m0",
+          "--data-dir",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/m0",
+          "--listen-client-urls",
+          "https://127.0.0.1:28305",
+          "--advertise-client-urls",
+          "https://127.0.0.1:28305",
+          "--listen-peer-urls",
+          "https://127.0.0.1:58985",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:58985",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:58985,m1=https://127.0.0.1:20071,m2=https://127.0.0.1:56777",
+          "--initial-cluster-token",
+          "df105988-ef82-4bc7-9889-f457c9a957f7",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      },
+      {
+        "pid": 3485342,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-tools-validated/etcd",
+          "--name",
+          "m1",
+          "--data-dir",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/m1",
+          "--listen-client-urls",
+          "https://127.0.0.1:10341",
+          "--advertise-client-urls",
+          "https://127.0.0.1:10341",
+          "--listen-peer-urls",
+          "https://127.0.0.1:20071",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:20071",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:58985,m1=https://127.0.0.1:20071,m2=https://127.0.0.1:56777",
+          "--initial-cluster-token",
+          "df105988-ef82-4bc7-9889-f457c9a957f7",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      },
+      {
+        "pid": 3485343,
+        "command": [
+          "/home/add/stargenesis/.work/etcd-tools-validated/etcd",
+          "--name",
+          "m2",
+          "--data-dir",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/m2",
+          "--listen-client-urls",
+          "https://127.0.0.1:58049",
+          "--advertise-client-urls",
+          "https://127.0.0.1:58049",
+          "--listen-peer-urls",
+          "https://127.0.0.1:56777",
+          "--initial-advertise-peer-urls",
+          "https://127.0.0.1:56777",
+          "--initial-cluster",
+          "m0=https://127.0.0.1:58985,m1=https://127.0.0.1:20071,m2=https://127.0.0.1:56777",
+          "--initial-cluster-token",
+          "df105988-ef82-4bc7-9889-f457c9a957f7",
+          "--log-level",
+          "warn",
+          "--cert-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.crt",
+          "--key-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.key",
+          "--trusted-ca-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/ca.crt",
+          "--client-cert-auth",
+          "--peer-cert-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.crt",
+          "--peer-key-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/server.key",
+          "--peer-trusted-ca-file",
+          "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/tls/ca.crt",
+          "--peer-client-cert-auth"
+        ]
+      }
+    ],
+    "etcd_sha256": "6fcf4a133e477a2340c59a287461b4988f0ed5c7559ff4750a8695ac41ae5a2a"
+  },
+  "probes": [
+    {
+      "pid": 3485436,
+      "exit_code": 0
+    },
+    {
+      "pid": 3485462,
+      "exit_code": 0
+    }
+  ],
+  "faults": [
+    {
+      "at": 1795808694.511818,
+      "action": "partition",
+      "server": "hub_a"
+    },
+    {
+      "at": 1795808714.4486117,
+      "action": "heal",
+      "server": "hub_a"
+    },
+    {
+      "at": 1795808714.548514,
+      "action": "drop-room-response",
+      "server": "hub_b"
+    },
+    {
+      "at": 1795808734.9523354,
+      "action": "lose-quorum"
+    },
+    {
+      "at": 1795808738.9571865,
+      "action": "restore-quorum"
+    },
+    {
+      "at": 1795808762.6805108,
+      "action": "stop-member",
+      "index": 2
+    }
+  ],
+  "members": [
+    {
+      "pid": 3485341,
+      "exit_code": -15,
+      "log": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/m0.log",
+      "sha256": "893fb676aa03f5d00475b15198a761457857b0873768b52544608d9c4b2dbb5f"
+    },
+    {
+      "pid": 3485342,
+      "exit_code": -15,
+      "log": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/m1.log",
+      "sha256": "e0636948e223a0ee643929bc3d64ca4bc885770d272e13a9d890e54a6a1e7804"
+    },
+    {
+      "pid": 3485343,
+      "exit_code": -15,
+      "log": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25/.work/arena-cluster-store/etcd/m2.log",
+      "sha256": "a6f761e00731b5f1c12911e55ca818011d456d3aeb8c8943751105f1f603795a"
+    }
+  ],
+  "finished_at": 1795808766.531185
+}

@@ -1,0 +1,95 @@
+name: verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  java:
+    strategy:
+      matrix:
+        java: ['21', '25']
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '${{ matrix.java }}'
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve project artifact paths
+        run: python scripts/project_artifacts.py --github-env "$GITHUB_ENV"
+      - run: python -m unittest discover -s scripts -p test_project_artifacts.py -v
+      - run: python -m unittest discover -s scripts -p test_verify_release_assets.py -v
+      - run: python scripts/check_boundaries.py
+      - run: python -m unittest discover -s scripts -p test_audit_benchmark_evidence.py -v
+      - run: python -m unittest discover -s scripts -p test_audit_arena_endurance.py -v
+      - run: sh mvnw -B -ntp verify
+      - name: Verify Node and Java design-exchange interoperability
+        run: node --test scripts/design_exchange_interop.test.mjs
+      - name: Verify organization signing over mutual TLS
+        run: node --test scripts/organization_signer.test.mjs
+      - name: Fetch pinned etcd test distribution
+        run: python scripts/fetch_test_etcd.py --directory .work/etcd-tools
+      - name: Verify replicated rooms with real mutual TLS and quorum faults
+        run: python scripts/arena_cluster_faults.py --tls --etcd .work/etcd-tools/etcd --java "$JAVA_HOME/bin/java" --plugin-jar "$STARGENESIS_PLUGIN_JAR" --directory .work/arena-cluster-store --result .work/arena-cluster-store.json
+      - name: Reject ownership reads on a live etcd member without quorum
+        run: python scripts/arena_cluster_read_fence.py --etcd .work/etcd-tools/etcd --java "$JAVA_HOME/bin/java" --plugin-jar "$STARGENESIS_PLUGIN_JAR" --directory .work/arena-cluster-read-fence --result .work/arena-cluster-read-fence.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-cluster-java-${{ matrix.java }}
+          path: |
+            .work/arena-cluster-store.json
+            .work/arena-cluster-store/*.probe.log
+            .work/arena-cluster-store/*.probe.stderr
+            .work/arena-cluster-store/etcd/*.log
+            .work/arena-cluster-read-fence.json
+            .work/arena-cluster-read-fence/*.probe.log
+            .work/arena-cluster-read-fence/*.probe.stderr
+            .work/arena-cluster-read-fence/etcd/*.log
+      - name: Compile runtime recovery fixtures against the packaged plugin
+        run: javac -cp "$STARGENESIS_PLUGIN_JAR" -d .work/recovery-fixtures scripts/fixtures/ArenaRecoveryFixtures.java scripts/fixtures/DesignExchangeFixtures.java
+      - name: Generate aggregate CycloneDX SBOM
+        run: sh mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DskipTests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stargenesis-java-${{ matrix.java }}
+          path: |
+            stargenesis-paper/target/stargenesis-paper-*.jar
+            target/bom.json
+            target/bom.xml
+            **/target/surefire-reports/*
+
+  benchmark-script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/server_benchmark.mjs
+      - run: node --check scripts/protocol_proxy_smoke.mjs
+      - run: node --check scripts/arena_review_sign.mjs
+      - run: node --check scripts/arena_recovery_smoke.mjs
+      - run: node --check scripts/player_state_recovery_smoke.mjs
+      - run: node --check scripts/protocol_chip_menu_smoke.mjs
+      - run: node --check scripts/design_library_smoke.mjs
+      - run: node --check scripts/arena_match_recovery_smoke.mjs
+      - run: node --check scripts/shared_ecology_recovery_smoke.mjs
+      - run: node --check scripts/extension_provider_smoke.mjs
+      - run: node --check scripts/settlement_recovery_smoke.mjs
+      - run: node --check scripts/arena_proxy_smoke_scenario.mjs
+      - run: node --check scripts/arena_cluster_runtime.mjs
+      - run: node --check scripts/design_exchange.mjs
+      - run: node --check scripts/design_export_smoke.mjs
+      - run: node --check scripts/program_pages_smoke.mjs
+      - run: node --check scripts/organization_signer.mjs
+      - run: node --test scripts/server_benchmark.test.mjs
+      - run: node --test scripts/protocol_proxy_smoke_helpers.test.mjs
+      - run: node --test scripts/arena_review_sign.test.mjs
+      - run: node --test scripts/design_exchange.test.mjs
