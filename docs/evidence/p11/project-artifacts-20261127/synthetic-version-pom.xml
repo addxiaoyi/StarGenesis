@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ns0:project xmlns:ns0="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <ns0:modelVersion>4.0.0</ns0:modelVersion>
+  <ns0:groupId>dev.stargenesis</ns0:groupId><ns0:artifactId>stargenesis-parent</ns0:artifactId><ns0:version>4.1.0</ns0:version><ns0:packaging>pom</ns0:packaging>
+  <ns0:name>StarGenesis</ns0:name><ns0:description>Players invent rules; the world tests inventions.</ns0:description>
+  <ns0:properties><ns0:maven.compiler.release>21</ns0:maven.compiler.release><ns0:project.build.sourceEncoding>UTF-8</ns0:project.build.sourceEncoding><ns0:project.reporting.outputEncoding>UTF-8</ns0:project.reporting.outputEncoding><ns0:project.build.outputTimestamp>2026-11-19T00:00:00Z</ns0:project.build.outputTimestamp><ns0:junit.version>5.11.4</ns0:junit.version><ns0:paper.version>1.21.11-R0.1-20260511.115010-91</ns0:paper.version></ns0:properties>
+  <ns0:modules><ns0:module>stargenesis-api</ns0:module><ns0:module>stargenesis-design</ns0:module><ns0:module>stargenesis-sim</ns0:module><ns0:module>stargenesis-integrations</ns0:module><ns0:module>stargenesis-paper</ns0:module></ns0:modules>
+  <ns0:dependencyManagement><ns0:dependencies><ns0:dependency><ns0:groupId>org.junit</ns0:groupId><ns0:artifactId>junit-bom</ns0:artifactId><ns0:version>${junit.version}</ns0:version><ns0:type>pom</ns0:type><ns0:scope>import</ns0:scope></ns0:dependency></ns0:dependencies></ns0:dependencyManagement>
+  <ns0:build><ns0:pluginManagement><ns0:plugins>
+    <ns0:plugin><ns0:groupId>org.apache.maven.plugins</ns0:groupId><ns0:artifactId>maven-clean-plugin</ns0:artifactId><ns0:version>3.4.1</ns0:version></ns0:plugin>
+    <ns0:plugin><ns0:groupId>org.apache.maven.plugins</ns0:groupId><ns0:artifactId>maven-resources-plugin</ns0:artifactId><ns0:version>3.3.1</ns0:version></ns0:plugin>
+    <ns0:plugin><ns0:groupId>org.apache.maven.plugins</ns0:groupId><ns0:artifactId>maven-compiler-plugin</ns0:artifactId><ns0:version>3.14.0</ns0:version></ns0:plugin>
+    <ns0:plugin><ns0:groupId>org.apache.maven.plugins</ns0:groupId><ns0:artifactId>maven-surefire-plugin</ns0:artifactId><ns0:version>3.5.3</ns0:version><ns0:configuration><ns0:useModulePath>false</ns0:useModulePath></ns0:configuration></ns0:plugin>
+    <ns0:plugin><ns0:groupId>org.apache.maven.plugins</ns0:groupId><ns0:artifactId>maven-jar-plugin</ns0:artifactId><ns0:version>3.4.2</ns0:version></ns0:plugin>
+    <ns0:plugin><ns0:groupId>org.apache.maven.plugins</ns0:groupId><ns0:artifactId>maven-install-plugin</ns0:artifactId><ns0:version>3.1.4</ns0:version></ns0:plugin>
+    <ns0:plugin><ns0:groupId>org.apache.maven.plugins</ns0:groupId><ns0:artifactId>maven-shade-plugin</ns0:artifactId><ns0:version>3.6.0</ns0:version></ns0:plugin>
+  </ns0:plugins></ns0:pluginManagement></ns0:build>
+</ns0:project>

@@ -1,0 +1,61 @@
+[
+  {
+    "name": "python",
+    "command": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "scripts",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "started_at": "2026-11-27T14:20:39.580619+00:00",
+    "pid": 2760722,
+    "exit_code": 0,
+    "finished_at": "2026-11-27T14:20:39.740303+00:00"
+  },
+  {
+    "name": "boundaries",
+    "command": [
+      "python3",
+      "scripts/check_boundaries.py"
+    ],
+    "started_at": "2026-11-27T14:20:39.740494+00:00",
+    "pid": 2760730,
+    "exit_code": 0,
+    "finished_at": "2026-11-27T14:20:39.771432+00:00"
+  },
+  {
+    "name": "interop",
+    "command": [
+      "node",
+      "--test",
+      "scripts/design_exchange_interop.test.mjs"
+    ],
+    "started_at": "2026-11-27T14:20:39.771656+00:00",
+    "pid": 2760731,
+    "exit_code": 0,
+    "finished_at": "2026-11-27T14:20:47.723395+00:00"
+  },
+  {
+    "name": "fixture-compile",
+    "command": [
+      "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+      "-J-Xmx192m",
+      "-J-XX:ActiveProcessorCount=2",
+      "-cp",
+      "/home/add/stargenesis/.work/project-artifacts-20261127/stable-version/stargenesis-paper/target/stargenesis-paper-4.1.0.jar",
+      "-d",
+      "/home/add/stargenesis/.work/project-artifacts-20261127/fixture-classes",
+      "scripts/fixtures/ArenaRecoveryFixtures.java",
+      "scripts/fixtures/DesignExchangeFixtures.java"
+    ],
+    "started_at": "2026-11-27T14:20:47.723633+00:00",
+    "pid": 2761592,
+    "exit_code": 0,
+    "finished_at": "2026-11-27T14:20:48.290017+00:00"
+  }
+]

@@ -1,0 +1,133 @@
+{
+  "phase": "P11 CI artifact paths across Maven version changes",
+  "checked_at": "2026-11-27T14:23:07.882492+00:00",
+  "base_commit": "2c7bd6bb00d08dd884e0f0916cc943a58be34a11",
+  "problem": "verify.yml hardcoded4.0.0-SNAPSHOT JAR paths and did not export the validator JAR to signing tests. A root POM version bump caused checks to target a stale or absent artifact.",
+  "change": "Both workflows resolve plugin,SDK and signing-validator paths from the root POM with a shared literal-version parser. Release runs still require an exact v<version> tag and reject snapshots.",
+  "new_python_tests": 6,
+  "all_python_tests": 24,
+  "interop_tests": 10,
+  "fixture_sources_compiled": 2,
+  "workflow_command_cases": 4,
+  "actionlint": {
+    "version": "1.7.7",
+    "binary_sha256": "ed9b2d0acb908078bef54880757926db89b4456746dab0c746f8c5f3efbc17e7",
+    "exit_code": 0,
+    "shellcheck_and_pyflakes": "disabled; those optional tools are not installed"
+  },
+  "production_source_files_unchanged": 234,
+  "plugin_sha256": "c5c6a02af6820af44e655241350907ba805bdcca1dc4990e18ab53f929682cc9",
+  "limits": [
+    "The4.1.0 fixture copies unchanged snapshot JAR bytes under test filenames; it is not a4.1.0 build or release.",
+    "No Maven production rebuild,remote GitHub workflow run,tag,push,asset upload or release occurred.",
+    "The shared-host Paper benchmark is running independently on the same frozen JAR; short Java interoperability/fixture compilation and actionlint build overlap are recorded.",
+    "Real settlement stays disabled and all stage acceptance gates remain in force."
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/actionlint-install.log",
+      "sha256": "9fb0159750b24a687391de7b04b9e30400588d0799844c7ab97dfc3fc43d21ef",
+      "bytes": 586
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/actionlint-version.log",
+      "sha256": "6daaa04e4415651188ed62dd90f94af43c4255668b96ba0352856e62dc412fe4",
+      "bytes": 86
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/actionlint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/before-after.json",
+      "sha256": "cf2fd0708f2dc23b87e57c167353632511e65326186b9f27af8edcb60e36f540",
+      "bytes": 5354
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/boundaries.log",
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+      "bytes": 89
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/checks.json",
+      "sha256": "1f932218cf419f074b908584eb64fee07181eabd2fe6d3aa3d02da950697b314",
+      "bytes": 1552
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/fixture-compile.log",
+      "sha256": "12bc6cea1e667d52a4dd3fdd6c3a79b238dcf587d19f69d6b7d792c27bf67503",
+      "bytes": 65
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/interop.log",
+      "sha256": "1991ca33c4b494ec9fac2a5406a3b7840a99fb6d9431d52527d2cb9af8d86259",
+      "bytes": 2663
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/project-artifacts-20261127.json",
+      "sha256": "ba7b212b438d5c433ba395a071d0f63d99c3b004f633cb6fbf807289820e7e21",
+      "bytes": 2174
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/python-final.json",
+      "sha256": "53600d6a13d00a0933a2bf2477fd030ff20e3c3e3a6f76781bf831fa24fb4e0b",
+      "bytes": 282
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/python-final.log",
+      "sha256": "fb28b8a4ef9273355da4d1a72dab4c7ada5cd21da361c0dde80d666425dd60fb",
+      "bytes": 4169
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/python.log",
+      "sha256": "40f497dd90d67b204b8f00ca3109b7fff7b9b27bbf6133b3f26afea63be8fda2",
+      "bytes": 4169
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/resolved.env",
+      "sha256": "20e506c8bbd9efc316ab3d26e13b961699058acf976c7c000f24f9292408b2b9",
+      "bytes": 261
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/resolver.log",
+      "sha256": "d49ea85b7e341623e5359525912ca20b8704514eb196c10d9f04eb19bb17d9af",
+      "bytes": 296
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/source/.github/workflows/release.yml",
+      "sha256": "8c3dfab3b8f82a79cdb4354c7fd169d130e6a5fc95bdd4e183321903e56fabbf",
+      "bytes": 4304
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/source/.github/workflows/verify.yml",
+      "sha256": "fbbc96649e3728faeb0a1286cd8aa031fd628ea0e61933fb8e55e291e8e502bb",
+      "bytes": 4676
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/source/scripts/project_artifacts.py",
+      "sha256": "b91b1ddbe5cf36ad0ae0e206f20564fbd0eccab2e7a02ea290a075c316727931",
+      "bytes": 1897
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/source/scripts/test_project_artifacts.py",
+      "sha256": "65ebc9cba39b49ff40723423971e8fa72b671b0443f4a9264056291bb46891c1",
+      "bytes": 5350
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/synthetic-version-pom.xml",
+      "sha256": "71f598e62303b1f824643edb437f5c4e8902dd531f97e9cac86080b1f4329ed8",
+      "bytes": 2937
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/workflow-command-validation.json",
+      "sha256": "d9e7b15e9685f77f715bd516339ccc358f2f235c22befe1339241bf1a71121ed",
+      "bytes": 3041
+    },
+    {
+      "path": "docs/evidence/p11/project-artifacts-20261127/workflow-lint-20261127.json",
+      "sha256": "a0f1232e7834e27bd0387c504fd3c45c1b2596c9e550e896efbc2ce673f4c331",
+      "bytes": 415
+    }
+  ]
+}

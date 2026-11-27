@@ -4,6 +4,10 @@
 
 ## 当前继续开发状态
 
+2026-11-27 补齐 **P11 版本升级后的 CI 构件路径**：日常验证原先硬编码 `4.0.0-SNAPSHOT`，现在验证/发布工作流统一从根 POM 生成插件、SDK 和签名校验器路径。正式发布继续要求精确 `v<version>` 且拒绝 SNAPSHOT；缺失、未解析变量及不安全版本在写入 CI 环境前拒绝。新增 6 项回归，全部 Python **24** 项、两个工作流 actionlint 及四组实际 YAML 命令验证通过；临时 `4.1.0` 文件名下的同一冻结 JAR 通过 **10** 项真实 Java 签名互操作及两个恢复夹具编译。此夹具没有构建或发布 4.1.0，Java 生产代码/JAR 未改，证据见 [project-artifacts-20261127.json](evidence/p11/project-artifacts-20261127.json)。
+
+当前候选四组 P11 长测已启动，状态见 `.work/candidate-benchmarks-20261127/sequence.json`；Paper 默认负载于 **14:17:56 UTC** 开始，后续串行 Folia 默认、Paper/Folia reserve20。此时尚无完成结果，不得重复启动队列或修改其冻结工具/JAR。上述短时 Java 检查与 actionlint 编译的共享主机重叠已记录；历史构件性能不转授当前候选，真实结算保持关闭。
+
 2026-11-27 完成同一 `f1fc750` 冻结候选的 **P5/P9/P10 服务复核**，生产源码和 JAR 未改。Paper/Folia 共享生态各 **76** 项、结算只读恢复各 **31** 项、SDK 扩展生命周期各 **117** 项，六组共 **448** 项首轮通过。生态每端包含六类存储故障启动拒绝、2,000 次混合入口准入、约三分钟持续拒写和四次自有 JVM SIGKILL；结算使用合成回执 provider，SDK 每端覆盖 17 种启停/动态服务场景。
 
 独立 Python 重算 **20** 份生态检查点哈希及物质/能量守恒，解码 **16** 条 saga 和 **18** 条审计决议，并从原始 SDK 日志复核 **34** 个场景、**62** 组计数和 **64** 次能力状态。两端八份最终 saga 逐字节相同，SDK 每端创建 17 次、验证/关闭各 16 次；生态随机组 ID/种子分别验证，不声称跨种子状态相同。预检曾误将扩展 SDK 与核心 API 命名空间比较，改为正确的 `stargenesis-integrations` 后，全部 **29** 个类与冻结插件逐字节相同，无须重建。独立审计器开发时的哈希拒绝状态、Folia 禁用状态解释修正及篡改拒绝验证均保留。
@@ -393,4 +397,4 @@ $env:MAVEN_OPTS='-Xmx384m -XX:MaxMetaspaceSize=192m -XX:ActiveProcessorCount=2'
 
 可在新设备直接交给 Codex：
 
-> 继续 StarGenesis 代码开发。先读本交接、PHASE_STATUS 和 PRODUCT_CONTRACT 并核对 Git。最新完成 f1fc750 冻结候选的 P5/P9/P10 服务复核：Paper/Folia 共享生态各 76 项、结算只读恢复各 31 项、SDK 各 117 项，共 448 项首轮通过；20 份生态检查点、16 条 saga、18 条审计决议和 34 个 SDK 场景独立复核，159 文件归档见 candidate-services-20261127.json。六个 worker、两个协调进程和 66 个服务器 JVM 均已退出；SDK 的 29 个 integration 类与插件字节一致，预检错误已记录并修正。此前个人恢复/双 JDK etcd 的 candidate-recovery-20261127.json 和代理/集群的 candidate-proxy-20261127.json 已提交，勿重跑已通过批次或重新生成已提交归档。生产代码与 JAR 未改，仍为 .work/design-library-20261127/java{21,25}.jar，target 为 Java 21；既有双 JDK 870 项/签名 85 项、Node 50 项、Python 18 项按精确哈希引用。下一步补当前候选的 P11 四组共享主机长测；新目录 .work/candidate-benchmarks-20261127 已冻结工具/JAR，先检查 sequence.json 是否已经启动，禁止重复启动。P9 原子 API/发布构件、真人、组织身份、物理断电、隔离目标硬件及正式发布门禁仍在，真实结算关闭。仅使用当前 Linux 主机，不得终止无关 JVM。
+> 继续 StarGenesis 代码开发。先读本交接、PHASE_STATUS 和 PRODUCT_CONTRACT 并核对 Git。最新完成 f1fc750 冻结候选的 P5/P9/P10 服务复核：Paper/Folia 共享生态各 76 项、结算只读恢复各 31 项、SDK 各 117 项，共 448 项首轮通过；20 份生态检查点、16 条 saga、18 条审计决议和 34 个 SDK 场景独立复核，159 文件归档见 candidate-services-20261127.json。六个 worker、两个协调进程和 66 个服务器 JVM 均已退出；SDK 的 29 个 integration 类与插件字节一致，预检错误已记录并修正。此前个人恢复/双 JDK etcd 的 candidate-recovery-20261127.json 和代理/集群的 candidate-proxy-20261127.json 已提交，勿重跑已通过批次或重新生成已提交归档。生产代码与 JAR 未改，仍为 .work/design-library-20261127/java{21,25}.jar，target 为 Java 21；既有双 JDK 870 项/签名 85 项、Node 50 项、Python 18 项按精确哈希引用。P11 版本路径已修复：验证/发布共用 project_artifacts.py，新增 6 项/全 Python 24 项、10 项互操作、两份夹具编译、actionlint 与四组实际 YAML 命令通过，见 project-artifacts-20261127.json。P11 四组共享主机长测已启动于 .work/candidate-benchmarks-20261127/sequence.json，Paper 默认负载从 14:17:56 UTC 开始；先检查当前进度，禁止重复启动或修改冻结工具/JAR，Java 短时验证重叠已记录。P9 原子 API/发布构件、真人、组织身份、物理断电、隔离目标硬件及正式发布门禁仍在，真实结算关闭。仅使用当前 Linux 主机，不得终止无关 JVM。

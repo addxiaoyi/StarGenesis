@@ -1,0 +1,42 @@
+[
+  {
+    "workflow": "verify.yml",
+    "version": "4.1.0-SNAPSHOT",
+    "tag": "",
+    "command": "python scripts/project_artifacts.py --github-env \"$GITHUB_ENV\"",
+    "exit_code": 0,
+    "stdout": "{\n  \"PROJECT_VERSION\": \"4.1.0-SNAPSHOT\",\n  \"STARGENESIS_PLUGIN_JAR\": \"stargenesis-paper/target/stargenesis-paper-4.1.0-SNAPSHOT.jar\",\n  \"STARGENESIS_SDK_JAR\": \"stargenesis-integrations/target/stargenesis-integrations-4.1.0-SNAPSHOT.jar\",\n  \"SGDESIGN_VALIDATOR_JAR\": \"stargenesis-paper/target/stargenesis-paper-4.1.0-SNAPSHOT.jar\"\n}\n",
+    "stderr": "",
+    "environment": "EXISTING=value\nPROJECT_VERSION=4.1.0-SNAPSHOT\nSTARGENESIS_PLUGIN_JAR=stargenesis-paper/target/stargenesis-paper-4.1.0-SNAPSHOT.jar\nSTARGENESIS_SDK_JAR=stargenesis-integrations/target/stargenesis-integrations-4.1.0-SNAPSHOT.jar\nSGDESIGN_VALIDATOR_JAR=stargenesis-paper/target/stargenesis-paper-4.1.0-SNAPSHOT.jar\n"
+  },
+  {
+    "workflow": "verify.yml",
+    "version": "4.1.0",
+    "tag": "",
+    "command": "python scripts/project_artifacts.py --github-env \"$GITHUB_ENV\"",
+    "exit_code": 0,
+    "stdout": "{\n  \"PROJECT_VERSION\": \"4.1.0\",\n  \"STARGENESIS_PLUGIN_JAR\": \"stargenesis-paper/target/stargenesis-paper-4.1.0.jar\",\n  \"STARGENESIS_SDK_JAR\": \"stargenesis-integrations/target/stargenesis-integrations-4.1.0.jar\",\n  \"SGDESIGN_VALIDATOR_JAR\": \"stargenesis-paper/target/stargenesis-paper-4.1.0.jar\"\n}\n",
+    "stderr": "",
+    "environment": "EXISTING=value\nPROJECT_VERSION=4.1.0\nSTARGENESIS_PLUGIN_JAR=stargenesis-paper/target/stargenesis-paper-4.1.0.jar\nSTARGENESIS_SDK_JAR=stargenesis-integrations/target/stargenesis-integrations-4.1.0.jar\nSGDESIGN_VALIDATOR_JAR=stargenesis-paper/target/stargenesis-paper-4.1.0.jar\n"
+  },
+  {
+    "workflow": "release.yml",
+    "version": "4.1.0",
+    "tag": "v4.1.0",
+    "command": "python scripts/project_artifacts.py --release-tag \"$GITHUB_REF_NAME\" --github-env \"$GITHUB_ENV\"",
+    "exit_code": 0,
+    "stdout": "{\n  \"PROJECT_VERSION\": \"4.1.0\",\n  \"STARGENESIS_PLUGIN_JAR\": \"stargenesis-paper/target/stargenesis-paper-4.1.0.jar\",\n  \"STARGENESIS_SDK_JAR\": \"stargenesis-integrations/target/stargenesis-integrations-4.1.0.jar\",\n  \"SGDESIGN_VALIDATOR_JAR\": \"stargenesis-paper/target/stargenesis-paper-4.1.0.jar\"\n}\n",
+    "stderr": "",
+    "environment": "EXISTING=value\nPROJECT_VERSION=4.1.0\nSTARGENESIS_PLUGIN_JAR=stargenesis-paper/target/stargenesis-paper-4.1.0.jar\nSTARGENESIS_SDK_JAR=stargenesis-integrations/target/stargenesis-integrations-4.1.0.jar\nSGDESIGN_VALIDATOR_JAR=stargenesis-paper/target/stargenesis-paper-4.1.0.jar\n"
+  },
+  {
+    "workflow": "release.yml",
+    "version": "4.1.0-SNAPSHOT",
+    "tag": "v4.1.0-SNAPSHOT",
+    "command": "python scripts/project_artifacts.py --release-tag \"$GITHUB_REF_NAME\" --github-env \"$GITHUB_ENV\"",
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "Release tag 'v4.1.0-SNAPSHOT' must match a non-SNAPSHOT Maven version as v<version>.\n",
+    "environment": "EXISTING=value\n"
+  }
+]
