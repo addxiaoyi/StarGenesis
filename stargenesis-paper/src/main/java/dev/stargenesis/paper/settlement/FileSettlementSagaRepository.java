@@ -15,6 +15,7 @@ import dev.stargenesis.integrations.SettlementAuthorityBinding;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -27,6 +28,7 @@ import java.util.UUID;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 /** Durable player-saga snapshots using UUID-derived paths, strict JSON and optimistic revisions. */
@@ -35,14 +37,11 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
     public static final int REVIEW_SCHEMA_VERSION = 2;
     public static final int AUTHORITY_SCHEMA_VERSION = 3;
     public static final long MAX_FILE_BYTES = 64 * 1024;
-    private static final Object[] JVM_LOCKS = new Object[64];
-    private static final ThreadLocal<Path> ACTIVE_LOCK = new ThreadLocal<>();
-
-    static {
-        for (int index = 0; index < JVM_LOCKS.length; index++) JVM_LOCKS[index] = new Object();
-    }
+    private static final ThreadLocal<String> ACTIVE_LOCK = new ThreadLocal<>();
 
     private final Path directory;
+    private final Path canonicalDirectory;
+    private final String directoryIdentity;
     private final ObjectMapper mapper;
     private final SnapshotReader reader;
 
@@ -54,7 +53,10 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
         this.directory = directory.toAbsolutePath().normalize();
         this.reader = Objects.requireNonNull(reader, "reader");
         Files.createDirectories(this.directory);
-        if (Files.isSymbolicLink(this.directory)) throw new IOException("Settlement saga directory symlink rejected");
+        requireDirectory(this.directory);
+        canonicalDirectory = this.directory.toRealPath();
+        String name = canonicalDirectory.toString();
+        directoryIdentity = java.io.File.separatorChar == '\\' ? name.toLowerCase(Locale.ROOT) : name;
         mapper = new ObjectMapper(JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(24)
                         .maxStringLength(4096).maxNumberLength(20).build()).build());
@@ -99,8 +101,7 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
     private Optional<StoredState> loadStored(UUID sagaId) {
         Path file = path(sagaId);
         try {
-            if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
-                throw new IOException("Settlement saga root is not a regular directory");
+            requireDirectoryIdentity();
             if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
             if (Files.isSymbolicLink(file) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
                     || Files.size(file) > MAX_FILE_BYTES) throw new IOException("Saga file exceeds its regular-file budget");
@@ -205,27 +206,55 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
     @Override public <T> T withExclusiveSaga(UUID sagaId, Supplier<T> action) {
         Objects.requireNonNull(sagaId, "sagaId");
         Objects.requireNonNull(action, "action");
-        Path lockFile = directory.resolve(sagaId + ".lock");
-        Path active = ACTIVE_LOCK.get();
+        try { requireDirectoryIdentity(); }
+        catch (IOException failure) { throw new SagaStorageException("Could not lock settlement saga", failure); }
+        String identity = directoryIdentity + ":" + sagaId;
+        String active = ACTIVE_LOCK.get();
         if (active != null) {
-            if (!active.equals(lockFile)) throw new IllegalStateException("Cannot nest a different settlement saga lock");
+            if (!active.equals(identity)) throw new IllegalStateException("Cannot nest a different settlement saga lock");
             return action.get();
         }
-        Object jvmLock = JVM_LOCKS[Math.floorMod(sagaId.hashCode(), JVM_LOCKS.length)];
-        synchronized (jvmLock) {
-            try {
-                if (Files.isSymbolicLink(lockFile)) throw new IOException("Settlement saga lock symlink rejected");
+        // The thread reservation is visible across plugin classloaders. Reject foreign reentry before
+        // taking any other monitor or opening a descriptor (closing it can drop an existing POSIX lock).
+        var reservations = System.getProperties();
+        String threadKey = "dev.stargenesis.settlement.activeThread:" + Thread.currentThread().threadId();
+        String token = UUID.randomUUID().toString();
+        if (reservations.putIfAbsent(threadKey, token) != null)
+            throw new SagaStorageException("Cannot nest settlement execution from another runtime");
+        try {
+            // Share the exact saga monitor across classloaders without retaining a map of historical
+            // UUIDs. Different directories/sagas remain independent even when hashes collide.
+            Object monitor = ("dev.stargenesis.settlement.saga:" + identity).intern();
+            synchronized (monitor) {
+                requireDirectoryIdentity();
+                Path lockFile = canonicalDirectory.resolve(sagaId + ".lock");
+                if (Files.exists(lockFile, LinkOption.NOFOLLOW_LINKS)
+                        && !Files.isRegularFile(lockFile, LinkOption.NOFOLLOW_LINKS))
+                    throw new IOException("Settlement saga lock is not a regular file");
                 try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE,
                         StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
                      FileLock ignored = channel.lock()) {
-                    ACTIVE_LOCK.set(lockFile);
+                    ACTIVE_LOCK.set(identity);
                     try { return action.get(); }
                     finally { ACTIVE_LOCK.remove(); }
+                } catch (OverlappingFileLockException overlap) {
+                    throw new IOException("Settlement saga is already locked", overlap);
                 }
-            } catch (IOException failure) {
-                throw new SagaStorageException("Could not lock settlement saga", failure);
             }
-        }
+        } catch (IOException failure) {
+            throw new SagaStorageException("Could not lock settlement saga", failure);
+        } finally { reservations.remove(threadKey, token); }
+    }
+
+    private void requireDirectoryIdentity() throws IOException {
+        requireDirectory(directory);
+        if (!canonicalDirectory.equals(directory.toRealPath()))
+            throw new IOException("Settlement saga directory identity changed");
+    }
+
+    private static void requireDirectory(Path path) throws IOException {
+        if (!Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(path))
+            throw new IOException("Settlement saga root is not a regular directory");
     }
 
     private void write(StoredState stored) {
@@ -258,7 +287,7 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
 
     private Path path(UUID sagaId) {
         if (sagaId == null) throw new IllegalArgumentException("Missing settlement saga ID");
-        return directory.resolve(sagaId + ".settlement.json");
+        return canonicalDirectory.resolve(sagaId + ".settlement.json");
     }
 
     public record StoredSaga(int schemaVersion, SettlementSaga saga) { }

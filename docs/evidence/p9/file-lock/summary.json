@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-27T13:25:06.993879+00:00",
+  "sourceHead": "6e4e7c9df33f61bdff3eae95b4c4d813ea28fa4e",
+  "workingTreeIncludedChanges": true,
+  "unitChecksPassed": true,
+  "phaseGatesPassed": false,
+  "change": "Coordinate the whole settlement operation by canonical storage directory and exact saga UUID across classloaders; reject foreign same-thread nesting before opening a descriptor; preserve independence across colliding UUID hashes and distinct directories.",
+  "newTests": 12,
+  "java": {
+    "21": {
+      "result": "full-21b/result.json",
+      "tests": {
+        "tests": 755,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 96
+    },
+    "25": {
+      "result": "full-25/result.json",
+      "tests": {
+        "tests": 755,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 96
+    }
+  },
+  "focused": {
+    "result": "focused-21b/result.json",
+    "tests": 136,
+    "reports": 14,
+    "note": "All settlement tests plus the five Arena compatibility tests; final source inputs match both full JDK runs."
+  },
+  "reproduction": {
+    "result": "before-21b/result.json",
+    "tests": 12,
+    "failures": 5,
+    "failedTests": [
+      "foreignSameThreadReentryFailsAsStorageErrorAndCanRecover",
+      "foreignSameThreadCannotNestAnotherSaga",
+      "distinctSagasWithCollidingUuidHashesRemainIndependent",
+      "anotherClassloaderWaitsUntilTheWholeSagaOperationReturns",
+      "sameUuidInDifferentDirectoriesRemainsIndependent"
+    ],
+    "note": "Production repository matched sourceHead. Four behavioral failures plus one exposed exception-contract failure. On local Windows the independent-process OS-lock preservation case also passed before the fix; no reproduced POSIX lock-loss claim."
+  },
+  "earlierRun": {
+    "result": "before-21/result.json",
+    "note": "Six failures in the first test draft. The OS-lock test initially stopped at a redundant exception-type assertion. That check was removed from this case so it actually reached the independent-process observation; the dedicated exception-contract test remains."
+  },
+  "earlierFocused": {
+    "result": "focused-21/result.json",
+    "tests": 131,
+    "note": "Passed before moving monitor allocation inside the ownership cleanup scope and adding the evidence attributes entry; also precedes the Arena sparse-fixture correction."
+  },
+  "earlierFull": {
+    "result": "full-21/result.json",
+    "tests": {
+      "tests": 755,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "note": "Not passed: the existing Arena aggregate-byte fixture failed at RandomAccessFile.setLength with a Windows disk-space IOException. All 12 new lock tests passed. Original source and reports retained; this run does not count as full validation."
+  },
+  "testFixtureChange": "ArenaMatchCompatibilityTest now requests CREATE_NEW/WRITE/SPARSE and writes the final byte instead of RandomAccessFile.setLength. Each logical 8 MiB length is asserted, and all original 64 MiB catalog/projected-write checks remain. Runner now checks disk admission and gives each new run its own temporary directory.",
+  "runnerVersions": {
+    "initial-validate.py": [
+      "before-21",
+      "before-21b",
+      "focused-21",
+      "full-21"
+    ],
+    "validate.py": [
+      "focused-21b",
+      "full-21b",
+      "full-25"
+    ]
+  },
+  "checks": [
+    "Foreign-classloader same-saga contender waits until the whole operation returns",
+    "Same-runtime canonical alias reentry and different-saga/storage rejection",
+    "Foreign same-thread same/different-saga rejection before callbacks and new lock-file creation",
+    "Colliding UUID hashes and same UUID in distinct directories remain independent",
+    "RuntimeException, Error, invalid lock-file recovery and missing-root rejection",
+    "Independent JVM holds off until normal or exceptional operation exit, including after rejected foreign reentry",
+    "Existing settlement lifecycle, recovery, review, authority-binding and read-only diagnostic regressions"
+  ],
+  "scope": "Local Windows Java21/25 unit tests of all five base modules from fresh isolated source copies; bounded serial offline Maven with forkCount=0. Separate JVM fixtures use the OS lock directly and need no packaged plugin or provider.",
+  "limits": [
+    "Alias test uses Windows case aliases locally; the non-Windows parent-symlink branch was not run in this batch",
+    "This is not Paper/Folia plugin reload acceptance or a Linux/POSIX lock-loss reproduction",
+    "Lock protocol requires cooperating writers, stable lock files/storage and JVM properties; no network filesystem, multi-host or bounded-latency guarantee",
+    "Mixed old/new plugin versions are not certified to coordinate across classloaders",
+    "No real asset provider, review authorizer, execution command or trusted migration added",
+    "No optional bridge tests, candidate build, SBOM, server run, human or formal release acceptance in this batch"
+  ]
+}

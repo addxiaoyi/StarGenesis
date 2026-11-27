@@ -10,8 +10,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -90,12 +93,17 @@ class ArenaMatchCompatibilityTest {
 
     @Test void aggregateBytesAreCheckedBeforeCatalogDeserializationOrNewWrites(@TempDir Path directory) throws Exception {
         var persistence = new ArenaMatchPersistence(directory);
-        // Sparse files exercise the preflight limit without retaining 72 MiB of JSON in the test JVM.
+        // Request sparse allocation explicitly; RandomAccessFile.setLength can allocate all 72 MiB
+        // on Windows. The catalog limit uses logical file size regardless of physical allocation.
         for (int i = 0; i < 9; i++) {
             Path file = directory.resolve(current(i).replay().matchId() + ".match.json");
-            try (var random = new java.io.RandomAccessFile(file.toFile(), "rw")) {
-                random.setLength(ArenaMatchPersistence.MAX_FILE_BYTES);
+            try (var channel = FileChannel.open(file, StandardOpenOption.CREATE_NEW,
+                    StandardOpenOption.WRITE, StandardOpenOption.SPARSE)) {
+                channel.position(ArenaMatchPersistence.MAX_FILE_BYTES - 1);
+                var lastByte = ByteBuffer.wrap(new byte[]{0});
+                while (lastByte.hasRemaining()) channel.write(lastByte);
             }
+            assertEquals(ArenaMatchPersistence.MAX_FILE_BYTES, Files.size(file));
         }
         assertTrue(assertThrows(IOException.class, persistence::catalog).getMessage().contains("64 MiB"));
         assertTrue(assertThrows(IOException.class, () -> persistence.findForPlayer(new UUID(0, 701))).getMessage().contains("64 MiB"));
