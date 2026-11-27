@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-27",
+  "archivedAt": "2026-11-27T09:04:57.584563+00:00",
+  "sourceHead": "97bf1f2f2cd6e829f376bcd7e618769ce6a79545",
+  "workingTreeIncludedChanges": true,
+  "automatedBuildChecksPassed": true,
+  "phaseGatesPassed": false,
+  "acceptance": "User deferred human, real provider, operational trust-root and official release acceptance. Automated development verification continued.",
+  "java": {
+    "21": {
+      "tests": {
+        "tests": 727,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 92,
+      "testsPassed": true,
+      "offlinePipelinePassed": false,
+      "result": "full-java21/offline-result.json"
+    },
+    "25": {
+      "tests": {
+        "tests": 727,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 92,
+      "testsPassed": true,
+      "offlinePipelinePassed": false,
+      "result": "full-java25/offline-result.json"
+    }
+  },
+  "offlineFailure": "Both Maven runs passed all tests but offline mode skipped CycloneDX. The original launcher failed to copy the missing SBOM. Its failure remains recorded; a separate online Java 25 SBOM invocation follows without changing the built JARs.",
+  "separateAggregateSbom": {
+    "result": "p11-sbom/result.json",
+    "format": "CycloneDX",
+    "specVersion": "1.6",
+    "components": 68,
+    "sha256": "53b0b91bbc7e368f0f49cbe3fa97cee58f091097adbd9057e7ee54dcd193d184"
+  },
+  "actualBuildOnlyRun": {
+    "result": "p11-refresh/result.json",
+    "summary": "p11-refresh/evidence/summary.json",
+    "tests": {
+      "reports": 88,
+      "tests": 683,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "components": 61,
+    "serverSkipped": true
+  },
+  "isolatedCandidate": {
+    "version": "4.0.0-validation.20261127",
+    "tests": {
+      "reports": 88,
+      "tests": 683,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "profiles": [],
+    "signed": false,
+    "sourceTreeSha256": "c56f6b2dc9729b2cac9d04ef6a7883675b01e4fd9f3bfd40d5ae669ff17621ef",
+    "artifact": {
+      "file": ".work\\phase-closure\\p11-candidate\\candidate\\StarGenesis-4.0.0-validation.20261127.jar",
+      "sizeBytes": 3132433,
+      "sha256": "bf959d7ec18423e93e039754c724ab362ae93d9aa9d4a9a540f01feb93f08637"
+    },
+    "evidence": "p11-candidate/candidate-evidence.json"
+  },
+  "probes": {
+    "passed": true,
+    "runs": 10,
+    "summary": "probes/summary.json"
+  },
+  "scriptRegressions": {
+    "pythonTests": 82,
+    "nodeTests": 10,
+    "pythonLog": "python-regression.log",
+    "nodeLog": "node-regression.log",
+    "importPathNote": "The final sibling-module path bootstrap was added after the 82-test run. The seven refresh tests and actual refresh CLI subsequently passed."
+  },
+  "p4RuntimeDevelopmentChecks": {
+    "paper": {
+      "passed": true,
+      "attempt": "rotation-paper/attempt.json",
+      "notStarted": null,
+      "exitCode": 0
+    },
+    "folia": {
+      "passed": true,
+      "attempt": "rotation-folia-retry/attempt.json",
+      "notStarted": null,
+      "exitCode": 0
+    }
+  },
+  "reproducedFailures": [
+    {
+      "file": "builder-before.log",
+      "finding": "Valid plugin-version scalar styles were rejected."
+    },
+    {
+      "file": "evidence-before.log",
+      "finding": "Build-only mode boundaries and scope were incomplete."
+    },
+    {
+      "file": "focused-before/maven.log",
+      "finding": "Provider fault switches were not wired to the test double."
+    },
+    {
+      "file": "archive-observation-before/maven.log",
+      "finding": "Archive parse failure allowed a fresh writer to adopt a later manifest."
+    }
+  ],
+  "sourceEvidence": "Final code and script bytes are in final-sources.zip and checked against p11-refresh/source-hashes.json. Earlier failing runs retain their logs and source hashes where captured; they are not mislabeled as the final source snapshot.",
+  "scope": "Local Java/Python/Node checks, bounded signing and multi-process probes, isolated unsigned base candidate and automated server development checks only. No real assets, production capacity, human acceptance, official signing or deployment.",
+  "historicalRuntimeFailure": {
+    "file": "docs/evidence/p4/journal-rotation-server/summary.json",
+    "sha256": "465187106d02868830af49a61fc7f52b0690cca293b8643727a8e21357081e01"
+  }
+}

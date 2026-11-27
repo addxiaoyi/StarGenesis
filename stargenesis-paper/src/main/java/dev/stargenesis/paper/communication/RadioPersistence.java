@@ -97,8 +97,8 @@ public final class RadioPersistence {
 
     public synchronized void save(VirtualMessageBus bus, ContractRuntime contracts) throws IOException {
         locked(() -> {
-            LoadedJournal current = checkedCurrent();
-            saveLocked(bus, contracts, current.references(), current);
+            CheckedJournal current = checkedCurrentForSave(null);
+            saveLocked(bus, contracts, current.journal().references(), current);
             return null;
         });
     }
@@ -106,7 +106,8 @@ public final class RadioPersistence {
     synchronized void saveJournal(VirtualMessageBus bus, ContractRuntime contracts,
                                   List<ArchiveReference> references) throws IOException {
         locked(() -> {
-            saveLocked(bus, contracts, List.copyOf(references), checkedCurrent());
+            List<ArchiveReference> requestedReferences = List.copyOf(references);
+            saveLocked(bus, contracts, requestedReferences, checkedCurrentForSave(requestedReferences));
             return null;
         });
     }
@@ -154,15 +155,48 @@ public final class RadioPersistence {
         return current;
     }
 
+    private CheckedJournal checkedCurrentForSave(List<ArchiveReference> requestedReferences) throws IOException {
+        byte[] data = activeBytes();
+        String actualHash = hashOrAbsent(data);
+        if (observed && !actualHash.equals(expectedHash))
+            throw new IOException("Radio state changed since this instance loaded it; stale write rejected");
+        LoadedJournal current = readJournal(data, 0);
+        boolean appends = appendsOneReference(current, requestedReferences);
+        boolean unchanged = requestedReferences == null || requestedReferences.equals(current.references());
+        byte[] latestArchive = null;
+        if (!current.references().isEmpty()) {
+            if (appends || !unchanged) validateReferences(current.references());
+            else {
+                validateReferences(current.references(), current.references().size() - 1);
+                latestArchive = readArchiveBytes(current.references().getLast());
+            }
+        }
+        if (!observed) {
+            expectedHash = actualHash;
+            observed = true;
+        }
+        return new CheckedJournal(current, latestArchive);
+    }
+
     private void saveLocked(VirtualMessageBus bus, ContractRuntime contracts, List<ArchiveReference> references,
-                            LoadedJournal current) throws IOException {
+                            CheckedJournal checked) throws IOException {
+        LoadedJournal current = checked.journal();
         if (references.size() < current.references().size()
                 || references.size() > current.references().size() + 1
                 || !references.subList(0, current.references().size()).equals(current.references()))
             throw new IOException("Committed radio archive history cannot be removed or replaced");
-        // checkedCurrent already verified the unchanged committed prefix under this same OS lock.
-        if (references.size() != current.references().size()) validateReferences(references);
-        Snapshot appended = references.size() > current.references().size() ? readArchive(references.getLast()) : null;
+        Snapshot appended = null;
+        if (references.size() > current.references().size()) {
+            if (references.size() > MAX_ARCHIVES) throw new IOException("Radio archive count exceeds budget");
+            ArchiveReference appendedReference = references.getLast();
+            validate(appendedReference);
+            if (appendedReference.generation() != current.references().size() + 1)
+                throw new IOException("Radio archive generations must be consecutive and unique");
+            long bytes = 2 * MAX_FILE_BYTES + appendedReference.bytes();
+            for (ArchiveReference reference : current.references()) bytes += reference.bytes();
+            if (bytes > MAX_TOTAL_BYTES) throw new IOException("Radio archive bytes exceed budget");
+            appended = readArchive(appendedReference);
+        }
         if (appended != null && (current.active().isEmpty() || !sameHistoryAtOrAfter(current.active().get(), appended)))
             throw new IOException("Rotation archive must preserve the current committed radio history");
         var radio = bus.snapshot();
@@ -172,7 +206,9 @@ public final class RadioPersistence {
         validate(snapshot);
         if (appended != null && appended.radio().tick() != radio.tick())
             throw new IOException("Rotated active state must start at the archived logical tick");
-        if (!references.isEmpty() && readArchive(references.getLast()).radio().tick() > radio.tick())
+        Snapshot latestArchive = appended != null ? appended
+                : checked.latestArchive() == null ? null : readArchiveSnapshot(checked.latestArchive());
+        if (latestArchive != null && latestArchive.radio().tick() > radio.tick())
             throw new IOException("Active radio tick precedes its archive history");
         byte[] data = mapper.writeValueAsBytes(references.isEmpty() ? snapshot
                 : new Journal(JOURNAL_VERSION, snapshot, references));
@@ -183,6 +219,10 @@ public final class RadioPersistence {
     }
 
     private LoadedJournal readJournal(byte[] data) throws IOException {
+        return readJournal(data, Integer.MAX_VALUE);
+    }
+
+    private LoadedJournal readJournal(byte[] data, int verifyCount) throws IOException {
         if (data == null) {
             validateDirectory(0);
             return new LoadedJournal(Optional.empty(), List.of());
@@ -199,9 +239,15 @@ public final class RadioPersistence {
         validate(journal.active());
         if (journal.archives() == null || journal.archives().isEmpty())
             throw new IOException("Radio journal requires its committed archive references");
-        validateReferences(journal.archives());
+        validateReferences(journal.archives(), Math.min(verifyCount, journal.archives().size()));
         validateDirectory(journal.archives().size());
         return new LoadedJournal(Optional.of(journal.active()), journal.archives());
+    }
+
+    private boolean appendsOneReference(LoadedJournal current, List<ArchiveReference> requestedReferences) {
+        return requestedReferences != null
+                && requestedReferences.size() == current.references().size() + 1
+                && requestedReferences.subList(0, current.references().size()).equals(current.references());
     }
 
     /** Select the envelope without retaining a second full JSON object tree beside the restored snapshot. */
@@ -222,7 +268,13 @@ public final class RadioPersistence {
     }
 
     private void validateReferences(List<ArchiveReference> references) throws IOException {
+        validateReferences(references, references.size());
+    }
+
+    private void validateReferences(List<ArchiveReference> references, int verifyCount) throws IOException {
         if (references.size() > MAX_ARCHIVES) throw new IOException("Radio archive count exceeds budget");
+        if (verifyCount < 0 || verifyCount > references.size())
+            throw new IOException("Invalid radio archive verification range");
         long bytes = 2 * MAX_FILE_BYTES;
         for (int index = 0; index < references.size(); index++) {
             ArchiveReference reference = references.get(index);
@@ -231,14 +283,22 @@ public final class RadioPersistence {
                 throw new IOException("Radio archive generations must be consecutive and unique");
             bytes += reference.bytes();
             if (bytes > MAX_TOTAL_BYTES) throw new IOException("Radio archive bytes exceed budget");
-            verifyArchive(reference);
+            if (index < verifyCount) verifyArchive(reference);
         }
     }
 
     private Snapshot readArchive(ArchiveReference reference) throws IOException {
+        return readArchiveSnapshot(readArchiveBytes(reference));
+    }
+
+    private byte[] readArchiveBytes(ArchiveReference reference) throws IOException {
         byte[] data = readBounded(archivePath(reference));
         if (data.length != reference.bytes() || !sha256(data).equals(reference.sha256()))
             throw new IOException("Radio archive hash or byte length mismatch");
+        return data;
+    }
+
+    private Snapshot readArchiveSnapshot(byte[] data) throws IOException {
         Snapshot snapshot = mapper.readValue(data, Snapshot.class);
         validate(snapshot);
         return snapshot;
@@ -410,6 +470,7 @@ public final class RadioPersistence {
     record LoadedJournal(Optional<Snapshot> active, List<ArchiveReference> references) {
         LoadedJournal { references = List.copyOf(references); }
     }
+    private record CheckedJournal(LoadedJournal journal, byte[] latestArchive) { }
     private record Journal(int schemaVersion, Snapshot active, List<ArchiveReference> archives) { }
     @FunctionalInterface private interface IoSupplier<T> { T get() throws IOException; }
 }

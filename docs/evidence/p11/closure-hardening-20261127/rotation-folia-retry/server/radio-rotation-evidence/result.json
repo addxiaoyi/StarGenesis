@@ -1,0 +1,2234 @@
+{
+  "passed": true,
+  "kind": "folia",
+  "runs": [
+    {
+      "phase": "prepare",
+      "exitCode": 0,
+      "server": {
+        "kind": "folia",
+        "checks": {
+          "server_ready": true,
+          "plugin_enabled": true,
+          "design_examples_verified": true,
+          "status_command": true,
+          "p3_program_workspace": true,
+          "p3_replayable_simulation": true,
+          "p4_virtual_radio": true,
+          "p4_radio_protocol_pinned": true,
+          "p4_service_contract_pinned": true,
+          "p5_closed_ecology": true,
+          "p6_four_player_factory": true,
+          "p7_arena_catalog": true,
+          "p8_territory_match": true,
+          "p9_real_settlement_inactive": true,
+          "p10_signed_design_import": true,
+          "help_command": true,
+          "capabilities_command": true,
+          "missing_dependency_report": true,
+          "budget_command": true,
+          "plugin_disabled": true,
+          "clean_exit": true,
+          "no_plugin_startup_error": true,
+          "player_workflow": true
+        },
+        "passed": true,
+        "seconds": 69.3,
+        "server_sha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+        "plugin_sha256": "a399dc2565480b7d6003efbed986b30978b434406347ff86dc170871865967cd",
+        "log_sha256": "f57a30d6680785268f92d3916f7c5da03cd291f2d94c993869251616f43f8bdb",
+        "java": "Picked up JAVA_TOOL_OPTIONS: -Xss256k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=32m -XX:MaxMetaspaceSize=256m -XX:CompressedClassSpaceSize=64m -XX:MaxDirectMemorySize=32m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20 -Djdk.nio.maxCachedBufferSize=262144\nopenjdk version \"21.0.13.0.2\" 2026-10-22 LTS\nOpenJDK Runtime Environment Microsoft-15780113 (build 21.0.13.0.2+1-LTS)\nOpenJDK 64-Bit Server VM Microsoft-15780113 (build 21.0.13.0.2+1-LTS, mixed mode, emulated-client, sharing)",
+        "launch_mode": "extracted-server-classpath",
+        "heap_mb": 384,
+        "jvm_args": [
+          "-XX:ActiveProcessorCount=2"
+        ],
+        "scope": "actual-server console lifecycle and automated offline clients; no human acceptance",
+        "player_workflow": {
+          "passed": true,
+          "kind": "folia",
+          "phase": "prepare",
+          "players": 3,
+          "humanAcceptance": false,
+          "checks": [
+            "non_operator_rotation_denied_without_history_changes",
+            "pending_message_blocks_operator_rotation_without_history_changes",
+            "active_contract_blocks_operator_rotation_after_offer_acknowledgement",
+            "all_messages_acknowledged_and_terminal_contract_saved_before_first_restart"
+          ],
+          "identities": {
+            "requester": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+            "provider": "26837485-de3f-3e2d-bac1-60c955601611",
+            "observer": "db5db395-5317-3fb6-908f-d9bc6d3dfe70"
+          },
+          "journalAtFinish": {
+            "document": {
+              "schemaVersion": 1,
+              "radioProtocolId": "genesis:radio",
+              "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+              "serviceProtocolId": "genesis:service",
+              "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+              "contractId": "genesis:service_contract",
+              "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+              "radio": {
+                "tick": 320,
+                "evidence": [
+                  {
+                    "protocol": {
+                      "value": "genesis:radio"
+                    },
+                    "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                    "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "tick": 210,
+                    "sequence": 1001,
+                    "payload": {
+                      "value": "rotation_payload",
+                      "channel": "rotation",
+                      "sequence": "1001"
+                    }
+                  },
+                  {
+                    "protocol": {
+                      "value": "genesis:service"
+                    },
+                    "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                    "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "tick": 263,
+                    "sequence": 1002,
+                    "payload": {
+                      "action": "offer",
+                      "units": "3",
+                      "contract": "rotation_order"
+                    }
+                  },
+                  {
+                    "protocol": {
+                      "value": "genesis:service"
+                    },
+                    "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                    "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "tick": 303,
+                    "sequence": 1003,
+                    "payload": {
+                      "action": "cancel",
+                      "units": "0",
+                      "contract": "rotation_order"
+                    }
+                  }
+                ],
+                "acknowledged": [
+                  {
+                    "protocol": {
+                      "value": "genesis:radio"
+                    },
+                    "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                    "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "sequence": 1001
+                  },
+                  {
+                    "protocol": {
+                      "value": "genesis:service"
+                    },
+                    "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                    "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "sequence": 1002
+                  },
+                  {
+                    "protocol": {
+                      "value": "genesis:service"
+                    },
+                    "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                    "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "sequence": 1003
+                  }
+                ],
+                "pending": [],
+                "events": [
+                  {
+                    "tick": 210,
+                    "type": "radio.sent",
+                    "protocol": {
+                      "value": "genesis:radio"
+                    },
+                    "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                    "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "sequence": 1001
+                  },
+                  {
+                    "tick": 260,
+                    "type": "radio.acknowledged",
+                    "protocol": {
+                      "value": "genesis:radio"
+                    },
+                    "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                    "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "sequence": 1001
+                  },
+                  {
+                    "tick": 263,
+                    "type": "radio.sent",
+                    "protocol": {
+                      "value": "genesis:service"
+                    },
+                    "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                    "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "sequence": 1002
+                  },
+                  {
+                    "tick": 276,
+                    "type": "radio.acknowledged",
+                    "protocol": {
+                      "value": "genesis:service"
+                    },
+                    "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                    "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "sequence": 1002
+                  },
+                  {
+                    "tick": 303,
+                    "type": "radio.sent",
+                    "protocol": {
+                      "value": "genesis:service"
+                    },
+                    "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                    "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "sequence": 1003
+                  },
+                  {
+                    "tick": 305,
+                    "type": "radio.acknowledged",
+                    "protocol": {
+                      "value": "genesis:service"
+                    },
+                    "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                    "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "sequence": 1003
+                  }
+                ]
+              },
+              "contracts": {
+                "tick": 320,
+                "states": [
+                  {
+                    "id": "rotation_order",
+                    "requester": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "provider": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "requestedUnits": 3,
+                    "fulfilledUnits": 0,
+                    "createdAt": 276,
+                    "expiresAt": 476,
+                    "state": "CANCELLED"
+                  }
+                ],
+                "received": [
+                  {
+                    "protocol": {
+                      "value": "genesis:service"
+                    },
+                    "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                    "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "tick": 263,
+                    "sequence": 1002,
+                    "payload": {
+                      "action": "offer",
+                      "units": "3",
+                      "contract": "rotation_order"
+                    }
+                  },
+                  {
+                    "protocol": {
+                      "value": "genesis:service"
+                    },
+                    "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                    "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "tick": 303,
+                    "sequence": 1003,
+                    "payload": {
+                      "action": "cancel",
+                      "units": "0",
+                      "contract": "rotation_order"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "tick": 276,
+                    "type": "contract.offer",
+                    "contractId": "rotation_order",
+                    "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "units": 3,
+                    "state": "OFFERED",
+                    "sequence": 1002
+                  },
+                  {
+                    "tick": 305,
+                    "type": "contract.cancel",
+                    "contractId": "rotation_order",
+                    "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                    "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                    "units": 0,
+                    "state": "CANCELLED",
+                    "sequence": 1003
+                  }
+                ]
+              }
+            },
+            "files": {
+              "radio-state.json": {
+                "bytes": 4906,
+                "sha256": "4aaf881a419fedb65705de2e35939f07a53f4c446d6af6a1dcdd2c16e129bc16"
+              }
+            },
+            "archives": {}
+          },
+          "log": "player-workflow.log"
+        }
+      },
+      "shutdownJournal": {
+        "document": {
+          "schemaVersion": 1,
+          "radioProtocolId": "genesis:radio",
+          "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+          "serviceProtocolId": "genesis:service",
+          "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+          "contractId": "genesis:service_contract",
+          "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+          "radio": {
+            "tick": 332,
+            "evidence": [
+              {
+                "protocol": {
+                  "value": "genesis:radio"
+                },
+                "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                "tick": 210,
+                "sequence": 1001,
+                "payload": {
+                  "value": "rotation_payload",
+                  "channel": "rotation",
+                  "sequence": "1001"
+                }
+              },
+              {
+                "protocol": {
+                  "value": "genesis:service"
+                },
+                "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                "tick": 263,
+                "sequence": 1002,
+                "payload": {
+                  "action": "offer",
+                  "units": "3",
+                  "contract": "rotation_order"
+                }
+              },
+              {
+                "protocol": {
+                  "value": "genesis:service"
+                },
+                "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                "tick": 303,
+                "sequence": 1003,
+                "payload": {
+                  "action": "cancel",
+                  "units": "0",
+                  "contract": "rotation_order"
+                }
+              }
+            ],
+            "acknowledged": [
+              {
+                "protocol": {
+                  "value": "genesis:radio"
+                },
+                "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "sequence": 1001
+              },
+              {
+                "protocol": {
+                  "value": "genesis:service"
+                },
+                "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "sequence": 1002
+              },
+              {
+                "protocol": {
+                  "value": "genesis:service"
+                },
+                "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "sequence": 1003
+              }
+            ],
+            "pending": [],
+            "events": [
+              {
+                "tick": 210,
+                "type": "radio.sent",
+                "protocol": {
+                  "value": "genesis:radio"
+                },
+                "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                "sequence": 1001
+              },
+              {
+                "tick": 260,
+                "type": "radio.acknowledged",
+                "protocol": {
+                  "value": "genesis:radio"
+                },
+                "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "sequence": 1001
+              },
+              {
+                "tick": 263,
+                "type": "radio.sent",
+                "protocol": {
+                  "value": "genesis:service"
+                },
+                "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                "sequence": 1002
+              },
+              {
+                "tick": 276,
+                "type": "radio.acknowledged",
+                "protocol": {
+                  "value": "genesis:service"
+                },
+                "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "sequence": 1002
+              },
+              {
+                "tick": 303,
+                "type": "radio.sent",
+                "protocol": {
+                  "value": "genesis:service"
+                },
+                "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                "sequence": 1003
+              },
+              {
+                "tick": 305,
+                "type": "radio.acknowledged",
+                "protocol": {
+                  "value": "genesis:service"
+                },
+                "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "sequence": 1003
+              }
+            ]
+          },
+          "contracts": {
+            "tick": 332,
+            "states": [
+              {
+                "id": "rotation_order",
+                "requester": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "provider": "26837485-de3f-3e2d-bac1-60c955601611",
+                "requestedUnits": 3,
+                "fulfilledUnits": 0,
+                "createdAt": 276,
+                "expiresAt": 476,
+                "state": "CANCELLED"
+              }
+            ],
+            "received": [
+              {
+                "protocol": {
+                  "value": "genesis:service"
+                },
+                "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                "tick": 263,
+                "sequence": 1002,
+                "payload": {
+                  "action": "offer",
+                  "units": "3",
+                  "contract": "rotation_order"
+                }
+              },
+              {
+                "protocol": {
+                  "value": "genesis:service"
+                },
+                "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                "tick": 303,
+                "sequence": 1003,
+                "payload": {
+                  "action": "cancel",
+                  "units": "0",
+                  "contract": "rotation_order"
+                }
+              }
+            ],
+            "events": [
+              {
+                "tick": 276,
+                "type": "contract.offer",
+                "contractId": "rotation_order",
+                "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                "units": 3,
+                "state": "OFFERED",
+                "sequence": 1002
+              },
+              {
+                "tick": 305,
+                "type": "contract.cancel",
+                "contractId": "rotation_order",
+                "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                "units": 0,
+                "state": "CANCELLED",
+                "sequence": 1003
+              }
+            ]
+          }
+        },
+        "files": {
+          "radio-state.json": {
+            "bytes": 4906,
+            "sha256": "c9fd1ea3d7a7cc892dd130967c7b9323af23abe8b053f07aa565a48061329778"
+          }
+        },
+        "archives": {}
+      },
+      "validatedShutdownJournal": true
+    },
+    {
+      "phase": "rotate",
+      "exitCode": 0,
+      "server": {
+        "kind": "folia",
+        "checks": {
+          "server_ready": true,
+          "plugin_enabled": true,
+          "design_examples_verified": true,
+          "status_command": true,
+          "p3_program_workspace": true,
+          "p3_replayable_simulation": true,
+          "p4_virtual_radio": true,
+          "p4_radio_protocol_pinned": true,
+          "p4_service_contract_pinned": true,
+          "p5_closed_ecology": true,
+          "p6_four_player_factory": true,
+          "p7_arena_catalog": true,
+          "p8_territory_match": true,
+          "p9_real_settlement_inactive": true,
+          "p10_signed_design_import": true,
+          "help_command": true,
+          "capabilities_command": true,
+          "missing_dependency_report": true,
+          "budget_command": true,
+          "plugin_disabled": true,
+          "clean_exit": true,
+          "no_plugin_startup_error": true,
+          "player_workflow": true
+        },
+        "passed": true,
+        "seconds": 44.23,
+        "server_sha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+        "plugin_sha256": "a399dc2565480b7d6003efbed986b30978b434406347ff86dc170871865967cd",
+        "log_sha256": "ca7f5f86c3a4a6947a6054ffce4726e8f03d8cec22ada61c2df6e0453fe02e24",
+        "java": "Picked up JAVA_TOOL_OPTIONS: -Xss256k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=32m -XX:MaxMetaspaceSize=256m -XX:CompressedClassSpaceSize=64m -XX:MaxDirectMemorySize=32m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20 -Djdk.nio.maxCachedBufferSize=262144\nopenjdk version \"21.0.13.0.2\" 2026-10-22 LTS\nOpenJDK Runtime Environment Microsoft-15780113 (build 21.0.13.0.2+1-LTS)\nOpenJDK 64-Bit Server VM Microsoft-15780113 (build 21.0.13.0.2+1-LTS, mixed mode, emulated-client, sharing)",
+        "launch_mode": "extracted-server-classpath",
+        "heap_mb": 384,
+        "jvm_args": [
+          "-XX:ActiveProcessorCount=2"
+        ],
+        "scope": "actual-server console lifecycle and automated offline clients; no human acceptance",
+        "player_workflow": {
+          "passed": true,
+          "kind": "folia",
+          "phase": "rotate",
+          "players": 3,
+          "humanAcceptance": false,
+          "checks": [
+            "restart_preserves_committed_bytes_history_and_fixed_identities_without_online_endpoints",
+            "non_operator_rotation_denied_without_history_changes",
+            "operator_rotation_atomically_archives_quiescent_history_and_preserves_online_endpoints",
+            "archived_duplicate_conflict_and_contract_identity_reuse_keep_history_unchanged",
+            "third_party_cannot_query_archived_contract_or_rotate",
+            "new_segment_delivery_and_acknowledgement_work_without_rejoining"
+          ],
+          "identities": {
+            "requester": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+            "provider": "26837485-de3f-3e2d-bac1-60c955601611",
+            "observer": "db5db395-5317-3fb6-908f-d9bc6d3dfe70"
+          },
+          "journalAtFinish": {
+            "document": {
+              "schemaVersion": 2,
+              "active": {
+                "schemaVersion": 1,
+                "radioProtocolId": "genesis:radio",
+                "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                "serviceProtocolId": "genesis:service",
+                "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "contractId": "genesis:service_contract",
+                "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+                "radio": {
+                  "tick": 680,
+                  "evidence": [
+                    {
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "sender": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "recipient": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "tick": 602,
+                      "sequence": 2001,
+                      "payload": {
+                        "sequence": "2001",
+                        "channel": "rotation",
+                        "value": "next_segment_payload"
+                      }
+                    }
+                  ],
+                  "acknowledged": [
+                    {
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "sender": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 2001
+                    }
+                  ],
+                  "pending": [],
+                  "events": [
+                    {
+                      "tick": 602,
+                      "type": "radio.sent",
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 2001
+                    },
+                    {
+                      "tick": 648,
+                      "type": "radio.acknowledged",
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 2001
+                    }
+                  ]
+                },
+                "contracts": {
+                  "tick": 680,
+                  "states": [],
+                  "received": [],
+                  "events": []
+                }
+              },
+              "archives": [
+                {
+                  "generation": 1,
+                  "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643",
+                  "bytes": 4906
+                }
+              ]
+            },
+            "files": {
+              "radio-state.json": {
+                "bytes": 1719,
+                "sha256": "930bbc4eec694bd8c6800a95401f93fc1aa5df92c9bcc745c895dd97f0f09577"
+              },
+              "radio-state.json.archives/segment-0001.json": {
+                "bytes": 4906,
+                "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643"
+              }
+            },
+            "archives": {
+              "radio-state.json.archives/segment-0001.json": {
+                "schemaVersion": 1,
+                "radioProtocolId": "genesis:radio",
+                "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                "serviceProtocolId": "genesis:service",
+                "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "contractId": "genesis:service_contract",
+                "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+                "radio": {
+                  "tick": 504,
+                  "evidence": [
+                    {
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 210,
+                      "sequence": 1001,
+                      "payload": {
+                        "sequence": "1001",
+                        "channel": "rotation",
+                        "value": "rotation_payload"
+                      }
+                    },
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 263,
+                      "sequence": 1002,
+                      "payload": {
+                        "contract": "rotation_order",
+                        "units": "3",
+                        "action": "offer"
+                      }
+                    },
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 303,
+                      "sequence": 1003,
+                      "payload": {
+                        "contract": "rotation_order",
+                        "units": "0",
+                        "action": "cancel"
+                      }
+                    }
+                  ],
+                  "acknowledged": [
+                    {
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1001
+                    },
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1002
+                    },
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1003
+                    }
+                  ],
+                  "pending": [],
+                  "events": [
+                    {
+                      "tick": 210,
+                      "type": "radio.sent",
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 1001
+                    },
+                    {
+                      "tick": 260,
+                      "type": "radio.acknowledged",
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1001
+                    },
+                    {
+                      "tick": 263,
+                      "type": "radio.sent",
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 1002
+                    },
+                    {
+                      "tick": 276,
+                      "type": "radio.acknowledged",
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1002
+                    },
+                    {
+                      "tick": 303,
+                      "type": "radio.sent",
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 1003
+                    },
+                    {
+                      "tick": 305,
+                      "type": "radio.acknowledged",
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1003
+                    }
+                  ]
+                },
+                "contracts": {
+                  "tick": 504,
+                  "states": [
+                    {
+                      "id": "rotation_order",
+                      "requester": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "provider": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "requestedUnits": 3,
+                      "fulfilledUnits": 0,
+                      "createdAt": 276,
+                      "expiresAt": 476,
+                      "state": "CANCELLED"
+                    }
+                  ],
+                  "received": [
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 263,
+                      "sequence": 1002,
+                      "payload": {
+                        "contract": "rotation_order",
+                        "units": "3",
+                        "action": "offer"
+                      }
+                    },
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 303,
+                      "sequence": 1003,
+                      "payload": {
+                        "contract": "rotation_order",
+                        "units": "0",
+                        "action": "cancel"
+                      }
+                    }
+                  ],
+                  "events": [
+                    {
+                      "tick": 276,
+                      "type": "contract.offer",
+                      "contractId": "rotation_order",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "units": 3,
+                      "state": "OFFERED",
+                      "sequence": 1002
+                    },
+                    {
+                      "tick": 305,
+                      "type": "contract.cancel",
+                      "contractId": "rotation_order",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "units": 0,
+                      "state": "CANCELLED",
+                      "sequence": 1003
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "log": "player-workflow.log"
+        }
+      },
+      "shutdownJournal": {
+        "document": {
+          "schemaVersion": 2,
+          "active": {
+            "schemaVersion": 1,
+            "radioProtocolId": "genesis:radio",
+            "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+            "serviceProtocolId": "genesis:service",
+            "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+            "contractId": "genesis:service_contract",
+            "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+            "radio": {
+              "tick": 703,
+              "evidence": [
+                {
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "sender": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "recipient": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "tick": 602,
+                  "sequence": 2001,
+                  "payload": {
+                    "sequence": "2001",
+                    "channel": "rotation",
+                    "value": "next_segment_payload"
+                  }
+                }
+              ],
+              "acknowledged": [
+                {
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "sender": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 2001
+                }
+              ],
+              "pending": [],
+              "events": [
+                {
+                  "tick": 602,
+                  "type": "radio.sent",
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 2001
+                },
+                {
+                  "tick": 648,
+                  "type": "radio.acknowledged",
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 2001
+                }
+              ]
+            },
+            "contracts": {
+              "tick": 703,
+              "states": [],
+              "received": [],
+              "events": []
+            }
+          },
+          "archives": [
+            {
+              "generation": 1,
+              "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643",
+              "bytes": 4906
+            }
+          ]
+        },
+        "files": {
+          "radio-state.json": {
+            "bytes": 1719,
+            "sha256": "560793223cb95a24496cb9ff13a2a9ea04f96eac1a2d37e1b1214500d774e9e4"
+          },
+          "radio-state.json.archives/segment-0001.json": {
+            "bytes": 4906,
+            "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643"
+          }
+        },
+        "archives": {
+          "radio-state.json.archives/segment-0001.json": {
+            "schemaVersion": 1,
+            "radioProtocolId": "genesis:radio",
+            "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+            "serviceProtocolId": "genesis:service",
+            "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+            "contractId": "genesis:service_contract",
+            "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+            "radio": {
+              "tick": 504,
+              "evidence": [
+                {
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 210,
+                  "sequence": 1001,
+                  "payload": {
+                    "sequence": "1001",
+                    "channel": "rotation",
+                    "value": "rotation_payload"
+                  }
+                },
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 263,
+                  "sequence": 1002,
+                  "payload": {
+                    "contract": "rotation_order",
+                    "units": "3",
+                    "action": "offer"
+                  }
+                },
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 303,
+                  "sequence": 1003,
+                  "payload": {
+                    "contract": "rotation_order",
+                    "units": "0",
+                    "action": "cancel"
+                  }
+                }
+              ],
+              "acknowledged": [
+                {
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1001
+                },
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1002
+                },
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1003
+                }
+              ],
+              "pending": [],
+              "events": [
+                {
+                  "tick": 210,
+                  "type": "radio.sent",
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 1001
+                },
+                {
+                  "tick": 260,
+                  "type": "radio.acknowledged",
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1001
+                },
+                {
+                  "tick": 263,
+                  "type": "radio.sent",
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 1002
+                },
+                {
+                  "tick": 276,
+                  "type": "radio.acknowledged",
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1002
+                },
+                {
+                  "tick": 303,
+                  "type": "radio.sent",
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 1003
+                },
+                {
+                  "tick": 305,
+                  "type": "radio.acknowledged",
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1003
+                }
+              ]
+            },
+            "contracts": {
+              "tick": 504,
+              "states": [
+                {
+                  "id": "rotation_order",
+                  "requester": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "provider": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "requestedUnits": 3,
+                  "fulfilledUnits": 0,
+                  "createdAt": 276,
+                  "expiresAt": 476,
+                  "state": "CANCELLED"
+                }
+              ],
+              "received": [
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 263,
+                  "sequence": 1002,
+                  "payload": {
+                    "contract": "rotation_order",
+                    "units": "3",
+                    "action": "offer"
+                  }
+                },
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 303,
+                  "sequence": 1003,
+                  "payload": {
+                    "contract": "rotation_order",
+                    "units": "0",
+                    "action": "cancel"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "tick": 276,
+                  "type": "contract.offer",
+                  "contractId": "rotation_order",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "units": 3,
+                  "state": "OFFERED",
+                  "sequence": 1002
+                },
+                {
+                  "tick": 305,
+                  "type": "contract.cancel",
+                  "contractId": "rotation_order",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "units": 0,
+                  "state": "CANCELLED",
+                  "sequence": 1003
+                }
+              ]
+            }
+          }
+        }
+      },
+      "validatedShutdownJournal": true
+    },
+    {
+      "phase": "verify",
+      "exitCode": 0,
+      "server": {
+        "kind": "folia",
+        "checks": {
+          "server_ready": true,
+          "plugin_enabled": true,
+          "design_examples_verified": true,
+          "status_command": true,
+          "p3_program_workspace": true,
+          "p3_replayable_simulation": true,
+          "p4_virtual_radio": true,
+          "p4_radio_protocol_pinned": true,
+          "p4_service_contract_pinned": true,
+          "p5_closed_ecology": true,
+          "p6_four_player_factory": true,
+          "p7_arena_catalog": true,
+          "p8_territory_match": true,
+          "p9_real_settlement_inactive": true,
+          "p10_signed_design_import": true,
+          "help_command": true,
+          "capabilities_command": true,
+          "missing_dependency_report": true,
+          "budget_command": true,
+          "plugin_disabled": true,
+          "clean_exit": true,
+          "no_plugin_startup_error": true,
+          "player_workflow": true
+        },
+        "passed": true,
+        "seconds": 43.77,
+        "server_sha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+        "plugin_sha256": "a399dc2565480b7d6003efbed986b30978b434406347ff86dc170871865967cd",
+        "log_sha256": "21cb53f149e20674976cf83b41f75c406315b45327beff170c2d4a045499c6f6",
+        "java": "Picked up JAVA_TOOL_OPTIONS: -Xss256k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=32m -XX:MaxMetaspaceSize=256m -XX:CompressedClassSpaceSize=64m -XX:MaxDirectMemorySize=32m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20 -Djdk.nio.maxCachedBufferSize=262144\nopenjdk version \"21.0.13.0.2\" 2026-10-22 LTS\nOpenJDK Runtime Environment Microsoft-15780113 (build 21.0.13.0.2+1-LTS)\nOpenJDK 64-Bit Server VM Microsoft-15780113 (build 21.0.13.0.2+1-LTS, mixed mode, emulated-client, sharing)",
+        "launch_mode": "extracted-server-classpath",
+        "heap_mb": 384,
+        "jvm_args": [
+          "-XX:ActiveProcessorCount=2"
+        ],
+        "scope": "actual-server console lifecycle and automated offline clients; no human acceptance",
+        "player_workflow": {
+          "passed": true,
+          "kind": "folia",
+          "phase": "verify",
+          "players": 3,
+          "humanAcceptance": false,
+          "checks": [
+            "restart_preserves_committed_bytes_history_and_fixed_identities_without_online_endpoints",
+            "non_operator_rotation_denied_without_history_changes",
+            "operator_rotation_atomically_archives_quiescent_history_and_preserves_online_endpoints",
+            "archived_duplicate_conflict_and_contract_identity_reuse_keep_history_unchanged",
+            "first_archive_contract_survives_restart_and_second_rotation_preserves_second_segment_identity",
+            "third_party_cannot_query_archived_contract_or_rotate",
+            "new_segment_delivery_and_acknowledgement_work_without_rejoining"
+          ],
+          "identities": {
+            "requester": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+            "provider": "26837485-de3f-3e2d-bac1-60c955601611",
+            "observer": "db5db395-5317-3fb6-908f-d9bc6d3dfe70"
+          },
+          "journalAtFinish": {
+            "document": {
+              "schemaVersion": 2,
+              "active": {
+                "schemaVersion": 1,
+                "radioProtocolId": "genesis:radio",
+                "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                "serviceProtocolId": "genesis:service",
+                "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "contractId": "genesis:service_contract",
+                "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+                "radio": {
+                  "tick": 1060,
+                  "evidence": [
+                    {
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 1000,
+                      "sequence": 3001,
+                      "payload": {
+                        "value": "after_second_rotation",
+                        "channel": "rotation",
+                        "sequence": "3001"
+                      }
+                    }
+                  ],
+                  "acknowledged": [
+                    {
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 3001
+                    }
+                  ],
+                  "pending": [],
+                  "events": [
+                    {
+                      "tick": 1000,
+                      "type": "radio.sent",
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 3001
+                    },
+                    {
+                      "tick": 1046,
+                      "type": "radio.acknowledged",
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 3001
+                    }
+                  ]
+                },
+                "contracts": {
+                  "tick": 1060,
+                  "states": [],
+                  "received": [],
+                  "events": []
+                }
+              },
+              "archives": [
+                {
+                  "generation": 1,
+                  "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643",
+                  "bytes": 4906
+                },
+                {
+                  "generation": 2,
+                  "sha256": "b500f70ac397c6a07980e3e73998b675e524bd9c6baca29b53311af43bf9a288",
+                  "bytes": 1571
+                }
+              ]
+            },
+            "files": {
+              "radio-state.json": {
+                "bytes": 1831,
+                "sha256": "209b00ed85960d525220e46adea11b1689f1e9fe20f92ff3aa11d8cb9d805c79"
+              },
+              "radio-state.json.archives/segment-0001.json": {
+                "bytes": 4906,
+                "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643"
+              },
+              "radio-state.json.archives/segment-0002.json": {
+                "bytes": 1571,
+                "sha256": "b500f70ac397c6a07980e3e73998b675e524bd9c6baca29b53311af43bf9a288"
+              }
+            },
+            "archives": {
+              "radio-state.json.archives/segment-0001.json": {
+                "schemaVersion": 1,
+                "radioProtocolId": "genesis:radio",
+                "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                "serviceProtocolId": "genesis:service",
+                "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "contractId": "genesis:service_contract",
+                "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+                "radio": {
+                  "tick": 504,
+                  "evidence": [
+                    {
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 210,
+                      "sequence": 1001,
+                      "payload": {
+                        "sequence": "1001",
+                        "channel": "rotation",
+                        "value": "rotation_payload"
+                      }
+                    },
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 263,
+                      "sequence": 1002,
+                      "payload": {
+                        "contract": "rotation_order",
+                        "units": "3",
+                        "action": "offer"
+                      }
+                    },
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 303,
+                      "sequence": 1003,
+                      "payload": {
+                        "contract": "rotation_order",
+                        "units": "0",
+                        "action": "cancel"
+                      }
+                    }
+                  ],
+                  "acknowledged": [
+                    {
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1001
+                    },
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1002
+                    },
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1003
+                    }
+                  ],
+                  "pending": [],
+                  "events": [
+                    {
+                      "tick": 210,
+                      "type": "radio.sent",
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 1001
+                    },
+                    {
+                      "tick": 260,
+                      "type": "radio.acknowledged",
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1001
+                    },
+                    {
+                      "tick": 263,
+                      "type": "radio.sent",
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 1002
+                    },
+                    {
+                      "tick": 276,
+                      "type": "radio.acknowledged",
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1002
+                    },
+                    {
+                      "tick": 303,
+                      "type": "radio.sent",
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 1003
+                    },
+                    {
+                      "tick": 305,
+                      "type": "radio.acknowledged",
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 1003
+                    }
+                  ]
+                },
+                "contracts": {
+                  "tick": 504,
+                  "states": [
+                    {
+                      "id": "rotation_order",
+                      "requester": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "provider": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "requestedUnits": 3,
+                      "fulfilledUnits": 0,
+                      "createdAt": 276,
+                      "expiresAt": 476,
+                      "state": "CANCELLED"
+                    }
+                  ],
+                  "received": [
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 263,
+                      "sequence": 1002,
+                      "payload": {
+                        "contract": "rotation_order",
+                        "units": "3",
+                        "action": "offer"
+                      }
+                    },
+                    {
+                      "protocol": {
+                        "value": "genesis:service"
+                      },
+                      "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                      "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "tick": 303,
+                      "sequence": 1003,
+                      "payload": {
+                        "contract": "rotation_order",
+                        "units": "0",
+                        "action": "cancel"
+                      }
+                    }
+                  ],
+                  "events": [
+                    {
+                      "tick": 276,
+                      "type": "contract.offer",
+                      "contractId": "rotation_order",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "units": 3,
+                      "state": "OFFERED",
+                      "sequence": 1002
+                    },
+                    {
+                      "tick": 305,
+                      "type": "contract.cancel",
+                      "contractId": "rotation_order",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "units": 0,
+                      "state": "CANCELLED",
+                      "sequence": 1003
+                    }
+                  ]
+                }
+              },
+              "radio-state.json.archives/segment-0002.json": {
+                "schemaVersion": 1,
+                "radioProtocolId": "genesis:radio",
+                "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                "serviceProtocolId": "genesis:service",
+                "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                "contractId": "genesis:service_contract",
+                "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+                "radio": {
+                  "tick": 876,
+                  "evidence": [
+                    {
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "sender": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "recipient": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "tick": 602,
+                      "sequence": 2001,
+                      "payload": {
+                        "value": "next_segment_payload",
+                        "channel": "rotation",
+                        "sequence": "2001"
+                      }
+                    }
+                  ],
+                  "acknowledged": [
+                    {
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "sender": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 2001
+                    }
+                  ],
+                  "pending": [],
+                  "events": [
+                    {
+                      "tick": 602,
+                      "type": "radio.sent",
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "sequence": 2001
+                    },
+                    {
+                      "tick": 648,
+                      "type": "radio.acknowledged",
+                      "protocol": {
+                        "value": "genesis:radio"
+                      },
+                      "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                      "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                      "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                      "sequence": 2001
+                    }
+                  ]
+                },
+                "contracts": {
+                  "tick": 876,
+                  "states": [],
+                  "received": [],
+                  "events": []
+                }
+              }
+            }
+          },
+          "log": "player-workflow.log"
+        }
+      },
+      "shutdownJournal": {
+        "document": {
+          "schemaVersion": 2,
+          "active": {
+            "schemaVersion": 1,
+            "radioProtocolId": "genesis:radio",
+            "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+            "serviceProtocolId": "genesis:service",
+            "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+            "contractId": "genesis:service_contract",
+            "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+            "radio": {
+              "tick": 1069,
+              "evidence": [
+                {
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 1000,
+                  "sequence": 3001,
+                  "payload": {
+                    "value": "after_second_rotation",
+                    "channel": "rotation",
+                    "sequence": "3001"
+                  }
+                }
+              ],
+              "acknowledged": [
+                {
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 3001
+                }
+              ],
+              "pending": [],
+              "events": [
+                {
+                  "tick": 1000,
+                  "type": "radio.sent",
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 3001
+                },
+                {
+                  "tick": 1046,
+                  "type": "radio.acknowledged",
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 3001
+                }
+              ]
+            },
+            "contracts": {
+              "tick": 1069,
+              "states": [],
+              "received": [],
+              "events": []
+            }
+          },
+          "archives": [
+            {
+              "generation": 1,
+              "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643",
+              "bytes": 4906
+            },
+            {
+              "generation": 2,
+              "sha256": "b500f70ac397c6a07980e3e73998b675e524bd9c6baca29b53311af43bf9a288",
+              "bytes": 1571
+            }
+          ]
+        },
+        "files": {
+          "radio-state.json": {
+            "bytes": 1831,
+            "sha256": "52bd328c972b81cb535862a4ab76c7c9f7e9a4048cf0cfcdd3a744cd02ade858"
+          },
+          "radio-state.json.archives/segment-0001.json": {
+            "bytes": 4906,
+            "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643"
+          },
+          "radio-state.json.archives/segment-0002.json": {
+            "bytes": 1571,
+            "sha256": "b500f70ac397c6a07980e3e73998b675e524bd9c6baca29b53311af43bf9a288"
+          }
+        },
+        "archives": {
+          "radio-state.json.archives/segment-0001.json": {
+            "schemaVersion": 1,
+            "radioProtocolId": "genesis:radio",
+            "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+            "serviceProtocolId": "genesis:service",
+            "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+            "contractId": "genesis:service_contract",
+            "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+            "radio": {
+              "tick": 504,
+              "evidence": [
+                {
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 210,
+                  "sequence": 1001,
+                  "payload": {
+                    "sequence": "1001",
+                    "channel": "rotation",
+                    "value": "rotation_payload"
+                  }
+                },
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 263,
+                  "sequence": 1002,
+                  "payload": {
+                    "contract": "rotation_order",
+                    "units": "3",
+                    "action": "offer"
+                  }
+                },
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 303,
+                  "sequence": 1003,
+                  "payload": {
+                    "contract": "rotation_order",
+                    "units": "0",
+                    "action": "cancel"
+                  }
+                }
+              ],
+              "acknowledged": [
+                {
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1001
+                },
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1002
+                },
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1003
+                }
+              ],
+              "pending": [],
+              "events": [
+                {
+                  "tick": 210,
+                  "type": "radio.sent",
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 1001
+                },
+                {
+                  "tick": 260,
+                  "type": "radio.acknowledged",
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1001
+                },
+                {
+                  "tick": 263,
+                  "type": "radio.sent",
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 1002
+                },
+                {
+                  "tick": 276,
+                  "type": "radio.acknowledged",
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1002
+                },
+                {
+                  "tick": 303,
+                  "type": "radio.sent",
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 1003
+                },
+                {
+                  "tick": 305,
+                  "type": "radio.acknowledged",
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 1003
+                }
+              ]
+            },
+            "contracts": {
+              "tick": 504,
+              "states": [
+                {
+                  "id": "rotation_order",
+                  "requester": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "provider": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "requestedUnits": 3,
+                  "fulfilledUnits": 0,
+                  "createdAt": 276,
+                  "expiresAt": 476,
+                  "state": "CANCELLED"
+                }
+              ],
+              "received": [
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 263,
+                  "sequence": 1002,
+                  "payload": {
+                    "contract": "rotation_order",
+                    "units": "3",
+                    "action": "offer"
+                  }
+                },
+                {
+                  "protocol": {
+                    "value": "genesis:service"
+                  },
+                  "protocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+                  "sender": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "recipient": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "tick": 303,
+                  "sequence": 1003,
+                  "payload": {
+                    "contract": "rotation_order",
+                    "units": "0",
+                    "action": "cancel"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "tick": 276,
+                  "type": "contract.offer",
+                  "contractId": "rotation_order",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "units": 3,
+                  "state": "OFFERED",
+                  "sequence": 1002
+                },
+                {
+                  "tick": 305,
+                  "type": "contract.cancel",
+                  "contractId": "rotation_order",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "units": 0,
+                  "state": "CANCELLED",
+                  "sequence": 1003
+                }
+              ]
+            }
+          },
+          "radio-state.json.archives/segment-0002.json": {
+            "schemaVersion": 1,
+            "radioProtocolId": "genesis:radio",
+            "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+            "serviceProtocolId": "genesis:service",
+            "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+            "contractId": "genesis:service_contract",
+            "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+            "radio": {
+              "tick": 876,
+              "evidence": [
+                {
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "sender": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "recipient": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "tick": 602,
+                  "sequence": 2001,
+                  "payload": {
+                    "value": "next_segment_payload",
+                    "channel": "rotation",
+                    "sequence": "2001"
+                  }
+                }
+              ],
+              "acknowledged": [
+                {
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "sender": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 2001
+                }
+              ],
+              "pending": [],
+              "events": [
+                {
+                  "tick": 602,
+                  "type": "radio.sent",
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "actor": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "peer": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "sequence": 2001
+                },
+                {
+                  "tick": 648,
+                  "type": "radio.acknowledged",
+                  "protocol": {
+                    "value": "genesis:radio"
+                  },
+                  "protocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+                  "actor": "f1b041fd-32c0-37d1-8a14-d04bce2f870d",
+                  "peer": "26837485-de3f-3e2d-bac1-60c955601611",
+                  "sequence": 2001
+                }
+              ]
+            },
+            "contracts": {
+              "tick": 876,
+              "states": [],
+              "received": [],
+              "events": []
+            }
+          }
+        }
+      },
+      "validatedShutdownJournal": true
+    }
+  ],
+  "withObserver": true,
+  "inputs": {
+    "serverSha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+    "pluginSha256": "a399dc2565480b7d6003efbed986b30978b434406347ff86dc170871865967cd"
+  },
+  "scope": "Three normal boots, two fixed offline clients and optional third-party permissions; bounded rotation, archived identities and byte-preserved recovery. No forced crash, saturation, cross-region, human or performance acceptance.",
+  "seconds": 159.34,
+  "artifacts": {
+    "prepare/client-journal/radio-state.json": {
+      "bytes": 4906,
+      "sha256": "4aaf881a419fedb65705de2e35939f07a53f4c446d6af6a1dcdd2c16e129bc16"
+    },
+    "prepare/client-state.json": {
+      "bytes": 315,
+      "sha256": "f66ff15ef289b2388bf11853fa4443b718fe581428664599cf95d7994b42b57c"
+    },
+    "prepare/harness.log": {
+      "bytes": 11319,
+      "sha256": "fb106afa6c11e8fb43d3c5fd59753729b9a28340d95749e556a7a8cbaf8b9e6e"
+    },
+    "prepare/ops.json": {
+      "bytes": 136,
+      "sha256": "21c4bddf4b125abc862b8edfbe291ae8315d79f489dfdf45adfa63faba39233d"
+    },
+    "prepare/player-workflow-result.json": {
+      "bytes": 8644,
+      "sha256": "239074ad7479b07725908ce65b8e4b6ee41c45ce651673275836a05aacd5dfa3"
+    },
+    "prepare/player-workflow.log": {
+      "bytes": 8894,
+      "sha256": "55cabf453acfcc63a6621672545537170884cadcad63a5543c6c411125742b91"
+    },
+    "prepare/shutdown-journal/radio-state.json": {
+      "bytes": 4906,
+      "sha256": "c9fd1ea3d7a7cc892dd130967c7b9323af23abe8b053f07aa565a48061329778"
+    },
+    "prepare/smoke-console.log": {
+      "bytes": 22799,
+      "sha256": "f57a30d6680785268f92d3916f7c5da03cd291f2d94c993869251616f43f8bdb"
+    },
+    "prepare/smoke-result.json": {
+      "bytes": 11319,
+      "sha256": "fb106afa6c11e8fb43d3c5fd59753729b9a28340d95749e556a7a8cbaf8b9e6e"
+    },
+    "rotate/client-journal/radio-state.json": {
+      "bytes": 1719,
+      "sha256": "930bbc4eec694bd8c6800a95401f93fc1aa5df92c9bcc745c895dd97f0f09577"
+    },
+    "rotate/client-journal/radio-state.json.archives/segment-0001.json": {
+      "bytes": 4906,
+      "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643"
+    },
+    "rotate/client-state.json": {
+      "bytes": 315,
+      "sha256": "f66ff15ef289b2388bf11853fa4443b718fe581428664599cf95d7994b42b57c"
+    },
+    "rotate/harness.log": {
+      "bytes": 15201,
+      "sha256": "ebd881d4b1c69f22d735ed6db5e07df03e222ff9e01388f2f82db7b88c530b7b"
+    },
+    "rotate/ops.json": {
+      "bytes": 136,
+      "sha256": "21c4bddf4b125abc862b8edfbe291ae8315d79f489dfdf45adfa63faba39233d"
+    },
+    "rotate/player-workflow-result.json": {
+      "bytes": 12264,
+      "sha256": "72b6095b0993d71d8d4dec8e28693e5315bf705872eb46a06a719d29650fbd44"
+    },
+    "rotate/player-workflow.log": {
+      "bytes": 12601,
+      "sha256": "028aac563dccbaf40c60edd98c18b05edca0d056fd4ea716df3726f608fce7f7"
+    },
+    "rotate/shutdown-journal/radio-state.json": {
+      "bytes": 1719,
+      "sha256": "560793223cb95a24496cb9ff13a2a9ea04f96eac1a2d37e1b1214500d774e9e4"
+    },
+    "rotate/shutdown-journal/radio-state.json.archives/segment-0001.json": {
+      "bytes": 4906,
+      "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643"
+    },
+    "rotate/smoke-console.log": {
+      "bytes": 21888,
+      "sha256": "ca7f5f86c3a4a6947a6054ffce4726e8f03d8cec22ada61c2df6e0453fe02e24"
+    },
+    "rotate/smoke-result.json": {
+      "bytes": 15201,
+      "sha256": "ebd881d4b1c69f22d735ed6db5e07df03e222ff9e01388f2f82db7b88c530b7b"
+    },
+    "verify/client-journal/radio-state.json": {
+      "bytes": 1831,
+      "sha256": "209b00ed85960d525220e46adea11b1689f1e9fe20f92ff3aa11d8cb9d805c79"
+    },
+    "verify/client-journal/radio-state.json.archives/segment-0001.json": {
+      "bytes": 4906,
+      "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643"
+    },
+    "verify/client-journal/radio-state.json.archives/segment-0002.json": {
+      "bytes": 1571,
+      "sha256": "b500f70ac397c6a07980e3e73998b675e524bd9c6baca29b53311af43bf9a288"
+    },
+    "verify/client-state.json": {
+      "bytes": 315,
+      "sha256": "f66ff15ef289b2388bf11853fa4443b718fe581428664599cf95d7994b42b57c"
+    },
+    "verify/harness.log": {
+      "bytes": 18467,
+      "sha256": "0c13337c2670987ed5c9c66dd078a64379100fa3d6c5c1387774b5694271f119"
+    },
+    "verify/ops.json": {
+      "bytes": 136,
+      "sha256": "21c4bddf4b125abc862b8edfbe291ae8315d79f489dfdf45adfa63faba39233d"
+    },
+    "verify/player-workflow-result.json": {
+      "bytes": 15290,
+      "sha256": "18cbbb9c90ae62e6c2442a4bb6a278ee1fc8d384e2175ad847e355aa427b55a5"
+    },
+    "verify/player-workflow.log": {
+      "bytes": 15707,
+      "sha256": "171758252b6dfd2b528fae05c4f26e83edabfd84135ddd7005808388c029e973"
+    },
+    "verify/shutdown-journal/radio-state.json": {
+      "bytes": 1831,
+      "sha256": "52bd328c972b81cb535862a4ab76c7c9f7e9a4048cf0cfcdd3a744cd02ade858"
+    },
+    "verify/shutdown-journal/radio-state.json.archives/segment-0001.json": {
+      "bytes": 4906,
+      "sha256": "3499bd4346a77f30f48cb33abad0137abe75cda07d7c90d37fa967c7d0e19643"
+    },
+    "verify/shutdown-journal/radio-state.json.archives/segment-0002.json": {
+      "bytes": 1571,
+      "sha256": "b500f70ac397c6a07980e3e73998b675e524bd9c6baca29b53311af43bf9a288"
+    },
+    "verify/smoke-console.log": {
+      "bytes": 22267,
+      "sha256": "21cb53f149e20674976cf83b41f75c406315b45327beff170c2d4a045499c6f6"
+    },
+    "verify/smoke-result.json": {
+      "bytes": 18467,
+      "sha256": "0c13337c2670987ed5c9c66dd078a64379100fa3d6c5c1387774b5694271f119"
+    }
+  }
+}

@@ -15,6 +15,19 @@ python scripts/build_release_candidate.py --version 4.0.0-rc.5 --java java \
 
 可指定新的 `--output-directory` 和 `--evidence-file` 来进行独立重复构建。默认输出 `.work/releases/<version>`，证据为 `docs/evidence/p11/release-candidate-<version>.json`。内存受限主机可显式设置 `--fork-count 0` 和合适的 `MAVEN_OPTS`；证据记录实际选择，不把受限内存测试当作生产性能结论。
 
+若当前环境没有 Paper/Folia 服务端或不能承担实服启动，可只生成工程证据，不伪造实服结果：
+
+```sh
+python scripts/refresh_p11_evidence.py --java java --build-only --fork-count 0 \
+  --evidence-directory .work/p11-build-only-evidence
+```
+
+该模式仍执行 `clean verify`、边界检查、CycloneDX SBOM 校验、Ed25519/设计包签名自检和有界 Arena 容量探针，并在 `summary.json` 写入工件哈希、测试计数与明确的 `serverSmoke.skipped` 范围。它不需要服务端 JAR，也不代表 Paper/Folia 生命周期、生产容量、真人留存或正式发行签名；需要实服证据时，去掉 `--build-only` 并同时提供两个服务端 JAR。
+
+`--build-only` 与玩家工作流、持续实服负载参数互斥。`--fork-count 0` 在 Maven 进程内运行测试，可配合受限的 `MAVEN_OPTS`；默认 `1` 使用测试子进程。证据目录必须尚不存在，省略时会在 `docs/evidence/p11/runs/` 下创建独立时间戳目录。汇总只统计本轮构建的基础模块，拒绝空、失败或跳过的测试以及模块或版本不符的 SBOM。
+
+CycloneDX 的聚合目标要求 Maven 在线模式；`-o` 即使完成全部测试也会跳过 SBOM。缺少 SBOM 时证据生成失败，不能将测试成功记作完整构建流水线成功。2026-11-27 已实际运行build-only：683项基础模块测试、61组件SBOM、边界/容量探针及两项临时密钥签名自检通过；未选中的三个扩展旧报告未计入。
+
 ## 来源与依赖
 
 源码树哈希覆盖基础模块、显式选择的扩展模块、Maven Wrapper、`.gitattributes`、构建脚本和本次需要的 API 准备脚本/源码锁/补丁。复制时排除旧 `target` 与 Python bytecode。全部所选模块的 reactor parent 版本在隔离副本内统一改写。
@@ -52,3 +65,5 @@ Windows 调用 `mvnw.cmd`；POSIX 显式调用 `sh mvnw`，不依赖 checkout �
 已完成的本地三扩展候选为 [RC5](RELEASE_CANDIDATE_RC5.md)：两次各634项测试，四个独立插件包和SBOM逐字节一致；依赖准备、签名/锁与实际Paper/Folia探针的范围和证据分别记录。
 
 后续CI按workflow run number使用`4.0.0-ci.<run number>`，避免新的源码仍生成同名RC5。首次接入候选构建的run `45793130651`保留当时`4.0.0-rc.5`的独立证据；正式候选版本仍由调用者显式指定。
+
+2026-11-27 新构建器从隔离副本实际生成未签署的基础开发验证包`4.0.0-validation.20261127`，683项测试、88份报告通过，并复核原始输入树哈希。该包未选择扩展，未进行第二次可复现构建或该候选的服务器回归；P4开发服务器使用另存的SNAPSHOT工件。输入副本、测试报告、包/SBOM哈希与dirty工作树来源记录见`evidence/p11/closure-hardening-20261127/p11-candidate/candidate-evidence.json`，不替换历史RC5或代表正式发行。

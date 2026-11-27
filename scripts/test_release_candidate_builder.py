@@ -12,6 +12,59 @@ import build_release_candidate as builder
 
 
 class ReleaseCandidateBuilderTest(unittest.TestCase):
+    def test_plugin_descriptor_accepts_each_scalar_style_and_line_ending(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            jar = Path(temporary) / 'plugin.jar'
+            for field in ("version: '4.0.0-rc.5'", 'version: "4.0.0-rc.5"',
+                          'version: 4.0.0-rc.5', "version: '4.0.0-rc.5' # candidate"):
+                for newline in ('\n', '\r\n'):
+                    with self.subTest(field=field, newline=newline):
+                        with zipfile.ZipFile(jar, 'w') as archive:
+                            archive.writestr('plugin.yml', newline.join(('name: StarGenesis', field, '')))
+                            archive.writestr('dev/stargenesis/cookery/Bridge.class', b'class-byte-fixture')
+                        builder.verified_plugin(jar, '4.0.0-rc.5', 'stargenesis-cookery')
+
+    def test_plugin_descriptor_requires_one_actual_version_field(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            jar=Path(temporary)/'plugin.jar'
+            for descriptor in (
+                "name: StarGenesis\nother: \"version: '4.0.0-rc.5'\"\n",
+                "version: '4.0.0-rc.5'\nversion: '4.0.0-rc.5'\n",
+                "version: '4.0.0-rc.5'\nversion: [invalid]\n",
+                "version: '4.0.0-rc.5'\nversion : \n",
+                "version: 4.0.0-rc.5-other\n",
+            ):
+                with zipfile.ZipFile(jar,'w') as archive:
+                    archive.writestr('plugin.yml',descriptor)
+                    archive.writestr('dev/stargenesis/cookery/Bridge.class',b'class-byte-fixture')
+                with self.assertRaises(RuntimeError):
+                    builder.verified_plugin(jar,'4.0.0-rc.5','stargenesis-cookery')
+
+    def test_sbom_is_bound_to_selected_reactor_modules_and_candidate_version(self):
+        modules=(*builder.MODULES,'stargenesis-cookery')
+        sbom={
+            'bomFormat':'CycloneDX','specVersion':'1.6','version':1,
+            'metadata':{'component':{'group':'dev.stargenesis','name':'stargenesis-parent','version':'4.0.0-rc.5'}},
+            'components':[{'group':'dev.stargenesis','name':module,'version':'4.0.0-rc.5'}
+                          for module in modules],
+        }
+        self.assertEqual({'format':'CycloneDX','specVersion':'1.6','components':len(modules)},
+                         builder.validate_sbom(sbom,'4.0.0-rc.5',modules))
+        for mutation in ('missing-module','unexpected-module','wrong-module-version','wrong-parent-version',
+                         'wrong-parent-group','duplicate-module','boolean-version','empty-components'):
+            altered=json.loads(json.dumps(sbom))
+            if mutation=='missing-module': altered['components'].pop()
+            elif mutation=='unexpected-module': altered['components'].append(
+                {'group':'dev.stargenesis','name':'stargenesis-helstera','version':'4.0.0-rc.5'})
+            elif mutation=='wrong-module-version': altered['components'][0]['version']='4.0.0-SNAPSHOT'
+            elif mutation=='wrong-parent-version': altered['metadata']['component']['version']='4.0.0-SNAPSHOT'
+            elif mutation=='wrong-parent-group': altered['metadata']['component']['group']='unrelated'
+            elif mutation=='duplicate-module': altered['components'].append(altered['components'][0].copy())
+            elif mutation=='boolean-version': altered['version']=True
+            else: altered['components']=[]
+            with self.assertRaises(RuntimeError, msg=mutation):
+                builder.validate_sbom(altered,'4.0.0-rc.5',modules)
+
     def test_missing_wrong_version_and_bundled_provider_jars_are_refused(self):
         with tempfile.TemporaryDirectory() as temporary:
             jar=Path(temporary)/'plugin.jar'

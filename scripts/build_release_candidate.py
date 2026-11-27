@@ -85,6 +85,60 @@ def tree_sha256(root: Path) -> str:
     return digest.hexdigest()
 
 
+def git_provenance(root: Path) -> dict[str, object]:
+    try:
+        revision = subprocess.run(
+            ["git", "rev-parse", "--verify", "HEAD"], cwd=root, check=True,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
+        ).stdout.strip()
+        status = subprocess.run(
+            ["git", "status", "--porcelain=v1", "--untracked-files=all"], cwd=root, check=True,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {"available": False, "reason": "Git metadata could not be read; sourceTreeSha256 remains authoritative."}
+    return {
+        "available": True,
+        "revision": revision,
+        "workingTreeClean": not status,
+        "statusSha256": hashlib.sha256(status.encode("utf-8")).hexdigest(),
+        "statusEntries": status.splitlines(),
+    }
+
+
+def validate_sbom(sbom: object, version: str, modules: tuple[str, ...]) -> dict[str, object]:
+    if not isinstance(sbom, dict) or sbom.get("bomFormat") != "CycloneDX" or sbom.get("specVersion") != "1.6":
+        raise RuntimeError("Release candidate SBOM is not CycloneDX 1.6")
+    components = sbom.get("components")
+    metadata = sbom.get("metadata")
+    metadata_component = metadata.get("component") if isinstance(metadata, dict) else None
+    if (not isinstance(components, list) or not components
+            or not isinstance(metadata_component, dict)
+            or metadata_component.get("group") != "dev.stargenesis"
+            or metadata_component.get("name") != "stargenesis-parent"
+            or metadata_component.get("version") != version
+            or type(sbom.get("version")) is not int or sbom["version"] < 1):
+        raise RuntimeError("Release candidate SBOM is missing its versioned reactor metadata or components")
+    project_entries = [
+        component for component in components
+        if isinstance(component, dict)
+        and component.get("group") == "dev.stargenesis"
+        and isinstance(component.get("name"), str)
+        and component["name"].startswith("stargenesis-")
+    ]
+    project_components = {component["name"]: component for component in project_entries}
+    missing = set(modules) - project_components.keys()
+    unexpected = project_components.keys() - set(modules)
+    wrong_version = [name for name in set(modules) & project_components.keys()
+                     if project_components[name].get("version") != version]
+    if missing or unexpected or wrong_version or len(project_components) != len(project_entries):
+        raise RuntimeError(
+            "Release candidate SBOM module set/version mismatch: "
+            f"missing={sorted(missing)}, unexpected={sorted(unexpected)}, wrongVersion={sorted(wrong_version)}"
+        )
+    return {"format": sbom["bomFormat"], "specVersion": sbom["specVersion"], "components": len(components)}
+
+
 def path_label(path: Path, root: Path) -> str:
     try:
         return str(path.relative_to(root))
@@ -140,6 +194,8 @@ def copy_build_inputs(root: Path, destination: Path, profiles=()) -> None:
 
 def test_totals(root: Path, modules=None) -> dict[str, int]:
     reports = sorted(root.glob("stargenesis-*/target/surefire-reports/TEST-*.xml"))
+    if modules is not None:
+        reports = [report for report in reports if report.relative_to(root).parts[0] in modules]
     if not reports:
         raise RuntimeError("Release candidate build produced no Surefire reports")
     if modules is not None:
@@ -212,7 +268,12 @@ def verified_plugin(path: Path, version: str, module: str) -> None:
         raise RuntimeError(f"Selected release plugin is missing: {module}")
     with zipfile.ZipFile(path) as archive:
         descriptor = archive.read("plugin.yml").decode("utf-8")
-        if f"version: '{version}'" not in descriptor:
+        version_lines = [line for line in descriptor.splitlines() if re.match(r"^version[ \t]*:", line)]
+        match = re.fullmatch(
+            r"version[ \t]*:[ \t]*(?:'([^']*)'|\"([^\"]*)\"|([^#\s]+))[ \t]*(?:#.*)?",
+            version_lines[0],
+        ) if len(version_lines) == 1 else None
+        if match is None or next(value for value in match.groups() if value is not None) != version:
             raise RuntimeError(f"Release plugin descriptor version mismatch: {module}")
         classes = [name for name in archive.namelist() if name.endswith(".class")]
         if not classes:
@@ -266,6 +327,7 @@ def main() -> None:
 
     profiles = normalized_profiles(args.profile)
     modules = selected_modules(profiles)
+    vcs = git_provenance(root)
     copy_build_inputs(root, build_root, profiles)
     source_version = project_version(build_root / "pom.xml")
     source_tree_hash = tree_sha256(build_root)
@@ -283,8 +345,7 @@ def main() -> None:
     if not sbom_source.is_file() or not jar_source.is_file():
         raise RuntimeError("Release candidate JAR or aggregate SBOM is missing")
     sbom = json.loads(sbom_source.read_text(encoding="utf-8"))
-    if sbom.get("bomFormat") != "CycloneDX" or sbom.get("specVersion") != "1.6":
-        raise RuntimeError("Release candidate SBOM is not CycloneDX 1.6")
+    sbom_summary = validate_sbom(sbom, args.version, modules)
     plugins = {"stargenesis-paper": (jar_source, "StarGenesis")}
     for profile in profiles:
         module, name = PROFILES[profile]
@@ -332,6 +393,7 @@ def main() -> None:
                                       check=True, capture_output=True, text=True, timeout=30).stderr.strip(),
         "mavenOpts": os.environ.get("MAVEN_OPTS", ""),
         "isolatedSourceCopy": True,
+        "vcs": vcs,
         "sourceVersion": source_version,
         "sourceTreeSha256": source_tree_hash,
         "tests": tests,
@@ -342,9 +404,7 @@ def main() -> None:
         },
         "artifacts": artifacts,
         "sbom": {
-            "format": sbom["bomFormat"],
-            "specVersion": sbom["specVersion"],
-            "components": len(sbom.get("components", [])),
+            **sbom_summary,
             "file": path_label(sbom_output, root),
             "sha256": sha256(sbom_output),
         },

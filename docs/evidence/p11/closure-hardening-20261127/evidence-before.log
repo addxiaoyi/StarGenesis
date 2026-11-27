@@ -1,0 +1,78 @@
+usage: refresh_p11_evidence.py [-h] [--java JAVA]
+                               [--paper-server-jar PAPER_SERVER_JAR]
+                               [--folia-server-jar FOLIA_SERVER_JAR]
+                               [--build-only]
+                               [--paper-directory PAPER_DIRECTORY]
+                               [--folia-directory FOLIA_DIRECTORY]
+                               [--player-workflow]
+                               [--player-workflow-directory PLAYER_WORKFLOW_DIRECTORY]
+                               [--folia-player-workflow]
+                               [--folia-player-workflow-directory FOLIA_PLAYER_WORKFLOW_DIRECTORY]
+                               [--paper-libraries PAPER_LIBRARIES]
+                               [--folia-libraries FOLIA_LIBRARIES]
+                               [--folia-disable-plugin-jar FOLIA_DISABLE_PLUGIN_JAR]
+                               [--folia-sustained-lab-minutes FOLIA_SUSTAINED_LAB_MINUTES]
+                               [--node NODE] [--node-modules NODE_MODULES]
+                               [--player-port PLAYER_PORT]
+                               [--player-client-timeout PLAYER_CLIENT_TIMEOUT]
+                               [--accept-eula]
+                               [--evidence-directory EVIDENCE_DIRECTORY]
+refresh_p11_evidence.py: error: unrecognized arguments: --fork-count 0
+EFEF.F
+======================================================================
+ERROR: test_build_only_never_starts_servers_and_counts_only_built_modules (test_refresh_p11_evidence.RefreshEvidenceTest.test_build_only_never_starts_servers_and_counts_only_built_modules)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\scripts\test_refresh_p11_evidence.py", line 61, in test_build_only_never_starts_servers_and_counts_only_built_modules
+    self.invoke(root, evidence, '--build-only', '--fork-count', '0')
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\scripts\test_refresh_p11_evidence.py", line 21, in invoke
+    refresh.main()
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\scripts\refresh_p11_evidence.py", line 256, in main
+    args = parser.parse_args()
+           ^^^^^^^^^^^^^^^^^^^
+  File "argparse.py", line 1908, in parse_args
+  File "argparse.py", line 2650, in error
+  File "argparse.py", line 2637, in exit
+SystemExit: 2
+
+======================================================================
+ERROR: test_existing_evidence_is_preserved_before_build (test_refresh_p11_evidence.RefreshEvidenceTest.test_existing_evidence_is_preserved_before_build)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\scripts\test_refresh_p11_evidence.py", line 97, in test_existing_evidence_is_preserved_before_build
+    self.invoke(root, evidence, '--build-only')
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\scripts\test_refresh_p11_evidence.py", line 21, in invoke
+    refresh.main()
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\scripts\refresh_p11_evidence.py", line 319, in main
+    raise RuntimeError("Build output JAR or aggregate SBOM is missing")
+RuntimeError: Build output JAR or aggregate SBOM is missing
+
+======================================================================
+FAIL: test_build_only_rejects_live_workflows_before_any_output_or_build (test_refresh_p11_evidence.RefreshEvidenceTest.test_build_only_rejects_live_workflows_before_any_output_or_build)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\scripts\test_refresh_p11_evidence.py", line 84, in test_build_only_rejects_live_workflows_before_any_output_or_build
+    self.assertIn('--build-only cannot', errors.getvalue())
+AssertionError: '--build-only cannot' not found in 'usage: refresh_p11_evidence.py [-h] [--java JAVA]\n                               [--paper-server-jar PAPER_SERVER_JAR]\n                               [--folia-server-jar FOLIA_SERVER_JAR]\n                               [--build-only]\n                               [--paper-directory PAPER_DIRECTORY]\n                               [--folia-directory FOLIA_DIRECTORY]\n                               [--player-workflow]\n                               [--player-workflow-directory PLAYER_WORKFLOW_DIRECTORY]\n                               [--folia-player-workflow]\n                               [--folia-player-workflow-directory FOLIA_PLAYER_WORKFLOW_DIRECTORY]\n                               [--paper-libraries PAPER_LIBRARIES]\n                               [--folia-libraries FOLIA_LIBRARIES]\n                               [--folia-disable-plugin-jar FOLIA_DISABLE_PLUGIN_JAR]\n                               [--folia-sustained-lab-minutes FOLIA_SUSTAINED_LAB_MINUTES]\n                               [--node NODE] [--node-modules NODE_MODULES]\n                               [--player-port PLAYER_PORT]\n                               [--player-client-timeout PLAYER_CLIENT_TIMEOUT]\n                               [--accept-eula]\n                               [--evidence-directory EVIDENCE_DIRECTORY]\nrefresh_p11_evidence.py: error: --player-workflow requires --node-modules and --paper-libraries\n'
+
+======================================================================
+FAIL: test_invalid_sbom_is_rejected_before_signing_or_reporting_success (test_refresh_p11_evidence.RefreshEvidenceTest.test_invalid_sbom_is_rejected_before_signing_or_reporting_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\scripts\test_refresh_p11_evidence.py", line 118, in test_invalid_sbom_is_rejected_before_signing_or_reporting_success
+    patch.object(refresh, 'smoke') as smoke, self.assertRaisesRegex(RuntimeError, 'SBOM'):
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_server_jars_may_be_supplied_to_build_only_without_a_missing_jar_claim (test_refresh_p11_evidence.RefreshEvidenceTest.test_server_jars_may_be_supplied_to_build_only_without_a_missing_jar_claim)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\scripts\test_refresh_p11_evidence.py", line 136, in test_server_jars_may_be_supplied_to_build_only_without_a_missing_jar_claim
+    self.assertNotIn('not provided', reason)
+AssertionError: 'not provided' unexpectedly found in 'Build-only mode was selected; Paper/Folia server JARs were not provided.'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.168s
+
+FAILED (failures=3, errors=2)

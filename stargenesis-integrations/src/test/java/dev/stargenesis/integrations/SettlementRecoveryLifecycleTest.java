@@ -123,6 +123,59 @@ class SettlementRecoveryLifecycleTest {
         assertEquals(1, fixture.port.applied.size());
     }
 
+    @Test void nullOrThrownInspectionBecomesManualReviewWithoutApplying() {
+        for (var phase : SettlementOperation.Phase.values()) for (boolean thrown : List.of(false, true)) {
+            var fixture = new Fixture();
+            var before = fixture.prepare(phase);
+            int calls = fixture.port.calls;
+            fixture.port.nullInspection = !thrown;
+            fixture.port.throwInspection = thrown;
+
+            SettlementSaga review = fixture.coordinator.advance(fixture.request.sagaId(), 3);
+
+            assertEquals(SettlementSaga.State.MANUAL_REVIEW, review.state());
+            assertEquals(phase == SettlementOperation.Phase.COMPENSATION
+                    ? "COMPENSATION_OUTCOME_UNKNOWN" : "EXTERNAL_OUTCOME_UNKNOWN", review.reason());
+            assertEquals(before.revision() + 1, review.revision());
+            assertEquals(calls, fixture.port.calls);
+            assertEquals(before.request(), review.request());
+            assertEquals(before.permit(), review.permit());
+            assertEquals(review, fixture.coordinator.advance(fixture.request.sagaId(), 4));
+        }
+    }
+
+    @Test void nullOrThrownApplyPreservesStateAndRecoversWithoutRepeatingCommittedEffects() {
+        for (var phase : SettlementOperation.Phase.values()) for (boolean thrown : List.of(false, true))
+                for (boolean committed : List.of(false, true)) {
+            var fixture = new Fixture();
+            SettlementSaga before = fixture.prepare(phase);
+            int calls = fixture.port.calls;
+            int effects = fixture.port.applied.size();
+            fixture.port.nullOutcome = !thrown;
+            fixture.port.throwOutcome = thrown;
+            fixture.port.commitBeforeUncertainOutcome = committed;
+
+            SettlementSaga unchanged = fixture.coordinator.advance(fixture.request.sagaId(), 3);
+
+            assertEquals(before, unchanged);
+            assertEquals(before, fixture.current());
+            assertEquals(calls + 1, fixture.port.calls);
+            assertEquals(effects + (committed ? 1 : 0), fixture.port.applied.size());
+            fixture.port.nullOutcome = false;
+            fixture.port.throwOutcome = false;
+            fixture.port.rejectDelivery = false;
+            SettlementSaga recovered = fixture.coordinator.advance(fixture.request.sagaId(), 4);
+            assertEquals(switch (phase) {
+                case PAYMENT -> SettlementSaga.State.PAYMENT_APPLIED;
+                case DELIVERY -> SettlementSaga.State.COMPLETED;
+                case COMPENSATION -> SettlementSaga.State.COMPENSATED;
+            }, recovered.state());
+            assertEquals(calls + (committed ? 1 : 2), fixture.port.calls);
+            assertEquals(effects + 1, fixture.port.applied.size());
+            assertEquals(Optional.of(BINDING), fixture.repository.authorityBinding(fixture.request.sagaId()));
+        }
+    }
+
     @Test void reviewRejectsMixedCapabilityEvidenceWithoutSavingPartialHistory() {
         for (boolean replace : List.of(false, true)) for (int withdrawalRead = 1; withdrawalRead <= 3; withdrawalRead++) {
             var fixture = new Fixture();
@@ -202,7 +255,7 @@ class SettlementRecoveryLifecycleTest {
     private static final class TestPort implements IdempotentSettlementPort {
         final Map<String, SettlementOperation> applied = new HashMap<>();
         int failure, reads, calls;
-        boolean unknown, rejectDelivery;
+        boolean unknown, rejectDelivery, nullInspection, throwInspection, nullOutcome, throwOutcome, commitBeforeUncertainOutcome;
         String evidence = "test:provider-1";
         Runnable afterRead = () -> {};
         Runnable afterApply = () -> {};
@@ -222,10 +275,18 @@ class SettlementRecoveryLifecycleTest {
             reads++;
             Observation result = unknown ? Observation.UNKNOWN : applied.containsKey(operation.idempotencyKey()) ? Observation.APPLIED : Observation.NOT_APPLIED;
             afterRead.run();
-            return result;
+            if (throwInspection) throw new IllegalStateException("Provider lookup failed");
+            return nullInspection ? null : result;
         }
         @Override public Outcome apply(SettlementOperation operation) {
             calls++;
+            if (nullOutcome || throwOutcome) {
+                if (commitBeforeUncertainOutcome && applied.putIfAbsent(operation.idempotencyKey(), operation) != null)
+                    fail("Duplicate external side effect");
+                afterApply.run();
+                if (throwOutcome) throw new IllegalStateException("Provider response lost");
+                return null;
+            }
             if (rejectDelivery && operation.asset() == SettlementOperation.Asset.ITEM) {
                 afterApply.run();
                 return Outcome.NO_EFFECT;

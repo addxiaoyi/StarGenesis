@@ -10,7 +10,9 @@ import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -153,6 +155,90 @@ class RadioJournalPersistenceTest {
         assertEquals(List.of(reference), store().loadJournal().references());
     }
 
+    @Test void everyCommittedArchiveIsCheckedBeforeOrdinarySaveAndManifestExtension() throws Exception {
+        var store = store();
+        var references = new ArrayList<RadioPersistence.ArchiveReference>();
+        store.save(bus(0), contracts(0));
+        for (int generation = 1; generation <= 2; generation++) {
+            references.add(store.archive(store.load().orElseThrow()));
+            store.saveJournal(bus(generation - 1), contracts(generation - 1), references);
+            store.save(bus(generation), contracts(generation));
+        }
+        var extended = new ArrayList<>(references);
+        extended.add(store.archive(store.load().orElseThrow()));
+        byte[] committed = Files.readAllBytes(file());
+        for (int generation = 1; generation <= 2; generation++) {
+            Path archive = segment(generation);
+            byte[] original = Files.readAllBytes(archive);
+            byte[] changed = original.clone();
+            changed[changed.length - 1] = ' ';
+            Files.write(archive, changed);
+            assertThrows(IOException.class, () -> store.save(bus(3), contracts(3)));
+            assertThrows(IOException.class, () -> store.saveJournal(bus(2), contracts(2), extended));
+            assertArrayEquals(committed, Files.readAllBytes(file()));
+            Files.delete(archive);
+            assertThrows(IOException.class, () -> store.save(bus(3), contracts(3)));
+            assertThrows(IOException.class, () -> store.saveJournal(bus(2), contracts(2), extended));
+            assertArrayEquals(committed, Files.readAllBytes(file()));
+            Files.write(archive, original);
+        }
+        store.saveJournal(bus(2), contracts(2), extended);
+        store.save(bus(3), contracts(3));
+        assertEquals(extended, store().loadJournal().references());
+        assertEquals(3, store().load().orElseThrow().radio().tick());
+    }
+
+    @Test void ordinarySaveCannotMoveBehindTheLatestCommittedArchiveTick() throws Exception {
+        var store = store();
+        store.save(bus(7), contracts(7));
+        var reference = store.archive(store.load().orElseThrow());
+        store.saveJournal(bus(7), contracts(7), List.of(reference));
+        byte[] committed = Files.readAllBytes(file());
+        assertThrows(IOException.class, () -> store.save(bus(6), contracts(6)));
+        assertThrows(IOException.class, () -> store.saveJournal(bus(6), contracts(6), List.of(reference)));
+        assertArrayEquals(committed, Files.readAllBytes(file()));
+        store.save(bus(8), contracts(8));
+        assertEquals(8, store().load().orElseThrow().radio().tick());
+    }
+
+    @Test void archiveParseFailureKeepsTheObservedManifestBoundAgainstLaterWriters() throws Exception {
+        prepareJournal();
+        byte[] originalArchive = Files.readAllBytes(segment(1));
+        byte[] originalManifest = Files.readAllBytes(file());
+        ObjectNode invalid = (ObjectNode) json.readTree(originalArchive);
+        invalid.put("schemaVersion", 999);
+        byte[] invalidBytes = json.writeValueAsBytes(invalid);
+        ObjectNode manifest = (ObjectNode) json.readTree(originalManifest);
+        ObjectNode reference = (ObjectNode) manifest.withArray("archives").get(0);
+        reference.put("bytes", invalidBytes.length);
+        reference.put("sha256", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(invalidBytes)));
+        Files.write(segment(1), invalidBytes);
+        Files.write(file(), json.writeValueAsBytes(manifest));
+        var failed = store();
+        assertThrows(IOException.class, () -> failed.save(bus(2), contracts(2)));
+        Files.write(segment(1), originalArchive);
+        Files.write(file(), originalManifest);
+        store().save(bus(3), contracts(3));
+        byte[] repaired = Files.readAllBytes(file());
+        assertTrue(assertThrows(IOException.class, () -> failed.save(bus(4), contracts(4)))
+                .getMessage().contains("stale write rejected"));
+        assertArrayEquals(repaired, Files.readAllBytes(file()));
+    }
+
+    @Test void archiveHashFailureDoesNotPinAnUnverifiedManifest() throws Exception {
+        prepareJournal();
+        byte[] original = Files.readAllBytes(segment(1));
+        byte[] changed = original.clone();
+        changed[changed.length - 1] = ' ';
+        Files.write(segment(1), changed);
+        var failed = store();
+        assertThrows(IOException.class, () -> failed.save(bus(2), contracts(2)));
+        Files.write(segment(1), original);
+        store().save(bus(3), contracts(3));
+        failed.save(bus(4), contracts(4));
+        assertEquals(4, store().load().orElseThrow().radio().tick());
+    }
+
     @Test void strictManifestTypingUnknownFieldsAndNonconsecutiveReferencesAreRejected() throws Exception {
         prepareJournal();
         byte[] original = Files.readAllBytes(file());
@@ -194,6 +280,26 @@ class RadioJournalPersistenceTest {
         assertThrows(IOException.class, store::loadJournal);
         Files.delete(archiveDirectory().resolve("foreign.json"));
         assertTrue(store.loadJournal().references().isEmpty());
+    }
+
+    @Test void activeSaveKeepsAnOrphanUncommittedAndRotationRetryReplacesItsStaleSnapshot() throws Exception {
+        var store = store();
+        store.save(bus(0), contracts(0));
+        var staleOrphan = store.archive(store.load().orElseThrow());
+
+        store.save(bus(1), contracts(1));
+        assertEquals(1, store().load().orElseThrow().radio().tick());
+        assertTrue(store().loadJournal().references().isEmpty());
+        assertThrows(IOException.class, () -> store.saveJournal(bus(0), contracts(0), List.of(staleOrphan)));
+        assertEquals(1, store().load().orElseThrow().radio().tick());
+        assertTrue(store().loadJournal().references().isEmpty());
+
+        var retry = store.archive(store.load().orElseThrow());
+        assertEquals(staleOrphan.generation(), retry.generation());
+        assertNotEquals(staleOrphan.sha256(), retry.sha256());
+        store.saveJournal(bus(1), contracts(1), List.of(retry));
+        assertEquals(List.of(retry), store().loadJournal().references());
+        assertEquals(1, store().loadArchive(retry).radio().tick());
     }
 
     @Test void fixedArchiveCountIsEnforcedWithoutErasingAnyHistory() throws Exception {

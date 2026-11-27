@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-27",
+  "build": {
+    "command": "C:\\Users\\Administrator\\Documents\\luoseng\\StarGenesis\\mvnw.cmd -B -ntp -DforkCount=0 clean verify",
+    "arguments": [
+      "C:\\Users\\Administrator\\Documents\\luoseng\\StarGenesis\\mvnw.cmd",
+      "-B",
+      "-ntp",
+      "-DforkCount=0",
+      "clean",
+      "verify"
+    ],
+    "forkCount": 0,
+    "mavenOpts": "-Xms16m -Xmx256m -Xss256k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=32m -XX:MaxMetaspaceSize=160m -XX:CompressedClassSpaceSize=32m -XX:ActiveProcessorCount=2 -Djdk.nio.maxCachedBufferSize=262144",
+    "exitCode": 0,
+    "testsPassed": 683,
+    "tests": {
+      "reports": 88,
+      "tests": 683,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "paperArtifactSha256": "a399dc2565480b7d6003efbed986b30978b434406347ff86dc170871865967cd"
+  },
+  "sbom": {
+    "format": "CycloneDX",
+    "specVersion": "1.6",
+    "components": 61,
+    "file": "sbom.json",
+    "sha256": "d24ec1ba23c3258e62399340664b323d3d93bcfe7b919568a293a0df9cac7c13"
+  },
+  "releaseSigner": {
+    "passed": true,
+    "algorithm": "Ed25519",
+    "signatureVerified": true,
+    "tamperRejected": true,
+    "testKeyEphemeral": true,
+    "manifestTool": "scripts/ReleaseArtifactSigner.java",
+    "smokeResult": "release-signer-smoke.json",
+    "scope": "Ephemeral-key signer self-test. No official release key or release artifact was signed."
+  },
+  "signedDesignSigner": {
+    "passed": true,
+    "algorithm": "Ed25519",
+    "validSignatureVerified": true,
+    "signatureTamperRejected": true,
+    "unknownKeyIdRejected": true,
+    "testKeyEphemeral": true,
+    "signerTool": "scripts/SignedDesignPackageSigner.java",
+    "smokeResult": "signed-design-signer-smoke.json",
+    "scope": "Ephemeral-key design package signing self-test. The key was removed and is not an operational publisher trust root."
+  },
+  "boundaryCheck": {
+    "command": "python scripts/check_boundaries.py",
+    "passed": true
+  },
+  "scaleProbe": {
+    "arena": "128x128",
+    "players": 8,
+    "rounds": 128,
+    "elapsedMillis": 1622,
+    "finalStateHash": "127c0a8e23f18e2bf34725de4dffc7049138432993b45eb815e216a7ecef42f6",
+    "test": "dev.stargenesis.sim.ArenaMatchWorldTest.maximumMapAndEightPlayerRosterCompleteABoundedScaleRun",
+    "scope": "Single-process pure simulation unit test, not server or network load"
+  },
+  "scope": "SBOM, bounded single-process Arena simulation probe, release signer self-tests, and Maven/boundary checks were verified. No Paper/Folia server lifecycle, player workflow, sustained production load study, retention study, release signing, or production deployment was performed.",
+  "serverSmoke": {
+    "skipped": true,
+    "reason": "Build-only mode was selected; server checks were skipped.",
+    "scope": "No server lifecycle, player, production capacity, or human acceptance claim."
+  }
+}

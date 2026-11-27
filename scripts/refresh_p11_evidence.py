@@ -13,6 +13,8 @@ import xml.etree.ElementTree as ET
 from datetime import date, datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_release_candidate import MODULES, project_version, test_totals, validate_sbom
 
 SCALE_PATTERN = re.compile(
     r"P11_SCALE arena=(\d+x\d+) players=(\d+) rounds=(\d+) "
@@ -51,26 +53,6 @@ def run(command: list[str], root: Path, env: dict[str, str], log_path: Path | No
     if result.returncode != 0:
         raise RuntimeError(f"Command failed with exit code {result.returncode}. See {log_path}")
     return ""
-
-
-def test_totals(root: Path) -> int:
-    reports = sorted(root.glob("*/target/surefire-reports/TEST-*.xml"))
-    if not reports:
-        raise RuntimeError("Maven Surefire XML reports were not found")
-
-    total = 0
-    failures = 0
-    errors = 0
-    skipped = 0
-    for report in reports:
-        suite = ET.parse(report).getroot()
-        total += int(suite.attrib.get("tests", "0"))
-        failures += int(suite.attrib.get("failures", "0"))
-        errors += int(suite.attrib.get("errors", "0"))
-        skipped += int(suite.attrib.get("skipped", "0"))
-    if failures or errors or skipped:
-        raise RuntimeError(f"Unexpected test results: failures={failures}, errors={errors}, skipped={skipped}")
-    return total
 
 
 def scale_result(log_path: Path) -> dict[str, object]:
@@ -230,8 +212,14 @@ def smoke(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--java", default="java", help="Java 21 executable or path")
-    parser.add_argument("--paper-server-jar", type=Path, required=True)
-    parser.add_argument("--folia-server-jar", type=Path, required=True)
+    parser.add_argument("--paper-server-jar", type=Path,
+                        help="Paper server JAR for the live smoke checks")
+    parser.add_argument("--folia-server-jar", type=Path,
+                        help="Folia server JAR for the live smoke checks")
+    parser.add_argument("--build-only", action="store_true",
+                        help="Run build, boundary, signer, SBOM, and scale evidence without server JARs")
+    parser.add_argument("--fork-count", type=int, choices=(0, 1), default=1,
+                        help="Surefire JVM forks: 0 for memory-constrained verification; tests always run")
     parser.add_argument("--paper-directory", type=Path, default=Path(".work/server-p11-paper"))
     parser.add_argument("--folia-directory", type=Path, default=Path(".work/server-p11-folia"))
     parser.add_argument("--player-workflow", action="store_true", help="Run five automated offline clients through P1-P10 on Paper")
@@ -248,9 +236,12 @@ def main() -> None:
     parser.add_argument("--player-port", type=int, default=25574)
     parser.add_argument("--player-client-timeout", type=int, default=900)
     parser.add_argument("--accept-eula", action="store_true", help="Accept Mojang's EULA for these isolated test servers")
-    parser.add_argument("--evidence-directory", type=Path, default=Path("docs/evidence/p11"))
+    parser.add_argument("--evidence-directory", type=Path,
+                        help="New evidence directory; defaults to a timestamped directory under docs/evidence/p11/runs")
     args = parser.parse_args()
 
+    if args.build_only and (args.player_workflow or args.folia_player_workflow or args.folia_sustained_lab_minutes):
+        parser.error("--build-only cannot be combined with player workflows or a sustained server workload")
     root = Path(__file__).resolve().parents[1]
     java_value = shutil.which(args.java) if not Path(args.java).is_absolute() else str(Path(args.java).resolve())
     if java_value is None:
@@ -261,14 +252,18 @@ def main() -> None:
     env["JAVA_HOME"] = str(java_home)
     env["PATH"] = str(java.parent) + os.pathsep + env.get("PATH", "")
 
-    paper_server = args.paper_server_jar.resolve()
-    folia_server = args.folia_server_jar.resolve()
-    if not paper_server.is_file() or not folia_server.is_file():
+    if not args.build_only and (args.paper_server_jar is None or args.folia_server_jar is None):
+        parser.error("--paper-server-jar and --folia-server-jar are required unless --build-only is used")
+    paper_server = args.paper_server_jar.resolve() if args.paper_server_jar is not None else None
+    folia_server = args.folia_server_jar.resolve() if args.folia_server_jar is not None else None
+    if not args.build_only and (not paper_server.is_file() or not folia_server.is_file()):
         parser.error("Both Paper and Folia server JARs must exist")
     paper_directory = (root / args.paper_directory).resolve() if not args.paper_directory.is_absolute() else args.paper_directory.resolve()
     folia_directory = (root / args.folia_directory).resolve() if not args.folia_directory.is_absolute() else args.folia_directory.resolve()
-    evidence = (root / args.evidence_directory).resolve() if not args.evidence_directory.is_absolute() else args.evidence_directory.resolve()
-    evidence.mkdir(parents=True, exist_ok=True)
+    requested_evidence = args.evidence_directory or Path('docs/evidence/p11/runs') / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    evidence = (root / requested_evidence).resolve() if not requested_evidence.is_absolute() else requested_evidence.resolve()
+    if evidence.exists():
+        parser.error(f"Evidence directory already exists: {evidence}")
     player_directory: Path | None = None
     folia_player_directory: Path | None = None
     paper_libraries: Path | None = None
@@ -304,15 +299,21 @@ def main() -> None:
         parser.error("--folia-sustained-lab-minutes requires --folia-player-workflow")
 
     wrapper = root / ("mvnw.cmd" if os.name == "nt" else "mvnw")
-    run([str(wrapper), "-B", "clean", "verify"], root, env, evidence / "maven-clean-verify.log")
-    run([sys.executable, "scripts/check_boundaries.py"], root, env)
+    command = [str(wrapper)] if os.name == 'nt' else ['sh', str(wrapper)]
+    command += ['-B', '-ntp', f'-DforkCount={args.fork_count}', 'clean', 'verify']
+    evidence.mkdir(parents=True)
+    run(command, root, env, evidence / "maven-clean-verify.log")
+    build_tests = test_totals(root, MODULES)
+    run([sys.executable, "scripts/check_boundaries.py"], root, env, evidence / 'boundary-check.log')
 
-    plugin_jar = root / "stargenesis-paper" / "target" / "stargenesis-paper-4.0.0-SNAPSHOT.jar"
+    version = project_version(root / 'pom.xml')
+    plugin_jar = root / "stargenesis-paper" / "target" / f"stargenesis-paper-{version}.jar"
     sbom_path = root / "target" / "sbom.json"
     if not plugin_jar.is_file() or not sbom_path.is_file():
         raise RuntimeError("Build output JAR or aggregate SBOM is missing")
     plugin_hash = sha256(plugin_jar)
     sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
+    sbom_summary = validate_sbom(sbom, version, MODULES)
 
     signer_test_path = evidence / "release-signer-smoke.json"
     run([
@@ -350,14 +351,21 @@ def main() -> None:
     if not signed_design_test.get("passed"):
         raise RuntimeError("Signed design package signer self-test failed")
 
-    paper, base_paper_result_path, base_paper_console_path = smoke(
-        "paper", java, paper_server, plugin_jar, paper_directory, root, env, args.accept_eula
-    )
-    folia, base_folia_result_path, base_folia_console_path = smoke(
-        "folia", java, folia_server, plugin_jar, folia_directory, root, env, args.accept_eula
-    )
-    if paper.get("plugin_sha256") != plugin_hash or folia.get("plugin_sha256") != plugin_hash:
-        raise RuntimeError("Paper/Folia smoke did not use the artifact produced by this build")
+    paper: dict[str, object] | None = None
+    folia: dict[str, object] | None = None
+    base_paper_result_path: Path | None = None
+    base_paper_console_path: Path | None = None
+    base_folia_result_path: Path | None = None
+    base_folia_console_path: Path | None = None
+    if not args.build_only:
+        paper, base_paper_result_path, base_paper_console_path = smoke(
+            "paper", java, paper_server, plugin_jar, paper_directory, root, env, args.accept_eula
+        )
+        folia, base_folia_result_path, base_folia_console_path = smoke(
+            "folia", java, folia_server, plugin_jar, folia_directory, root, env, args.accept_eula
+        )
+        if paper.get("plugin_sha256") != plugin_hash or folia.get("plugin_sha256") != plugin_hash:
+            raise RuntimeError("Paper/Folia smoke did not use the artifact produced by this build")
 
     player_workflow: dict[str, object] | None = None
     player_smoke: dict[str, object] | None = None
@@ -392,13 +400,14 @@ def main() -> None:
         if folia_player_smoke.get("plugin_sha256") != plugin_hash:
             raise RuntimeError("Automated Folia workflow did not use the artifact produced by this build")
 
-    copies = [
-        (sbom_path, evidence / "sbom.json"),
-        (base_paper_result_path, evidence / "paper-result.json"),
-        (base_paper_console_path, evidence / "paper-console.log"),
-        (base_folia_result_path, evidence / "folia-result.json"),
-        (base_folia_console_path, evidence / "folia-console.log"),
-    ]
+    copies = [(sbom_path, evidence / "sbom.json")]
+    if not args.build_only:
+        copies.extend([
+            (base_paper_result_path, evidence / "paper-result.json"),
+            (base_paper_console_path, evidence / "paper-console.log"),
+            (base_folia_result_path, evidence / "folia-result.json"),
+            (base_folia_console_path, evidence / "folia-console.log"),
+        ])
     for source, destination in copies:
         shutil.copy2(source, destination)
     if player_directory is not None and player_smoke is not None:
@@ -458,6 +467,11 @@ def main() -> None:
             "SBOM, bounded single-process Arena simulation probe, Paper/Folia console lifecycle, and automated Paper/Folia client workflows were verified. "
             "No human player acceptance, real third-party settlement, sustained production load study, retention study, release signing, or production deployment was performed."
         )
+    elif args.build_only:
+        summary_scope = (
+            "SBOM, bounded single-process Arena simulation probe, release signer self-tests, and Maven/boundary checks were verified. "
+            "No Paper/Folia server lifecycle, player workflow, sustained production load study, retention study, release signing, or production deployment was performed."
+        )
     else:
         summary_scope = (
             "SBOM, bounded single-process Arena simulation probe, and actual Paper/Folia console lifecycle only. "
@@ -467,15 +481,17 @@ def main() -> None:
     summary = {
         "date": date.today().isoformat(),
         "build": {
-            "command": "mvnw.cmd -B clean verify" if os.name == "nt" else "./mvnw -B clean verify",
+            "command": subprocess.list2cmdline(command),
+            "arguments": command,
+            "forkCount": args.fork_count,
+            "mavenOpts": env.get('MAVEN_OPTS', ''),
             "exitCode": 0,
-            "testsPassed": test_totals(root),
+            "testsPassed": build_tests['tests'],
+            "tests": build_tests,
             "paperArtifactSha256": plugin_hash,
         },
         "sbom": {
-            "format": sbom["bomFormat"],
-            "specVersion": sbom["specVersion"],
-            "components": len(sbom.get("components", [])),
+            **sbom_summary,
             "file": "sbom.json",
             "sha256": sha256(evidence / "sbom.json"),
         },
@@ -510,24 +526,31 @@ def main() -> None:
             "test": scale_document["test"],
             "scope": "Single-process pure simulation unit test, not server or network load",
         },
-        "paper": {
+        "scope": summary_scope,
+    }
+    if args.build_only:
+        summary["serverSmoke"] = {
+            "skipped": True,
+            "reason": "Build-only mode was selected; server checks were skipped.",
+            "scope": "No server lifecycle, player, production capacity, or human acceptance claim.",
+        }
+    else:
+        summary["paper"] = {
             "version": server_version(evidence / "paper-console.log"),
             "passed": paper["passed"],
             "serverSha256": paper["server_sha256"],
             "pluginSha256": paper["plugin_sha256"],
             "result": "paper-result.json",
             "consoleLog": "paper-console.log",
-        },
-        "folia": {
+        }
+        summary["folia"] = {
             "version": server_version(evidence / "folia-console.log"),
             "passed": folia["passed"],
             "serverSha256": folia["server_sha256"],
             "pluginSha256": folia["plugin_sha256"],
             "result": "folia-result.json",
             "consoleLog": "folia-console.log",
-        },
-        "scope": summary_scope,
-    }
+        }
     if player_workflow is not None:
         summary["automatedPlayerWorkflow"] = {
             "passed": player_workflow["passed"],
