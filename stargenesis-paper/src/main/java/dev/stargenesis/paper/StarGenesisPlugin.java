@@ -73,6 +73,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
     private BlueprintEditorMenu blueprintEditor;
     private BlueprintAssemblyMenu blueprintAssembly;
     private ProgramEditorMenu programEditor;
+    private DesignCloneMenu designCloneMenu;
     private ProtocolMenu protocolMenu;
     private ProtocolNetworkService protocolNetwork;
     private ProtocolInboxMenu protocolInboxMenu;
@@ -175,6 +176,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             arenaReviewTrust = new ArenaReviewTrustFileStore(getDataFolder().toPath());
             designExchange = new DesignExchange(new DesignCodec());
             importedDesigns = new SignedDesignArchiveStore(getDataFolder().toPath(), designExchange);
+            designCloneMenu = new DesignCloneMenu(this, playerStates,
+                    new DesignCloneService(importedDesigns, designTrust, budget.nodesPerAgentStep()), blueprintEditor, programEditor);
+            getServer().getPluginManager().registerEvents(designCloneMenu, this);
             signedDesignImports = getDataFolder().toPath().resolve("design-imports").toAbsolutePath().normalize();
             try {
                 getLogger().info("Design signing trust verified | authors=" + designTrust.loadAll().size()
@@ -223,11 +227,11 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                         : args.length == 2 && args[0].equalsIgnoreCase("lab") && sender.hasPermission("stargenesis.lab")
                         ? List.of("reset", "close")
                         : args.length == 2 && args[0].equalsIgnoreCase("blueprint") && sender.hasPermission("stargenesis.blueprint")
-                        ? List.of("reset") : List.of();
+                        ? List.of("reset", "clone") : List.of();
                 if (args.length == 2 && args[0].equalsIgnoreCase("assemble") && sender.hasPermission("stargenesis.blueprint"))
                     options = List.of("reset");
                 if (args.length == 2 && args[0].equalsIgnoreCase("program") && sender.hasPermission("stargenesis.program"))
-                    options = List.of("reset", "run", "debug", "params", "inputs");
+                    options = List.of("reset", "run", "debug", "params", "inputs", "clone");
                 if (args.length == 2 && args[0].equalsIgnoreCase("protocol") && sender.hasPermission("stargenesis.protocol"))
                     options = List.of("send", "inbox", "reset");
                 if (args.length == 2 && args[0].equalsIgnoreCase("ecosystem") && sender.hasPermission("stargenesis.ecosystem"))
@@ -768,10 +772,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 programEditor.runSaved(player);
             } else if (args.length == 2 && args[1].equalsIgnoreCase("debug")) {
                 programEditor.debugSaved(player);
+            } else if (args.length == 3 && args[1].equalsIgnoreCase("clone")) {
+                designCloneMenu.open(player, DesignKind.PROGRAM, args[2]);
             } else if (args.length >= 2 && (args[1].equalsIgnoreCase("params") || args[1].equalsIgnoreCase("inputs"))) {
                 programEditor.editDraft(player, args);
             } else {
-                sender.sendMessage("Usage: /genesis program [reset|run|debug|params|inputs]");
+                sender.sendMessage("Usage: /genesis program [reset|run|debug|params|inputs|clone <artifact-sha256>]");
             }
         } else if (sub.equals("protocol")) {
             if (!(sender instanceof Player player)) {
@@ -804,8 +810,10 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 blueprintEditor.open(player, false);
             } else if (args.length == 2 && args[1].equalsIgnoreCase("reset")) {
                 blueprintEditor.open(player, true);
+            } else if (args.length == 3 && args[1].equalsIgnoreCase("clone")) {
+                designCloneMenu.open(player, DesignKind.BLUEPRINT, args[2]);
             } else {
-                sender.sendMessage("Usage: /genesis blueprint [reset]");
+                sender.sendMessage("Usage: /genesis blueprint [reset|clone <artifact-sha256>]");
             }
         } else if (sub.equals("assemble")) {
             if (!(sender instanceof Player player)) {
@@ -846,6 +854,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("/genesis assemble [reset] - assemble the saved blueprint in a private virtual workbench");
             sender.sendMessage("/genesis program [reset|run|debug] - edit, compile, run or debug your private typed behavior graph");
             sender.sendMessage("/genesis program params <node> <key=value>... | inputs <node> [sources...] - edit existing graph nodes");
+            sender.sendMessage("/genesis blueprint|program clone <artifact-sha256> - confirm copying a permitted signed design to your draft");
             sender.sendMessage("/genesis protocol - unlock and equip a public protocol chip");
             sender.sendMessage("/genesis ecosystem [reset] - inspect and advance your private closed ecosystem");
             sender.sendMessage("/genesis ecosystem share menu - open the shared ecology Inventory");

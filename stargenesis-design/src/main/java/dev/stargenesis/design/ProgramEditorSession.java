@@ -1,6 +1,7 @@
 package dev.stargenesis.design;
 
 import dev.stargenesis.api.design.DesignId;
+import dev.stargenesis.api.design.DesignDependency;
 import dev.stargenesis.api.design.DesignMetadata;
 import dev.stargenesis.api.design.DesignPermissions;
 
@@ -77,6 +78,24 @@ public final class ProgramEditorSession {
         if (saved.nodes().size() > MAX_EDITOR_NODES)
             throw new IllegalArgumentException("Saved program exceeds the player editor node limit");
         return new ProgramEditorSession(actor, saved, saved, List.of(), null);
+    }
+
+    public static ProgramEditorSession cloneFor(UUID actor, Program source) {
+        Objects.requireNonNull(actor, "actor");
+        Objects.requireNonNull(source, "source");
+        new DesignCodec().write(source);
+        var metadata = source.metadata();
+        if (!(metadata.author().equals(actor) || metadata.permissions().publicRead()
+                || metadata.permissions().editors().contains(actor)) || !metadata.permissions().allowClone())
+            throw new SecurityException("Program is not available for cloning");
+        if (source.nodes().size() > MAX_EDITOR_NODES)
+            throw new IllegalArgumentException("Source program exceeds the player editor node limit");
+        DesignMetadata copy = new DesignMetadata(new DesignId("genesis:player/" + actor.toString().replace("-", "")),
+                1, "1.0.0", actor, "genesis:program-editor",
+                List.of(new DesignDependency(metadata.id(), metadata.version(), metadata.hash())), "",
+                new DesignPermissions(false, false, Set.of()));
+        Program cloned = new Program(copy, source.nodes(), source.edges(), source.maxInstructionsPerStep());
+        return new ProgramEditorSession(actor, cloned, cloned, List.of(), null);
     }
 
     public static ProgramEditorSession resume(UUID actor, byte[] encoded, DesignCodec codec) {

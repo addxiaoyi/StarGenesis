@@ -164,8 +164,10 @@ class BlueprintEditorTest {
 
     private static Blueprint blueprint(DesignPermissions permissions, List<Blueprint.Component> components,
                                        List<Blueprint.Connection> connections) {
-        return new Blueprint(new DesignMetadata(new DesignId("genesis:test"), 1, "1.0.0", AUTHOR,
+        Blueprint value = new Blueprint(new DesignMetadata(new DesignId("genesis:test"), 1, "1.0.0", AUTHOR,
                 "test:fixture", List.of(), "0".repeat(64), permissions), components, connections);
+        DesignCodec codec = new DesignCodec();
+        return (Blueprint) codec.load(codec.writeEdited(value, AUTHOR));
     }
 
     private static Blueprint.Component component(String id, String type, int x, int y) {

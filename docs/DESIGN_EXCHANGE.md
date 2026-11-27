@@ -10,7 +10,7 @@ Paper persists up to 256 author keys under `plugins/StarGenesis/design-trust/`. 
 |---|---|
 | `/genesis design keys` | List pinned author UUIDs and SHA-256 public-key fingerprints |
 | `/genesis design trust <author-uuid> <base64-ed25519-key>` | Add or rotate an author's X.509-encoded Ed25519 public key |
-| `/genesis design revoke <author-uuid>` | Remove trust for future imports from the author |
+| `/genesis design revoke <author-uuid>` | Remove trust for future imports and new player clones from the author |
 | `/genesis design reviewers list` | List pinned arena reviewer UUIDs and public-key fingerprints |
 | `/genesis design reviewers trust <reviewer-uuid> <base64-ed25519-key>` | Add or rotate a reviewer's X.509-encoded Ed25519 public key |
 | `/genesis design reviewers revoke <reviewer-uuid>` | Remove trust for new arena decisions from the reviewer |
@@ -21,6 +21,8 @@ Paper persists up to 256 author keys under `plugins/StarGenesis/design-trust/`. 
 | `/genesis design imports [page]` | List archived blueprints, programs, protocols and contracts |
 | `/genesis design inspect <artifact-sha256>` | Inspect an archived package by its complete artifact hash |
 
+Players with `stargenesis.blueprint` or `stargenesis.program` can use `/genesis blueprint clone <artifact-sha256>` or `/genesis program clone <artifact-sha256>` after an administrator shares the exact archive hash. These player commands do not require the administrator import permission.
+
 The signed import directory is `plugins/StarGenesis/design-imports/`. The file key is limited to 64 lowercase ASCII letters, digits, dots, underscores and dashes. Imports must be regular files within this directory and are size-bounded during reading. The administrator provisions publisher public keys out-of-band. The signing private key belongs to the author and must never be placed on the Minecraft server.
 
 Publisher and reviewer trust commands treat a missing record separately from a filesystem access failure. An inaccessible directory or record produces an error instead of an empty list or a “No trusted key” reply. A failed revocation leaves the existing pin in place; repair access and retry, then confirm the revocation response. Import and new approve/reject decisions also report key-read failures. Trust rotation and revocation reject symlink or directory targets, while an ordinary corrupt or unreadable key file can still be revoked. Existing signed decisions retain their recorded verification proof after revocation. [The trust storage evidence](evidence/p7/trust-storage-access-20261125.json) records 63 checks on each of Paper and Folia, both JDK builds, and independent record/signature verification.
@@ -29,7 +31,13 @@ Paper submits signed arena rulesets to the existing moderation queue and persist
 
 Archive listing and exact lookup distinguish an explicitly missing package from an access error. An inaccessible archive or package reports a failure; archive-directory and package symlinks are rejected. Repair access and retry without replacing the existing package. [Archive access evidence](evidence/p7/design-archive-access-20261125.json) records 36 console checks on each server, exact package preservation, independent Ed25519 verification, and revocation behavior across normal restarts.
 
-Archived non-arena designs are metadata-visible and remain declarative data. The server does not activate them, execute their contents or load classes from packages. The archive does not grant design edit, dependency, publication or gameplay permissions.
+Archive import itself does not activate designs, execute their contents or load classes from packages. Blueprint and program reuse requires an explicit player clone confirmation. Opening and confirming each reverify the same package bytes against the author's currently pinned key, then require both read access (author, public read or listed editor) and `allowClone`. Authors also need `allowClone`. Revoked or rotated keys cannot authorize new clones; historical inspection remains available. A later revocation does not retroactively remove an already created private draft or saved copy.
+
+The confirmation displays source identity, version, author, content hash and signing fingerprint. It replaces only the player's draft and undo history, leaving the separately saved design intact until the player previews and saves normally. The clone is private, owned by that player, and records the exact source ID, version and content hash as a dependency. It does not inherit source editors or cloning permission. If either the draft or saved design changes after the dialog opens, confirmation is rejected. Failed writes can be retried in the same dialog; a successful confirmation cannot run twice. Closing or restarting discards an unconfirmed dialog; a confirmed draft uses the existing durable player checkpoint.
+
+Clones must fit the normal blueprint physical budget and the current editor's plane (x ±4 and y ±2 around the core, z −16..16), or the program editor's 42-node limit and configured laboratory instruction budget. Unsupported kinds, missing packages, trust/archive read errors and incompatible budgets leave the current draft intact. After saving a different blueprint, use `/genesis assemble reset` to bind the assembly exercise to it. Programs run only through the usual explicit run or debugger application. Source packages remain unchanged; the archive grants no additional publication or gameplay permissions.
+
+Validation and retained failure evidence: [design-cloning-20261127.json](evidence/p10/design-cloning-20261127.json).
 
 The design module supplies a signed-data SDK rather than a Java plugin class loader. Design packages do not load third-party bytecode or activate capabilities. Encrypted offline author keys and interoperability tooling are described below; external publisher coordination remains outstanding.
 
@@ -72,7 +80,7 @@ node scripts/design_exchange.mjs verify --validator-jar StarGenesis.jar \
 
 The CLI returns `valid: true` only after both Node signature verification and Java schema, content-hash, author and canonical-encoding checks. Its exported JavaScript `verifyDesignSignature` helper reports only `signatureValid`; applications must also run the Java validation boundary. Verification alone does not authorize publishing, importing, editing or executing the design. Unit tests use public Java-generated vectors for all five kinds plus schema-2 arenas, including Unicode. Integration tests sign in Node and verify in Java, reject correctly signed invalid/noncanonical JSON, and independently inspect the encrypted key with OpenSSL.
 
-For rotation, generate a new encrypted file, verify a test artifact against its new fingerprint, have the operator confirm and replace the author pin, then test a new import. Retain the old public fingerprint with historical artifacts. Existing archives remain inspectable after rotation or revocation; a revoked or replaced key cannot authorize new imports. Keep an encrypted backup and its passphrase separately and verify that the backup can derive the expected public fingerprint before relying on it. Author and reviewer trust stores remain distinct. Organizational secret-manager/HSM integration, operator recovery drills and third-party publisher acceptance are still outstanding.
+For rotation, generate a new encrypted file, verify a test artifact against its new fingerprint, have the operator confirm and replace the author pin, then test a new import. Retain the old public fingerprint with historical artifacts. Existing archives remain inspectable after rotation or revocation; a revoked or replaced key cannot authorize new imports or new player clones. Keep an encrypted backup and its passphrase separately and verify that the backup can derive the expected public fingerprint before relying on it. Author and reviewer trust stores remain distinct. Organizational secret-manager/HSM integration, operator recovery drills and third-party publisher acceptance are still outstanding.
 
 Arena review decisions use a separate UUID-to-key trust store under `plugins/StarGenesis/arena-review-trust/`. Generate a separate encrypted reviewer key outside the server, using the same offline key-generation facility:
 

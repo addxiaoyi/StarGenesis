@@ -82,13 +82,22 @@ final class SignedDesignArchiveStore {
     }
 
     synchronized Optional<ImportedDesign> find(String artifactHash) throws IOException {
+        return find(artifactHash, null);
+    }
+
+    /** New gameplay use requires today's author pin, unlike historical archive inspection. */
+    synchronized Optional<ImportedDesign> findTrusted(String artifactHash, DesignSigningTrust trust) throws IOException {
+        return find(artifactHash, java.util.Objects.requireNonNull(trust, "trust"));
+    }
+
+    private Optional<ImportedDesign> find(String artifactHash, DesignSigningTrust trust) throws IOException {
         if (artifactHash == null || !artifactHash.matches("[0-9a-f]{64}"))
             throw new IllegalArgumentException("Artifact hash must be a complete lowercase SHA-256");
         if (BoundedFileReader.isAbsent(directory)) return Optional.empty();
         requireDirectory();
         Path target = path(artifactHash);
         if (BoundedFileReader.isAbsent(target)) return Optional.empty();
-        return Optional.of(read(target));
+        return Optional.of(read(target, trust));
     }
 
     private List<Path> listPaths() throws IOException {
@@ -103,6 +112,10 @@ final class SignedDesignArchiveStore {
     }
 
     private ImportedDesign read(Path file) throws IOException {
+        return read(file, null);
+    }
+
+    private ImportedDesign read(Path file, DesignSigningTrust trust) throws IOException {
         if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Signed design archive entry is not a regular file");
         String filename = file.getFileName().toString();
@@ -112,7 +125,7 @@ final class SignedDesignArchiveStore {
         String artifactHash = sha256(encoded);
         if (!filename.equals(artifactHash + EXTENSION))
             throw new IOException("Signed design archive hash does not match its filename");
-        var verified = exchange.verifyPublisherSignature(encoded);
+        var verified = trust == null ? exchange.verifyPublisherSignature(encoded) : exchange.verify(encoded, trust);
         if (verified.document().kind() == DesignKind.ARENA_RULESET)
             throw new IOException("Arena rulesets must be stored in the moderation queue");
         return new ImportedDesign(artifactHash, verified.document(), verified.keyFingerprint());

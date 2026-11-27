@@ -41,6 +41,8 @@ public final class BlueprintEditorSession {
     }
     public static BlueprintEditorSession cloneFor(UUID actor, Blueprint source, ModuleCatalog catalog, BlueprintBudget budget) {
         java.util.Objects.requireNonNull(actor, "actor");
+        // A clone's provenance must refer to verified source bytes, never a stale supplied hash.
+        new DesignCodec().write(source);
         boolean canRead = source.metadata().author().equals(actor) || source.metadata().permissions().publicRead()
                 || source.metadata().permissions().editors().contains(actor);
         if (!canRead || !source.metadata().permissions().allowClone())
