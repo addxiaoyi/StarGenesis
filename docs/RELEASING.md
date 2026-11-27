@@ -8,7 +8,9 @@ The workflow runs `clean verify` on Java 21 and Java 25, checks module boundarie
 
 Verify an asset checksum with `sha256sum -c SHA256SUMS.txt`. Verify its provenance from a checkout with GitHub CLI using `gh attestation verify StarGenesis.jar --repo addxiaoyi/StarGenesis`.
 
-This workflow has not yet run against a non-SNAPSHOT project version or a published GitHub Release.
+The [local release rehearsal](evidence/p11/release-rehearsal-20261127.json) built an actual `4.0.0` version in two isolated copies of commit `d26886d`, changing only the six POM version declarations. Java 21 and 25 each passed 870 Maven tests, all 135 Node/signing checks, 24 Python checks and 23 real mTLS etcd checks. The 393 production class files match each corresponding frozen snapshot candidate; release metadata and JAR hashes differ. The Java 21 workflow commands generated matching XML/JSON SBOMs with 61 components and assembled all 14 assets, including checksums. The bundled CLIs signed and verified all six design examples from the distribution directory, and rejected an altered reviewer statement. Independent review covers the eight etcd snapshots and recorded commands; the portable evidence audit does not require private keys or running servers.
+
+The main checkout remains `4.0.0-SNAPSHOT`. This rehearsal created no tag, remote workflow run, uploaded asset, provenance attestation or GitHub Release. GitHub publication and formal release acceptance remain unverified.
 
 The reviewer signer imports the adjacent `design_exchange.mjs` key-file helper. Distribute both scripts together; the Node recovery test also executes them from a copied release-style directory.
 
