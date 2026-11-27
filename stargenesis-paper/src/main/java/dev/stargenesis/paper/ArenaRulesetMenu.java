@@ -335,9 +335,10 @@ final class ArenaRulesetMenu implements Listener {
 
     void changeEditor(Player player, UUID editorId, boolean grant) {
         try {
-            ArenaRuleset saved = loadSaved(player);
+            ArenaRuleset saved = loadStoredRuleset(player);
             if (saved == null) throw new IllegalStateException("请先保存你的竞技规则集草稿");
-            ArenaRulesetEditorSession session = ArenaRulesetEditorSession.edit(player.getUniqueId(), saved);
+            // The current draft may be a personal copy while the outer save still belongs to a collaborator.
+            ArenaRulesetEditorSession session = loadEditor(player, false);
             if (grant) session.grantEditor(editorId);
             else session.revokeEditor(editorId);
             session.preview();

@@ -1,0 +1,1175 @@
+{
+  "phase": "P7 preserve active arena drafts during author grant/revoke",
+  "checked_at": "2026-11-27T12:37:01.985555+00:00",
+  "base_commit": "55e850fe26816326a6b5dce2e20211df4ac3fc89",
+  "new_java_tests": 0,
+  "changes": [
+    "Resume the current arena editor checkpoint for grant/revoke instead of rebuilding it from the outer saved design.",
+    "Validate and save the entire current draft with the changed editor list and next patch version; preserve pending dimensions/map/sharing and exact selected-copy provenance.",
+    "Check the current draft author and latest published ACL; a revoked foreign outer save no longer blocks a valid personal copy.",
+    "Keep the existing first-save requirement, validation, atomic saved/checkpoint commit, failure rollback and successful-save clearing of preview/undo."
+  ],
+  "compatibility": "No command, permission, persistence, signature or budget format change. Grant/revoke already save immediately; that save now includes the active draft as documented. Invalid drafts no longer silently fall back to old valid content.",
+  "builds": {
+    "21": {
+      "counts": {
+        "tests": 849,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "b82bc5d6534bbadd77dc3b1905f37a03e2b46a43111fdc439158ac10db30723b",
+      "signing_and_interoperability": 85,
+      "changed_jar_entries": [
+        "dev/stargenesis/paper/ArenaRulesetMenu$ArenaHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu$CloneHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu$EditHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu.class"
+      ]
+    },
+    "25": {
+      "counts": {
+        "tests": 849,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "a881e86eccaa484fb213052eda475ab94dd4c6f56b5fdd179b8c09b341982e87",
+      "signing_and_interoperability": 85,
+      "changed_jar_entries": [
+        "dev/stargenesis/paper/ArenaRulesetMenu$ArenaHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu$CloneHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu$EditHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu.class"
+      ]
+    }
+  },
+  "node_tests": 50,
+  "python_auditor_tests": 18,
+  "module_boundaries": "passed",
+  "runtime": [
+    {
+      "kind": "paper",
+      "attempt": "paper-01",
+      "checks": 18,
+      "passed": true,
+      "command": [
+        "node",
+        "scripts/arena_grants_smoke.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/arena-grants-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/arena-grants-20261127/paper-01",
+        "--result",
+        "/home/add/stargenesis/.work/arena-grants-20261127/paper-01.json",
+        "--eula",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper/eula.txt"
+      ],
+      "independent_review": {
+        "consistent": true,
+        "player_checkpoints": 18,
+        "canonical_design_hashes": 73,
+        "signed_decisions": 7,
+        "current_draft_body_sharing_version_and_dependencies_preserved": true,
+        "personal_copy_over_revoked_foreign_save": true,
+        "invalid_map_failure_and_recovered_current_draft": true,
+        "legacy_copy_permission_save": true
+      }
+    },
+    {
+      "kind": "folia",
+      "attempt": "folia-01",
+      "checks": 18,
+      "passed": true,
+      "command": [
+        "node",
+        "scripts/arena_grants_smoke.mjs",
+        "--kind",
+        "folia",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/arena-grants-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia",
+        "--directory",
+        "/home/add/stargenesis/.work/arena-grants-20261127/folia-01",
+        "--result",
+        "/home/add/stargenesis/.work/arena-grants-20261127/folia-01.json",
+        "--eula",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia/eula.txt"
+      ],
+      "independent_review": {
+        "consistent": true,
+        "player_checkpoints": 18,
+        "canonical_design_hashes": 73,
+        "signed_decisions": 7,
+        "current_draft_body_sharing_version_and_dependencies_preserved": true,
+        "personal_copy_over_revoked_foreign_save": true,
+        "invalid_map_failure_and_recovered_current_draft": true,
+        "legacy_copy_permission_save": true
+      }
+    }
+  ],
+  "regression": {
+    "reproduced": true,
+    "old_plugin_sha256": "1cd675f5c28faf917d73f554727a2ae07b9eb90a2e5630f108225e3665a9865a",
+    "draft_width_before": 17,
+    "saved_width_after": 16,
+    "old_command_discarded_pending_map_sharing_and_version": true
+  },
+  "development_verification": "The same real Paper script fails with the preceding frozen export JAR: width 17/spawn x=2/shared draft becomes the old width 16/spawn x=0/private save on grant. Both fixed server runs pass. Existing full suites and signing checks pass on each JDK; no Java unit test was added for this menu wiring change.",
+  "cleanup": {
+    "observed_pids": [
+      2531604,
+      2533024,
+      2536295,
+      2536305,
+      2536335,
+      2536365,
+      2536399,
+      2536434,
+      2536441,
+      2536472,
+      2536500,
+      2536526,
+      2536556,
+      2536563,
+      2536590,
+      2536622,
+      2536650,
+      2536676,
+      2536708,
+      2536715,
+      2536741,
+      2536773,
+      2536799,
+      2536830,
+      2537431,
+      2537457,
+      2537483,
+      2537514,
+      2537542,
+      2537549,
+      2537578,
+      2537607,
+      2537633,
+      2537665,
+      2537672,
+      2537698,
+      2537724,
+      2537754,
+      2537824,
+      2537832,
+      2537858,
+      2537888,
+      2538060,
+      2538171,
+      2538178,
+      2538220,
+      2538345,
+      2540032,
+      2541147,
+      2541158,
+      2541211,
+      2541225,
+      2541866,
+      2543465,
+      2543572,
+      2543809,
+      2547457,
+      2547467,
+      2547495,
+      2547530,
+      2547565,
+      2547592,
+      2547599,
+      2547630,
+      2547659,
+      2547720,
+      2547770,
+      2547777,
+      2547813,
+      2547861,
+      2547892,
+      2547919,
+      2547950,
+      2547957,
+      2547984,
+      2548015,
+      2548048,
+      2548079,
+      2548596,
+      2548624,
+      2548652,
+      2548684,
+      2548711,
+      2548718,
+      2548746,
+      2548777,
+      2548804,
+      2548835,
+      2548842,
+      2548869,
+      2548898,
+      2548929,
+      2549001,
+      2549008,
+      2549035,
+      2549066,
+      2549240,
+      2549337,
+      2549434,
+      2551396,
+      2552773,
+      2552973,
+      2552976
+    ],
+    "all_observed_processes_exited": true
+  },
+  "scope": [
+    "Three non-operator offline players and one offline operator reviewer per server; seven actual signed publications in each fixed run.",
+    "Pending map/dimensions/sharing/version, grant and revoke, collaborative-author rejection, latest revocation, new personal copy over revoked foreign saved data and legacy copy.",
+    "Invalid map, saved/ACL read faults, write failures with unchanged held menu, duplicate grant/absent revoke, retry and owned-JVM SIGKILL recovery.",
+    "Independent checkpoints, design hashes and decision signatures; exact corresponding player states and releases match between servers; old-JAR loss separately decoded."
+  ],
+  "limitations": [
+    "Shared-host offline clients do not constitute human, physical power-loss, target-hardware performance or production identity/key-custody acceptance.",
+    "A successful grant/revoke validates and saves all pending edits and clears undo as before; the permission only becomes authoritative after signed publication.",
+    "P9 atomic production provider is still unavailable, real settlement remains disabled and all phase gates are not yet complete."
+  ],
+  "commands": {
+    "maven": "JAVA_HOME=<jdk> PATH=<jdk>/bin:$PATH MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2' sh mvnw -B -ntp '-DargLine=-Xmx192m -XX:ActiveProcessorCount=2' clean verify",
+    "signing": "SGDESIGN_JAVA=<jdk>/bin/java SGDESIGN_VALIDATOR_JAR=<frozen-jar> node --test scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs",
+    "node": "node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs",
+    "python": "python3 -m unittest discover -s scripts -p test_audit_*.py",
+    "independent": "python3 docs/evidence/p7/draft-grants-20261127/review_grants.py"
+  },
+  "files": [
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/archive.py",
+      "sha256": "aae19490624d4e5e392106765c35cbd67cbfb931294b04e202bb750673cb6b0d",
+      "bytes": 9550
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/checkpoints/owner-before-grant.state",
+      "sha256": "3355d398ddd089a6490ea73a2d5c753b1549b6e0d84773a8d8ecff2e3b8cba86",
+      "bytes": 6678
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/commands.log",
+      "sha256": "2c94e0f0c016187431b1140e65b205dab393ec5685a4e404abfd227a904de34f",
+      "bytes": 1778
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/fixtures/reviewer.json",
+      "sha256": "b3b0be47f4fddde37f4775952e04ac6e74463c1717600bf6a7536e890b0f91c3",
+      "bytes": 229
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/independent-review.json",
+      "sha256": "8503f47bc50682de29bf486b194ca9493f92de749f505e3c8cf89aa16b68da11",
+      "bytes": 236
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/ops.json",
+      "sha256": "2b7f2bef76d28fb83e3901ede8e66211ab421bb0f45ad5f60194f2fe20eeb391",
+      "bytes": 140
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/player-state/9b21644c-0ef4-3295-889e-f50d2adb1bda/arena.state",
+      "sha256": "a77cdfa5c45e3fdf69d3abec7fb734b85f92239bd4deaea2c1f80999e7312058",
+      "bytes": 2951
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/player-state/9b21644c-0ef4-3295-889e-f50d2adb1bda/protocol-chips.state",
+      "sha256": "7127df4fc8fa761a419bdb0bdc15702ae96a2aa42182d0fbc7a7ba66da69e324",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/player-state/9bb5cafe-f3be-39e9-ac93-f7002198f7cd/arena.state",
+      "sha256": "100fec157b463f88a8bf354728bff8919c7827ef1e5ccdc129942f94a4ede00a",
+      "bytes": 3065
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/player-state/9bb5cafe-f3be-39e9-ac93-f7002198f7cd/protocol-chips.state",
+      "sha256": "afc8389d1e0792be85233df32ffd99cb0b27e5cee7d4b2fe29a0ac4f918a68b2",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/player-state/b0ca0997-762a-36d6-b1ad-876acf2d0452/protocol-chips.state",
+      "sha256": "44eea955ed89fe8a613f45076cd3a951af77aa101ce0ca1a4b18d2808fb00886",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/player-state/cad17001-500a-357b-bfa5-1887b6d16e3c/arena.state",
+      "sha256": "358b57b0eccd346715eeb55b86223bf6879bce34154ce257b103de7e15ed87ee",
+      "bytes": 2951
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/player-state/cad17001-500a-357b-bfa5-1887b6d16e3c/protocol-chips.state",
+      "sha256": "a5133dbb32f474a3b9b83953d81ff62850976f3a7cbfeaa37358ba8b97ffd665",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.0.0-f6c427b6933bc200208842d84a649a5532d6fa51e4c40de3588774517bfde7c1.json",
+      "sha256": "fcd0380183f9e659d8e4304090184d4defdaf55e859b3d39d3b49a98be8d0003",
+      "bytes": 410
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json",
+      "sha256": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+      "bytes": 765
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/result.json",
+      "sha256": "0f5cebf925350493b470c4cdb9ce775b705296469a030bcde27eafc344ea3e42",
+      "bytes": 2271
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/runtime-script.mjs",
+      "sha256": "2d171614e125d7a0e69e8cd83b93ff82694d59f62deaa4e7a2d6bdc0fa697d38",
+      "bytes": 24846
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/server.log",
+      "sha256": "8cf79db63d5aa04c085dd41d1b933e7dbbe6c54988064b69c75fa3ade4d544aa",
+      "bytes": 13269
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/worker.json",
+      "sha256": "0e1f5f44254035c5ce6dbfe4f700ee1e1bae5891fcdd1f701066ec90aa0f85c8",
+      "bytes": 852
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/before/worker.log",
+      "sha256": "0f69dde779c8b49f8d50ec96f44cfda30ee01ac3f78953c7ffeb7f4a64c1fb7b",
+      "bytes": 919
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/boundaries.log",
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+      "bytes": 89
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/checks-launcher.py",
+      "sha256": "e02c22f70c08f31d38e6dd8a105b76ffceba124cd32686e6592b645ea47714cd",
+      "bytes": 1612
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/checks-processes.json",
+      "sha256": "61cd3ef217a09daabc65667c0eed018907561db5b51b4b524fdbbf725c73512f",
+      "bytes": 1613
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/other-before-revoke.state",
+      "sha256": "fd342c31b82950171224f141b901793f73e6f84005776fbd9b254c3bae548648",
+      "bytes": 4164
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/other-foreign-saved.state",
+      "sha256": "e399a6a3afe38c234854d175bfa9d9fb62189b7081065a946607548def95de10",
+      "bytes": 3059
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/other-personal-granted.state",
+      "sha256": "d505c863e56b03e2fa3dcb7988c311deb2a4c79259369840ba51edc526b7a2c7",
+      "bytes": 3161
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/other-personal-pending.state",
+      "sha256": "28164cbb7beb623b6d909c7d7285e1fe8cae3b74a634f16864b3f0fc279591cc",
+      "bytes": 3051
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/other-personal-revoked.state",
+      "sha256": "5d902b6ca86255e1b3adbed7897f470f7a858ed7a27fe9764e389825870cec28",
+      "bytes": 3047
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-before-crash.state",
+      "sha256": "84eea4d3794b988e46f33a47549c8b5ca149ca53130410ede555a68438cae288",
+      "bytes": 4028
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-before-grant.state",
+      "sha256": "3355d398ddd089a6490ea73a2d5c753b1549b6e0d84773a8d8ecff2e3b8cba86",
+      "bytes": 6678
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-before-retry.state",
+      "sha256": "38dc31d8d5cfc3a09c363526a80558f4087e49282ef43e63042f2fd6c275f85d",
+      "bytes": 3876
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-before-revoke.state",
+      "sha256": "2b3c3b4d68f089f85667ad00b59c5f2ed52a57053246bdb44a318af8aa6baa53",
+      "bytes": 4028
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-granted.state",
+      "sha256": "b1dbb4ac2ea8d4781f80116124e627d3db75fe61578cb2847092c921c64291ea",
+      "bytes": 3059
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-invalid-draft.state",
+      "sha256": "e6fa47aced5fcb3f84826002eabcfb8f89ed550711694a074e85e744258fbb9f",
+      "bytes": 3878
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-recovered-grant.state",
+      "sha256": "d05909c93d7c4e79574890f2a1cabeefea1c593cef60197ae25a51db60d2cb25",
+      "bytes": 3176
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-recovered.state",
+      "sha256": "84eea4d3794b988e46f33a47549c8b5ca149ca53130410ede555a68438cae288",
+      "bytes": 4028
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-retry-saved.state",
+      "sha256": "77aa035abbbe4a43ed9cf753bcd447e5285155505bc54bb5bd5aa805a48cd2c2",
+      "bytes": 3059
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-revoked.state",
+      "sha256": "ed308e159da087b5ee21dae1ff5cfbc0bcf8524f21be8c87ac28a4902f16f818",
+      "bytes": 2945
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/owner-valid-before-faults.state",
+      "sha256": "ed308e159da087b5ee21dae1ff5cfbc0bcf8524f21be8c87ac28a4902f16f818",
+      "bytes": 2945
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/peer-legacy-granted.state",
+      "sha256": "e9b53c3f9a97d4fd6383196ef48bf4d91e0beae56b78c21ca6cf7226df9578f2",
+      "bytes": 2000
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/checkpoints/peer-legacy-pending.state",
+      "sha256": "9ab5296fbfa6d5bddea490c3508cbe915c07af6fb756d55697606ae0902493a4",
+      "bytes": 2241
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/commands.log",
+      "sha256": "5c7b9d00c4a195dc68e8a15190697789773002a3330dabddd220c1ec2ca44f52",
+      "bytes": 10793
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/other-personal-approval.json",
+      "sha256": "e86af9873f62d1373571f0c3e5c9f65913d61d36849712a20719da721c454ce3",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/other-personal.decision",
+      "sha256": "6fd5a9653dc1e7c734212454d0ebaad573090a6025b9a551cbe88352b7e7610c",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/other-personal.json",
+      "sha256": "beab398c0941443657c651d197b424d38c49c6402f0c4eae2134ccb71feb437a",
+      "bytes": 999
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/other-revoked-approval.json",
+      "sha256": "860df4b45092dae780290a3ddf6fbc36f1226f53316071491bda87a66a7bf6a2",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/other-revoked.decision",
+      "sha256": "2920bb13aea2ade99bee297d5a24b2aa396837be15784d16c0602996e09c9114",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/other-revoked.json",
+      "sha256": "8825cca64e782a44bb9ad1585f31e53d6ef5c8b3c356b117f88ada2120de27fd",
+      "bytes": 961
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/peer-legacy-approval.json",
+      "sha256": "2333dc466c2489a6150fbcef16d74b5d5a7d95c786b96b976eb2fcf3472b92ed",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/peer-legacy.decision",
+      "sha256": "828985b7f14535bc0e603f4f1b6cb94040490c1efa733db0b295312f27e9cb62",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/peer-legacy.json",
+      "sha256": "257491cc42618d8a7fbd93e5f1218f986e59a77a0e8ec9376409e9732167e3a7",
+      "bytes": 612
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/reviewer.json",
+      "sha256": "7950954e2ca10fddad207c27f5e29b582b0168aeb01fffefca4dbc947f217888",
+      "bytes": 229
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-granted-approval.json",
+      "sha256": "74f2f456dc3dc7f1a46a818aba70ae2e1d299ffaeae7f365a360bb96f24fb302",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-granted.decision",
+      "sha256": "0a79a242c1f6943d959d24e091002d91100f5fd215a6057b032d38b997440b92",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-granted.json",
+      "sha256": "d6954892cd047e99b03f27fac6cc6f235b6a6e90686e9e3906a5d1b1880dcc0b",
+      "bytes": 965
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-recovered-approval.json",
+      "sha256": "ce8d409ceba171f5312a7a9975bd30b50bf08698600d4a56e3a465232bcc780c",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-recovered.decision",
+      "sha256": "dbb36a1db0acb44af81288830fd711934f0fad70673f2a62691f3c881e811fdf",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-recovered.json",
+      "sha256": "fa6497900735766e2eb4af11cfd5334b6966389f1d31ff0921a87169001144d9",
+      "bytes": 1004
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-retry-approval.json",
+      "sha256": "13b2328d75e62b79030cfe93a8c785e910e5ae8d9f20436ca8bbf01214dd98c8",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-retry.decision",
+      "sha256": "4058b51555c88737301fe29b7a3cc9e89d4b4f6db7af0a4ddb1f854064521831",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-retry.json",
+      "sha256": "4a99fa2b8c40c0b139f5bdcc70016db91784f4f9a7fd969822d0d0f1a15896c7",
+      "bytes": 965
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-revoked-approval.json",
+      "sha256": "9849a1e57792d1052ad900e3fbcf1d8a8b211775ef0dc0d46b23553a52ec0bd3",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-revoked.decision",
+      "sha256": "cc6d15de00641434a3e9d490cbb19fff14b6c7de39518b1aba98de35a033ecf1",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/fixtures/source-revoked.json",
+      "sha256": "20998b29d9f80292b959ddaa93c0c37515af773f7f399055be384f37c8f96fa3",
+      "bytes": 927
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/independent-review.json",
+      "sha256": "f41da359f9ce7bdd45d68f3a3575abde478f94888f4bab013c680b712b907e03",
+      "bytes": 333
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/ops.json",
+      "sha256": "2b7f2bef76d28fb83e3901ede8e66211ab421bb0f45ad5f60194f2fe20eeb391",
+      "bytes": 140
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/player-state/9b21644c-0ef4-3295-889e-f50d2adb1bda/arena.state",
+      "sha256": "5d902b6ca86255e1b3adbed7897f470f7a858ed7a27fe9764e389825870cec28",
+      "bytes": 3047
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/player-state/9b21644c-0ef4-3295-889e-f50d2adb1bda/protocol-chips.state",
+      "sha256": "7127df4fc8fa761a419bdb0bdc15702ae96a2aa42182d0fbc7a7ba66da69e324",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/player-state/9bb5cafe-f3be-39e9-ac93-f7002198f7cd/arena.state",
+      "sha256": "d05909c93d7c4e79574890f2a1cabeefea1c593cef60197ae25a51db60d2cb25",
+      "bytes": 3176
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/player-state/9bb5cafe-f3be-39e9-ac93-f7002198f7cd/protocol-chips.state",
+      "sha256": "afc8389d1e0792be85233df32ffd99cb0b27e5cee7d4b2fe29a0ac4f918a68b2",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/player-state/b0ca0997-762a-36d6-b1ad-876acf2d0452/protocol-chips.state",
+      "sha256": "44eea955ed89fe8a613f45076cd3a951af77aa101ce0ca1a4b18d2808fb00886",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/player-state/cad17001-500a-357b-bfa5-1887b6d16e3c/arena.state",
+      "sha256": "e9b53c3f9a97d4fd6383196ef48bf4d91e0beae56b78c21ca6cf7226df9578f2",
+      "bytes": 2000
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/player-state/cad17001-500a-357b-bfa5-1887b6d16e3c/protocol-chips.state",
+      "sha256": "a5133dbb32f474a3b9b83953d81ff62850976f3a7cbfeaa37358ba8b97ffd665",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/published-designs/20e0011ce1365018ce7795970396f598e672a480de7e2157ce62d50a008c05c3/1.0.3-d5a7984844f3fc10d06349dca56c0d51274a0a4fd224d59929e22ec08880dcb9.json",
+      "sha256": "d6954892cd047e99b03f27fac6cc6f235b6a6e90686e9e3906a5d1b1880dcc0b",
+      "bytes": 965
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/published-designs/20e0011ce1365018ce7795970396f598e672a480de7e2157ce62d50a008c05c3/1.0.4-1e773fa4c28e69890d2d29abda4c9e0333083f0e16038a5fd2a700361637876e.json",
+      "sha256": "20998b29d9f80292b959ddaa93c0c37515af773f7f399055be384f37c8f96fa3",
+      "bytes": 927
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/published-designs/20e0011ce1365018ce7795970396f598e672a480de7e2157ce62d50a008c05c3/1.0.5-5770d1295fc34554e0f0e9b295e5ca3e34d215f8373e1889494da5d07f0cfc58.json",
+      "sha256": "4a99fa2b8c40c0b139f5bdcc70016db91784f4f9a7fd969822d0d0f1a15896c7",
+      "bytes": 965
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/published-designs/20e0011ce1365018ce7795970396f598e672a480de7e2157ce62d50a008c05c3/1.0.6-e812b36fac97430914fdbb3dd246bf8fd354c1d7c56c1051f95b9a481e38d5ca.json",
+      "sha256": "fa6497900735766e2eb4af11cfd5334b6966389f1d31ff0921a87169001144d9",
+      "bytes": 1004
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/published-designs/3ced68e1455f550aced9d639d2caae30596b054ede23bd824814e1c6f933079c/1.0.1-4e3479a6259e7e5934292e8f4e37b0657a603c432d2168c59ecfec9c8eaddff8.json",
+      "sha256": "beab398c0941443657c651d197b424d38c49c6402f0c4eae2134ccb71feb437a",
+      "bytes": 999
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/published-designs/3ced68e1455f550aced9d639d2caae30596b054ede23bd824814e1c6f933079c/1.0.2-f312cd921fd3e8ce049c23c41a10872adc0026f3deb088974a43895bcf97da4c.json",
+      "sha256": "8825cca64e782a44bb9ad1585f31e53d6ef5c8b3c356b117f88ada2120de27fd",
+      "bytes": 961
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/published-designs/412ddfbd905b844e4b2c32e18b6136d3efbfceb06b9a24e417ce68816bbc5e6d/1.0.2-f2323d1023573634e3b72d3c93f01db2260cfd78fac33bf4b57c56bcb68acd37.json",
+      "sha256": "257491cc42618d8a7fbd93e5f1218f986e59a77a0e8ec9376409e9732167e3a7",
+      "bytes": 612
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.0.0-f6c427b6933bc200208842d84a649a5532d6fa51e4c40de3588774517bfde7c1.json",
+      "sha256": "fcd0380183f9e659d8e4304090184d4defdaf55e859b3d39d3b49a98be8d0003",
+      "bytes": 410
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json",
+      "sha256": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+      "bytes": 765
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/result.json",
+      "sha256": "cfa6fe1afff03d216000270eee0f09d9c4ae678f76df84874a3ae12824f4e9fa",
+      "bytes": 8871
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/runtime-script.mjs",
+      "sha256": "2d171614e125d7a0e69e8cd83b93ff82694d59f62deaa4e7a2d6bdc0fa697d38",
+      "bytes": 24846
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/server.log",
+      "sha256": "a2b6624a4d4be3ba62ae020eb890ffaafed81469aa6c68b6591e15a8bcde6695",
+      "bytes": 27015
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/worker.json",
+      "sha256": "36578952ff0a6b714721c2ce25a2d0a568de1c4b3aeea417126e870f9b1ece29",
+      "bytes": 843
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/folia/worker.log",
+      "sha256": "71e867b15fe6f2051931b6dd1da3e992b6f40a4fd7e994f9be0a0548d473cea5",
+      "bytes": 316
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/independent-review.json",
+      "sha256": "f08e2a31fbd098745f651e9eba3499c92ff1d1da6403969642f5cce311011d4c",
+      "bytes": 1135
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/java21-signing.log",
+      "sha256": "07c9a8f7b51eef0d1ec098231b0850743ae0e8b16435fed5d756f9ecd43c4e60",
+      "bytes": 32894
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/java21-verify.log",
+      "sha256": "d03f8397a81a3db1ade89d61f9912c7ca25f68c7b91ade2037d4533c8d399701",
+      "bytes": 34282
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/java25-signing.log",
+      "sha256": "7a5ec98d4aa23dd2190150edc59f7f2549a3e0d0be9cdb746611bb6dbcbb6382",
+      "bytes": 32890
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/java25-verify.log",
+      "sha256": "96bbdd1309dd56a388eb6ac464256110c5f493474546fdd5a13f8ca8e4810dcd",
+      "bytes": 33798
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/node.log",
+      "sha256": "c5bc04d290ea693c6566329ff4cc847dca932f365751d85863010dd2968b9009",
+      "bytes": 10641
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/other-before-revoke.state",
+      "sha256": "fd342c31b82950171224f141b901793f73e6f84005776fbd9b254c3bae548648",
+      "bytes": 4164
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/other-foreign-saved.state",
+      "sha256": "e399a6a3afe38c234854d175bfa9d9fb62189b7081065a946607548def95de10",
+      "bytes": 3059
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/other-personal-granted.state",
+      "sha256": "d505c863e56b03e2fa3dcb7988c311deb2a4c79259369840ba51edc526b7a2c7",
+      "bytes": 3161
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/other-personal-pending.state",
+      "sha256": "28164cbb7beb623b6d909c7d7285e1fe8cae3b74a634f16864b3f0fc279591cc",
+      "bytes": 3051
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/other-personal-revoked.state",
+      "sha256": "5d902b6ca86255e1b3adbed7897f470f7a858ed7a27fe9764e389825870cec28",
+      "bytes": 3047
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-before-crash.state",
+      "sha256": "84eea4d3794b988e46f33a47549c8b5ca149ca53130410ede555a68438cae288",
+      "bytes": 4028
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-before-grant.state",
+      "sha256": "3355d398ddd089a6490ea73a2d5c753b1549b6e0d84773a8d8ecff2e3b8cba86",
+      "bytes": 6678
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-before-retry.state",
+      "sha256": "38dc31d8d5cfc3a09c363526a80558f4087e49282ef43e63042f2fd6c275f85d",
+      "bytes": 3876
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-before-revoke.state",
+      "sha256": "2b3c3b4d68f089f85667ad00b59c5f2ed52a57053246bdb44a318af8aa6baa53",
+      "bytes": 4028
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-granted.state",
+      "sha256": "b1dbb4ac2ea8d4781f80116124e627d3db75fe61578cb2847092c921c64291ea",
+      "bytes": 3059
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-invalid-draft.state",
+      "sha256": "e6fa47aced5fcb3f84826002eabcfb8f89ed550711694a074e85e744258fbb9f",
+      "bytes": 3878
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-recovered-grant.state",
+      "sha256": "d05909c93d7c4e79574890f2a1cabeefea1c593cef60197ae25a51db60d2cb25",
+      "bytes": 3176
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-recovered.state",
+      "sha256": "84eea4d3794b988e46f33a47549c8b5ca149ca53130410ede555a68438cae288",
+      "bytes": 4028
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-retry-saved.state",
+      "sha256": "77aa035abbbe4a43ed9cf753bcd447e5285155505bc54bb5bd5aa805a48cd2c2",
+      "bytes": 3059
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-revoked.state",
+      "sha256": "ed308e159da087b5ee21dae1ff5cfbc0bcf8524f21be8c87ac28a4902f16f818",
+      "bytes": 2945
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/owner-valid-before-faults.state",
+      "sha256": "ed308e159da087b5ee21dae1ff5cfbc0bcf8524f21be8c87ac28a4902f16f818",
+      "bytes": 2945
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/peer-legacy-granted.state",
+      "sha256": "e9b53c3f9a97d4fd6383196ef48bf4d91e0beae56b78c21ca6cf7226df9578f2",
+      "bytes": 2000
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/checkpoints/peer-legacy-pending.state",
+      "sha256": "9ab5296fbfa6d5bddea490c3508cbe915c07af6fb756d55697606ae0902493a4",
+      "bytes": 2241
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/commands.log",
+      "sha256": "641b4915232afc45332587d50375926e2a65a5524df6704c3c2e4946696b8a5b",
+      "bytes": 10793
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/other-personal-approval.json",
+      "sha256": "623ca2ba8ed38db54bf1b1eabf46b5c8b8c79661aaf7539720faa4dc3ce5556f",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/other-personal.decision",
+      "sha256": "31fe18ff79ae7d64f74b850dcfb37c2e6c1fd268140bdbd9f5bfb66c6fbf14b8",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/other-personal.json",
+      "sha256": "beab398c0941443657c651d197b424d38c49c6402f0c4eae2134ccb71feb437a",
+      "bytes": 999
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/other-revoked-approval.json",
+      "sha256": "cde13b2728341140d7326eb6bcecd196ae0858382bb5ee921d476aba7a2b9685",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/other-revoked.decision",
+      "sha256": "4547ce6e72123db2512e17a60f134493e2a19a1cb5b12ee96f10ff338a32c75e",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/other-revoked.json",
+      "sha256": "8825cca64e782a44bb9ad1585f31e53d6ef5c8b3c356b117f88ada2120de27fd",
+      "bytes": 961
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/peer-legacy-approval.json",
+      "sha256": "a48250b4c339c7d0f14135a131ab439224a3ce5783bfb1dec990524aad11aafb",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/peer-legacy.decision",
+      "sha256": "63e98ad6d5f3484089ac12402c632d8f9a63a9a307e87ecada47c76299589d5b",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/peer-legacy.json",
+      "sha256": "257491cc42618d8a7fbd93e5f1218f986e59a77a0e8ec9376409e9732167e3a7",
+      "bytes": 612
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/reviewer.json",
+      "sha256": "69c3292173ca61d6bde5ce39a76cdade813cabad155fc846efe0010292009b1d",
+      "bytes": 229
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-granted-approval.json",
+      "sha256": "b633bf105966c20501d536e3388e20d590390291b50b2d4ad80f8d24ab0c8576",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-granted.decision",
+      "sha256": "1f4775d64dcea4e63c8b940c786d8ada9a94b10f037e275debd46634fe9cf463",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-granted.json",
+      "sha256": "d6954892cd047e99b03f27fac6cc6f235b6a6e90686e9e3906a5d1b1880dcc0b",
+      "bytes": 965
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-recovered-approval.json",
+      "sha256": "8656028952da9356e4149fbbc2b3d960acfd69ef22d650a3135e610b56993934",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-recovered.decision",
+      "sha256": "bc42fc733f163cd9d2df8c38da5fc3a9109c0f0738512f2f9eef363fba5f025e",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-recovered.json",
+      "sha256": "fa6497900735766e2eb4af11cfd5334b6966389f1d31ff0921a87169001144d9",
+      "bytes": 1004
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-retry-approval.json",
+      "sha256": "bc7ec2b773034d374cc64d0839aa5ccb12c200eadc6b12fdd5bb77ae486c745b",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-retry.decision",
+      "sha256": "a6e402b41a164f8c239c09ae1768d1c08ad49448b11abb6d3417a836d30f02a0",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-retry.json",
+      "sha256": "4a99fa2b8c40c0b139f5bdcc70016db91784f4f9a7fd969822d0d0f1a15896c7",
+      "bytes": 965
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-revoked-approval.json",
+      "sha256": "5f0cd6b2448391e8e94d128951cdbcda4dbf3cdbedb35c75dcca538b4646472d",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-revoked.decision",
+      "sha256": "46faf0f3586f27b61901bc95ec8b568e635568764ac9faee799b0260fedf0c81",
+      "bytes": 295
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/fixtures/source-revoked.json",
+      "sha256": "20998b29d9f80292b959ddaa93c0c37515af773f7f399055be384f37c8f96fa3",
+      "bytes": 927
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/independent-review.json",
+      "sha256": "f41da359f9ce7bdd45d68f3a3575abde478f94888f4bab013c680b712b907e03",
+      "bytes": 333
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/ops.json",
+      "sha256": "2b7f2bef76d28fb83e3901ede8e66211ab421bb0f45ad5f60194f2fe20eeb391",
+      "bytes": 140
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/player-state/9b21644c-0ef4-3295-889e-f50d2adb1bda/arena.state",
+      "sha256": "5d902b6ca86255e1b3adbed7897f470f7a858ed7a27fe9764e389825870cec28",
+      "bytes": 3047
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/player-state/9b21644c-0ef4-3295-889e-f50d2adb1bda/protocol-chips.state",
+      "sha256": "7127df4fc8fa761a419bdb0bdc15702ae96a2aa42182d0fbc7a7ba66da69e324",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/player-state/9bb5cafe-f3be-39e9-ac93-f7002198f7cd/arena.state",
+      "sha256": "d05909c93d7c4e79574890f2a1cabeefea1c593cef60197ae25a51db60d2cb25",
+      "bytes": 3176
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/player-state/9bb5cafe-f3be-39e9-ac93-f7002198f7cd/protocol-chips.state",
+      "sha256": "afc8389d1e0792be85233df32ffd99cb0b27e5cee7d4b2fe29a0ac4f918a68b2",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/player-state/b0ca0997-762a-36d6-b1ad-876acf2d0452/protocol-chips.state",
+      "sha256": "44eea955ed89fe8a613f45076cd3a951af77aa101ce0ca1a4b18d2808fb00886",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/player-state/cad17001-500a-357b-bfa5-1887b6d16e3c/arena.state",
+      "sha256": "e9b53c3f9a97d4fd6383196ef48bf4d91e0beae56b78c21ca6cf7226df9578f2",
+      "bytes": 2000
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/player-state/cad17001-500a-357b-bfa5-1887b6d16e3c/protocol-chips.state",
+      "sha256": "a5133dbb32f474a3b9b83953d81ff62850976f3a7cbfeaa37358ba8b97ffd665",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/published-designs/20e0011ce1365018ce7795970396f598e672a480de7e2157ce62d50a008c05c3/1.0.3-d5a7984844f3fc10d06349dca56c0d51274a0a4fd224d59929e22ec08880dcb9.json",
+      "sha256": "d6954892cd047e99b03f27fac6cc6f235b6a6e90686e9e3906a5d1b1880dcc0b",
+      "bytes": 965
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/published-designs/20e0011ce1365018ce7795970396f598e672a480de7e2157ce62d50a008c05c3/1.0.4-1e773fa4c28e69890d2d29abda4c9e0333083f0e16038a5fd2a700361637876e.json",
+      "sha256": "20998b29d9f80292b959ddaa93c0c37515af773f7f399055be384f37c8f96fa3",
+      "bytes": 927
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/published-designs/20e0011ce1365018ce7795970396f598e672a480de7e2157ce62d50a008c05c3/1.0.5-5770d1295fc34554e0f0e9b295e5ca3e34d215f8373e1889494da5d07f0cfc58.json",
+      "sha256": "4a99fa2b8c40c0b139f5bdcc70016db91784f4f9a7fd969822d0d0f1a15896c7",
+      "bytes": 965
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/published-designs/20e0011ce1365018ce7795970396f598e672a480de7e2157ce62d50a008c05c3/1.0.6-e812b36fac97430914fdbb3dd246bf8fd354c1d7c56c1051f95b9a481e38d5ca.json",
+      "sha256": "fa6497900735766e2eb4af11cfd5334b6966389f1d31ff0921a87169001144d9",
+      "bytes": 1004
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/published-designs/3ced68e1455f550aced9d639d2caae30596b054ede23bd824814e1c6f933079c/1.0.1-4e3479a6259e7e5934292e8f4e37b0657a603c432d2168c59ecfec9c8eaddff8.json",
+      "sha256": "beab398c0941443657c651d197b424d38c49c6402f0c4eae2134ccb71feb437a",
+      "bytes": 999
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/published-designs/3ced68e1455f550aced9d639d2caae30596b054ede23bd824814e1c6f933079c/1.0.2-f312cd921fd3e8ce049c23c41a10872adc0026f3deb088974a43895bcf97da4c.json",
+      "sha256": "8825cca64e782a44bb9ad1585f31e53d6ef5c8b3c356b117f88ada2120de27fd",
+      "bytes": 961
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/published-designs/412ddfbd905b844e4b2c32e18b6136d3efbfceb06b9a24e417ce68816bbc5e6d/1.0.2-f2323d1023573634e3b72d3c93f01db2260cfd78fac33bf4b57c56bcb68acd37.json",
+      "sha256": "257491cc42618d8a7fbd93e5f1218f986e59a77a0e8ec9376409e9732167e3a7",
+      "bytes": 612
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.0.0-f6c427b6933bc200208842d84a649a5532d6fa51e4c40de3588774517bfde7c1.json",
+      "sha256": "fcd0380183f9e659d8e4304090184d4defdaf55e859b3d39d3b49a98be8d0003",
+      "bytes": 410
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json",
+      "sha256": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+      "bytes": 765
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/result.json",
+      "sha256": "c3ae7b6c166f2f35cfa32286be33a1f8017bf5e2e35cf1713b015863d20f9782",
+      "bytes": 8872
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/runtime-script.mjs",
+      "sha256": "2d171614e125d7a0e69e8cd83b93ff82694d59f62deaa4e7a2d6bdc0fa697d38",
+      "bytes": 24846
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/server.log",
+      "sha256": "a02c5cbca90598e676e02fe5145faa1ff7b8d280575c0e4f6696b6f8df7891dd",
+      "bytes": 27034
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/worker.json",
+      "sha256": "c525bbb9fc5b8926f16d5ca1d249730ba57ff51f9a626d03fba939aea6c2b43a",
+      "bytes": 844
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/paper/worker.log",
+      "sha256": "35a2e67febccdce6181f3ae0c2cd731144e84ba0e63ed19918537081e67c660a",
+      "bytes": 316
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/python.log",
+      "sha256": "eee9eca4b167c9dd35407f7031a553bd026e80959e9a95c986f6f52a3a0ab3c9",
+      "bytes": 117
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/review_grants.py",
+      "sha256": "63e10ed8e3891423d495fda48f1b4c49a424a451f49945652f6750e2d832e37f",
+      "bytes": 11633
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/runtime-launcher.py",
+      "sha256": "872d0c157351006eaa6c023de282d8e9fea9a90a5d65a747334eb4193fb2e8c5",
+      "bytes": 1565
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/docs/ARENA_RULESETS.md",
+      "sha256": "185ccc6a94c7cbe75aeb374735ce76a06a6f339e064cc1dc4b24222c18ee5868",
+      "bytes": 47290
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/docs/DEVELOPMENT_HANDOFF.md",
+      "sha256": "b3f03f52d2fdef79a95e374422c6fa0e52d71079da26a6595c5998c02664be17",
+      "bytes": 112864
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/docs/PHASE_STATUS.md",
+      "sha256": "3c812faa6e40c9d8180f72a8b7796e2612d5307f40a78ea9038fd1d496ddc261",
+      "bytes": 75559
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/docs/PRODUCT_CONTRACT.md",
+      "sha256": "44345a2217fc576cecc8b8f30c613ea737d59dd79eb904ae09dc5e9ae90f2d42",
+      "bytes": 20018
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/scripts/arena_grants_smoke.mjs",
+      "sha256": "2d171614e125d7a0e69e8cd83b93ff82694d59f62deaa4e7a2d6bdc0fa697d38",
+      "bytes": 24846
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/scripts/arena_review_sign.mjs",
+      "sha256": "7c196e4c09c9d9cb81a0c99a219db84e8701fd08048d168163bbf593fa2eff71",
+      "bytes": 6529
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/scripts/check_boundaries.py",
+      "sha256": "35e6a7c15528c99433047031391011678fac14b3a2fc76019092054cf230a04f",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/scripts/protocol_proxy_smoke_helpers.mjs",
+      "sha256": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+      "bytes": 1488
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/scripts/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/ArenaRuleset.java",
+      "sha256": "ce49f2694908d723eaa7cef305e4b850972f172fcb4989eff62990968ed22683",
+      "bytes": 4963
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/ArenaRulesetEditorSession.java",
+      "sha256": "0747a074f176a05a068a6a16b6b6db8f5aed5c82cb8ec13bf580de336c2eaa59",
+      "bytes": 19022
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/ArenaRulesetValidator.java",
+      "sha256": "c449cee3c195ac391367cde6533bc6c888f6a0feeca79d02bb8ff65589682ff0",
+      "bytes": 6821
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java",
+      "sha256": "955618c8870a565c33981463edfbe5ab5596d838b2fb7b4be0d2786913438c5c",
+      "bytes": 15744
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-design/src/main/resources/examples/arena_ruleset-v2.json",
+      "sha256": "b7f54cbb14c594a83ec0913ef9741ef486760397c5e5eef10605bd6b3faecba6",
+      "bytes": 998
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-design/src/main/resources/examples/arena_ruleset.json",
+      "sha256": "79c093efae6ab6468f6919218e68e56160bbf3f807052484004d5cbece0d5c34",
+      "bytes": 529
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaReviewQueue.java",
+      "sha256": "52abff619fa2e04c7fa3467d20309b8245134e696990e426ace2d41e975c4965",
+      "bytes": 31722
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRulesetMenu.java",
+      "sha256": "4188c5f7f19e9e390340d40ac5c550c6ab9e43b8f6250691a03107356672c3d1",
+      "bytes": 55082
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java",
+      "sha256": "9d18346874562212f5fd09ff6c1346e6ac617a3a70aec54560ff2b01ad5513c9",
+      "bytes": 8937
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java",
+      "sha256": "6f34295625eef0fbc1f07fb0b370f080d0724890ec2eaa37b23a3d42faa3e882",
+      "bytes": 3254
+    },
+    {
+      "path": "docs/evidence/p7/draft-grants-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PublishedDesignStore.java",
+      "sha256": "354c29c0554db8be98a3a418dde434f143e7c979beddc91410240de82b91a34d",
+      "bytes": 18582
+    }
+  ]
+}
