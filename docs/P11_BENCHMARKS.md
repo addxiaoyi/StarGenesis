@@ -36,6 +36,14 @@ The initial release gate assumes the supplied four-core, 8 GiB host, four offlin
 
 If a run stops after collecting samples, the result still includes summary statistics and individual gate outcomes. `passed` remains false unless the requested duration, workload, sample coverage, performance and memory gates, and normal server exit all complete.
 
+## Active queues: 2026-11-27
+
+Three artifact-specific queues are ordered on the shared host. The `517c602` durable-settlement queue is running; its completed Paper/Folia default profiles pass the periodic sample gate, while rounded pre-GC peaks of 485/484 MiB exceed 480 MiB. Its reserve20 profiles follow. The `41534b0` asynchronous-settlement queue waits for those measurements, archive review and process exits. The latest `bd88108` export-durability queue waits for the entire asynchronous-settlement queue and its review to finish.
+
+The [latest queue plan](evidence/p11/export-candidate-benchmarks-20261127-plan.json) freezes plugin SHA-256 `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`, the unchanged benchmark/numerical tools, the final-state decoder and the queue scripts. Preflight verifies its completed 1,171-test build, 28 native scenarios, 100 runtime checks and archive/checkout audits. It will run Paper/Folia default and explicit reserve20 profiles sequentially for 1,800 seconds each, then independently review the metrics and persisted factory state. A measured failure remains a failure; it does not prevent evidence review or replace the default result with a tuned result.
+
+The latest queue has not started a measurement and has no performance result. These four-client factory runs do not exercise export writes, all systems together or a real settlement provider. Target hardware and human acceptance remain open. Live state and continuation instructions are in [the handoff](DEVELOPMENT_HANDOFF.md); do not restart completed profiles or alter frozen artifacts.
+
 ## Previous frozen candidate: 2026-11-27
 
 The previous frozen production candidate `f1fc750`, Java 21 plugin SHA-256 `c5c6a02af6820af44e655241350907ba805bdcca1dc4990e18ab53f929682cc9`, completed all four sequential 1,800-second profiles at **16:18:34 UTC**. Each recorded **119** regular samples and **30** heap samples, with four offline clients completing **720** advances, **72,000** ticks and **3,600** status queries. Every server exited normally; the coordinator, four workers and four servers have exited. No profile recorded a full GC. The later `9af3dd3` personal-state and `f17a7f4` relay-outbox durability changes have no performance result; these factory runs do not measure their additional synchronous directory flushes, including source outbox reads, retries and response cleanup.
