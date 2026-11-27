@@ -63,6 +63,8 @@ public final class VirtualMessageBus {
         return endpoints.remove(player) != null;
     }
 
+    synchronized void retainOnline(Set<UUID> players) { endpoints.keySet().retainAll(players); }
+
     public synchronized Submission sendNow(UUID authenticatedSender, Protocol protocolDefinition, UUID recipient,
                                             int sequence, Map<String, String> payload) {
         Objects.requireNonNull(protocolDefinition, "protocolDefinition");

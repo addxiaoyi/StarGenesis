@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadFactory;
@@ -29,6 +30,8 @@ public final class PersistentWorker implements AutoCloseable {
     private static final Duration INTERRUPT_GRACE = Duration.ofSeconds(1);
     private final DirectoryLease lease;
     private final ThreadPoolExecutor executor;
+    private final Object admission = new Object();
+    private final int commandCapacity;
     private final AtomicInteger cancelled = new AtomicInteger();
     private final AtomicBoolean forced = new AtomicBoolean();
     private volatile IOException releaseFailure;
@@ -45,6 +48,7 @@ public final class PersistentWorker implements AutoCloseable {
 
     private PersistentWorker(String name, Path directory, int capacity, boolean scheduled) throws IOException {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Missing worker name");
+        commandCapacity = capacity;
         lease = DirectoryLease.acquire(directory);
         ThreadFactory factory = task -> {
             Thread thread = new Thread(task, name);
@@ -62,7 +66,7 @@ public final class PersistentWorker implements AutoCloseable {
                 executor = scheduler;
             } else {
                 executor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
-                        new ArrayBlockingQueue<>(capacity), factory, new ThreadPoolExecutor.AbortPolicy()) {
+                        new ArrayBlockingQueue<>(capacity + 1), factory, new ThreadPoolExecutor.AbortPolicy()) {
                     @Override protected void terminated() { releaseDirectory(); }
                 };
             }
@@ -72,7 +76,14 @@ public final class PersistentWorker implements AutoCloseable {
         }
     }
 
-    public void execute(Runnable task) { executor.execute(Objects.requireNonNull(task)); }
+    public void execute(Runnable task) {
+        Objects.requireNonNull(task);
+        synchronized (admission) {
+            if (commandCapacity > 0 && executor.getQueue().size() >= commandCapacity)
+                throw new RejectedExecutionException("Worker command queue is full");
+            executor.execute(task);
+        }
+    }
 
     public ScheduledFuture<?> scheduleWithFixedDelay(Runnable task, long initialDelay, long delay, TimeUnit unit) {
         if (!(executor instanceof ScheduledThreadPoolExecutor scheduler))
@@ -85,9 +96,19 @@ public final class PersistentWorker implements AutoCloseable {
 
     /** Stop admission, drain accepted work, then cancel queued work and interrupt the running operation. */
     public ShutdownResult shutdown(Duration grace, Duration interruptGrace) {
+        return shutdown(grace, interruptGrace, null);
+    }
+
+    /** Reserve one lifecycle slot so a full command queue cannot discard the final checkpoint. */
+    public ShutdownResult shutdown(Duration grace, Duration interruptGrace, Runnable finalCheckpoint) {
         long graceNanos = nonnegativeNanos(grace), interruptNanos = nonnegativeNanos(interruptGrace);
         boolean interrupted = false;
-        executor.shutdown();
+        synchronized (admission) {
+            if (!executor.isShutdown()) {
+                if (finalCheckpoint != null) executor.execute(finalCheckpoint);
+                executor.shutdown();
+            }
+        }
         try {
             try { executor.awaitTermination(graceNanos, TimeUnit.NANOSECONDS); }
             catch (InterruptedException failure) { interrupted = true; }
@@ -105,7 +126,11 @@ public final class PersistentWorker implements AutoCloseable {
     }
 
     public ShutdownResult shutdown(Logger logger, String service) {
-        ShutdownResult result = shutdown(GRACE, INTERRUPT_GRACE);
+        return shutdown(logger, service, null);
+    }
+
+    public ShutdownResult shutdown(Logger logger, String service, Runnable finalCheckpoint) {
+        ShutdownResult result = shutdown(GRACE, INTERRUPT_GRACE, finalCheckpoint);
         if (!result.complete()) logger.log(Level.SEVERE, service
                 + " worker is still active or its directory lease could not be released; restart is blocked: " + result);
         else if (result.forced()) logger.warning(service + " worker required interruption; cancelled queued tasks=" + result.cancelledTasks());

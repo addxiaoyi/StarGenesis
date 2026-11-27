@@ -51,6 +51,10 @@ Paper1.21.11-132与Folia1.21.11-14各三名固定客户端完成五项流程：�
 
 ## P4–P5
 
+2026-11-27 P4新增独立持久worker。本地预热文件系统在16段、75,733,836字节历史下测得普通保存约1.25–1.63秒，因此将运行中的命令、tick和保存移出玩家/全局调度线程。普通队列仍为128条，tick合并为最多一条排队/执行，繁忙时逻辑时间放慢；断线立即更新连接身份，未开始的旧连接命令跳过，端点随后由worker清理。关闭预留最终检查点槽，超时仍保持目录锁直至实际终止，保存失败/取消不报告干净退出。存档schema与文件锁/CAS不变，启动加载仍同步。
+
+本批新增8项无线runtime和3项共享worker回归；Java21/25三profile各738项、93份报告全部通过，两个完整构建均生成SBOM。83项Python、10项Node及双JDK共10项跨进程锁/临时签名探针通过。Paper三次启动、三自动客户端通过两次归档、每次硬断线重连和五个worker锁释放。Paper/Folia初次启动均因内存余量不足未启动；Folia后续服务端正常启停，但Node客户端发生原生Zone Allocation内存分配失败，玩家流程未完成。更保守的1800 MiB物理/commit余量与无其他JVM准入仍未满足，Folia重试保持待办。全部成功、失败及未启动记录见`evidence/p4/radio-worker/summary.json`。本机测量不构成生产容量结论，真人与正式发行验收继续暂缓。
+
 P4 协议以固定 ID/hash 验证消息字段、recipient、tick/sequence 和 payload budget。消息至少一次投递，ack 前重复 poll 返回相同 envelope。Paper/Folia 实服客户端已验证重复 poll、ack 清空、recipient socket 断线重连后原消息重投，以及跨 tick 相同幂等键不重复投递。结果在 `docs/evidence/p11/paper-reliability-retest-workflow-result.json` 与 `folia-reliability-retest-workflow-result.json`。
 
 P4 稳定性续开发将发送、ack和契约收件集中到可单测的RadioService。持久动作在隔离候选状态中执行，保存成功才发布；失败保留原消息、状态、端点和额度，关服不会补写已失败操作。成功处理的契约收件与ack在同一保存中提交，非法消息保留；契约超时立即保存，失败时两边时钟均保持前一tick，检查点/关服可以重试。恢复按当前tick消息证据重建额度，避免重启绕过每步上限。

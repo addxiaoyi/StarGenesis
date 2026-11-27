@@ -153,6 +153,7 @@ final class RadioService implements AutoCloseable {
 
     synchronized void leave(UUID player) { requireOpen(); state.bus.unregister(player); }
     synchronized void disconnected(UUID player) { state.bus.unregisterIfRegistered(player); }
+    synchronized void retainOnline(Set<UUID> players) { state.bus.retainOnline(players); }
     synchronized long tick() { return state.bus.tick(); }
     synchronized int participantCount() { return state.bus.participantCount(); }
     synchronized int retainedEvidenceCount() { return state.bus.retainedEvidenceCount(); }

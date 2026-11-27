@@ -64,6 +64,23 @@ class LifecycleEvidenceTest(unittest.TestCase):
             lifecycle.assert_worker_locks_released(self.data)
         self.assertFalse(any(self.data.rglob(".worker.lock")))
 
+    def test_radio_worker_lease_is_required_and_checked_without_replacing_files(self):
+        expected = []
+        for directory in lifecycle.STORAGE:
+            file = self.data / directory / '.worker.lock'
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(b'fixture')
+            expected.append(file.relative_to(self.data).as_posix())
+        with self.assertRaises(FileNotFoundError):
+            lifecycle.assert_worker_locks_released(self.data)
+        radio = self.data / 'radio-runtime/.worker.lock'
+        self.assertFalse(radio.exists())
+        radio.parent.mkdir()
+        radio.write_bytes(b'radio')
+        expected.append('radio-runtime/.worker.lock')
+        self.assertEqual(expected, lifecycle.assert_worker_locks_released(self.data))
+        self.assertEqual(b'radio', radio.read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main()

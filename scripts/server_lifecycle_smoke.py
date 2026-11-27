@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from server_smoke import sha256
 
 STORAGE = ("ecology", "factory", "arena-matches", "labs/lab")
+WORKER_DIRECTORIES = (*STORAGE, "radio-runtime")
 
 
 def storage_manifest(data: Path) -> dict[str, str]:
@@ -28,7 +29,7 @@ def storage_manifest(data: Path) -> dict[str, str]:
 
 def assert_worker_locks_released(data: Path) -> list[str]:
     checked = []
-    for directory in STORAGE:
+    for directory in WORKER_DIRECTORIES:
         file = data / directory / ".worker.lock"
         # Lock the existing inode; creating/replacing the lock file would invalidate this check.
         with file.open("r+b") as stream:

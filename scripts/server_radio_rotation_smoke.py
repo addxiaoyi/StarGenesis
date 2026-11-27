@@ -31,6 +31,7 @@ def helper_directory() -> Path:
 HELPERS = helper_directory()
 sys.path.insert(0, str(HELPERS))
 from server_smoke import sha256
+from server_lifecycle_smoke import assert_worker_locks_released
 
 
 NAMES = {'requester': 'SGReview', 'provider': 'SGRotatePeer', 'observer': 'SGRotateWatch'}
@@ -299,7 +300,8 @@ def validate_workflow(workflow: dict, phase: str, with_observer: bool) -> None:
     expected_roles = {'requester', 'provider', 'observer'} if with_observer else {'requester', 'provider'}
     assert set(workflow['identities']) == expected_roles and workflow['players'] == len(expected_roles)
     assert workflow['identities'] == {role: offline_identity(NAMES[role]) for role in expected_roles}
-    required = {'non_operator_rotation_denied_without_history_changes'}
+    required = {'non_operator_rotation_denied_without_history_changes',
+                'hard_disconnect_retires_endpoint_and_rejoin_preserves_acknowledged_history_and_identity'}
     if phase == 'prepare':
         required |= {'pending_message_blocks_operator_rotation_without_history_changes',
                      'active_contract_blocks_operator_rotation_after_offer_acknowledgement',
@@ -393,6 +395,7 @@ def main() -> None:
             saved = copy_journal(data, destination / 'shutdown-journal')
             result['runs'][-1]['shutdownJournal'] = saved
             assert completed.returncode == 0 and smoke['passed'] is True, f'{phase} server/client failed'
+            result['runs'][-1]['releasedWorkerLocks'] = assert_worker_locks_released(data)
             assert smoke['kind'] == args.kind
             assert all(value is True for value in smoke['checks'].values())
             assert {'plugin_disabled', 'clean_exit', 'player_workflow'} <= set(smoke['checks'])

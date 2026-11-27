@@ -190,14 +190,16 @@ class RadioRotationEvidenceTest(unittest.TestCase):
             self.assertEqual((destination / 'radio-state.json').read_bytes(), (directory / 'radio-state.json').read_bytes())
 
     def test_workflow_requires_fixed_non_operator_identity_and_complete_check_inventory(self):
-        checks = ['non_operator_rotation_denied_without_history_changes',
+        checks = ['hard_disconnect_retires_endpoint_and_rejoin_preserves_acknowledged_history_and_identity',
+                  'non_operator_rotation_denied_without_history_changes',
                   'pending_message_blocks_operator_rotation_without_history_changes',
                   'active_contract_blocks_operator_rotation_after_offer_acknowledgement',
                   'all_messages_acknowledged_and_terminal_contract_saved_before_first_restart']
         workflow = {'passed': True, 'phase': 'prepare', 'players': 2, 'checks': checks,
                     'identities': {role: offline_identity(NAMES[role]) for role in ('requester', 'provider')}}
         validate_workflow(workflow, 'prepare', False)
-        for mutate in (lambda value: value['checks'].pop(), lambda value: value.update(players=3),
+        for mutate in (lambda value: value['checks'].pop(), lambda value: value['checks'].pop(0),
+                       lambda value: value.update(players=3),
                        lambda value: value.update(passed='false'), lambda value: value.update(passed=1),
                        lambda value: value['identities'].update(provider=value['identities']['requester'])):
             invalid = copy.deepcopy(workflow)

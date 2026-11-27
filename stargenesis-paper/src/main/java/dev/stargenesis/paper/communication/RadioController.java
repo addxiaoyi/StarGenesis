@@ -1,6 +1,7 @@
 package dev.stargenesis.paper.communication;
 
 import dev.stargenesis.design.Protocol;
+import dev.stargenesis.paper.runtime.PlayerCommandQueue.Connection;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
@@ -8,6 +9,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.inventory.ItemStack;
@@ -16,115 +18,150 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.logging.Level;
 
-/** Paper command adapter for a virtual, protocol-bound tick radio. */
+/** Captures player inputs and schedules responses; radio state and disk IO belong to one worker. */
 public final class RadioController implements Listener, AutoCloseable {
     private final JavaPlugin plugin;
-    private final RadioService service;
+    private final RadioRuntime runtime;
     private final NamespacedKey chipProtocolKey;
     private final NamespacedKey chipHashKey;
-    private final Object stateLock = new Object();
-    private final AtomicBoolean closed = new AtomicBoolean();
     private final ScheduledTask ticker;
-    private boolean checkpointFailureReported;
-    private boolean shutdownSaved;
+    private final int messagesPerTick;
 
     public RadioController(JavaPlugin plugin, int messagesPerTick) throws java.io.IOException {
         this.plugin = plugin;
-        var persistence = new RadioPersistence(plugin.getDataFolder().toPath().resolve("radio-state.json"),
-                RadioProtocol.protocol(), ServiceContractDefinition.protocol(), ServiceContractDefinition.contract());
-        service = new RadioService(persistence, messagesPerTick);
-        plugin.getLogger().info("P4 radio state ready | tick=" + service.tick()
-                + " | retained=" + service.retainedEvidenceCount() + " | active contracts=" + service.activeContracts());
-        chipProtocolKey = new NamespacedKey(plugin, "knowledge_chip_protocol");
-        chipHashKey = new NamespacedKey(plugin, "knowledge_chip_hash");
-        plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        ticker = plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin, task -> {
-            synchronized (stateLock) {
-                if (closed.get()) { task.cancel(); return; }
-                try {
-                    service.advance();
-                    if (checkpointFailureReported) {
-                        plugin.getLogger().info("P4 radio checkpoint persistence recovered");
-                        checkpointFailureReported = false;
-                    }
-                } catch (java.io.IOException failure) {
-                    if (!checkpointFailureReported)
-                        plugin.getLogger().log(Level.SEVERE, "P4 checkpoint was not saved; previous state retained for retry", failure);
-                    checkpointFailureReported = true;
-                } catch (RuntimeException failure) {
-                    closed.set(true);
-                    plugin.getLogger().log(Level.SEVERE, "Virtual radio tick failed; radio stopped", failure);
-                    task.cancel();
-                }
-            }
-        }, 1, 1);
+        this.messagesPerTick = messagesPerTick;
+        runtime = new RadioRuntime(plugin.getDataFolder().toPath(), messagesPerTick, plugin.getLogger());
+        try {
+            chipProtocolKey = new NamespacedKey(plugin, "knowledge_chip_protocol");
+            chipHashKey = new NamespacedKey(plugin, "knowledge_chip_hash");
+            plugin.getServer().getOnlinePlayers().forEach(player -> runtime.connected(player.getUniqueId()));
+            plugin.getServer().getPluginManager().registerEvents(this, plugin);
+            ticker = plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin, task -> {
+                if (runtime.isClosed()) task.cancel();
+                else runtime.requestTick();
+            }, 1, 1);
+        } catch (RuntimeException | Error failure) { runtime.close(); throw failure; }
     }
 
     public boolean handle(Player player, String[] args) {
-        synchronized (stateLock) {
-            if (!player.hasPermission("stargenesis.radio")) {
-                player.sendMessage("StarGenesis: permission denied (stargenesis.radio)");
-                return true;
+        if (!player.hasPermission("stargenesis.radio")) {
+            player.sendMessage("StarGenesis: permission denied (stargenesis.radio)");
+            return true;
+        }
+        if (args.length == 0) { help(player); return true; }
+        if (runtime.isClosed()) { player.sendMessage("虚拟无线信箱已停止。"); return true; }
+        Connection connection = runtime.connection(player.getUniqueId());
+        if (!runtime.isCurrent(connection)) return true;
+        try {
+            if (args[0].equalsIgnoreCase("chip")) chip(player, args);
+            else {
+                RadioRuntime.Operation operation = operation(player, args);
+                if (operation == null) help(player);
+                else runtime.execute(connection, operation, lines -> respond(player, connection, lines));
             }
-            if (args.length == 0) { help(player); return true; }
-            if (closed.get()) { player.sendMessage("虚拟无线信箱已停止。"); return true; }
-            try {
-                switch (args[0].toLowerCase(Locale.ROOT)) {
-                    case "chip" -> chip(player, args);
-                    case "join" -> join(player, args);
-                    case "leave" -> leave(player, args);
-                    case "send" -> send(player, args);
-                    case "inbox" -> inbox(player, args);
-                    case "ack" -> acknowledge(player, args);
-                    case "status" -> status(player, args);
-                    case "contract" -> contractStatus(player, args);
-                    case "rotate" -> rotate(player, args);
-                    default -> help(player);
-                }
-            } catch (java.io.IOException failure) {
-                plugin.getLogger().log(Level.WARNING, "P4 operation was not saved; previous state retained", failure);
-                player.sendMessage("无线操作未保存，原状态已保留；可稍后重试。");
-            } catch (IllegalArgumentException | SecurityException | IllegalStateException failure) {
-                player.sendMessage("无线操作未完成：" + failure.getMessage());
-            }
+        } catch (RejectedExecutionException fullOrStopped) {
+            player.sendMessage(runtime.isClosed() ? "虚拟无线信箱已停止。" : "无线命令队列已满或连接已失效，请稍后重试。");
+        } catch (IllegalArgumentException | SecurityException | IllegalStateException failure) {
+            player.sendMessage("无线操作未完成：" + failure.getMessage());
         }
         return true;
     }
 
-    public void close() {
-        synchronized (stateLock) {
-            closed.set(true);
-            ticker.cancel();
-            try {
-                service.close();
-                shutdownSaved = true;
-            } catch (java.io.IOException | RuntimeException failure) {
-                plugin.getLogger().log(Level.SEVERE, "Could not persist P4 radio state during shutdown", failure);
+    /** Permissions and inventory are captured on the player thread; worker requests contain immutable values. */
+    private RadioRuntime.Operation operation(Player player, String[] args) {
+        UUID owner = player.getUniqueId();
+        return switch (args[0].toLowerCase(Locale.ROOT)) {
+            case "join" -> {
+                requireLength(args, 6);
+                Set<VirtualMessageBus.ProtocolKey> protocols = installedProtocols(player);
+                var endpoint = new VirtualMessageBus.Endpoint(args[1], integer(args[2]), integer(args[3]), integer(args[4]), integer(args[5]));
+                yield service -> {
+                    service.join(owner, endpoint, protocols);
+                    return List.of("已加入虚拟无线网络 " + endpoint.network() + " · position=" + endpoint.x() + ","
+                            + endpoint.y() + "," + endpoint.z() + " · range=" + endpoint.radioRange()
+                            + " · protocols=" + protocols.stream().map(key -> key.id().value()).sorted().toList());
+                };
             }
+            case "leave" -> {
+                requireLength(args, 1);
+                yield service -> { service.leave(owner); return List.of("已离开虚拟无线网络；未确认消息保留在收件箱。"); };
+            }
+            case "send" -> {
+                var command = RadioSendCommand.parse(args);
+                yield service -> {
+                    var submission = service.send(owner, command.protocol(), command.recipient(), command.sequence(), command.payload());
+                    return List.of(submission.queued() ? "消息已排入 tick=" + (service.tick() + 1) + " 可领取的虚拟信箱。"
+                            : "重复消息已识别，未重复投递。");
+                };
+            }
+            case "inbox" -> {
+                if (args.length > 2) throw new IllegalArgumentException("用法：/genesis radio inbox [limit]");
+                int limit = args.length == 2 ? integer(args[1]) : 16;
+                yield service -> service.inbox(owner, limit);
+            }
+            case "ack" -> {
+                var command = RadioAcknowledgement.parse(args);
+                yield service -> List.of(service.acknowledge(owner, command) ? "消息已确认。" : "消息此前已确认。");
+            }
+            case "status" -> {
+                requireLength(args, 1);
+                int budget = messagesPerTick;
+                yield service -> List.of("虚拟无线 tick=" + service.tick() + " · participants=" + service.participantCount()
+                                + "/" + VirtualMessageBus.MAX_PARTICIPANTS + " · retained=" + service.retainedEvidenceCount()
+                                + "/" + VirtualMessageBus.MAX_RETAINED_EVIDENCE
+                                + " · archives=" + service.archiveCount() + "/" + RadioPersistence.MAX_ARCHIVES + " · messageBudget=" + budget,
+                        "协议 " + RadioProtocol.ID.value() + " · hash=" + RadioProtocol.protocol().metadata().hash().substring(0, 12),
+                        "Service protocol " + ServiceContractDefinition.PROTOCOL_ID.value() + " · hash="
+                                + ServiceContractDefinition.protocol().metadata().hash().substring(0, 12) + " · active contracts=" + service.activeContracts());
+            }
+            case "contract" -> {
+                requireLength(args, 2);
+                String id = args[1];
+                yield service -> {
+                    var state = service.contract(owner, id);
+                    return List.of("合同 " + state.id() + " · " + state.state() + " · units=" + state.fulfilledUnits()
+                            + "/" + state.requestedUnits() + " · opened=" + state.createdAt() + " · expires=" + state.expiresAt());
+                };
+            }
+            case "rotate" -> {
+                requireLength(args, 1);
+                if (!player.hasPermission("stargenesis.radio.manage"))
+                    throw new SecurityException("permission denied (stargenesis.radio.manage)");
+                yield service -> List.of("无线日志已归档为第 " + service.rotate() + " 段；旧消息和契约身份继续保留，新日志已开启。");
+            }
+            default -> null;
+        };
+    }
+
+    private void respond(Player player, Connection connection, List<String> lines) {
+        if (!runtime.isCurrent(connection)) return;
+        try {
+            player.getScheduler().run(plugin, task -> {
+                if (runtime.isCurrent(connection) && player.isOnline()) lines.forEach(player::sendMessage);
+            }, () -> { });
+        } catch (RuntimeException failure) {
+            plugin.getLogger().log(Level.FINE, "Radio response could not reach player " + connection.player(), failure);
         }
     }
 
-    public boolean isStopped() { synchronized (stateLock) { return closed.get() && shutdownSaved; } }
+    @Override public void close() {
+        try { ticker.cancel(); }
+        finally { runtime.close(); }
+    }
+    public boolean isStopped() { return runtime.isStopped(); }
 
-    @EventHandler public void onQuit(PlayerQuitEvent event) {
-        synchronized (stateLock) {
-            service.disconnected(event.getPlayer().getUniqueId());
-        }
+    @EventHandler public void onJoin(PlayerJoinEvent event) {
+        if (runtime.isClosed()) return;
+        try { runtime.connected(event.getPlayer().getUniqueId()); }
+        catch (RejectedExecutionException stopped) { }
     }
 
-    private void join(Player player, String[] args) {
-        requireLength(args, 6);
-        var installedProtocols = installedProtocols(player);
-        VirtualMessageBus.Endpoint endpoint = new VirtualMessageBus.Endpoint(args[1], integer(args[2]),
-                integer(args[3]), integer(args[4]), integer(args[5]));
-        service.join(player.getUniqueId(), endpoint, installedProtocols);
-        player.sendMessage("已加入虚拟无线网络 " + endpoint.network() + " · position=" + endpoint.x() + ","
-                + endpoint.y() + "," + endpoint.z() + " · range=" + endpoint.radioRange()
-                + " · protocols=" + installedProtocols.stream().map(key -> key.id().value()).sorted().toList());
-    }
+    @EventHandler public void onQuit(PlayerQuitEvent event) { runtime.disconnected(event.getPlayer().getUniqueId()); }
 
     private void chip(Player player, String[] args) {
         if (args.length > 2) throw new IllegalArgumentException("用法：/genesis radio chip [protocol ID]");
@@ -157,57 +194,6 @@ public final class RadioController implements Listener, AutoCloseable {
                 });
         if (installed.isEmpty()) throw new IllegalArgumentException("背包中需要有效协议知识芯片；使用 /genesis radio chip [protocol ID]");
         return java.util.Set.copyOf(installed);
-    }
-
-    private void leave(Player player, String[] args) {
-        requireLength(args, 1);
-        service.leave(player.getUniqueId());
-        player.sendMessage("已离开虚拟无线网络；未确认消息保留在收件箱。");
-    }
-
-    private void send(Player player, String[] args) throws java.io.IOException {
-        var command = RadioSendCommand.parse(args);
-        var submission = service.send(player.getUniqueId(), command.protocol(), command.recipient(), command.sequence(), command.payload());
-        player.sendMessage(submission.queued() ? "消息已排入 tick=" + (service.tick() + 1) + " 可领取的虚拟信箱。"
-                : "重复消息已识别，未重复投递。");
-    }
-
-    private void inbox(Player player, String[] args) throws java.io.IOException {
-        if (args.length > 2) throw new IllegalArgumentException("用法：/genesis radio inbox [limit]");
-        int limit = args.length == 2 ? integer(args[1]) : 16;
-        service.inbox(player.getUniqueId(), limit).forEach(player::sendMessage);
-    }
-
-    private void acknowledge(Player player, String[] args) throws java.io.IOException {
-        boolean acknowledged = service.acknowledge(player.getUniqueId(), RadioAcknowledgement.parse(args));
-        player.sendMessage(acknowledged ? "消息已确认。" : "消息此前已确认。");
-    }
-
-    private void status(Player player, String[] args) {
-        requireLength(args, 1);
-        player.sendMessage("虚拟无线 tick=" + service.tick() + " · participants=" + service.participantCount()
-                + "/" + VirtualMessageBus.MAX_PARTICIPANTS + " · retained=" + service.retainedEvidenceCount()
-                + "/" + VirtualMessageBus.MAX_RETAINED_EVIDENCE
-                + " · archives=" + service.archiveCount() + "/" + RadioPersistence.MAX_ARCHIVES
-                + " · messageBudget=" + plugin.getConfig().getInt("simulation.messages-per-step"));
-        player.sendMessage("协议 " + RadioProtocol.ID.value() + " · hash=" + RadioProtocol.protocol().metadata().hash().substring(0, 12));
-        player.sendMessage("Service protocol " + ServiceContractDefinition.PROTOCOL_ID.value() + " · hash="
-                + ServiceContractDefinition.protocol().metadata().hash().substring(0, 12) + " · active contracts=" + service.activeContracts());
-    }
-
-    private void contractStatus(Player player, String[] args) {
-        requireLength(args, 2);
-        ContractRuntime.ContractState state = service.contract(player.getUniqueId(), args[1]);
-        player.sendMessage("合同 " + state.id() + " · " + state.state() + " · units=" + state.fulfilledUnits()
-                + "/" + state.requestedUnits() + " · opened=" + state.createdAt() + " · expires=" + state.expiresAt());
-    }
-
-    private void rotate(Player player, String[] args) throws java.io.IOException {
-        requireLength(args, 1);
-        if (!player.hasPermission("stargenesis.radio.manage"))
-            throw new SecurityException("permission denied (stargenesis.radio.manage)");
-        int count = service.rotate();
-        player.sendMessage("无线日志已归档为第 " + count + " 段；旧消息和契约身份继续保留，新日志已开启。");
     }
 
     private void help(Player player) {

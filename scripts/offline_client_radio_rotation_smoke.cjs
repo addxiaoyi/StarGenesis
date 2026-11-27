@@ -16,7 +16,7 @@ function helperDirectory() {
   throw new Error("Cannot locate scripts/offline_client_workflow_smoke.cjs");
 }
 
-const { connect, command, commandUntil, disconnect } = require(path.join(helperDirectory(), "offline_client_workflow_smoke.cjs"));
+const { pause, connect, command, commandUntil, disconnect, dropConnection } = require(path.join(helperDirectory(), "offline_client_workflow_smoke.cjs"));
 const NAMES = { requester: "SGReview", provider: "SGRotatePeer", observer: "SGRotateWatch" };
 const PINS = ["schemaVersion", "radioProtocolId", "radioProtocolHash", "serviceProtocolId", "serviceProtocolHash", "contractId", "contractHash"];
 const MESSAGE_FIELDS = ["protocol", "protocolHash", "sender", "recipient", "tick", "sequence", "payload"];
@@ -375,6 +375,19 @@ async function main() {
       }
       result.checks.push("new_segment_delivery_and_acknowledgement_work_without_rejoining");
     }
+    const beforeDisconnect = readJournal(directory);
+    await dropConnection(bots.provider);
+    await pause(500);
+    bots.provider = await connect(mineflayer, options.host, Number(options.port), names.provider);
+    assert.equal(bots.provider.player.uuid, provider);
+    await command(bots.provider, "radio inbox", "Participant is not registered");
+    await command(bots.provider, "radio status", "participants=1/64");
+    await command(bots.provider, "radio join rotation 0 0 0 16", "已加入虚拟无线网络");
+    await command(bots.provider, "radio inbox", "虚拟信箱 0 条");
+    await command(bots.requester, original, "重复消息已识别");
+    await command(bots.provider, "radio contract rotation_order", "CANCELLED · units=0/3");
+    sameCommittedJournal(readJournal(directory), beforeDisconnect);
+    result.checks.push("hard_disconnect_retires_endpoint_and_rejoin_preserves_acknowledged_history_and_identity");
     fs.writeFileSync(stateFile, JSON.stringify(state, null, 2) + "\n", "utf8");
     result.journalAtFinish = copyJournal(directory, input.clientEvidenceDirectory);
     validatePhaseJournal(result.journalAtFinish, input.phase, result.identities, previous);

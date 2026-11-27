@@ -22,6 +22,68 @@ import static org.junit.jupiter.api.Assertions.*;
 class PersistentWorkerTest {
     private static final Duration WAIT = Duration.ofSeconds(3);
 
+    @Test void fullCommandQueueStillRunsOneFinalCheckpointAfterAcceptedWork(@TempDir Path root) throws Exception {
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var order = new ArrayList<Integer>();
+        try (var worker = PersistentWorker.commands("reserved-final-checkpoint", root, 1)) {
+            worker.execute(() -> { entered.countDown(); awaitIgnoringInterrupt(release); order.add(1); });
+            await(entered);
+            worker.execute(() -> order.add(2));
+            assertThrows(RejectedExecutionException.class, () -> worker.execute(() -> order.add(99)));
+            var closing = CompletableFuture.supplyAsync(() -> worker.shutdown(WAIT, WAIT, () -> order.add(3)));
+            try {
+                until(worker::isShutdown);
+                assertThrows(RejectedExecutionException.class, () -> worker.execute(() -> order.add(99)));
+            } finally { release.countDown(); }
+            assertTrue(closing.get(5, TimeUnit.SECONDS).complete());
+            assertTrue(worker.shutdown(WAIT, WAIT, () -> order.add(99)).complete());
+            assertEquals(List.of(1, 2, 3), order);
+        } finally { release.countDown(); }
+    }
+
+    @Test void idleFinalCheckpointRunsOnWorkerAndKeepsLeaseUntilItReallyFinishes(@TempDir Path root) throws Exception {
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var finished = new AtomicBoolean();
+        Thread caller = Thread.currentThread();
+        try (var worker = PersistentWorker.commands("slow-final-checkpoint", root, 1)) {
+            var closing = CompletableFuture.supplyAsync(() -> worker.shutdown(Duration.ofMillis(50), Duration.ofMillis(20), () -> {
+                assertNotSame(caller, Thread.currentThread());
+                assertEquals("slow-final-checkpoint", Thread.currentThread().getName());
+                entered.countDown();
+                awaitIgnoringInterrupt(release);
+                finished.set(true);
+            }));
+            await(entered);
+            var timedOut = closing.get(3, TimeUnit.SECONDS);
+            assertFalse(timedOut.complete());
+            assertTrue(timedOut.forced());
+            assertFalse(finished.get());
+            assertThrows(IOException.class, () -> PersistentWorker.commands("cannot-overlap-final-checkpoint", root, 1));
+            release.countDown();
+            assertTrue(worker.shutdown(WAIT, WAIT).complete());
+            assertTrue(finished.get());
+        } finally { release.countDown(); }
+    }
+
+    @Test void interruptedShutdownCancelsUnstartedFinalCheckpoint(@TempDir Path root) throws Exception {
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var finalRan = new AtomicBoolean();
+        try (var worker = PersistentWorker.commands("cancel-final-checkpoint", root, 1)) {
+            worker.execute(() -> { entered.countDown(); awaitIgnoringInterrupt(release); });
+            await(entered);
+            var result = worker.shutdown(Duration.ZERO, Duration.ofMillis(10), () -> finalRan.set(true));
+            assertFalse(result.complete());
+            assertEquals(1, result.cancelledTasks());
+            assertFalse(finalRan.get());
+            release.countDown();
+            assertTrue(worker.shutdown(WAIT, WAIT).complete());
+            assertFalse(finalRan.get());
+        } finally { release.countDown(); }
+    }
+
     @Test void drainsAcceptedCommandsInOrderRejectsOverflowAndStopsAdmission(@TempDir Path root) throws Exception {
         var entered = new CountDownLatch(1);
         var release = new CountDownLatch(1);

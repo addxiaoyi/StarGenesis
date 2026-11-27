@@ -1,0 +1,124 @@
+{
+  "passed": false,
+  "kind": "folia",
+  "runs": [
+    {
+      "phase": "prepare",
+      "exitCode": 1,
+      "server": {
+        "kind": "folia",
+        "checks": {
+          "server_ready": true,
+          "plugin_enabled": true,
+          "design_examples_verified": true,
+          "status_command": true,
+          "p3_program_workspace": true,
+          "p3_replayable_simulation": true,
+          "p4_virtual_radio": true,
+          "p4_radio_protocol_pinned": true,
+          "p4_service_contract_pinned": true,
+          "p5_closed_ecology": true,
+          "p6_four_player_factory": true,
+          "p7_arena_catalog": true,
+          "p8_territory_match": true,
+          "p9_real_settlement_inactive": true,
+          "p10_signed_design_import": true,
+          "help_command": true,
+          "capabilities_command": true,
+          "missing_dependency_report": true,
+          "budget_command": true,
+          "plugin_disabled": true,
+          "clean_exit": true,
+          "no_plugin_startup_error": true,
+          "player_workflow": false
+        },
+        "passed": false,
+        "seconds": 59.58,
+        "server_sha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+        "plugin_sha256": "a9281b3ca0ee44e13743addfecd56b7fbd2592fd86d262807429b49ae36a7a5a",
+        "log_sha256": "5b77e996d263b94d8f409ef599634f17514949baf758b225b2344021e27fe4e4",
+        "java": "Picked up JAVA_TOOL_OPTIONS: -Xss256k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=32m -XX:MaxMetaspaceSize=256m -XX:CompressedClassSpaceSize=64m -XX:MaxDirectMemorySize=32m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20 -Djdk.nio.maxCachedBufferSize=262144\nopenjdk version \"21.0.13.0.2\" 2026-10-22 LTS\nOpenJDK Runtime Environment Microsoft-15780113 (build 21.0.13.0.2+1-LTS)\nOpenJDK 64-Bit Server VM Microsoft-15780113 (build 21.0.13.0.2+1-LTS, mixed mode, emulated-client, sharing)",
+        "launch_mode": "extracted-server-classpath",
+        "heap_mb": 384,
+        "jvm_args": [
+          "-XX:ActiveProcessorCount=2"
+        ],
+        "scope": "actual-server console lifecycle and automated offline clients; no human acceptance",
+        "player_workflow": {
+          "passed": false,
+          "error": "workflow did not complete",
+          "log": "player-workflow.log"
+        }
+      },
+      "shutdownJournal": {
+        "document": {
+          "schemaVersion": 1,
+          "radioProtocolId": "genesis:radio",
+          "radioProtocolHash": "2c159d66d28c7a2d2a00b0ee99dbe858327df4a282bb15a6d03c650f05d32442",
+          "serviceProtocolId": "genesis:service",
+          "serviceProtocolHash": "cf9775573a27a12efa2f7a351c5916d07478ff5a6ed42dc55ce90f34132838eb",
+          "contractId": "genesis:service_contract",
+          "contractHash": "36d945eff150f21b6971841545593d03710332d6dbecb4005299fa05aadb336e",
+          "radio": {
+            "tick": 45,
+            "evidence": [],
+            "acknowledged": [],
+            "pending": [],
+            "events": []
+          },
+          "contracts": {
+            "tick": 45,
+            "states": [],
+            "received": [],
+            "events": []
+          }
+        },
+        "files": {
+          "radio-state.json": {
+            "bytes": 528,
+            "sha256": "b44fbf73217c9f5dcc116a04dbc224adbceb50bc5bc4472f6b48da93821e9daa"
+          }
+        },
+        "archives": {}
+      }
+    }
+  ],
+  "withObserver": true,
+  "inputs": {
+    "serverSha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+    "pluginSha256": "a9281b3ca0ee44e13743addfecd56b7fbd2592fd86d262807429b49ae36a7a5a"
+  },
+  "scope": "Three normal boots, two fixed offline clients and optional third-party permissions; bounded rotation, archived identities and byte-preserved recovery. No forced crash, saturation, cross-region, human or performance acceptance.",
+  "error": "AssertionError: prepare server/client failed",
+  "seconds": 62.52,
+  "artifacts": {
+    "prepare/harness.log": {
+      "bytes": 3502,
+      "sha256": "038982d5086c4212795bdb1576e61bb140896940f3f6a4b21e966047c9582e09"
+    },
+    "prepare/ops.json": {
+      "bytes": 136,
+      "sha256": "21c4bddf4b125abc862b8edfbe291ae8315d79f489dfdf45adfa63faba39233d"
+    },
+    "prepare/player-workflow-result.json": {
+      "bytes": 54,
+      "sha256": "3bcbc433df79516cef1e6ba8e635e990f112ff77bc275cfac7f12d6815fba2a5"
+    },
+    "prepare/player-workflow.log": {
+      "bytes": 1450,
+      "sha256": "7a5e53dba931664c1a8968a61dcbc13bbf37d05ce2b74f57a18913aaf0a56cf7"
+    },
+    "prepare/shutdown-journal/radio-state.json": {
+      "bytes": 528,
+      "sha256": "b44fbf73217c9f5dcc116a04dbc224adbceb50bc5bc4472f6b48da93821e9daa"
+    },
+    "prepare/smoke-console.log": {
+      "bytes": 19429,
+      "sha256": "5b77e996d263b94d8f409ef599634f17514949baf758b225b2344021e27fe4e4"
+    },
+    "prepare/smoke-result.json": {
+      "bytes": 2002,
+      "sha256": "b5d55c3e6b5ced057b492a5081d7dc03ede4bbacbe1867b41f2a029811ac58c1"
+    }
+  }
+}
