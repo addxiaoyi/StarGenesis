@@ -11,16 +11,9 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -45,8 +38,8 @@ final class ArenaReviewQueue {
     private static final int MAX_DECISION_BYTES = 2_048;
     private static final int MAX_FILE_BYTES = DesignCodec.MAX_DOCUMENT_BYTES + 512;
 
-    private final Path dataDirectory;
     private final Path reviewDirectory;
+    private final DesignStorage storage;
     private final Path pendingDirectory;
     private final Path decisionDirectory;
     private final DesignCodec codec;
@@ -59,8 +52,13 @@ final class ArenaReviewQueue {
 
     ArenaReviewQueue(Path dataDirectory, DesignCodec codec, PublishedDesignStore releases,
                      ArenaReviewTrustFileStore reviewerTrust) {
-        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
-        reviewDirectory = this.dataDirectory.resolve("arena-reviews");
+        this(new DesignStorage(dataDirectory.resolve("arena-reviews"), "Arena review"), codec, releases, reviewerTrust);
+    }
+
+    ArenaReviewQueue(DesignStorage storage, DesignCodec codec, PublishedDesignStore releases,
+                     ArenaReviewTrustFileStore reviewerTrust) {
+        this.storage = storage;
+        reviewDirectory = storage.root();
         pendingDirectory = reviewDirectory.resolve("pending");
         decisionDirectory = reviewDirectory.resolve("decisions");
         this.codec = codec;
@@ -473,45 +471,11 @@ final class ArenaReviewQueue {
         return paths;
     }
 
-    private boolean checkDirectories(Path leaf, boolean create) throws IOException {
-        for (Path directory : List.of(dataDirectory, reviewDirectory, leaf)) {
-            if (BoundedFileReader.isAbsent(directory)) {
-                if (!create) return false;
-                Files.createDirectories(directory);
-            }
-            if (!Files.readAttributes(directory, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isDirectory())
-                throw new IOException("Arena review directory is not a regular directory");
-        }
-        return true;
-    }
+    private boolean checkDirectories(Path leaf, boolean create) throws IOException { return storage.check(leaf, create); }
 
-    private void removePending(Path path) throws IOException {
-        if (!checkDirectories(pendingDirectory, false) || BoundedFileReader.isAbsent(path)) return;
-        if (!Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isRegularFile())
-            throw new IOException("Arena review submission is not a regular file");
-        Files.deleteIfExists(path);
-    }
+    private void removePending(Path path) throws IOException { storage.remove(path); }
 
-    private void writeAtomically(Path target, byte[] encoded) throws IOException {
-        checkDirectories(target.getParent(), true);
-        if (!BoundedFileReader.isAbsent(target)) throw new IOException("Arena review record already exists");
-        Path temporary = Files.createTempFile(target.getParent(), "arena-review-", ".tmp");
-        try {
-            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,
-                    StandardOpenOption.TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)) {
-                ByteBuffer buffer = ByteBuffer.wrap(encoded);
-                while (buffer.hasRemaining()) channel.write(buffer);
-                channel.force(true);
-            }
-            try {
-                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException failure) {
-                throw new IOException("Arena review filesystem does not support atomic writes", failure);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
-    }
+    private void writeAtomically(Path target, byte[] encoded) throws IOException { storage.writeImmutable(target, encoded); }
 
     private static byte[] withChecksum(byte[] payload) throws IOException {
         try {

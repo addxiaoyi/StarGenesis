@@ -7,14 +7,9 @@ import dev.stargenesis.design.DesignSigningTrust;
 import dev.stargenesis.design.SignedDesignArtifact;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -30,19 +25,25 @@ final class SignedDesignArchiveStore {
     private static final String EXTENSION = ".sgdesign";
     private final Path directory;
     private final DesignExchange exchange;
+    private final DesignStorage storage;
 
     SignedDesignArchiveStore(Path dataDirectory, DesignExchange exchange) {
-        directory = dataDirectory.resolve("design-library").toAbsolutePath().normalize();
+        this(new DesignStorage(dataDirectory.resolve("design-library"), "Signed design archive"), exchange);
+    }
+
+    SignedDesignArchiveStore(DesignStorage storage, DesignExchange exchange) {
+        this.storage = storage;
+        directory = storage.root();
         this.exchange = exchange;
     }
 
     synchronized ImportedDesign importSigned(byte[] encodedArtifact, DesignSigningTrust trust) throws IOException {
+        storage.requireAvailable();
         var verified = exchange.verify(encodedArtifact, trust);
         if (verified.document().kind() == DesignKind.ARENA_RULESET)
             throw new IllegalArgumentException("Signed arena rulesets must enter the moderation queue");
 
-        Files.createDirectories(directory);
-        requireDirectory();
+        storage.check(directory, true);
         String artifactHash = sha256(encodedArtifact);
         Path target = path(artifactHash);
         if (!BoundedFileReader.isAbsent(target)) {
@@ -54,28 +55,12 @@ final class SignedDesignArchiveStore {
         if (listPaths().size() >= MAX_ARCHIVED_DESIGNS)
             throw new IOException("Signed design archive is full");
 
-        Path temporary = Files.createTempFile(directory, "signed-design-", ".tmp");
-        try {
-            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,
-                    StandardOpenOption.TRUNCATE_EXISTING)) {
-                ByteBuffer buffer = ByteBuffer.wrap(encodedArtifact);
-                while (buffer.hasRemaining()) channel.write(buffer);
-                channel.force(true);
-            }
-            try {
-                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException failure) {
-                throw new IOException("Signed design archive does not support atomic replacement", failure);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        storage.writeImmutable(target, encodedArtifact);
         return new ImportedDesign(artifactHash, verified.document(), verified.keyFingerprint());
     }
 
     synchronized List<ImportedDesign> list() throws IOException {
-        if (BoundedFileReader.isAbsent(directory)) return List.of();
-        requireDirectory();
+        if (!storage.check(directory, false)) return List.of();
         List<ImportedDesign> result = new ArrayList<>();
         for (Path file : listPaths()) result.add(read(file));
         return List.copyOf(result);
@@ -93,8 +78,7 @@ final class SignedDesignArchiveStore {
     private Optional<ImportedDesign> find(String artifactHash, DesignSigningTrust trust) throws IOException {
         if (artifactHash == null || !artifactHash.matches("[0-9a-f]{64}"))
             throw new IllegalArgumentException("Artifact hash must be a complete lowercase SHA-256");
-        if (BoundedFileReader.isAbsent(directory)) return Optional.empty();
-        requireDirectory();
+        if (!storage.check(directory, false)) return Optional.empty();
         Path target = path(artifactHash);
         if (BoundedFileReader.isAbsent(target)) return Optional.empty();
         return Optional.of(read(target, trust));
@@ -144,11 +128,6 @@ final class SignedDesignArchiveStore {
 
     private Path path(String artifactHash) {
         return directory.resolve(artifactHash + EXTENSION);
-    }
-
-    private void requireDirectory() throws IOException {
-        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Signed design archive path is not a directory");
     }
 
     private static String sha256(byte[] bytes) {

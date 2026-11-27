@@ -10,15 +10,9 @@ import dev.stargenesis.design.DesignCodec;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -36,9 +30,15 @@ final class PublishedDesignStore {
 
     private final Path root;
     private final DesignCodec codec;
+    private final DesignStorage storage;
 
     PublishedDesignStore(Path directory, DesignCodec codec) {
-        root = directory.toAbsolutePath().normalize();
+        this(new DesignStorage(directory, "Published design"), codec);
+    }
+
+    PublishedDesignStore(DesignStorage storage, DesignCodec codec) {
+        this.storage = storage;
+        root = storage.root();
         this.codec = codec;
     }
 
@@ -225,7 +225,7 @@ final class PublishedDesignStore {
         }
 
         Path target = releasePath(document.metadata().id().value(), document.metadata().version(), document.metadata().hash());
-        Files.createDirectories(target.getParent());
+        storage.check(target.getParent(), true);
         if (!catalogPresent() || !identityPresent(identityDirectory))
             throw new IOException("Published release directory disappeared during publication");
         if (!BoundedFileReader.isAbsent(target)) {
@@ -233,23 +233,7 @@ final class PublishedDesignStore {
             if (existing.metadata().hash().equals(document.metadata().hash())) return existing;
             throw new IOException("Published release path is already occupied");
         }
-        Path temporary = Files.createTempFile(target.getParent(), "release-", ".tmp");
-        try {
-            byte[] bytes = encoded.getBytes(StandardCharsets.UTF_8);
-            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,
-                    StandardOpenOption.TRUNCATE_EXISTING)) {
-                ByteBuffer buffer = ByteBuffer.wrap(bytes);
-                while (buffer.hasRemaining()) channel.write(buffer);
-                channel.force(true);
-            }
-            try {
-                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException failure) {
-                throw new IOException("Release filesystem does not support atomic publication", failure);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        storage.writeImmutable(target, encoded.getBytes(StandardCharsets.UTF_8));
         return document;
     }
 
@@ -279,19 +263,9 @@ final class PublishedDesignStore {
         return Optional.ofNullable(latest);
     }
 
-    private boolean catalogPresent() throws IOException {
-        if (BoundedFileReader.isAbsent(root)) return false;
-        if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Published release catalog is not a directory");
-        return true;
-    }
+    private boolean catalogPresent() throws IOException { return storage.check(root, false); }
 
-    private static boolean identityPresent(Path path) throws IOException {
-        if (BoundedFileReader.isAbsent(path)) return false;
-        if (!Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Published design identity path is not a directory");
-        return true;
-    }
+    private boolean identityPresent(Path path) throws IOException { return storage.check(path, false); }
 
     private static List<Path> versionPaths(Path identityDirectory) throws IOException {
         List<Path> versions;
