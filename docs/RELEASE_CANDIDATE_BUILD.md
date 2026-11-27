@@ -32,6 +32,8 @@ CycloneDX 的聚合目标要求 Maven 在线模式；`-o` 即使完成全部测�
 
 源码树哈希覆盖基础模块、显式选择的扩展模块、Maven Wrapper、`.gitattributes`、构建脚本和本次需要的 API 准备脚本/源码锁/补丁。复制时排除旧 `target` 与 Python bytecode。全部所选模块的 reactor parent 版本在隔离副本内统一改写。
 
+候选版本写入后，构建器固定这组输入的逐文件SHA-256，在依赖准备完成和`clean verify`结束后分别重新枚举并校验。输入新增、删除、修改或无法读取均在产物输出前失败；正常生成的`target`和Python bytecode不计入来源。证据的`inputVerification.versionedInputHashes`保留实际候选版本输入，原`sourceTreeSha256`仍对应改版本前的源文件。检查证明两个边界时观测到相同输入，不是操作系统写锁，不能检测检查之间改动后又还原的文件。
+
 构建在所选 JDK 环境下顺序准备真实 API：
 
 | 依赖 | 准备方法 |

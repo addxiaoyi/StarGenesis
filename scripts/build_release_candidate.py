@@ -213,6 +213,26 @@ def test_totals(root: Path, modules=None) -> dict[str, int]:
     return {"reports": len(reports), **totals}
 
 
+def build_input_hashes(root: Path, profiles=()) -> dict[str, str]:
+    # Reuse the exact input selection, including preparation scripts, while excluding
+    # generated target/bytecode files. New or removed inputs must also be detected.
+    with tempfile.TemporaryDirectory(prefix="sg-candidate-inputs-") as temporary:
+        snapshot = Path(temporary) / "inputs"
+        copy_build_inputs(root, snapshot, profiles)
+        return {path.relative_to(snapshot).as_posix(): sha256(path)
+                for path in sorted(snapshot.rglob("*")) if path.is_file()}
+
+
+def verify_build_inputs(root: Path, profiles, expected: dict[str, str]) -> None:
+    try:
+        actual = build_input_hashes(root, profiles)
+    except (OSError, RuntimeError) as failure:
+        raise RuntimeError("Build inputs changed or could not be verified") from failure
+    changed = sorted(name for name in set(expected) | set(actual) if expected.get(name) != actual.get(name))
+    if changed:
+        raise RuntimeError("Build inputs changed during candidate construction: " + ", ".join(changed[:8]))
+
+
 def run_build(build_root: Path, java: Path, log: Path, fork_count: int, profiles=()) -> list[str]:
     wrapper = build_root / ("mvnw.cmd" if os.name == "nt" else "mvnw")
     command = [str(wrapper)] if os.name == "nt" else ["sh", str(wrapper)]
@@ -335,10 +355,13 @@ def main() -> None:
     for module in modules:
         set_reactor_version(build_root / module / "pom.xml", args.version, False, source_version)
 
+    expected_inputs = build_input_hashes(build_root, profiles)
     dependencies = prepare_dependencies(build_root, java, profiles,
                                         args.dependency_inputs.resolve() if args.dependency_inputs else None)
+    verify_build_inputs(build_root, profiles, expected_inputs)
     build_log = build_root / "release-verify.log"
     build_command = run_build(build_root, java, build_log, args.fork_count, profiles)
+    verify_build_inputs(build_root, profiles, expected_inputs)
     tests = test_totals(build_root, modules)
     sbom_source = build_root / "target" / "sbom.json"
     jar_source = build_root / "stargenesis-paper" / "target" / f"stargenesis-paper-{args.version}.jar"
@@ -396,6 +419,12 @@ def main() -> None:
         "vcs": vcs,
         "sourceVersion": source_version,
         "sourceTreeSha256": source_tree_hash,
+        "inputVerification": {
+            "passed": True,
+            "checkedAfter": ["dependencyPreparation", "build"],
+            "versionedInputHashes": expected_inputs,
+            "scope": "Source bytes observed unchanged at both boundaries; not an OS write lock or a proof against changes reverted between checks.",
+        },
         "tests": tests,
         "artifact": {
             "file": path_label(jar_output, root),

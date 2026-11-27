@@ -1,5 +1,7 @@
 """Regression tests for isolated release input and test/evidence rejection boundaries."""
 import json
+import contextlib
+import io
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +14,95 @@ import build_release_candidate as builder
 
 
 class ReleaseCandidateBuilderTest(unittest.TestCase):
+    def candidate_fixture(self, directory):
+        root = directory / 'source'
+        root.mkdir()
+        (root / '.mvn').mkdir()
+        (root / 'scripts').mkdir()
+        (root / 'scripts/build_release_candidate.py').write_text('# isolated driver fixture')
+        (root / 'pom.xml').write_text('<project><version>4.0.0-SNAPSHOT</version></project>')
+        for module in builder.MODULES:
+            target = root / module
+            (target / 'src/main/java').mkdir(parents=True)
+            (target / 'src/main/java/Fixture.java').write_text('class Fixture {}')
+            (target / 'pom.xml').write_text('<project><parent><version>4.0.0-SNAPSHOT</version></parent></project>')
+        output, evidence = directory / 'candidate', directory / 'evidence.json'
+        arguments = ['builder', '--version', '4.0.0-rc.6', '--java', str(Path(sys.executable).resolve()),
+                     '--output-directory', str(output), '--evidence-file', str(evidence), '--fork-count', '0']
+        return root, output, evidence, arguments
+
+    def successful_fixture_build(self, root, java, log, fork_count, profiles):
+        for module in builder.MODULES:
+            reports = root / module / 'target/surefire-reports'
+            reports.mkdir(parents=True)
+            (reports / 'TEST-fixture.xml').write_text('<testsuite tests="1" failures="0" errors="0" skipped="0"/>')
+        (root / 'target').mkdir()
+        (root / 'target/sbom.json').write_text(json.dumps({
+            'bomFormat': 'CycloneDX', 'specVersion': '1.6', 'version': 1,
+            'metadata': {'component': {'group': 'dev.stargenesis', 'name': 'stargenesis-parent', 'version': '4.0.0-rc.6'}},
+            'components': [{'group': 'dev.stargenesis', 'name': name, 'version': '4.0.0-rc.6'} for name in builder.MODULES],
+        }))
+        with zipfile.ZipFile(root / 'stargenesis-paper/target/stargenesis-paper-4.0.0-rc.6.jar', 'w') as jar:
+            jar.writestr('plugin.yml', "name: StarGenesis\nversion: '4.0.0-rc.6'\n")
+            jar.writestr('dev/stargenesis/paper/Fixture.class', b'class-byte-fixture')
+        log.write_text('fixture build completed')
+        # Normal build outputs must not be mistaken for source additions.
+        (root / 'scripts/__pycache__').mkdir()
+        (root / 'scripts/__pycache__/driver.pyc').write_bytes(b'generated')
+        return ['mvnw', 'clean', 'verify']
+
+    def test_candidate_refuses_added_deleted_or_changed_inputs_after_preparation_or_build(self):
+        for stage in ('preparation', 'build'):
+            for mutation in ('modified', 'added', 'deleted', 'driver'):
+                with self.subTest(stage=stage, mutation=mutation), tempfile.TemporaryDirectory() as temporary:
+                    root, output, evidence, arguments = self.candidate_fixture(Path(temporary))
+                    def mutate(build):
+                        source = build / 'stargenesis-paper/src/main/java/Fixture.java'
+                        if mutation == 'modified': source.write_text('class Fixture { int changed; }')
+                        elif mutation == 'added': source.with_name('Extra.java').write_text('class Extra {}')
+                        elif mutation == 'deleted': source.unlink()
+                        else: (build / 'scripts/build_release_candidate.py').write_text('# changed driver')
+                    def prepare(build, *args):
+                        if stage == 'preparation': mutate(build)
+                        return {}
+                    def run(build, *args):
+                        self.successful_fixture_build(build, *args)
+                        if stage == 'build': mutate(build)
+                        return ['mvnw', 'clean', 'verify']
+                    with patch.object(builder, '__file__', str(root / 'scripts/build_release_candidate.py')), \
+                         patch.object(builder.sys, 'argv', arguments), \
+                         patch.object(builder, 'git_provenance', return_value={'available': False}), \
+                         patch.object(builder, 'prepare_dependencies', side_effect=prepare), \
+                         patch.object(builder, 'run_build', side_effect=run) as building, \
+                         patch.object(builder.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '', 'fixture Java')), \
+                         contextlib.redirect_stdout(io.StringIO()):
+                        with self.assertRaisesRegex(RuntimeError, 'Build inputs changed'):
+                            builder.main()
+                        if stage == 'preparation': building.assert_not_called()
+                    self.assertFalse(output.exists())
+                    self.assertFalse(evidence.exists())
+
+    def test_candidate_allows_generated_outputs_and_keeps_source_versions_unchanged(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, output, evidence, arguments = self.candidate_fixture(Path(temporary))
+            with patch.object(builder, '__file__', str(root / 'scripts/build_release_candidate.py')), \
+                 patch.object(builder.sys, 'argv', arguments), \
+                 patch.object(builder, 'git_provenance', return_value={'available': False}), \
+                 patch.object(builder, 'prepare_dependencies', return_value={}), \
+                 patch.object(builder, 'run_build', side_effect=self.successful_fixture_build), \
+                 patch.object(builder.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '', 'fixture Java')), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                builder.main()
+            result = json.loads(evidence.read_text())
+            self.assertEqual(5, result['tests']['tests'])
+            self.assertFalse(result['signed'])
+            self.assertEqual(['dependencyPreparation', 'build'], result['inputVerification']['checkedAfter'])
+            self.assertTrue(result['inputVerification']['passed'])
+            self.assertIn('pom.xml', result['inputVerification']['versionedInputHashes'])
+            self.assertIn('stargenesis-paper/src/main/java/Fixture.java', result['inputVerification']['versionedInputHashes'])
+            self.assertTrue((output / 'StarGenesis-4.0.0-rc.6.jar').exists())
+            self.assertEqual('4.0.0-SNAPSHOT', builder.project_version(root / 'pom.xml'))
+
     def test_plugin_descriptor_accepts_each_scalar_style_and_line_ending(self):
         with tempfile.TemporaryDirectory() as temporary:
             jar = Path(temporary) / 'plugin.jar'

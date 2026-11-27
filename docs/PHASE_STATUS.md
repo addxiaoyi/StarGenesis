@@ -193,6 +193,8 @@ Java 21/25各通过415项测试（56个类），失败/错误/跳过为0，边�
 
 ## P11
 
+2026-11-27候选来源检查新增两个边界：依赖准备后与编译后重新枚举实际选定输入并比较逐文件哈希，新增、删除、修改均拒绝产出。通过模拟构建复现原实现8种未拦截情形；修复后13项构建器回归及全Python85项通过。Helstera163份、Cookery558份锁定源码与CraftEngine6个发布文件已完成缓存输入预检，但RC6两次实际重编译未启动，宿主尚未满足1400 MiB物理/commit余量且无其他JVM的准入。证据见`evidence/p11/candidate-input-integrity/summary.json`；既有RC5和新SNAPSHOT工件仍分别保持原身份，正式发行验收继续暂缓。
+
 2026-11-25 主 reactor `mvnw.cmd -B verify` 在 Java 21.0.13+9 与 Java 25.0.5+8 各通过232项测试，32份 Surefire report failures/errors/skipped 均为0。Java 21 工件 SHA 为 `8ce8920998217336c11ccf8ca28cddea02cf30df2604f8c35d09b0686d103e8b`，Java 25 工件 SHA 为 `8d32bafb9acbd5ce1943b5786fc1249a7a26cb9f0ba4da3803f1db1d1fb19fce`。本次日志与统计见 `docs/evidence/p11/maven-resume-java21.log`、`maven-resume-java25.log`、`resume-java21.json` 和 `resume-java25.json`。Paper/Folia 1.21.11 双端自动客户端覆盖 P1–P10，以及 P4/P6/P8 故障边界。
 
 Folia 受控负载在4个分离 region 同时运行4个 P1 世界，每世界4个 agent，持续903秒，16次启动中包括12次自然重启。整个1123秒流程采224条五人在线样本，最低1m TPS 16.132，最高平均 tick 3.972 ms。这是受控 sandbox workload，不代表生产 world 或容量测试。原始样本为 `folia-runtime-sample.json`。
