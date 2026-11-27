@@ -10,7 +10,6 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -21,7 +20,10 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+import java.util.logging.Logger;
 
 /** Serializes room, roster and turn changes and publishes them only after durable storage succeeds. */
 final class ArenaMatchService {
@@ -29,12 +31,12 @@ final class ArenaMatchService {
     static final int MAX_ROOM_PAGES = Math.ceilDiv(ArenaRoomStore.MAX_ROOMS, ROOMS_PER_PAGE);
     static final int SEATS_PER_PAGE = 8;
     static final int MAX_ROSTER_PAGES = 8; // The ruleset unit budget is at most 64.
-    private final JavaPlugin plugin;
+    private final Environment environment;
     private final PublishedDesignStore releases;
     private final ArenaRoomStore store;
     private final ArenaNetworkPolicy networkPolicy;
     private final ArenaClusterStore cluster;
-    private final PlayerRequestGate requests = new PlayerRequestGate();
+    private final PlayerRequestGate requests;
     private final java.util.concurrent.ThreadPoolExecutor clusterWorker;
     private final java.util.concurrent.atomic.AtomicBoolean maintenanceQueued = new java.util.concurrent.atomic.AtomicBoolean();
     private long lastClusterWarning;
@@ -50,9 +52,16 @@ final class ArenaMatchService {
 
     ArenaMatchService(JavaPlugin plugin, PublishedDesignStore releases, ArenaNetworkPolicy networkPolicy,
                       ArenaClusterSettings clusterSettings) {
-        this.plugin = Objects.requireNonNull(plugin, "plugin");
+        this(releases, new ArenaRoomStore(plugin.getDataFolder().toPath()), networkPolicy,
+                clusterSettings, Environment.forPlugin(plugin, clusterSettings != null));
+    }
+
+    ArenaMatchService(PublishedDesignStore releases, ArenaRoomStore store, ArenaNetworkPolicy networkPolicy,
+                      ArenaClusterSettings clusterSettings, Environment environment) {
+        this.environment = Objects.requireNonNull(environment, "environment");
         this.releases = Objects.requireNonNull(releases, "releases");
-        store = new ArenaRoomStore(Path.of(plugin.getDataFolder().getPath()));
+        this.store = Objects.requireNonNull(store, "store");
+        requests = new PlayerRequestGate(environment.clock());
         this.networkPolicy = Objects.requireNonNull(networkPolicy);
         cluster = clusterSettings == null ? null : new ArenaClusterStore(clusterSettings);
         clusterWorker = cluster == null ? null : new java.util.concurrent.ThreadPoolExecutor(1, 1, 0,
@@ -67,22 +76,22 @@ final class ArenaMatchService {
                 try { networkPolicy.requireStoredRoomsAllowed(store.loadAll().size()); restored = true; }
                 catch (IOException | IllegalArgumentException | IllegalStateException failure) {
                     restoreError = failure.getMessage(); restored = true;
-                    plugin.getLogger().severe("Cannot enable arena cluster with local room state: " + restoreError);
+                    environment.logger().severe("Cannot enable arena cluster with local room state: " + restoreError);
                 }
             });
-            plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin, task -> {
+            environment.maintenance().accept(() -> {
                 if (closing || !maintenanceQueued.compareAndSet(false, true)) return;
                 try { clusterWorker.execute(() -> {
                     try { if (restoreError == null && !closing) { refreshCluster(); expireTurns(); } }
                     catch (IOException failure) { clusterUnavailable(failure); }
                     finally { maintenanceQueued.set(false); }
                 }); } catch (java.util.concurrent.RejectedExecutionException ignored) { maintenanceQueued.set(false); }
-            }, 1, 20);
+            });
             return;
         }
         CompletableFuture.supplyAsync(this::readPendingRooms).whenComplete((pending, failure) ->
-                plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> restore(pending, failure)));
-        plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin, task -> expireTurns(), 20, 20);
+                environment.scheduler().accept(() -> restore(pending, failure)));
+        environment.maintenance().accept(this::expireTurns);
     }
 
     void setRemoteNotifications(java.util.function.BiConsumer<UUID, String> notifications) {
@@ -157,7 +166,7 @@ final class ArenaMatchService {
 
     private String startRoomNow(UUID roomId, UUID host) throws IOException {
         ArenaRoom updated = requireRoom(roomId).copy();
-        updated.start(host, System.nanoTime());
+        updated.start(host, environment.clock().getAsLong());
         persist(updated);
         String message = "竞技对局开始。使用 /genesis arena act " + roomId + " " + updated.tick()
                 + " wait 提交单位动作；未提交动作将在 30 秒后视为等待。";
@@ -171,7 +180,7 @@ final class ArenaMatchService {
 
     private String actNow(UUID roomId, UUID player, long expectedTick, Action action) throws IOException {
         ArenaRoom updated = requireRoom(roomId).copy();
-        if (updated.submit(player, expectedTick, action, System.nanoTime())) persist(updated);
+        if (updated.submit(player, expectedTick, action, environment.clock().getAsLong())) persist(updated);
         Snapshot snapshot = updated.snapshot();
         if (snapshot.tick() != expectedTick) notifyParticipants(updated, player, format(updated));
         return snapshot.outcome() == Outcome.ACTIVE
@@ -243,9 +252,9 @@ final class ArenaMatchService {
     private void refreshCluster() throws IOException {
         List<PendingRoom> pending = cluster.poll();
         if (pending != null) {
-            Map<UUID, ArenaRoom> recovered = restoreRooms(pending, System.nanoTime());
+            Map<UUID, ArenaRoom> recovered = restoreRooms(pending, environment.clock().getAsLong());
             rooms.clear(); rooms.putAll(recovered);
-            plugin.getLogger().info("Arena cluster takeover | server=" + networkPolicy.serverId() + " | rooms=" + rooms.size());
+            environment.logger().info("Arena cluster takeover | server=" + networkPolicy.serverId() + " | rooms=" + rooms.size());
         } else if (!cluster.ownsRooms()) rooms.clear();
         networkPolicy.updateCluster(cluster.owner(), cluster.ownsRooms());
         restored = true;
@@ -254,9 +263,9 @@ final class ArenaMatchService {
     private void clusterUnavailable(IOException failure) {
         cluster.abandon(); rooms.clear(); restored = false;
         networkPolicy.updateCluster("", false);
-        if (System.nanoTime() - lastClusterWarning >= 10_000_000_000L) {
-            plugin.getLogger().warning("Arena cluster paused; ownership/state must be reloaded: " + failure.getMessage());
-            lastClusterWarning = System.nanoTime();
+        if (environment.clock().getAsLong() - lastClusterWarning >= 10_000_000_000L) {
+            environment.logger().warning("Arena cluster paused; ownership/state must be reloaded: " + failure.getMessage());
+            lastClusterWarning = environment.clock().getAsLong();
         }
     }
 
@@ -291,10 +300,10 @@ final class ArenaMatchService {
                 Throwable cause = loadFailure.getCause() == null ? loadFailure : loadFailure.getCause();
                 throw new IllegalStateException(cause.getMessage(), cause);
             }
-            rooms.putAll(restoreRooms(pending, System.nanoTime()));
+            rooms.putAll(restoreRooms(pending, environment.clock().getAsLong()));
         } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
             restoreError = failure.getMessage();
-            plugin.getLogger().severe("Cannot restore arena rooms: " + restoreError);
+            environment.logger().severe("Cannot restore arena rooms: " + restoreError);
         } finally {
             restored = true;
         }
@@ -319,7 +328,11 @@ final class ArenaMatchService {
 
     private void expireTurns() {
         if (closing || !restored || restoreError != null || !networkPolicy.hostsRooms()) return;
-        long now = System.nanoTime();
+        if (cluster == null) {
+            try { store.requireAvailable(); }
+            catch (ArenaRoomStore.CommitUncertainException paused) { return; }
+        }
+        long now = environment.clock().getAsLong();
         for (ArenaRoom room : List.copyOf(rooms.values())) {
             if (!room.due(now)) continue;
             try {
@@ -328,9 +341,11 @@ final class ArenaMatchService {
                 persist(updated);
                 notifyParticipants(updated, null, format(updated));
             } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-                plugin.getLogger().warning("Arena turn timeout was not committed for " + room.id()
+                environment.logger().warning((failure instanceof ArenaRoomStore.CommitUncertainException
+                        ? "Arena room storage paused during timeout for " : "Arena turn timeout was not committed for ") + room.id()
                         + ": " + failure.getMessage());
                 if (cluster != null && failure instanceof IOException io) { clusterUnavailable(io); break; }
+                if (failure instanceof ArenaRoomStore.CommitUncertainException) break;
             }
         }
     }
@@ -389,10 +404,10 @@ final class ArenaMatchService {
             reply.accept(relayed ? null : "竞技请求过于频繁或队列繁忙，请稍后重试。");
             return;
         }
-        long enqueued = System.nanoTime();
+        long enqueued = environment.clock().getAsLong();
         Runnable work = () -> {
             try (permit) {
-                if (System.nanoTime() - enqueued >= 30_000_000_000L) {
+                if (environment.clock().getAsLong() - enqueued >= 30_000_000_000L) {
                     callback(() -> reply.accept("竞技请求在队列中已过期，请查询房间状态后重试。"));
                     return;
                 }
@@ -412,13 +427,15 @@ final class ArenaMatchService {
                 } else {
                     try {
                         networkPolicy.requireHosting();
+                        if (cluster == null) store.requireAvailable();
                         message = operation.run();
                     } catch (IOException failure) {
-                        plugin.getLogger().warning("Arena room state was not committed: " + failure.getMessage());
+                        environment.logger().warning((failure instanceof ArenaRoomStore.CommitUncertainException
+                                ? "Arena room storage paused: " : "Arena room state was not committed: ") + failure.getMessage());
                         if (cluster != null) clusterUnavailable(failure);
                         message = relayed ? null : cluster != null
                                 ? "竞技集群提交结果待复核；恢复后请先查询房间状态。"
-                                : "竞技房间未保存，旧状态仍有效：" + failure.getMessage();
+                                : ArenaRoomStore.failureMessage(failure);
                     } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
                         message = "竞技操作未完成：" + failure.getMessage();
                     }
@@ -428,7 +445,7 @@ final class ArenaMatchService {
             }
         };
         try {
-            if (clusterWorker == null) plugin.getServer().getGlobalRegionScheduler().execute(plugin, work);
+            if (clusterWorker == null) environment.scheduler().accept(work);
             else clusterWorker.execute(work);
         } catch (java.util.concurrent.RejectedExecutionException | org.bukkit.plugin.IllegalPluginAccessException failure) {
             permit.close();
@@ -438,7 +455,7 @@ final class ArenaMatchService {
 
     private void callback(Runnable work) {
         if (!closing) {
-            try { plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> { if (!closing) work.run(); }); }
+            try { environment.scheduler().accept(() -> { if (!closing) work.run(); }); }
             catch (org.bukkit.plugin.IllegalPluginAccessException ignored) { /* Plugin stopped during IO completion. */ }
         }
     }
@@ -452,10 +469,27 @@ final class ArenaMatchService {
         for (UUID playerId : room.participants()) {
             if (playerId.equals(caller)) continue;
             remoteNotifications.accept(playerId, message);
-            var player = plugin.getServer().getPlayer(playerId);
-            if (player != null) player.getScheduler().run(plugin, task -> {
-                if (player.hasPermission("stargenesis.arena")) player.sendMessage(Component.text(message));
-            }, () -> { });
+            environment.notification().accept(playerId, message);
+        }
+    }
+
+    record Environment(Consumer<Runnable> scheduler, Consumer<Runnable> maintenance,
+                       BiConsumer<UUID, String> notification, Logger logger, LongSupplier clock) {
+        Environment {
+            Objects.requireNonNull(scheduler); Objects.requireNonNull(maintenance);
+            Objects.requireNonNull(notification); Objects.requireNonNull(logger); Objects.requireNonNull(clock);
+        }
+
+        static Environment forPlugin(JavaPlugin plugin, boolean clustered) {
+            return new Environment(work -> plugin.getServer().getGlobalRegionScheduler().execute(plugin, work),
+                    work -> plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin,
+                            task -> work.run(), clustered ? 1 : 20, 20),
+                    (playerId, message) -> {
+                        var player = plugin.getServer().getPlayer(playerId);
+                        if (player != null) player.getScheduler().run(plugin, task -> {
+                            if (player.hasPermission("stargenesis.arena")) player.sendMessage(Component.text(message));
+                        }, () -> { });
+                    }, plugin.getLogger(), System::nanoTime);
         }
     }
 

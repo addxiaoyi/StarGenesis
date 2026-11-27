@@ -178,6 +178,25 @@ On 2026-11-25, Paper 1.21.11-132 and Folia 1.21.11-14 each passed 43 checks with
 
 Three intentional SIGKILLs per server cover a partial turn, a committed turn and three consecutive failed timeout commits. All five clients remain connected at each crash. Reconnected UUIDs recover their seats and exact committed data. A pending east movement survives timeout failures and the third crash, then applies once when the remaining players submit. Old-tick replays cannot advance the match again. The final server lifecycle stops normally. Results, command transcripts and every lifecycle are archived in [commit-recovery-20261125.json](evidence/p8/commit-recovery-20261125.json), including the initial harness failure caused by unpaced commands hitting Minecraft's normal rate limit.
 
+### Local room storage pause and recovery
+
+On POSIX filesystems, local room saves finish the temporary-file sync, atomic replacement and room-directory sync before updating the room cache or notifying participants. Deletion syncs the directory before removing the room from memory. Parent directories are committed before creating their children; startup reads and repeated deletion also sync visible directories. The plugin data directory, room directory and records reject symbolic links. An explicitly unsupported atomic move does not fall back to a non-atomic write. Precommit failures remain retryable after storage is repaired.
+
+A failed move/delete with an uncertain outcome, or a failed directory sync after that operation, pauses **all local arena rooms until restart**. Cached room lists, status, rosters, spectator views, mutations and timeout processing cannot bypass the pause. Local commands report that the result needs confirmation; relayed requests receive no terminal acknowledgement and remain pending at the source until their existing expiry. A timeout failure stops that maintenance pass and later passes perform no storage operations. The etcd room store retains its separate majority/lease recovery behavior.
+
+Stop the server and preserve `arena-matches/`, the exact referenced releases and the error log. Repair the filesystem, permissions or capacity before restarting. Recovery syncs the directory and validates every room, release, roster, pending action and world state. Then query the original room and tick/revision before retrying: a visible new record may already include the operation, and an uncertain deletion may already have removed the room. Do not restore stale cached state over those records. A failed recovery keeps room commands disabled.
+
+`ArenaStorageDurabilityTest` checks creation, roster changes, starting, pending actions, complete turns, timeout turns and both deletion paths under errors before mutation, after visible mutation and during the final directory sync. The packaged Linux probe can be run in a new directory with:
+
+```sh
+python3 -B scripts/arena_storage_durability_faults.py \
+  --java /path/to/jdk/bin/java \
+  --plugin-jar stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar \
+  --directory .work/arena-durability-new-run
+```
+
+The probe requires Linux and `strace`, and only touches its own JVMs and directories. `--resume` retains completed cases in an interrupted batch. This does not establish physical power-loss guarantees, non-POSIX directory durability or in-game uncertain-fsync feedback. Room I/O is still synchronous; its scheduling cost requires separate measurement.
+
 To reproduce, run `node scripts/arena_match_recovery_smoke.mjs --help` and supply the server/plugin JARs, bootstrapped runtime libraries, an accepted EULA file, an empty test directory and a new result path. Write faults require a non-root POSIX user. The script keeps the normal command limit and paces requests. Restoring a room restarts its 30-second turn deadline. These are local functional and process-crash checks; human play, long-duration faults, machine power loss, complete anti-cheat and cross-server behavior remain separate acceptance work.
 
 
