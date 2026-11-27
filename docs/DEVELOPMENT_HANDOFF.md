@@ -25,9 +25,17 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 工作目录 `.work/trust-storage-durability-20261127`；会话 `50588` 实服协调器已结束，构建/原生/Node 也全部退出。924 文件证据在 `docs/evidence/p10/trust-durability-20261127.json`，189 个记录 PID 均退出，cwd `/` 迁移审计和三种篡改负例通过。不要重跑批次或归档脚本。首轮测试用了不存在的归档 API、归档扫描误判源码 PEM 头字符串，均保留记录；归档 `.key` 是公钥，没有私钥。
 
+## 已完成的发布、审核与签名归档批次
+
+生产 `70c823f`，工具 `f84bc56`。发布、审核队列和签名归档分别暂停；批准按决议、发布、待审清理依次刷目录。新增 32 项回归，定向 182；双 JDK 各 1,100 Maven、135 Node，Python 32。各 JDK 26 syscall，共 492 记录、170 次签名验证、52 恢复。Paper/Folia 审核各 140 项、归档各 36 项，共 352 项、十次正常生命周期；独立核验八个审核签名和十四份设计签名副本。
+
+工作目录 `.work/design-storage-durability-20261127`；实服协调器 `65286` 和全部 worker、构建、原生检查已结束。1,424 文件归档为 `docs/evidence/p7/design-durability-20261127.json`，182 个记录 PID 均退出；cwd `/` 迁移和三种重算哈希篡改检验通过，结果见同名 `-audit.json`。不要重跑已通过批次、`stage_runtime.py`、`archive_completed.py` 或 `relocate_audit.py`。
+
+保留首轮 Paper 的 86 项通过和旧列表标题超时、原生解码器误把拒绝理由当 Base64、便携审计器误用旧中文队列文案。脚本已修正，前两类独立审计只重审既有字节；Paper 新一轮使用同一构件通过。审计器修正保留原检查强度。
+
 ## 下一批
 
-继续补齐发布目录、审核队列多记录顺序、签名归档和结算存储边界。信任候选构件为 `java21/plugin.jar` SHA `f82072833501e2c4c4b4f982970288e0bdbf0eb03eee952ebb7adbb6c7ec58f1`，Java 25 为 `163a0c8913ff512bb32a84d533efd4dba1a04833b9a4d013c67615c54b2e9c83`。当前已验证批次全部结束。
+继续补齐 `SettlementSagaFileStore` 和 `SettlementRecoveryAuditStore` 的父目录、读盘恢复屏障和不确定提交暂停，并检查复核决议先于 saga 游标的顺序、provider 调用及命令共享实例。当前已验证发布/审核候选在上述工作目录 `java21|java25/plugin.jar`，SHA 见阶段状态。全部已验证批次结束，不沿用其结果认证后续构件。
 
 ## 本机环境与约束
 
@@ -41,6 +49,6 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 ## 后续工作与开放门槛
 
-继续实现发布、审核队列和结算存储的目录持久化、多记录顺序与缓存恢复。新增同步 I/O 的延迟、当前候选性能、默认堆门及目标硬件仍待验证。前一候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
+继续实现结算存储的目录持久化、多记录顺序与恢复。新增同步 I/O 的延迟、当前候选性能、默认堆门及目标硬件仍待验证。前一候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
 P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 15:58:07 UTC，main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。

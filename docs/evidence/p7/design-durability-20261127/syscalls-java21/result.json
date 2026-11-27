@@ -1,0 +1,2737 @@
+{
+  "passed": true,
+  "started_at": 1795804345.0924783,
+  "commands": [
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-version"
+      ],
+      "stdout": "java-version.stdout",
+      "stderr": "java-version.stderr",
+      "pid": 3321880,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "--version"
+      ],
+      "stdout": "strace-version.stdout",
+      "stderr": "strace-version.stderr",
+      "pid": 3321897,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "-d",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes",
+        "/home/add/stargenesis/scripts/fixtures/DesignStorageDurabilityProbe.java"
+      ],
+      "stdout": "compile.stdout",
+      "stderr": "compile.stderr",
+      "pid": 3321898,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/seed.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "seed",
+        "read",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/baseline",
+        "complete"
+      ],
+      "stdout": "seed.stdout",
+      "stderr": "seed.stderr",
+      "pid": 3321938,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "run",
+        "submit",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-normal/plugin",
+        "complete"
+      ],
+      "stdout": "submit-normal.stdout",
+      "stderr": "submit-normal.stderr",
+      "pid": 3321988,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-normal-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "submit",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-normal/plugin",
+        "complete"
+      ],
+      "stdout": "submit-normal-inspect.stdout",
+      "stderr": "submit-normal-inspect.stderr",
+      "pid": 3322075,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-normal-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "submit",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-normal/plugin",
+        "complete"
+      ],
+      "stdout": "submit-normal-recover.stdout",
+      "stderr": "submit-normal-recover.stderr",
+      "pid": 3322140,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "run",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-normal/plugin",
+        "complete"
+      ],
+      "stdout": "approve-normal.stdout",
+      "stderr": "approve-normal.stderr",
+      "pid": 3322421,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-normal-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-normal/plugin",
+        "complete"
+      ],
+      "stdout": "approve-normal-inspect.stdout",
+      "stderr": "approve-normal-inspect.stderr",
+      "pid": 3322626,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-normal-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-normal/plugin",
+        "complete"
+      ],
+      "stdout": "approve-normal-recover.stdout",
+      "stderr": "approve-normal-recover.stderr",
+      "pid": 3322800,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "run",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-normal/plugin",
+        "complete"
+      ],
+      "stdout": "reject-normal.stdout",
+      "stderr": "reject-normal.stderr",
+      "pid": 3322979,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-normal-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-normal/plugin",
+        "complete"
+      ],
+      "stdout": "reject-normal-inspect.stdout",
+      "stderr": "reject-normal-inspect.stderr",
+      "pid": 3323098,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-normal-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-normal/plugin",
+        "complete"
+      ],
+      "stdout": "reject-normal-recover.stdout",
+      "stderr": "reject-normal-recover.stderr",
+      "pid": 3323252,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "run",
+        "publish",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-normal/plugin",
+        "complete"
+      ],
+      "stdout": "publish-normal.stdout",
+      "stderr": "publish-normal.stderr",
+      "pid": 3323429,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-normal-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "publish",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-normal/plugin",
+        "complete"
+      ],
+      "stdout": "publish-normal-inspect.stdout",
+      "stderr": "publish-normal-inspect.stderr",
+      "pid": 3323579,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-normal-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "publish",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-normal/plugin",
+        "complete"
+      ],
+      "stdout": "publish-normal-recover.stdout",
+      "stderr": "publish-normal-recover.stderr",
+      "pid": 3323730,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "run",
+        "archive",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-normal/plugin",
+        "complete"
+      ],
+      "stdout": "archive-normal.stdout",
+      "stderr": "archive-normal.stderr",
+      "pid": 3323899,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-normal-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "archive",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-normal/plugin",
+        "complete"
+      ],
+      "stdout": "archive-normal-inspect.stdout",
+      "stderr": "archive-normal-inspect.stderr",
+      "pid": 3324034,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-normal-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "archive",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-normal/plugin",
+        "complete"
+      ],
+      "stdout": "archive-normal-recover.stdout",
+      "stderr": "archive-normal-recover.stderr",
+      "pid": 3324141,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "run",
+        "read",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-normal/plugin",
+        "complete"
+      ],
+      "stdout": "read-normal.stdout",
+      "stderr": "read-normal.stderr",
+      "pid": 3324217,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-normal-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "read",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-normal/plugin",
+        "complete"
+      ],
+      "stdout": "read-normal-inspect.stdout",
+      "stderr": "read-normal-inspect.stderr",
+      "pid": 3324346,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-normal-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "read",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-normal/plugin",
+        "complete"
+      ],
+      "stdout": "read-normal-recover.stdout",
+      "stderr": "read-normal-recover.stderr",
+      "pid": 3324416,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "submit",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-syscall/plugin",
+        "submission"
+      ],
+      "stdout": "submit-submission-syscall.stdout",
+      "stderr": "submit-submission-syscall.stderr",
+      "pid": 3324560,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-syscall-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "submit",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-syscall/plugin",
+        "submission:absent"
+      ],
+      "stdout": "submit-submission-syscall-inspect.stdout",
+      "stderr": "submit-submission-syscall-inspect.stderr",
+      "pid": 3324655,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-syscall-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "submit",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "submit-submission-syscall-recover.stdout",
+      "stderr": "submit-submission-syscall-recover.stderr",
+      "pid": 3324773,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=30",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "submit",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-directory/plugin",
+        "submission"
+      ],
+      "stdout": "submit-submission-directory.stdout",
+      "stderr": "submit-submission-directory.stderr",
+      "pid": 3324889,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-directory-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "submit",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-directory/plugin",
+        "submission:applied"
+      ],
+      "stdout": "submit-submission-directory-inspect.stdout",
+      "stderr": "submit-submission-directory-inspect.stderr",
+      "pid": 3324994,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-directory-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "submit",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-directory/plugin",
+        "complete"
+      ],
+      "stdout": "submit-submission-directory-recover.stdout",
+      "stderr": "submit-submission-directory-recover.stderr",
+      "pid": 3325094,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-syscall/plugin",
+        "decision"
+      ],
+      "stdout": "approve-decision-syscall.stdout",
+      "stderr": "approve-decision-syscall.stderr",
+      "pid": 3325215,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-syscall-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-syscall/plugin",
+        "decision:absent"
+      ],
+      "stdout": "approve-decision-syscall-inspect.stdout",
+      "stderr": "approve-decision-syscall-inspect.stderr",
+      "pid": 3325309,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-syscall-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "approve-decision-syscall-recover.stdout",
+      "stderr": "approve-decision-syscall-recover.stderr",
+      "pid": 3325396,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=32",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-directory/plugin",
+        "decision"
+      ],
+      "stdout": "approve-decision-directory.stdout",
+      "stderr": "approve-decision-directory.stderr",
+      "pid": 3325536,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-directory-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-directory/plugin",
+        "decision:applied"
+      ],
+      "stdout": "approve-decision-directory-inspect.stdout",
+      "stderr": "approve-decision-directory-inspect.stderr",
+      "pid": 3325623,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-directory-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-directory/plugin",
+        "complete"
+      ],
+      "stdout": "approve-decision-directory-recover.stdout",
+      "stderr": "approve-decision-directory-recover.stderr",
+      "pid": 3325732,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=2",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-syscall/plugin",
+        "release"
+      ],
+      "stdout": "approve-release-syscall.stdout",
+      "stderr": "approve-release-syscall.stderr",
+      "pid": 3325859,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-syscall-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-syscall/plugin",
+        "release:absent"
+      ],
+      "stdout": "approve-release-syscall-inspect.stdout",
+      "stderr": "approve-release-syscall-inspect.stderr",
+      "pid": 3325955,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-syscall-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "approve-release-syscall-recover.stdout",
+      "stderr": "approve-release-syscall-recover.stderr",
+      "pid": 3326137,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=68",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-directory/plugin",
+        "release"
+      ],
+      "stdout": "approve-release-directory.stdout",
+      "stderr": "approve-release-directory.stderr",
+      "pid": 3326443,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-directory-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-directory/plugin",
+        "release:applied"
+      ],
+      "stdout": "approve-release-directory-inspect.stdout",
+      "stderr": "approve-release-directory-inspect.stderr",
+      "pid": 3326800,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-directory-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-directory/plugin",
+        "complete"
+      ],
+      "stdout": "approve-release-directory-recover.stdout",
+      "stderr": "approve-release-directory-recover.stderr",
+      "pid": 3327097,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-syscall.strace",
+        "-e",
+        "inject=unlink:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-syscall/plugin",
+        "cleanup"
+      ],
+      "stdout": "approve-cleanup-syscall.stdout",
+      "stderr": "approve-cleanup-syscall.stderr",
+      "pid": 3327381,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-syscall-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-syscall/plugin",
+        "cleanup:absent"
+      ],
+      "stdout": "approve-cleanup-syscall-inspect.stdout",
+      "stderr": "approve-cleanup-syscall-inspect.stderr",
+      "pid": 3327692,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-syscall-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "approve-cleanup-syscall-recover.stdout",
+      "stderr": "approve-cleanup-syscall-recover.stderr",
+      "pid": 3327945,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=73",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-directory/plugin",
+        "cleanup"
+      ],
+      "stdout": "approve-cleanup-directory.stdout",
+      "stderr": "approve-cleanup-directory.stderr",
+      "pid": 3328297,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-directory-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-directory/plugin",
+        "cleanup:applied"
+      ],
+      "stdout": "approve-cleanup-directory-inspect.stdout",
+      "stderr": "approve-cleanup-directory-inspect.stderr",
+      "pid": 3328558,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-directory-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-directory/plugin",
+        "complete"
+      ],
+      "stdout": "approve-cleanup-directory-recover.stdout",
+      "stderr": "approve-cleanup-directory-recover.stderr",
+      "pid": 3328840,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-syscall/plugin",
+        "decision"
+      ],
+      "stdout": "reject-decision-syscall.stdout",
+      "stderr": "reject-decision-syscall.stderr",
+      "pid": 3329106,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-syscall-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-syscall/plugin",
+        "decision:absent"
+      ],
+      "stdout": "reject-decision-syscall-inspect.stdout",
+      "stderr": "reject-decision-syscall-inspect.stderr",
+      "pid": 3329261,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-syscall-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "reject-decision-syscall-recover.stdout",
+      "stderr": "reject-decision-syscall-recover.stderr",
+      "pid": 3329386,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=19",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-directory/plugin",
+        "decision"
+      ],
+      "stdout": "reject-decision-directory.stdout",
+      "stderr": "reject-decision-directory.stderr",
+      "pid": 3329511,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-directory-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-directory/plugin",
+        "decision:applied"
+      ],
+      "stdout": "reject-decision-directory-inspect.stdout",
+      "stderr": "reject-decision-directory-inspect.stderr",
+      "pid": 3329621,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-directory-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-directory/plugin",
+        "complete"
+      ],
+      "stdout": "reject-decision-directory-recover.stdout",
+      "stderr": "reject-decision-directory-recover.stderr",
+      "pid": 3329747,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-syscall.strace",
+        "-e",
+        "inject=unlink:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-syscall/plugin",
+        "cleanup"
+      ],
+      "stdout": "reject-cleanup-syscall.stdout",
+      "stderr": "reject-cleanup-syscall.stderr",
+      "pid": 3329920,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-syscall-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-syscall/plugin",
+        "cleanup:absent"
+      ],
+      "stdout": "reject-cleanup-syscall-inspect.stdout",
+      "stderr": "reject-cleanup-syscall-inspect.stderr",
+      "pid": 3330066,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-syscall-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "reject-cleanup-syscall-recover.stdout",
+      "stderr": "reject-cleanup-syscall-recover.stderr",
+      "pid": 3330211,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=24",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-directory/plugin",
+        "cleanup"
+      ],
+      "stdout": "reject-cleanup-directory.stdout",
+      "stderr": "reject-cleanup-directory.stderr",
+      "pid": 3330368,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-directory-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-directory/plugin",
+        "cleanup:applied"
+      ],
+      "stdout": "reject-cleanup-directory-inspect.stdout",
+      "stderr": "reject-cleanup-directory-inspect.stderr",
+      "pid": 3330481,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-directory-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "reject",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-directory/plugin",
+        "complete"
+      ],
+      "stdout": "reject-cleanup-directory-recover.stdout",
+      "stderr": "reject-cleanup-directory-recover.stderr",
+      "pid": 3330606,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "publish",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-syscall/plugin",
+        "release"
+      ],
+      "stdout": "publish-release-syscall.stdout",
+      "stderr": "publish-release-syscall.stderr",
+      "pid": 3330745,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-syscall-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "publish",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-syscall/plugin",
+        "release:absent"
+      ],
+      "stdout": "publish-release-syscall-inspect.stdout",
+      "stderr": "publish-release-syscall-inspect.stderr",
+      "pid": 3330873,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-syscall-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "publish",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "publish-release-syscall-recover.stdout",
+      "stderr": "publish-release-syscall-recover.stderr",
+      "pid": 3330986,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=36",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "publish",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-directory/plugin",
+        "release"
+      ],
+      "stdout": "publish-release-directory.stdout",
+      "stderr": "publish-release-directory.stderr",
+      "pid": 3331176,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-directory-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "publish",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-directory/plugin",
+        "release:applied"
+      ],
+      "stdout": "publish-release-directory-inspect.stdout",
+      "stderr": "publish-release-directory-inspect.stderr",
+      "pid": 3331271,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-directory-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "publish",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-directory/plugin",
+        "complete"
+      ],
+      "stdout": "publish-release-directory-recover.stdout",
+      "stderr": "publish-release-directory-recover.stderr",
+      "pid": 3331412,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "archive",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-syscall/plugin",
+        "archive"
+      ],
+      "stdout": "archive-archive-syscall.stdout",
+      "stderr": "archive-archive-syscall.stderr",
+      "pid": 3331582,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-syscall-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "archive",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-syscall/plugin",
+        "archive:absent"
+      ],
+      "stdout": "archive-archive-syscall-inspect.stdout",
+      "stderr": "archive-archive-syscall-inspect.stderr",
+      "pid": 3331658,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-syscall-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "archive",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "archive-archive-syscall-recover.stdout",
+      "stderr": "archive-archive-syscall-recover.stderr",
+      "pid": 3331780,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=8",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "fence",
+        "archive",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-directory/plugin",
+        "archive"
+      ],
+      "stdout": "archive-archive-directory.stdout",
+      "stderr": "archive-archive-directory.stderr",
+      "pid": 3331908,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-directory-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "archive",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-directory/plugin",
+        "archive:applied"
+      ],
+      "stdout": "archive-archive-directory-inspect.stdout",
+      "stderr": "archive-archive-directory-inspect.stderr",
+      "pid": 3332026,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-directory-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "archive",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-directory/plugin",
+        "complete"
+      ],
+      "stdout": "archive-archive-directory-recover.stdout",
+      "stderr": "archive-archive-directory-recover.stderr",
+      "pid": 3332138,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-precommit.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=30",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "retry",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-precommit/plugin",
+        "decision"
+      ],
+      "stdout": "approve-decision-precommit.stdout",
+      "stderr": "approve-decision-precommit.stderr",
+      "pid": 3332264,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-precommit-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "approve-decision-precommit-inspect.stdout",
+      "stderr": "approve-decision-precommit-inspect.stderr",
+      "pid": 3332448,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-precommit-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "approve-decision-precommit-recover.stdout",
+      "stderr": "approve-decision-precommit-recover.stderr",
+      "pid": 3332591,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-file.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=31",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "retry",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-file/plugin",
+        "decision"
+      ],
+      "stdout": "approve-decision-file.stdout",
+      "stderr": "approve-decision-file.stderr",
+      "pid": 3332778,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-file-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-file/plugin",
+        "complete"
+      ],
+      "stdout": "approve-decision-file-inspect.stdout",
+      "stderr": "approve-decision-file-inspect.stderr",
+      "pid": 3332947,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-file-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-file/plugin",
+        "complete"
+      ],
+      "stdout": "approve-decision-file-recover.stdout",
+      "stderr": "approve-decision-file-recover.stderr",
+      "pid": 3333090,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-unsupported.strace",
+        "-e",
+        "inject=rename:error=EXDEV:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "retry",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-unsupported/plugin",
+        "decision"
+      ],
+      "stdout": "approve-decision-unsupported.stdout",
+      "stderr": "approve-decision-unsupported.stderr",
+      "pid": 3333205,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-unsupported-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "approve-decision-unsupported-inspect.stdout",
+      "stderr": "approve-decision-unsupported-inspect.stderr",
+      "pid": 3333270,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-unsupported-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "approve",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "approve-decision-unsupported-recover.stdout",
+      "stderr": "approve-decision-unsupported-recover.stderr",
+      "pid": 3333332,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-read-recovery.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "retry",
+        "read",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-read-recovery/plugin",
+        "read"
+      ],
+      "stdout": "read-read-recovery.stdout",
+      "stderr": "read-read-recovery.stderr",
+      "pid": 3333400,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-read-recovery-inspect.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "inspect",
+        "read",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-read-recovery/plugin",
+        "complete"
+      ],
+      "stdout": "read-read-recovery-inspect.stdout",
+      "stderr": "read-read-recovery-inspect.stderr",
+      "pid": 3333467,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-read-recovery-recover.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/design-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.DesignStorageDurabilityProbe",
+        "recover",
+        "read",
+        "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-read-recovery/plugin",
+        "complete"
+      ],
+      "stdout": "read-read-recovery-recover.stdout",
+      "stderr": "read-read-recovery-recover.stderr",
+      "pid": 3333736,
+      "returncode": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "submit-normal",
+      "operation": "submit",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/pending/77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.submission": "60cd332a60e22e80e2c3a12d6274dcfbea5157f10155ea2d2e1d2b364dc87cd8"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/pending/77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.submission": "60cd332a60e22e80e2c3a12d6274dcfbea5157f10155ea2d2e1d2b364dc87cd8"
+      }
+    },
+    {
+      "name": "approve-normal",
+      "operation": "approve",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "f3d74ece799c040cf6e7765f8da508ed459a46a5a2f163d0e2f78870e9b0e635"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "f3d74ece799c040cf6e7765f8da508ed459a46a5a2f163d0e2f78870e9b0e635"
+      }
+    },
+    {
+      "name": "reject-normal",
+      "operation": "reject",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "f00c58cbd2792ef93e62e580124191b6094e9d6636d9c4058bd6694a3e33bf4d"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "f00c58cbd2792ef93e62e580124191b6094e9d6636d9c4058bd6694a3e33bf4d"
+      }
+    },
+    {
+      "name": "publish-normal",
+      "operation": "publish",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6/1.0.0-77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.json": "1878901020e7b7160028c22891245d25ed60900024df2cd82018c1cae75359e9",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6/1.0.0-77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.json": "1878901020e7b7160028c22891245d25ed60900024df2cd82018c1cae75359e9",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      }
+    },
+    {
+      "name": "archive-normal",
+      "operation": "archive",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "design-library/194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf.sgdesign": "194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "design-library/194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf.sgdesign": "194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      }
+    },
+    {
+      "name": "read-normal",
+      "operation": "read",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      }
+    },
+    {
+      "name": "submit-submission-syscall",
+      "operation": "submit",
+      "boundary": "submission",
+      "fault": "syscall",
+      "stage": "submission:absent",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-syscall/plugin/arena-reviews/pending/design-12955548479696176192.tmp",
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-syscall/plugin/arena-reviews/pending/77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.submission"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3324564 rename(\"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-syscall/plugin/arena-reviews/pending/design-12955548479696176192.tmp\", \"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-syscall/plugin/arena-reviews/pending/77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.submission\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/pending/77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.submission": "47bdc06854b2cfbc54dfabec89154765588a3cd8dc5e39ffae8e645911213b3d"
+      }
+    },
+    {
+      "name": "submit-submission-directory",
+      "operation": "submit",
+      "boundary": "submission",
+      "fault": "directory",
+      "stage": "submission:applied",
+      "injection": "fsync:error=EIO:when=30",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-directory/plugin/arena-reviews/pending"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 30,
+        "line": "3324893 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/submit-submission-directory/plugin/arena-reviews/pending>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/pending/77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.submission": "e6545b7cd23c448e68a715f959e03ed894ce2b4312c59e615d04ffa7d665f1c8"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/pending/77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.submission": "e6545b7cd23c448e68a715f959e03ed894ce2b4312c59e615d04ffa7d665f1c8"
+      }
+    },
+    {
+      "name": "approve-decision-syscall",
+      "operation": "approve",
+      "boundary": "decision",
+      "fault": "syscall",
+      "stage": "decision:absent",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-syscall/plugin/arena-reviews/decisions/design-16493712763742962584.tmp",
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-syscall/plugin/arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3325220 rename(\"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-syscall/plugin/arena-reviews/decisions/design-16493712763742962584.tmp\", \"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-syscall/plugin/arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "00d16d09643a1468a31a632b70ef5988e68cec7fcccd80d955e0876caab3eb0f"
+      }
+    },
+    {
+      "name": "approve-decision-directory",
+      "operation": "approve",
+      "boundary": "decision",
+      "fault": "directory",
+      "stage": "decision:applied",
+      "injection": "fsync:error=EIO:when=32",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-directory/plugin/arena-reviews/decisions"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 32,
+        "line": "3325540 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-directory/plugin/arena-reviews/decisions>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "e330c9252a1926d648f4d88a9068d3c52138ef3f5e1900563bb689c98c3b8bf0"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "e330c9252a1926d648f4d88a9068d3c52138ef3f5e1900563bb689c98c3b8bf0"
+      }
+    },
+    {
+      "name": "approve-release-syscall",
+      "operation": "approve",
+      "boundary": "release",
+      "fault": "syscall",
+      "stage": "release:absent",
+      "injection": "rename:error=EIO:when=2",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-syscall/plugin/published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/design-7159205657181859848.tmp",
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-syscall/plugin/published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 2,
+        "line": "3325863 rename(\"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-syscall/plugin/published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/design-7159205657181859848.tmp\", \"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-syscall/plugin/published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "9ad2e8231fe4fc0535ab6e3c3099110ac92b5765a27e8cca1ddc94eef7ad7e3a"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "9ad2e8231fe4fc0535ab6e3c3099110ac92b5765a27e8cca1ddc94eef7ad7e3a"
+      }
+    },
+    {
+      "name": "approve-release-directory",
+      "operation": "approve",
+      "boundary": "release",
+      "fault": "directory",
+      "stage": "release:applied",
+      "injection": "fsync:error=EIO:when=68",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-directory/plugin/published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 68,
+        "line": "3326451 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-release-directory/plugin/published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "28f29eb45746ef08cfe789cfd41921c3736b718a9e26d5bd6a9071a07a3f415d"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "28f29eb45746ef08cfe789cfd41921c3736b718a9e26d5bd6a9071a07a3f415d"
+      }
+    },
+    {
+      "name": "approve-cleanup-syscall",
+      "operation": "approve",
+      "boundary": "cleanup",
+      "fault": "syscall",
+      "stage": "cleanup:absent",
+      "injection": "unlink:error=EIO:when=1",
+      "injected": {
+        "syscall": "unlink",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-syscall/plugin/arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3327385 unlink(\"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-syscall/plugin/arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "45dbaf4902b2407053b2e2262c2237758d0259b7251a7e14e2e6eb8f0d637aed"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "45dbaf4902b2407053b2e2262c2237758d0259b7251a7e14e2e6eb8f0d637aed"
+      }
+    },
+    {
+      "name": "approve-cleanup-directory",
+      "operation": "approve",
+      "boundary": "cleanup",
+      "fault": "directory",
+      "stage": "cleanup:applied",
+      "injection": "fsync:error=EIO:when=73",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-directory/plugin/arena-reviews/pending"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 73,
+        "line": "3328302 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-cleanup-directory/plugin/arena-reviews/pending>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "a9f29287df0a6effb63c9533dd64004bab487f42aea6415bdef57b5b96da6d41"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "a9f29287df0a6effb63c9533dd64004bab487f42aea6415bdef57b5b96da6d41"
+      }
+    },
+    {
+      "name": "reject-decision-syscall",
+      "operation": "reject",
+      "boundary": "decision",
+      "fault": "syscall",
+      "stage": "decision:absent",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-syscall/plugin/arena-reviews/decisions/design-2108610586554275357.tmp",
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-syscall/plugin/arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3329110 rename(\"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-syscall/plugin/arena-reviews/decisions/design-2108610586554275357.tmp\", \"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-syscall/plugin/arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "847ae3b765632ac830dac2044be404fd1c392d086ca410f08a846362d5bd4738"
+      }
+    },
+    {
+      "name": "reject-decision-directory",
+      "operation": "reject",
+      "boundary": "decision",
+      "fault": "directory",
+      "stage": "decision:applied",
+      "injection": "fsync:error=EIO:when=19",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-directory/plugin/arena-reviews/decisions"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 19,
+        "line": "3329515 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-decision-directory/plugin/arena-reviews/decisions>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "b619dda3c6ddec49127f12443f7af511daab3f1b50af5fcc118316ad85531154"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "b619dda3c6ddec49127f12443f7af511daab3f1b50af5fcc118316ad85531154"
+      }
+    },
+    {
+      "name": "reject-cleanup-syscall",
+      "operation": "reject",
+      "boundary": "cleanup",
+      "fault": "syscall",
+      "stage": "cleanup:absent",
+      "injection": "unlink:error=EIO:when=1",
+      "injected": {
+        "syscall": "unlink",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-syscall/plugin/arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3329924 unlink(\"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-syscall/plugin/arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "d396e313294707dc6d030462444d66f7c62ad413f6946ea06d56b2a8403641b8"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "d396e313294707dc6d030462444d66f7c62ad413f6946ea06d56b2a8403641b8"
+      }
+    },
+    {
+      "name": "reject-cleanup-directory",
+      "operation": "reject",
+      "boundary": "cleanup",
+      "fault": "directory",
+      "stage": "cleanup:applied",
+      "injection": "fsync:error=EIO:when=24",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-directory/plugin/arena-reviews/pending"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 24,
+        "line": "3330372 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/reject-cleanup-directory/plugin/arena-reviews/pending>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "f3862ef09b929103d68c63c13253c16c3358584990c2349a924d91f18bc258b2"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "f3862ef09b929103d68c63c13253c16c3358584990c2349a924d91f18bc258b2"
+      }
+    },
+    {
+      "name": "publish-release-syscall",
+      "operation": "publish",
+      "boundary": "release",
+      "fault": "syscall",
+      "stage": "release:absent",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-syscall/plugin/published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6/design-1675903958700796482.tmp",
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-syscall/plugin/published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6/1.0.0-77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.json"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3330749 rename(\"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-syscall/plugin/published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6/design-1675903958700796482.tmp\", \"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-syscall/plugin/published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6/1.0.0-77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.json\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6/1.0.0-77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.json": "1878901020e7b7160028c22891245d25ed60900024df2cd82018c1cae75359e9",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      }
+    },
+    {
+      "name": "publish-release-directory",
+      "operation": "publish",
+      "boundary": "release",
+      "fault": "directory",
+      "stage": "release:applied",
+      "injection": "fsync:error=EIO:when=36",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-directory/plugin/published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 36,
+        "line": "3331180 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/publish-release-directory/plugin/published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6/1.0.0-77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.json": "1878901020e7b7160028c22891245d25ed60900024df2cd82018c1cae75359e9",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "published-designs/ba2b7b80e42a2dafc00186305a9e0b1d9c79b586548e9a65edf54aa5ce9adaf6/1.0.0-77aef91c2229e11cc341d2fc1aa68c11d83641f9fd5a32fe115224366c8a3895.json": "1878901020e7b7160028c22891245d25ed60900024df2cd82018c1cae75359e9",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      }
+    },
+    {
+      "name": "archive-archive-syscall",
+      "operation": "archive",
+      "boundary": "archive",
+      "fault": "syscall",
+      "stage": "archive:absent",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-syscall/plugin/design-library/design-1784716015242607650.tmp",
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-syscall/plugin/design-library/194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf.sgdesign"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3331586 rename(\"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-syscall/plugin/design-library/design-1784716015242607650.tmp\", \"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-syscall/plugin/design-library/194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf.sgdesign\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "design-library/194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf.sgdesign": "194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      }
+    },
+    {
+      "name": "archive-archive-directory",
+      "operation": "archive",
+      "boundary": "archive",
+      "fault": "directory",
+      "stage": "archive:applied",
+      "injection": "fsync:error=EIO:when=8",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-directory/plugin/design-library"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 8,
+        "line": "3331912 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/archive-archive-directory/plugin/design-library>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "design-library/194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf.sgdesign": "194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "design-library/194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf.sgdesign": "194535b7f06de2a776cd08760e288431b42b430fed448acc236e061c2c8a1eaf",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      }
+    },
+    {
+      "name": "approve-decision-precommit",
+      "operation": "approve",
+      "boundary": "decision",
+      "fault": "precommit",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=30",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-precommit/plugin/arena-reviews/decisions"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 30,
+        "line": "3332275 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-precommit/plugin/arena-reviews/decisions>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "a0613ab1bcf5d2ccc737300e516c1ab53ee23e8a59649aef08dd9b204289433f"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "a0613ab1bcf5d2ccc737300e516c1ab53ee23e8a59649aef08dd9b204289433f"
+      }
+    },
+    {
+      "name": "approve-decision-file",
+      "operation": "approve",
+      "boundary": "decision",
+      "fault": "file",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=31",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-file/plugin/arena-reviews/decisions/design-3537356546390740194.tmp"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 31,
+        "line": "3332793 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-file/plugin/arena-reviews/decisions/design-3537356546390740194.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "6933a84de2c0c07a02b0d675b1edf332168b01e8efdbb8b377a5418210c4ee2c"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "6933a84de2c0c07a02b0d675b1edf332168b01e8efdbb8b377a5418210c4ee2c"
+      }
+    },
+    {
+      "name": "approve-decision-unsupported",
+      "operation": "approve",
+      "boundary": "decision",
+      "fault": "unsupported",
+      "stage": "complete",
+      "injection": "rename:error=EXDEV:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-unsupported/plugin/arena-reviews/decisions/design-17525411686951859832.tmp",
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-unsupported/plugin/arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision"
+        ],
+        "status": "-1 EXDEV (Invalid cross-device link) (INJECTED)",
+        "ordinal": 1,
+        "line": "3333209 rename(\"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-unsupported/plugin/arena-reviews/decisions/design-17525411686951859832.tmp\", \"/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/approve-decision-unsupported/plugin/arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision\") = -1 EXDEV (Invalid cross-device link) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "98a9b8f0a4e2d64bde94021408d9c9d278f94d2ccdb298d1b859d5c736212775"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/978bd150d5772abf6c58b485c1d4584220bc193e5c852d89707bb3fe0530cbb1/1.0.0-aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.json": "d291c20a9fdb6bc343560b023004c41c5aeb24928056fb5dd58580217ca1c014",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/decisions/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.decision": "98a9b8f0a4e2d64bde94021408d9c9d278f94d2ccdb298d1b859d5c736212775"
+      }
+    },
+    {
+      "name": "read-read-recovery",
+      "operation": "read",
+      "boundary": "read",
+      "fault": "recovery",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=1",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-read-recovery"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3333404 fsync(7</home/add/stargenesis/.work/design-storage-durability-20261127/syscalls-java21/read-read-recovery>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      },
+      "recovered": {
+        "arena-review-trust/00000000-0000-0000-0000-000000000052.key": "5e001e37d113113c70650b501f608402e3bed45f3e25b0e751eaa23e08dc6c3d",
+        "design-library/8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4.sgdesign": "8389c1d2181de3e2d13954060724363ae9571f8989d92e372be84eea6d3953d4",
+        "published-designs/6c2ee86bab63b43e618557ce55d4e50ccf58d52921a281ce8ef03baaf392775b/1.1.0-1d8da37a1ee1155b5dbabb14f5b281cbf1f09de2f74cf136141ea4c3bd9e4ada.json": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+        "arena-reviews/pending/aa162c63b0410a731cc29552288286c02badbe2b05fc0f70e623cf49ebb92896.submission": "c1a43e02ba8e59e9199a939d8a7fb63cb398b6f5771111c057c14c956d7f90ec"
+      }
+    }
+  ],
+  "plugin_sha256": "6f60c71c3d43fbc8311e0d32b01eedce3c368fda8a8fd84e757186d3c77b4854",
+  "script_sha256": "97648f755fa9e7a6c721b9c4fcfc610b342b5490a738c19cea9cfd7736471c15",
+  "fixture_sha256": "6aca8ecc202e583c5a993be1cfcba473eb31ff20905587a67860cb9b12e824c5",
+  "trace_parser_sha256": "dee91f8030a3dcd85bf2aff65046f7bae34528d9d3b236245ff1e918b4f77569",
+  "scope": "Owned Linux JVMs using packaged production submission, decision, publication and signed archive stores. Public RFC 8032 test identity. No Minecraft UI, physical power loss, non-POSIX or performance claim.",
+  "finished_at": 1795804401.8883805
+}

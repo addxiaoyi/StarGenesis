@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/add/stargenesis/.work/design-storage-durability-20261127/review_native.py", line 185, in <module>
+    value = review(args.directory, args.source)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/add/stargenesis/.work/design-storage-durability-20261127/review_native.py", line 136, in review
+    records, signatures = decode(path, operation, expected_stage if stage == 'visible' else 'complete')
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/add/stargenesis/.work/design-storage-durability-20261127/review_native.py", line 103, in decode
+    load_der_public_key(key).verify(signature, f'StarGenesis/ArenaReviewDecision/1\n{digest}\n{reviewer}\n{outcome}\n{encoded_reason}'.encode())
+cryptography.exceptions.InvalidSignature
