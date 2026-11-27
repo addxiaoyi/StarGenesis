@@ -2,19 +2,22 @@
 
 总目标仍为“继续开发完所有阶段”。当前版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。当前结论、构件哈希和证据统一见 [阶段状态](PHASE_STATUS.md)。旧的逐批交接原文保存在 [开发历史](DEVELOPMENT_HISTORY_20261127.md)，其中“正在运行”“下一步”和并行分工属于当时状态。
 
-## 先接续正在运行的任务
+## 本轮自有任务均已结束
 
-当前唯一尚未结束的自有长测是四组候选性能测试：
+四组候选性能测试已于 **2026-11-27 16:18:34 UTC** 全部完成，协调进程、四个 worker 和四个服务器共九个进程均退出，原执行会话 `51551` 已结束。
 
-- 工作目录 `.work/candidate-benchmarks-20261127`，状态文件 `sequence.json`。
-- 协调进程启动时 PID `2756369`，原执行会话 `51551`。先核对进程命令及状态；PID 可能在未来被复用。
-- 顺序：Paper 默认、Folia 默认、Paper reserve20、Folia reserve20，每组 1,800 秒。
-- 前三组已完成并退出。Paper 默认周期堆门失败（482.25 MiB）；Folia 默认周期门通过（468.01 MiB），两端默认 GC 舍入峰值均为 484 MiB。Paper reserve20 通过，周期堆峰值 430.27 MiB、GC 舍入峰值 433 MiB。
-- 最后一组 Folia reserve20 正在运行。worker/服务端 PID 和进度从状态/结果读取。
+工作目录 `.work/candidate-benchmarks-20261127` 与 `sequence.json` 保留原运行状态，不再有待接续的进程。四组各 1,800 秒，均有 119 常规/30 堆样本、四客户端 720 次推进/72,000 tick/3,600 次查询，原始结果与独立数值审计一致。
 
-不要重新运行 `run_sequence.py`，不要修改冻结工具或候选 JAR，不要缩短测试或终止共享主机上的无关进程。运行期间的 `passed: false` 不是最终失败结论；最终结果须检查生命周期、完整负载、正常退出和独立审计。
+Paper 默认周期堆门失败（482.25 MiB）；Folia 默认周期门通过（468.01 MiB），两端默认 GC 舍入峰值均为 484 MiB。Paper/Folia reserve20 均通过，周期堆峰值分别 430.27/427.87 MiB，GC 峰值 433/436 MiB。两种配置分别保留，默认的失败和 GC 超限观测不被调参结果覆盖。
 
-四组结束后确认协调进程、worker 和服务器全部退出，再运行本工作目录的 `archive_completed.py`，生成 `docs/evidence/p11/candidate-benchmarks-20261127{,.json}`。`portable_archive_audit.py` 已准备，需执行、检查图表并复核清单；归档后再更新此页与 P11 说明。归档脚本要求新目标目录，不能重跑覆盖。
+[77 文件归档](evidence/p11/candidate-benchmarks-20261127.json)包含原始日志/数值、配置、堆曲线、最终工厂/名册及便携审计。独立检查最终状态哈希、72,000 tick、四人身份及未改变的初始余额，同端默认/调参存档字节相同，四种篡改拒绝。负载为没有订单/转账/工位任务的空闲工厂；不代表全部系统同时运行。详见 [P11 基准说明](P11_BENCHMARKS.md)。
+
+不要重新运行 `run_sequence.py` 或已执行的 `archive_completed.py`，不要修改冻结工具/JAR。只读复核入口：
+
+```sh
+python3 docs/evidence/p11/candidate-benchmarks-20261127/portable_archive_audit.py \
+  docs/evidence/p11/candidate-benchmarks-20261127.json
+```
 
 ## 当前源码与本机构件
 
@@ -22,6 +25,8 @@
 
 | 提交 | 内容 |
 |---|---|
+| `e945236` | Java 25 当前候选的 Paper/Folia 控制台启停与正常恢复 |
+| `2ec3b24` | 分离当前状态与完整历史，补充剩余验收操作表 |
 | `16364df` | 当前候选 120 轮 etcd 接管耐久与独立状态/轨迹复核 |
 | `5a36c68` | 发布资产一致性检查及八项回归 |
 | `0b409d5` | 两套 JDK 的真实非 SNAPSHOT 发布构建与分发工具演练 |
@@ -68,9 +73,9 @@ python3 docs/evidence/p11/release-rehearsal-20261127/portable_audit.py \
 
 ## 后续工作
 
-1. 完成当前四组性能测试的归档、便携审计、图表和 Git 清单复核。保留 Paper 默认失败和周期采样/GC 峰值的差别，调参通过不覆盖默认配置结果。
-2. 按 [剩余验收操作表](ACCEPTANCE_RUNBOOK.md)组织真实玩家任务并记录原始观察；有缺陷再修复和做对应回归。仅在当前 Linux 共享主机继续已授权工作，不结束无关 JVM，不把 `ActiveProcessorCount=4` 当作四核资源隔离。
-3. P9 等待可固定的已发布原子转移契约与生产 provider。最近上游只读复核在 2026-11-27 14:58:03 UTC，见 [原始记录](evidence/p8/candidate-endurance-20261127/upstream-release-recheck.json)。已审计的单国家 consume/grant 不能替代双国家、域绑定的原子转移。生产 adapter、业务授权、真实处置和经济故障验收仍未完成。
+1. 按 [剩余验收操作表](ACCEPTANCE_RUNBOOK.md)组织真实玩家任务并记录原始观察；有缺陷再修复和做对应回归。仅在当前 Linux 共享主机继续已授权工作，不结束无关 JVM，不把 `ActiveProcessorCount=4` 当作四核资源隔离。
+2. P11 当前共享主机队列已完成，不需要重复运行。默认堆门、真实目标硬件和隔离性能仍待验收；保留默认失败和周期采样/GC 峰值的差别，调参通过不覆盖默认配置结果。
+3. P9 等待可固定的已发布原子转移契约与生产 provider。最近上游只读复核在 2026-11-27 15:58:07 UTC，见 [原始记录](evidence/p11/candidate-benchmarks-20261127/upstream-release-recheck.json)。已审计的单国家 consume/grant 不能替代双国家、域绑定的原子转移。生产 adapter、业务授权、真实处置和经济故障验收仍未完成。
 4. 组织身份/密钥保管、第三方发布者、完整反作弊、机器级故障、隔离目标硬件和正式发布均保留开放状态；本地自动化不能替这些参与者或环境签署验收。
 
 持续保持 `integrations.allow-real-settlement: false`。保留历史 codec/决议兼容、原子保存、去重记录及失败证据；不把模拟资产兑付为真实物品或货币。新的生产行为改动须有相关回归与正式 verify，并重新界定哪些实服/性能证据适用于新构件。

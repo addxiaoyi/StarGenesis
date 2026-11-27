@@ -1,6 +1,6 @@
 # P11 Server Benchmarks
 
-`scripts/server_benchmark.mjs` runs a Paper or Folia server with the current StarGenesis plugin and four offline Mineflayer clients. By default it requires an isolated Java host; explicitly pass `--allow-concurrent-java` to measure on a shared developer host. The clients create a four-member virtual factory, query its persisted status concurrently, and advance the deterministic simulation in bounded batches. The server uses the same view distance, simulation distance, JVM heap, processor count, and workload for either server kind.
+`scripts/server_benchmark.mjs` runs a Paper or Folia server with the current StarGenesis plugin and four offline Mineflayer clients. By default it requires an isolated Java host; explicitly pass `--allow-concurrent-java` to measure on a shared developer host. The clients create a four-member virtual factory, query its persisted status concurrently, and advance the deterministic simulation in bounded batches. The factory has no orders, transfers or station jobs in this workload. It reaches 72,000 ticks around minute 24, then continues status queries through minute 30. The server uses the same view distance, simulation distance, JVM heap, processor count, and workload for either server kind.
 
 The benchmark records server-reported TPS windows, tick-time distributions, process CPU time, system available memory, resident/private memory, JVM heap usage, client command latency, artifact hashes, basic OS and hardware information, an operator-supplied note about other server workloads, and the server log. It prefers Spark output and also queries native `/tps` and `/mspt` commands. For Folia, it parses median region TPS and highest-utilization-region MSPT from the native health report when global TPS output is unavailable. Each sample records its metric source and window. JVM heap is sampled at the configured memory interval. System available memory is recorded at startup and every metric sample. Results include Java process descriptions at startup, newly observed process descriptions with PIDs and first observation times, five-second observation counts, plus benchmark server PID and lifecycle times. The default monitor uses the Linux OS process inventory (`ps -ww -eo pid=,comm=,args=`), the Windows `Win32_Process` inventory, and `jcmd -l` on other platforms; a failed query is an error, never an empty baseline. By default startup refuses any pre-existing Java process and any newly observed Java process stops the run; `--allow-concurrent-java` records concurrent processes and continues while preserving process-probe failure handling and all performance thresholds. Linux process discovery includes other users and Java processes with `-XX:+PerfDisableSharedMem`, which `jcmd -l` can miss; `jcmd` remains necessary for heap sampling. An empty or malformed Linux inventory fails closed. Results mark shared-host runs explicitly; their numbers are not isolated-host comparisons. Windows exit codes above `0x7fffffff` are reported in signed form with the original value retained. Failure JSON includes elapsed time, recent client chat messages, and disconnect or error events. Measurements do not establish human usability or behavior under machine power loss.
 
@@ -35,6 +35,34 @@ Folia fallback TPS is the median across regions, while MSPT comes from the highe
 The initial release gate assumes the supplied four-core, 8 GiB host, four offline clients, and `-Xmx512M`. At least 80% of expected TPS, tick-time, available-memory, RSS, and heap samples must be present. TPS P50 must be at least 19, tick-time P95 at most 50 ms, available system memory at least 1,024 MiB, server RSS at most 1,536 MiB, and observed JVM heap at most 480 MiB. Paper uses server-reported tick P95 when available. Folia does not provide a region MSPT P95 distribution, so the gate uses sampled highest-utilization-region MSPT values and identifies that source in the result. These are initial project targets and can be revised when a production hardware profile is adopted.
 
 If a run stops after collecting samples, the result still includes summary statistics and individual gate outcomes. `passed` remains false unless the requested duration, workload, sample coverage, performance and memory gates, and normal server exit all complete.
+
+## Current candidate: 2026-11-27
+
+The current production candidate `f1fc750`, Java 21 plugin SHA-256 `c5c6a02af6820af44e655241350907ba805bdcca1dc4990e18ab53f929682cc9`, completed all four sequential 1,800-second profiles at **16:18:34 UTC**. Each recorded **119** regular samples and **30** heap samples, with four offline clients completing **720** advances, **72,000** ticks and **3,600** status queries. Every server exited normally; the coordinator, four workers and four servers have exited. No profile recorded a full GC.
+
+| Profile | TPS P50 | Sampled tick metric P95 | RSS peak MiB | Periodic heap peak MiB | GC peak MiB (rounded) | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper default | 20 | 1.1 ms | 1,028.25 | 482.25 | 484 | Periodic heap gate fails; original failure retained |
+| Folia default | 20 | 0.58 ms | 1,001.66 | 468.01 | 484 | Periodic gate passes; GC observation exceeds 480 MiB |
+| Paper reserve20 | 20 | 1.2 ms | 1,032.63 | 430.27 | 433 | Periodic gate and supplemental heap check pass |
+| Folia reserve20 | 20 | 0.47 ms | 986.49 | 427.87 | 436 | Periodic gate and supplemental heap check pass |
+
+All other numeric and coverage gates pass. Paper uses the sample P95 of reported tick-duration P95; Folia uses the sample P95 of regional mean MSPT. These are different measurements. Periodic heap observations and rounded pre-GC observations are reported separately: Folia's default periodic pass does not establish that all observed heap remained below 480 MiB. Explicit reserve20 results do not replace default outcomes or change the unchanged 512 MiB heap ceiling and acceptance limits.
+
+The [77-file archive](evidence/p11/candidate-benchmarks-20261127.json) contains raw results, worker/server/GC logs, configurations, frozen tools, the [PNG heap figure](evidence/p11/candidate-benchmarks-20261127/heap-observations.png) and [SVG figure](evidence/p11/candidate-benchmarks-20261127/heap-observations.svg). The portable audit independently recomputes all metrics and verifies the summary against the raw files, sequence, frozen tool hashes and manifest.
+
+An independent Python decoder also verifies four final factory states and four organization rosters: exact offline members, 72,000 ticks, canonical state hashes, 1,000 total virtual credits and 224 total material mass. Default and reserve20 checkpoint/roster bytes match within each server kind; Paper and Folia use different client UUIDs. Four altered copies are rejected, including shortened progress or extra credit with a recomputed valid hash. This verifies final persisted state, not an intermediate command replay. The benchmark measures idle factory restoration/persistence and queries; production orders, active stations and simultaneous load on all other systems are outside its scope.
+
+The shared Linux host retained other services and development jobs. Runtime JVM observations and supplemental overlap records include release builds, mTLS tests, the 120-round storage endurance run, Java 25 console smoke checks, local audits and Git operations. `ActiveProcessorCount=4` is not a four-core resource limit, and this host is not the target four-core/8 GiB machine. Isolation, target hardware, human usability, physical power loss and long-term leak freedom remain unverified. Real settlement stayed disabled. Separate [Java 25 runtime evidence](evidence/p11/candidate-java25-runtime-20261127.json) covers console lifecycle only and adds no Java 25 performance result.
+
+The sequence is complete; do not restart it or rerun its fresh-destination archive script. Read-only portable review, including from a relocated copy, uses:
+
+```sh
+python3 docs/evidence/p11/candidate-benchmarks-20261127/portable_archive_audit.py \
+  docs/evidence/p11/candidate-benchmarks-20261127.json
+```
+
+The sections below preserve older artifact measurements and diagnostics. Their results apply to their recorded hashes.
 
 ## Linux validation on 2026-11-25
 
