@@ -1,0 +1,98 @@
+{
+  "passed": true,
+  "manifest_sha256": "eb47245b9f5259cf72cb1e7b81c92cfa4836a23d29da5b910bc6ab29a2249bda",
+  "portable_audit": {
+    "passed": true,
+    "files": 356,
+    "profiles": {
+      "paper": {
+        "passed": true,
+        "scans": 5,
+        "warmups": 1,
+        "file_opens": 20480,
+        "all_review_opens_on_storage_thread": true,
+        "status_responses_during_scans": 4,
+        "concurrent_requests_rejected": 4,
+        "record_bytes": 38529,
+        "record_count": 4096,
+        "measurements": [
+          {
+            "page": 1,
+            "review_ms": 828.9771019481122,
+            "status_ms": 38.91707817092538
+          },
+          {
+            "page": 205,
+            "review_ms": 796.1763711646199,
+            "status_ms": 13.66585772484541
+          },
+          {
+            "page": 1,
+            "review_ms": 744.0839898772538,
+            "status_ms": 37.04200265929103
+          },
+          {
+            "page": 205,
+            "review_ms": 1047.5804461166263,
+            "status_ms": 35.39720643311739
+          }
+        ],
+        "scope": "Traced command/console receipt timing only; no performance acceptance."
+      },
+      "folia": {
+        "passed": true,
+        "scans": 5,
+        "warmups": 1,
+        "file_opens": 20480,
+        "all_review_opens_on_storage_thread": true,
+        "status_responses_during_scans": 4,
+        "concurrent_requests_rejected": 4,
+        "record_bytes": 38529,
+        "record_count": 4096,
+        "measurements": [
+          {
+            "page": 1,
+            "review_ms": 978.1410223804414,
+            "status_ms": 41.960110887885094
+          },
+          {
+            "page": 205,
+            "review_ms": 1547.3116948269308,
+            "status_ms": 37.091507110744715
+          },
+          {
+            "page": 1,
+            "review_ms": 643.9481801353395,
+            "status_ms": 36.310882307589054
+          },
+          {
+            "page": 205,
+            "review_ms": 1043.7370329163969,
+            "status_ms": 39.191195741295815
+          }
+        ],
+        "scope": "Traced command/console receipt timing only; no performance acceptance."
+      }
+    },
+    "decoded_fixture_records": 4096,
+    "observed_exited_pids": 14,
+    "initial_parser_failure_preserved": true,
+    "scope": "Exact async artifact, traced maximum journal workload and synthetic fixtures. No P11 throughput, target hardware, provider or human acceptance."
+  },
+  "cwd": "/",
+  "negative_cases": [
+    {
+      "case": "wrong-storage-thread",
+      "rejected": true
+    },
+    {
+      "case": "invented-response-time",
+      "rejected": true
+    },
+    {
+      "case": "valid-record-wrong-identity",
+      "rejected": true
+    }
+  ],
+  "scope": "Complete relocated copy and rehashed modified copies; original server workloads were not repeated."
+}

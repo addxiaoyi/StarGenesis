@@ -53,6 +53,10 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 Java 25 实服补充工作目录 `.work/settlement-async-java25-20261127` 已结束，会话 `94805` 退出。同一 `5c3dd384…` 冻结构件在 Paper/Folia 各通过 34 项，八次正常生命周期；独立复核 16 saga、18 决议、每端 87 个全局回调，最终 saga 与 Java 21 归档一致。75 文件归档和 cwd `/` 迁移及三种篡改负例均通过，11 个记录 PID 退出，见 `docs/evidence/p9/settlement-async-java25-20261127.json` 及同名 `-audit.json`。没有重建构件、重复 Java 21 批次或增加性能结论，不重跑实服、暂存和归档。
 
+最大审核日志实服诊断 `.work/settlement-journal-load-20261127` 已结束。工具为 `scripts/settlement_journal_load.py`，绑定当前 Java 21 `f25f9c47…` 插件；每端 4,096 条、38,529 字节记录，五次完整扫描，每端 20,480 次 `openat` 均属于 `StarGenesis-settlement-storage`。四次非预热扫描期间状态命令回复，并发结算查询拒绝，所有记录字节不变。带追踪扫描 644–1,547 ms、状态回复 14–42 ms，不计性能门。
+
+初始会话 `34672` 在一次成功预热后因 JDK 21 输出十进制 nid 而解析失败，正常停服；保留 `paper/`、原 `plan.json`、`sequence.json` 和初始脚本。修正只接受十六进制的工具假设后，会话 `12966` 在新 `paper-02/` 和 `folia/` 完成，计划/状态为 `plan-02.json`、`sequence-02.json`。14 个记录 PID 均退出。356 文件归档 `docs/evidence/p9/settlement-journal-load-20261127.json` 及同名 `-audit.json` 已完成，会话 `72577` 退出；cwd `/` 迁移和改线程、伪造响应时间、校验和合法但身份错误的记录三种负例被拒绝。不重跑实服或归档。
+
 ## 已完成的旧构件整合回归
 
 绑定 `517c602` 的 Java 21 插件 `35b7d40222afbdc1b651bbd97e84dcaac0f5e1c00e077282b0a55364a5402512` 和 Java 25 插件 `175c84f31d6c71bee281459c3ab6451cc410f526eb586c5160cf255b3d6906f6`。后台执行改动之后的构件不能继承其通过结果。
