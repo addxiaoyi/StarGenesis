@@ -93,9 +93,11 @@ Paper/Folia 默认定期采样门通过，堆峰值 466.24/470.36 MiB；GC 峰�
 
 `.work/async-candidate-benchmarks-20261127` 冻结 `41534b0` 的 Java 21 `f25f9c47…` 插件、原性能工具及独立审计器。原队列在前批归档完成后于 20:53:08 UTC 自动接续；随后会话 `69780` 返回 143。原队列 `3452813`、序列 `3563182`、worker `3563183` 和 JVM `3563209` 均确认退出，15 秒/一个常规样本的快照及服务端后续日志原样保存在 `interruption-01/`，不能作为完成结果。
 
-**20:54:59 UTC** 用相同冻结脚本和 JAR 恢复未完成队列，当前队列 PID **`3564697`**、序列 PID **`3564699`**，状态 `queue.json` 为 `measuring`。Paper 默认 worker **`3564700`**、JVM **`3564730`** 正在采样，另三组尚未开始。新队列由独立进程会话启动，日志为 `resume-01-worker.log`；没有可轮询的原工具会话，应读取 JSON 并核对 `/proc`，不要再轮询或重启已退出的 `69780`。
+**20:54:59 UTC** 用相同冻结脚本和 JAR 恢复未完成队列，当前队列 PID **`3564697`**、序列 PID **`3564699`**，状态 `queue.json` 为 `measuring`。Paper 默认组于 **21:25:10 UTC** 完成 1,800 秒并正常停服，worker `3564700`、JVM `3564730` 已退出。119 常规/30 堆样本，堆峰值 **482.263671875 MiB** 超过 480 MiB，定期门失败；GC 峰值 **485 MiB**，补充堆检查失败。其余门通过：TPS P50 20、采样 tick P95 的 P95 7.8 ms、RSS 峰值 1,028.60546875 MiB，无 full GC。`paper-default.json` 和 `paper-default-audit.json` 的结果/GC 哈希及完整负载核对一致，最终工厂 72,000 tick、四人名册、1,000 虚拟信用和 224 物质质量独立解码通过。
 
-`run_after_previous.py` 依次执行 `run_sequence.py`、`archive_completed.py`、`relocate_archive.py`。各阶段日志为脚本同名 `*-worker.log`；预定归档 `docs/evidence/p11/async-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。它测量同一空闲工厂负载，不包含最大结算日志或真实 provider 负载。尚无完整性能结果，不重复启动；任何失败先保留数据，再按实际失败阶段接续。
+Folia 默认组已自动接续，worker **`3588037`**、JVM **`3588063`**，以 `folia-default.json` 查询进度；两个 reserve20 组尚未开始。保留已完成 Paper 的堆门失败，不重复该组。队列由独立进程会话启动，日志为 `resume-01-worker.log`；没有可轮询的原工具会话，应读取 JSON 并核对 `/proc`，不要再轮询或重启已退出的 `69780`。
+
+`run_after_previous.py` 依次执行 `run_sequence.py`、`archive_completed.py`、`relocate_archive.py`。各阶段日志为脚本同名 `*-worker.log`；预定归档 `docs/evidence/p11/async-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。它测量同一空闲工厂负载，不包含最大结算日志或真实 provider 负载。四组尚未全部完成，不重复启动；任何执行或审计错误先保留数据，再按实际失败阶段接续。数值门失败不阻止后续原定组和证据归档。
 
 ## 等待启动的最新导出构件性能队列
 
