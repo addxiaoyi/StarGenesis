@@ -1,0 +1,95 @@
+name: release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['21', '25']
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '${{ matrix.java }}'
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate release version
+        run: python scripts/project_artifacts.py --release-tag "$GITHUB_REF_NAME" --github-env "$GITHUB_ENV"
+      - run: python -m unittest discover -s scripts -p test_project_artifacts.py -v
+      - run: python -m unittest discover -s scripts -p test_verify_release_assets.py -v
+      - run: python scripts/check_boundaries.py
+      - run: python -m unittest discover -s scripts -p test_audit_benchmark_evidence.py -v
+      - run: python -m unittest discover -s scripts -p test_audit_arena_endurance.py -v
+      - run: sh mvnw -B -ntp clean verify
+      - name: Verify signing tools and packaged validator
+        run: node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs
+      - name: Fetch pinned etcd test distribution
+        run: python scripts/fetch_test_etcd.py --directory .work/etcd-tools
+      - name: Verify replicated rooms with real mutual TLS and quorum faults
+        run: python scripts/arena_cluster_faults.py --tls --etcd .work/etcd-tools/etcd --java "$JAVA_HOME/bin/java" --plugin-jar "$STARGENESIS_PLUGIN_JAR" --directory .work/arena-cluster-store --result .work/arena-cluster-store.json
+      - name: Reject ownership reads on a live etcd member without quorum
+        run: python scripts/arena_cluster_read_fence.py --etcd .work/etcd-tools/etcd --java "$JAVA_HOME/bin/java" --plugin-jar "$STARGENESIS_PLUGIN_JAR" --directory .work/arena-cluster-read-fence --result .work/arena-cluster-read-fence.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-read-fence-java-${{ matrix.java }}
+          path: |
+            .work/arena-cluster-read-fence.json
+            .work/arena-cluster-read-fence/*.probe.log
+            .work/arena-cluster-read-fence/*.probe.stderr
+            .work/arena-cluster-read-fence/etcd/*.log
+      - name: Generate aggregate CycloneDX SBOM
+        if: matrix.java == '21'
+        run: sh mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DskipTests
+      - name: Assemble release assets
+        if: matrix.java == '21'
+        run: |
+          mkdir -p dist
+          cp "$STARGENESIS_PLUGIN_JAR" dist/StarGenesis.jar
+          cp "$STARGENESIS_SDK_JAR" dist/StarGenesis-Integrations-SDK.jar
+          cp target/bom.json target/bom.xml dist/
+          cp scripts/design_exchange.mjs scripts/arena_review_sign.mjs scripts/organization_signer.mjs scripts/organization_signer.example.json dist/
+          cp docs/DESIGN_EXCHANGE.md docs/EXTENSION_SDK.md docs/ORGANIZATION_SIGNER.md docs/TRANSACTION_SAGAS.md docs/ARENA_CLUSTER.md dist/
+          (cd dist && sha256sum StarGenesis.jar StarGenesis-Integrations-SDK.jar design_exchange.mjs arena_review_sign.mjs organization_signer.mjs organization_signer.example.json DESIGN_EXCHANGE.md EXTENSION_SDK.md ORGANIZATION_SIGNER.md TRANSACTION_SAGAS.md ARENA_CLUSTER.md bom.json bom.xml > SHA256SUMS.txt)
+      - name: Verify assembled release assets
+        if: matrix.java == '21'
+        run: python scripts/verify_release_assets.py --release-tag "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v4
+        if: matrix.java == '21'
+        with:
+          name: release-assets
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: dist
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber

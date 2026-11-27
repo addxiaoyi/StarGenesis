@@ -1,0 +1,132 @@
+# StarGenesis 开发交接 · 2026-11-27
+
+总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
+
+## 已完成的当前导出存储批次
+
+生产 `bd88108`，原生工具 `6b1e377`。导出数据目录拒绝符号链接，新建目录和复用文件均完成父目录刷盘；保持独占硬链接发布。链接、临时名清理或最终刷盘不确定时，三类导出共同暂停至重启。新增 18 项回归，定向 42 项；双 JDK 各 1,171 Maven、135 Node/签名/mTLS，Python 32。每 JDK 14 个 syscall 场景及恢复，共 28 份规范导出独立复核。保留旧 JAR 在最终刷盘失败后错误接受重试的直接对照，以及符号链接回归在旧源码上的失败。
+
+工作目录 `.work/export-storage-durability-20261127`；构建会话 `79941`、实服 `99242`、原生 `26584/23154` 和回归 `37433` 均已完成。Paper/Folia 蓝图/程序和竞技导出共 100 项通过，四次自有 JVM SIGKILL 和四次正常退出。独立复核 52 份玩家检查点、18 份作者签名包及 10 份审核决议。1,192 文件归档为 `docs/evidence/p10/export-durability-20261127.json`，229 个记录 PID 均退出。cwd `/` 迁移、三种重算哈希篡改和两种 autocrlf 实际 Git 检出审计均通过，见同名 `-audit.json` 和 `-checkout-audit.json`。
+
+首轮便携审计误把包含夹具文件名的 javac 编译命令当成运行命令；保留 `audit-failure01/`，改为精确 main-class 参数匹配，直接重审已有字节。成功迁移工作目录为 `relocation-02/`；不重跑构建、原生、实服、暂存、归档或迁移脚本。
+
+当前 JAR 在本目录 `java21|java25/plugin.jar`；Java 21 SHA `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`，Java 25 SHA `65251890531e68f5e79dbf849632ef41fadd1a89e79408c7dcc8bbd000746ab0`。与结算后台执行 JAR 各仅四个导出存储类条目不同，SDK 未变。两条既有性能队列仍使用原冻结 JAR，新导出队列排在它们之后；没有新导出构件的性能或发布演练结果。
+
+## 已完成的共享生态批次
+
+源码 `8afbe49`：共享组保存/删除的目录持久化，不确定提交暂停所有共享组，缓存命令和菜单均受保护。双 JDK 各 982 Maven、135 Node/签名/mTLS，Python 32；Linux 各 17 场景、独立解码共 68 份记录与 34 次恢复。Java 21 Paper/Folia 各 76 项，三分钟持续拒写 227/215 次，每端六次启动拒绝、四次自有 JVM SIGKILL；独立解码 20 份实服检查点并复核状态哈希、成员和守恒。
+
+[660 文件归档](evidence/p5/ecology-durability-20261127.json)和[迁移审计](evidence/p5/ecology-durability-20261127-audit.json)已完成，137 个记录 PID 均退出。工作目录 `.work/ecology-storage-durability-20261127`；会话 `44218`、`12666` 已结束，不重跑已通过批次或归档脚本。Java 21 第 17 个原生场景路径比较修正后接续，保留前 16 个通过场景及原失败记录。此前完整交接保存在本归档 `previous/` 中。
+
+```sh
+python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
+  docs/evidence/p5/ecology-durability-20261127.json
+```
+
+## 已完成的竞技房间批次
+
+生产 `abba5b1`，原生审计工具修正 `7806ad3`。双 JDK 各 1,020 Maven、135 Node，Python 32；各 17 syscall，独立解码共 68 份记录、34 次恢复。Paper/Folia 本地房间各 68 项、集群各 41 项，共 218 项；独立解码 40 份实服快照、8 个签名包。735 文件归档和 cwd `/` 迁移审计均通过，146 个记录 PID 均退出，两种重算哈希的篡改副本被拒绝。
+
+工作目录 `.work/arena-storage-durability-20261127`；协调器会话 `62929` 已结束，四个 worker 均已通过独立审计。不要重启批次或归档脚本。初始定向测试夹具和 Java 25 syscall 审计失败及接续均保留；Java 21 结果仍绑定修正前脚本。证据见 `docs/evidence/p8/room-durability-20261127.json` 及其 `-audit.json`。
+
+## 已完成的信任存储批次
+
+生产 `e3d64b1`，原生工具 `09bf31e`。作者与审核人注册表共用目录持久化实现，各自独立暂停；轮换/撤销不确定时，所有查询和新授权停用至重启，已有签名决议的历史恢复契约保留。新增 48 项回归，定向 110；双 JDK 各 1,068 Maven、135 Node；Python 32。各 JDK 两类信任各 14 syscall，共 56 场景，独立解码 112 份公钥记录和 56 次恢复。Paper/Folia 各 63 项，八份公钥快照、八个审核签名、六个设计签名独立复核。
+
+工作目录 `.work/trust-storage-durability-20261127`；会话 `50588` 实服协调器已结束，构建/原生/Node 也全部退出。924 文件证据在 `docs/evidence/p10/trust-durability-20261127.json`，189 个记录 PID 均退出，cwd `/` 迁移审计和三种篡改负例通过。不要重跑批次或归档脚本。首轮测试用了不存在的归档 API、归档扫描误判源码 PEM 头字符串，均保留记录；归档 `.key` 是公钥，没有私钥。
+
+## 已完成的发布、审核与签名归档批次
+
+生产 `70c823f`，工具 `f84bc56`。发布、审核队列和签名归档分别暂停；批准按决议、发布、待审清理依次刷目录。新增 32 项回归，定向 182；双 JDK 各 1,100 Maven、135 Node，Python 32。各 JDK 26 syscall，共 492 记录、170 次签名验证、52 恢复。Paper/Folia 审核各 140 项、归档各 36 项，共 352 项、十次正常生命周期；独立核验八个审核签名和十四份设计签名副本。
+
+工作目录 `.work/design-storage-durability-20261127`；实服协调器 `65286` 和全部 worker、构建、原生检查已结束。1,424 文件归档为 `docs/evidence/p7/design-durability-20261127.json`，182 个记录 PID 均退出；cwd `/` 迁移和三种重算哈希篡改检验通过，结果见同名 `-audit.json`。不要重跑已通过批次、`stage_runtime.py`、`archive_completed.py` 或 `relocate_audit.py`。
+
+保留首轮 Paper 的 86 项通过和旧列表标题超时、原生解码器误把拒绝理由当 Base64、便携审计器误用旧中文队列文案。脚本已修正，前两类独立审计只重审既有字节；Paper 新一轮使用同一构件通过。审计器修正保留原检查强度。
+
+## 已完成的结算存储批次
+
+生产 `517c602` 为 saga 和恢复决议共用提交保护，命令共享存储实例；决议和目录持久化先于游标。不确定 move 或最终目录刷盘使两种存储共同暂停到重启，所有查询及新的 provider 调用受保护。新增 32 项回归、定向 80；双 JDK 各 1,132 Maven、135 Node，Python 32。每 JDK 32 syscall，独立解码共 406 saga、186 决议、176 合成回执及 64 恢复。Paper/Folia 各 31 项、共八次正常生命周期；独立复核 16 最终 saga、18 决议，两个服务端最终状态相同。
+
+工作目录 `.work/settlement-storage-durability-20261127`；构建 `51201`、原生 Java 21 `38580`（失败后 `3679` 接续）、Java 25 `51272`、Node `87448/27572`、实服协调器 `43302` 均结束。1,906 文件归档在 `docs/evidence/p9/settlement-durability-20261127.json`，211 个记录 PID 均退出。cwd `/` 迁移和三种篡改负例通过，结果见同名 `-audit.json`。不要重跑已通过批次、归档、暂存或迁移脚本。
+
+首个原生启动早于冻结 JAR，未创建场景。Java 21 正式原生运行完成 11 项后，工具误比较随机决议 UUID；保留原脚本和结果，改为验证准确目录与规范 UUID，再复用已完成场景和已成功注入的命令接续。实服证据暂存最初缺父目录，修正 `mkdir(parents=True)` 后直接处理已完成数据。
+
+## 已完成的结算后台执行批次
+
+生产 `41534b0`，实服记录工具 `5adde94`。四类结算日志命令共享单请求后台执行器；provider 回调保持全局线程，提交准入同步复核权限、服务身份与生命周期。已准入提交可在停服时完成决议/游标顺序；未准入请求取消，迟到观察不能写入。超时或未退出的 worker/callback 不再误报干净停服。存储格式和 SDK 不变。
+
+21 项新并发测试、定向 68 项；双 JDK 各 1,153 Maven、135 Node，Python 32。Paper/Folia 各 34 项、八次正常生命周期；独立核验 16 saga、18 决议及每端 87 个全局 provider 回调。761 文件归档在 `docs/evidence/p9/settlement-async-20261127.json`，83 个记录 PID 退出；cwd `/` 迁移与三种篡改负例通过，同名 `-audit.json` 已记录。工作目录 `.work/settlement-command-async-20261127`；构建 `35158`、实服 `35450`、Node `55774/24365` 均已完成。不要重跑构建、实服、归档、暂存或迁移脚本。
+
+该批构件位于该目录 `java21|java25/plugin.jar`；Java 21 SHA `f25f9c4799b4ca2d055b8936f6b10592bc8db217b0e5ac969567e2b7cc9a68c0`，Java 25 SHA `5c3dd38439a84a3b5ee08c4f5c3b6af309ca170ba249d0d5e4718ce9dc9b6e9e`。SDK SHA 未变，29 个类与各自插件一致。
+
+原始诊断工作目录 `.work/durable-storage-latency-20261127` 已结束；会话 `66400/50909` 无需重启。随新证据归档全部 2,475 样本和 8,930 个持久化夹具文件（压缩保存），其中 8,925 份决议逐条独立解码。最大记录页查询 P50 335.33 ms、P95 631.01 ms，绑定旧 `35b7d4…` 构件，不能当作新构件性能。
+
+Java 25 实服补充工作目录 `.work/settlement-async-java25-20261127` 已结束，会话 `94805` 退出。同一 `5c3dd384…` 冻结构件在 Paper/Folia 各通过 34 项，八次正常生命周期；独立复核 16 saga、18 决议、每端 87 个全局回调，最终 saga 与 Java 21 归档一致。75 文件归档和 cwd `/` 迁移及三种篡改负例均通过，11 个记录 PID 退出，见 `docs/evidence/p9/settlement-async-java25-20261127.json` 及同名 `-audit.json`。没有重建构件、重复 Java 21 批次或增加性能结论，不重跑实服、暂存和归档。
+
+最大审核日志实服诊断 `.work/settlement-journal-load-20261127` 已结束。工具为 `scripts/settlement_journal_load.py`，绑定该 Java 21 `f25f9c47…` 插件；每端 4,096 条、38,529 字节记录，五次完整扫描，每端 20,480 次 `openat` 均属于 `StarGenesis-settlement-storage`。四次非预热扫描期间状态命令回复，并发结算查询拒绝，所有记录字节不变。带追踪扫描 644–1,547 ms、状态回复 14–42 ms，不计性能门。
+
+初始会话 `34672` 在一次成功预热后因 JDK 21 输出十进制 nid 而解析失败，正常停服；保留 `paper/`、原 `plan.json`、`sequence.json` 和初始脚本。修正只接受十六进制的工具假设后，会话 `12966` 在新 `paper-02/` 和 `folia/` 完成，计划/状态为 `plan-02.json`、`sequence-02.json`。14 个记录 PID 均退出。356 文件归档 `docs/evidence/p9/settlement-journal-load-20261127.json` 及同名 `-audit.json` 已完成，会话 `72577` 退出；cwd `/` 迁移和改线程、伪造响应时间、校验和合法但身份错误的记录三种负例被拒绝。不重跑实服或归档。
+
+归档之后只修正工具与当前文档对夹具大小的表述：38,529 字节使用最大转移计划，但审核人/扩展/版本元数据为固定样例，因此不是所有合法记录的绝对最大值。归档保留实际运行时的脚本哈希和原始字节；执行逻辑未变。
+
+## 已完成的旧构件整合回归
+
+绑定 `517c602` 的 Java 21 插件 `35b7d40222afbdc1b651bbd97e84dcaac0f5e1c00e077282b0a55364a5402512` 和 Java 25 插件 `175c84f31d6c71bee281459c3ab6451cc410f526eb586c5160cf255b3d6906f6`。后台执行改动之后的构件不能继承其通过结果。
+
+22 组、1,428 项检查全部通过：双 JDK etcd，Paper/Folia 个人恢复、协议、工厂、集群、房间、生态、SDK、审核和签名归档。独立复核 50 份个人检查点、22 对跨服务端字节相同记录、8 份 etcd 快照、260 份代理状态及 56 个本机 HMAC 验签包。归档不含 HMAC 密钥，便携审计复核结构、哈希和保留的本机验签记录，不声称再次独立验签。
+
+19:20:52 UTC 完成 [1,240 文件归档](evidence/p11/durable-candidate-regression-20261127.json)和[迁移审计](evidence/p11/durable-candidate-regression-20261127-audit.json)，167 个记录 PID 均退出。cwd `/` 迁移通过；虚增 etcd 检查、替换校验和合法的旧个人检查点、将多数派 GUARD 拒绝改为成功三个重算哈希负例均被拒绝。353 份原生产/测试/POM 输入固定于 `517c602`。
+
+工作目录 `.work/durable-candidate-regression-20261127`。原执行会话 `28493/79365/85014`、剩余审计 `63937`、归档 `54925` 均已完成，`pending-reviews.json`、`finalization.json` 为通过。不要重启实服、暂存、归档或迁移脚本。只读便携复核入口为归档目录内的 `portable_audit.py`，参数为同名清单 JSON。
+
+## 正在接续的旧构件性能队列
+
+以下仍绑定上述 `517c602` 构件，不能转授后台执行构件。不要重复启动。
+
+- `.work/durable-candidate-benchmarks-20261127`：协调器 PID `3388545`，会话 `32192`，`sequence.json` 和 `sequence-worker.log`；18:52:08 UTC 启动。按 Paper 默认、Folia 默认、Paper reserve20、Folia reserve20 串行各 1,800 秒，四离线工厂客户端、GC 日志和 72,000 模拟 tick。Paper/Folia 默认均已完成且独立审计一致：各 119 常规/30 堆样本，定期采样门通过，堆峰值 466.24/470.36 MiB；GC 记录峰值 485/484 MiB，补充堆检查均不通过。19:52 UTC 自动接续 Paper reserve20。共享主机同期回归、诊断和已完成发布演练的重叠记录保留。
+
+性能归档协调器会话 `67076` / PID `3445276`，状态 `.work/durable-candidate-benchmarks-20261127/finalization.json`；只在原四组队列完成且协调器退出后归档、绘图及迁移审计，预定 `docs/evidence/p11/durable-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。等待期间不重建或修改冻结构件。
+
+后续遇到归档审计失败先保留失败数据，再修正工具并只复核已有字节；不得降低校验或重跑已完成实服。性能归档工具已经准备，首次实际执行后须核对结果。
+
+## 等待启动的结算后台执行构件性能队列
+
+`.work/async-candidate-benchmarks-20261127` 冻结 `41534b0` 的 Java 21 `f25f9c47…` 插件、两份原性能工具及独立审计器。协调器会话 `69780` / PID `3452813`，状态 `queue.json`，当前为 `waiting-for-preceding-sequence`。只有前述旧构件四组测试、数值复核、归档及迁移审计完成，且原协调器和归档进程退出后，才运行本批四组默认/reserve20 各 1,800 秒；等待期间不启动新性能服务端。
+
+`run_after_previous.py` 依次执行 `run_sequence.py`、`archive_completed.py`、`relocate_archive.py`，每一步只执行一次。各阶段日志为脚本同名 `*-worker.log`；开始测量后出现 `sequence.json`。预定归档 `docs/evidence/p11/async-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。它测量同一空闲工厂负载，不包含最大结算日志或真实 provider 负载。尚无测量结果，不重复启动；任何失败先保留数据，再按实际失败阶段接续。
+
+## 等待启动的最新导出构件性能队列
+
+`.work/export-candidate-benchmarks-20261127` 冻结 `bd88108` 的 Java 21 `e3c58a28…` 插件。协调器会话 `26520` / PID `3526303`，状态 `queue.json`，初始为 `waiting-for-preceding-queue`。只有上一异步结算队列全部测量、归档和迁移审计成功完成，且队列/序列/worker/JVM 都退出后，才接续四组默认/reserve20 各 1,800 秒。当前没有 `sequence.json`，没有新测试 JVM 或测量结果。
+
+`verify_inputs.py` 已通过，只读核对冻结 JAR、工具、源构件的 1,171 项 Maven/28 原生/100 实服结果，以及完整归档、迁移和 Git 检出审计。协调器在每一阶段、序列在每组之前重新核对输入，不从当前 `target/` 取构件。[23 文件准备归档](evidence/p11/export-candidate-benchmarks-20261127-plan.json)保留脚本、冻结哈希、423 个生产类清单、预检和排队观察；不含二进制或任何性能通过声明。
+
+依次运行 `run_sequence.py`、`archive_completed.py`、`relocate_archive.py`，预定输出 `docs/evidence/p11/export-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。保留数值失败和默认/调优差异；若失败，保存现场并仅接续实际失败环节，不重启已通过场景。四客户端空闲工厂负载不测导出写入延迟或所有系统并发，不能代表目标硬件/真人验收。冻结后不编辑脚本和输入。
+
+## 已完成的前一结算源码发布演练
+
+`.work/async-release-rehearsal-20261127` 从 `bf985d1` 的两个隔离副本构建本地 `4.0.0`，仅替换六份 POM 的版本；生产源码仍为 `41534b0`，主工作区和性能候选不变。双 JDK 各 1,153 Maven、135 Node/签名/mTLS、32 Python 和 23 etcd 检查通过，421 个生产类逐字节匹配对应冻结候选；八份 etcd 快照独立解码并跨 JDK 核对。14 件资产通过发布资产门，XML/JSON SBOM 各含 61 组件。
+
+实际 `java21/dist` 的六类设计签名/验签及审核篡改拒绝已完成，共 18 条命令，结果为 `distribution-exercise.json`；会话 `26481` 已退出，不重复运行 `exercise_distribution.py`。
+
+19:46:44 UTC 完成首次归档及迁移审计；随后完成下述 Git 换行修正，当前为 [818 文件归档](evidence/p11/async-release-rehearsal-20261127.json)及[迁移审计](evidence/p11/async-release-rehearsal-20261127-audit.json)。128 个记录 PID 均退出，构建协调器 `3464051` 与归档会话 `37041` / PID `3479966` 已结束；状态为 `state.json`、`finalization.json`。cwd `/` 迁移通过；伪造生产类匹配、将多数派拒绝改为成功、修改设计签名三个重算哈希副本均被拒绝。首次准备与启动的工具修正保留在相邻 `async-release-rehearsal-20261127-preparation01/failure.json`、`state-launch01.json` 和 `launch-correction.json`。不重跑构建、分发工具验证、暂存或归档。
+
+提交后的真实 Git 检出发现归档源码 `.gitattributes` 将 `mvnw.cmd` 转为 CRLF；只保护 `.cmd` 后，`core.autocrlf=true` 又暴露七份无固定换行文本。原文件字节和失败记录保留，源码属性改存 `source/recorded-gitattributes.txt`，根属性对整个 `docs/evidence/**` 禁用文本转换。更新清单及便携审计的精确路径映射，两种 autocrlf 的完整 [Git 检出审计](evidence/p11/async-release-rehearsal-20261127-checkout-audit.json)与迁移/三种篡改复核通过。仅重审证据，没有重跑构建或实服；Windows 行尾转换在 Linux 上模拟，不计 Windows 程序运行验收。
+
+本地发布演练 Java 21 插件 SHA 为 `338c06b2583aefa502863fdd8d18f21aaa6733b5ca5bb53c62f87c848eb932ee`，Java 25 为 `fb7fb8af16e565658d92187d578913f07647d2ab18deec1579bbbf33ea0d9a9b`；原 SDK、冻结候选与演练 SDK/插件不得混用哈希结论。JAR 保留在本目录各 JDK 的 `target/` 和 Java 21 `dist/`，证据归档保留哈希/类清单而不含二进制或测试私钥。未创建远端 tag、Release、上传或来源证明，主版本仍为 `4.0.0-SNAPSHOT`。
+
+## 本机环境与约束
+
+- 源码目录小写 `/home/add/stargenesis`；原有运行缓存大写 `/home/add/StarGenesis/.work`。
+- JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
+- Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
+- Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
+- 最新插件在 `.work/export-storage-durability-20261127/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
+- 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
+- 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
+
+## 后续工作与开放门槛
+
+本地存储持久化系列、结算后台执行、导出存储修复和旧构件整合回归已完成；继续三条串行性能队列的独立审计与归档。最新导出构件的性能、默认堆门及目标硬件仍待验证。更早的 `f1fc750` 候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
+
+P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 19:18:10 UTC（`docs/evidence/p9/upstream-release-recheck-20261127-1918.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。

@@ -1,0 +1,30 @@
+* text=auto
+*.java text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.xml text eol=lf
+*.yml text eol=lf
+*.py text eol=lf
+*.mjs text eol=lf
+mvnw text eol=lf
+*.cmd text eol=crlf
+# Raw evidence must preserve bytes and hashes across Windows/Linux checkout.
+docs/evidence/**/*.log -text -diff
+docs/evidence/**/*.stdout -text -diff
+docs/evidence/**/*.stderr -text -diff
+docs/evidence/**/*.strace -text -diff
+docs/evidence/**/*.patch -text -diff
+docs/evidence/**/*.state -text -diff
+docs/evidence/**/*.dat -text -diff
+docs/evidence/**/*.bin -text -diff
+docs/evidence/**/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+docs/evidence/**/*.xml -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Keep plotting output byte-exact; Matplotlib emits spaces inside SVG paths.
+docs/evidence/**/*.svg -text whitespace=-blank-at-eol
+# Retain the JDK flight recorder profile exactly as used, including its spacing.
+docs/evidence/**/*.jfc -text whitespace=-blank-at-eol
+# All archived inputs, checksums and wrappers retain their recorded bytes.
+# Store any source .gitattributes under an inert name to avoid nested overrides.
+docs/evidence/** -text
+# JAR manifest main sections end with a blank line; preserve fixture hashes.
+**/MANIFEST.MF -text whitespace=-blank-at-eof

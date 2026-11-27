@@ -19,6 +19,8 @@ docs/evidence/**/*.dat -text -diff
 docs/evidence/**/*.bin -text -diff
 docs/evidence/**/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 docs/evidence/**/*.xml -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Exported Windows wrappers may already carry CRLF; keep their bytes and check spacing normally.
+docs/evidence/**/*.cmd -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # Keep plotting output byte-exact; Matplotlib emits spaces inside SVG paths.
 docs/evidence/**/*.svg -text whitespace=-blank-at-eol
 # Retain the JDK flight recorder profile exactly as used, including its spacing.

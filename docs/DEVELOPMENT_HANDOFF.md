@@ -115,6 +115,16 @@ Java 25 实服补充工作目录 `.work/settlement-async-java25-20261127` 已结
 
 本地发布演练 Java 21 插件 SHA 为 `338c06b2583aefa502863fdd8d18f21aaa6733b5ca5bb53c62f87c848eb932ee`，Java 25 为 `fb7fb8af16e565658d92187d578913f07647d2ab18deec1579bbbf33ea0d9a9b`；原 SDK、冻结候选与演练 SDK/插件不得混用哈希结论。JAR 保留在本目录各 JDK 的 `target/` 和 Java 21 `dist/`，证据归档保留哈希/类清单而不含二进制或测试私钥。未创建远端 tag、Release、上传或来源证明，主版本仍为 `4.0.0-SNAPSHOT`。
 
+## 已完成的最新源码候选打包
+
+`.work/export-release-candidate-20261127` 从 `37a8c39` 的两个隔离副本打包本地 `4.0.0`，生产源码为 `bd88108`；仅修改六份 POM 版本。会话 `1365` 已结束。每个 JDK 用 `clean package -DskipTests`，未重复全仓测试；独立核对各 423 个生产类与对应已测试导出快照相同，各 29 个 SDK 类与插件相同。测试引用 `docs/evidence/p10/export-durability-20261127.json`，不能把既有 1,171 项标作本批新运行。
+
+实际 `java21/dist` 的 14 件资产和 61 组件 XML/JSON SBOM 通过发布资产门。会话 `99641` 的 18 条实际分发 CLI 命令通过，独立复核六类设计签名和一个审核签名。537 文件证据在 `docs/evidence/p11/export-release-candidate-20261127.json`，29 个记录 coordinator/command PID 均退出；cwd `/` 迁移、伪造类匹配/测试执行/设计签名三种负例及两种 autocrlf 检出均通过，见同名 `-audit.json`、`-checkout-audit.json`。
+
+Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e9522b94fa2592`、SDK `0b209eaec6b793a474c463a3ef7d2bc1b380b3d69cc9ddd4a6c032c3b5d36bff`；Java 25 插件 SHA `f22ea1d7f727ea71072417b63d824bf447fd955a9a9f271fb586ea0e77493005`、SDK `118982518d92af234be2ae4822cf4ee3e5d013e93fe7dd02dfd9478a2406a115`。完整 Java 21 分发包在上述工作目录 `java21/dist/`；Java 25 在各模块 `target/`。证据不含二进制或私钥。
+
+提交前保留 `precommit-whitespace.log` 和 `precommit-review/`：`git archive` 提取的 Windows wrapper 已带 CRLF，根属性只调整该类证据的空白诊断，未改写原字节；另移除审计脚本结尾多余空行。最终迁移目录 `relocation-final/`，检出日志 `checkout-audit-final.log`。不重跑打包、CLI、归档或迁移。此批不执行完整远端工作流、组织 mTLS、etcd 或性能测试，没有 tag/Release/上传；主版本和三条性能队列仍原样。
+
 ## 本机环境与约束
 
 - 源码目录小写 `/home/add/stargenesis`；原有运行缓存大写 `/home/add/StarGenesis/.work`。
