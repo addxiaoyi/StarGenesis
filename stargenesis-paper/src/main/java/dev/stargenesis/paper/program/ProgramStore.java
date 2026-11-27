@@ -5,6 +5,7 @@ import dev.stargenesis.design.ProgramIR;
 import dev.stargenesis.design.TypedProgramCodec;
 import dev.stargenesis.design.TypedProgramDocument;
 import dev.stargenesis.design.DesignValidationException;
+import dev.stargenesis.paper.runtime.DocumentDirectoryLock;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -30,12 +31,20 @@ public final class ProgramStore {
     public static final int MAX_PROGRAMS_PER_PLAYER = 64;
     private final Path root;
     private final TypedProgramCodec codec;
+    private final EntryWriter writer;
+    private final DocumentDirectoryLock writes;
 
     public ProgramStore(Path root, TypedProgramCodec codec) throws IOException {
+        this(root, codec, ProgramStore::writeAtomic);
+    }
+
+    ProgramStore(Path root, TypedProgramCodec codec, EntryWriter writer) throws IOException {
         this.root = root.toAbsolutePath().normalize();
         this.codec = Objects.requireNonNull(codec, "codec");
+        this.writer = Objects.requireNonNull(writer, "writer");
         Files.createDirectories(this.root);
         rejectSymlink(this.root);
+        writes = new DocumentDirectoryLock(this.root);
     }
 
     public synchronized boolean exists(UUID owner, DesignId id) throws IOException {
@@ -47,6 +56,10 @@ public final class ProgramStore {
 
     public synchronized TypedProgramDocument save(UUID owner, DesignId id, ProgramIR program,
                                                    String expectedHash) throws IOException {
+        return writes.execute(() -> saveLocked(owner, id, program, expectedHash));
+    }
+
+    private TypedProgramDocument saveLocked(UUID owner, DesignId id, ProgramIR program, String expectedHash) throws IOException {
         Path directory = ownerDirectory(owner);
         Files.createDirectories(directory);
         rejectSymlink(directory);
@@ -63,6 +76,12 @@ public final class ProgramStore {
         catch (DesignValidationException invalid) { throw new IOException("Program validation failed", invalid); }
         byte[] data = encoded.getBytes(StandardCharsets.UTF_8);
         if (data.length > TypedProgramCodec.MAX_DOCUMENT_BYTES) throw new IOException("Program exceeds the document size limit");
+        writer.write(target, data);
+        return codec.load(encoded);
+    }
+
+    static void writeAtomic(Path target, byte[] data) throws IOException {
+        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         try (var channel = FileChannel.open(temporary, StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
             var buffer = java.nio.ByteBuffer.wrap(data);
@@ -74,8 +93,9 @@ public final class ProgramStore {
             Files.deleteIfExists(temporary);
             throw new IOException("Atomic program save is unavailable", failure);
         }
-        return codec.load(encoded);
     }
+
+    @FunctionalInterface interface EntryWriter { void write(Path target, byte[] bytes) throws IOException; }
 
     public synchronized Optional<TypedProgramDocument> load(UUID owner, DesignId id) throws IOException {
         Path directory = ownerDirectory(owner);

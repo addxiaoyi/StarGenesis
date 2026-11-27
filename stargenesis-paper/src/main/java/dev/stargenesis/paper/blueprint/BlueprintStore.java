@@ -6,6 +6,7 @@ import dev.stargenesis.api.design.DesignPermissions;
 import dev.stargenesis.design.Blueprint;
 import dev.stargenesis.design.DesignCodec;
 import dev.stargenesis.design.DesignValidationException;
+import dev.stargenesis.paper.runtime.DocumentDirectoryLock;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -33,12 +34,20 @@ public final class BlueprintStore {
     public static final int MAX_BLUEPRINTS_PER_PLAYER = 64;
     private final Path root;
     private final DesignCodec codec;
+    private final EntryWriter writer;
+    private final DocumentDirectoryLock writes;
 
     public BlueprintStore(Path root, DesignCodec codec) throws IOException {
+        this(root, codec, BlueprintStore::writeAtomic);
+    }
+
+    BlueprintStore(Path root, DesignCodec codec, EntryWriter writer) throws IOException {
         this.root = root.toAbsolutePath().normalize();
         this.codec = Objects.requireNonNull(codec, "codec");
+        this.writer = Objects.requireNonNull(writer, "writer");
         Files.createDirectories(this.root);
         rejectSymlink(this.root);
+        writes = new DocumentDirectoryLock(this.root);
     }
 
     public Blueprint newBlueprint(UUID owner, DesignId id) {
@@ -55,6 +64,10 @@ public final class BlueprintStore {
     }
 
     public synchronized Blueprint save(UUID editor, Blueprint blueprint, String expectedHash) throws IOException {
+        return writes.execute(() -> saveLocked(editor, blueprint, expectedHash));
+    }
+
+    private Blueprint saveLocked(UUID editor, Blueprint blueprint, String expectedHash) throws IOException {
         Objects.requireNonNull(editor, "editor");
         UUID owner = blueprint.metadata().author();
         Path ownerDirectory = ownerDirectory(owner);
@@ -90,6 +103,12 @@ public final class BlueprintStore {
         if (data.length > DesignCodec.MAX_DOCUMENT_BYTES) throw new IOException("Blueprint exceeds the document size limit");
         Files.createDirectories(ownerDirectory);
         rejectSymlink(ownerDirectory);
+        writer.write(target, data);
+        return (Blueprint) codec.load(encoded);
+    }
+
+    static void writeAtomic(Path target, byte[] data) throws IOException {
+        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
             ByteBuffer buffer = ByteBuffer.wrap(data);
@@ -101,8 +120,9 @@ public final class BlueprintStore {
             Files.deleteIfExists(temporary);
             throw new IOException("Atomic blueprint save is unavailable", failure);
         }
-        return (Blueprint) codec.load(encoded);
     }
+
+    @FunctionalInterface interface EntryWriter { void write(Path target, byte[] bytes) throws IOException; }
 
     public synchronized Optional<Blueprint> load(UUID owner, DesignId id) throws IOException {
         Path directory = ownerDirectory(owner);
@@ -130,6 +150,10 @@ public final class BlueprintStore {
 
     public synchronized Blueprint cloneBlueprint(UUID actor, UUID sourceAuthor, DesignId sourceId,
                                                   DesignId targetId) throws IOException {
+        return writes.execute(() -> cloneLocked(actor, sourceAuthor, sourceId, targetId));
+    }
+
+    private Blueprint cloneLocked(UUID actor, UUID sourceAuthor, DesignId sourceId, DesignId targetId) throws IOException {
         Blueprint source = loadFor(actor, sourceAuthor, sourceId)
                 .orElseThrow(() -> new IOException("Source blueprint does not exist"));
         if (!sourceAuthor.equals(actor) && !source.metadata().permissions().allowClone())
@@ -139,7 +163,7 @@ public final class BlueprintStore {
         String provenance = "clone:" + sourceAuthor + ":" + sourceId.value() + "@" + old.version() + "#" + old.hash();
         DesignMetadata metadata = new DesignMetadata(targetId, DesignCodec.SCHEMA_VERSION, "1.0.0", actor,
                 provenance, old.dependencies(), "", new DesignPermissions(false, false, Set.of()));
-        return save(actor, new Blueprint(metadata, source.components(), source.connections()), "");
+        return saveLocked(actor, new Blueprint(metadata, source.components(), source.connections()), "");
     }
 
     private boolean mayRead(UUID reader, Blueprint blueprint) {

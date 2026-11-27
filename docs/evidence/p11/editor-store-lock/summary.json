@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-27T10:51:26.083998+00:00",
+  "sourceHead": "cee53648907e8bd4753c500d134f3d54ed879be7",
+  "workingTreeIncludedChanges": true,
+  "unitChecksPassed": true,
+  "phaseGatesPassed": false,
+  "change": "Serialize blueprint/program validation, hash conflict checks, permission and quota checks through publication with a document directory lock; cloning holds the same lock across source permissions and target publication.",
+  "newTests": 15,
+  "beforeFix": {
+    "result": "before/result.json",
+    "failures": 7,
+    "scope": "Real local store instances with only the original writer body extracted for deterministic scheduling; no Paper/Folia runtime failure was reproduced."
+  },
+  "java": {
+    "21": {
+      "result": "full-21/result.json",
+      "tests": {
+        "tests": 709,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 92
+    },
+    "25": {
+      "result": "full-25/result.json",
+      "tests": {
+        "tests": 709,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 92
+    }
+  },
+  "focused": {
+    "result": "focused-21/result.json",
+    "tests": 95,
+    "reports": 15
+  },
+  "scope": "Local Windows unit tests of all five base modules; serial in-process Maven with bounded heap. Optional bridge modules, candidate packaging, SBOM and server acceptance were not run in this batch.",
+  "lockingChecks": [
+    "conflicting create and update",
+    "last per-owner document quota slot",
+    "clone permission revocation before publication",
+    "failed publication preserves prior bytes and retries",
+    "checked/unchecked/Error release",
+    "path aliases and other-directory nesting",
+    "invalid lock path and removed directory",
+    "independent bounded JVM contention",
+    "foreign-classloader reentry before descriptor open"
+  ],
+  "limits": [
+    "Read/list are not multi-file snapshots",
+    "Cooperating updated writers only; external file edits and old writers do not participate",
+    "Synchronous lock/disk waits have no hard bound; not a multi-server sharing or production latency guarantee",
+    "Independent process checks exercise local Windows filesystem only; Linux/remote filesystem behavior needs its own execution",
+    "Human, real asset provider, operational trust root and official release acceptance remain deferred by user"
+  ]
+}
