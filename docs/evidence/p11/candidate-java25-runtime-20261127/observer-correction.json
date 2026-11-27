@@ -1,0 +1,15 @@
+{
+  "checked_at": "2026-11-27T15:47:33.060814+00:00",
+  "runtime_passed": true,
+  "checks": 31,
+  "worker_exit_code": 0,
+  "observed_processes_exited": [
+    2937868,
+    2937869,
+    2937870
+  ],
+  "cause": "Coordinator overwrote the previously observed child command line with the empty /proc cmdline of the exiting/zombie process. Its final --nogui lookup therefore rejected the observation after the successful runtime finished.",
+  "correction": "Keep only nonempty process command lines; resume after the completed Paper create step. The original observation has one child PID but its overwritten argv is unrecoverable. Preserve this limit; do not claim independently retained executable identity for that initial PID.",
+  "runtime_changed": false,
+  "passed_runtime_repeated": false
+}

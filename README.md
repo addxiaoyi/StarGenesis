@@ -4,6 +4,8 @@
 
 换设备继续开发：先读 [开发交接与阶段进度（2026-11-27）](docs/DEVELOPMENT_HANDOFF.md)，包含当前验证结果、新设备构建命令和下一步任务。
 
+组织剩余验收：使用 [真人与外部验收操作表](docs/ACCEPTANCE_RUNBOOK.md)记录玩家任务、组织密钥恢复、生产接入和目标环境结果；未执行项目保持开放。
+
 原创 Minecraft 创作与确定性模拟插件。长期目标是让玩家组合结构、有限行为图、通信协议、组织和规则创作新玩法。当前为 **4.0.0-SNAPSHOT / P0 基础验收通过，P1-P11 开发中**。已有确定性网格实验室、玩家蓝图与行为图入口、有界通信核心、守恒生态实验室及跨玩家共享生态组命令和 Inventory、四人虚拟工厂命令入口，经过审核的竞技规则发布、共享多人房间、Ed25519 签名设计交换和 P9 有界 saga 合约与持久日志；真人 Paper/Folia 玩家体验、真实经济适配、反作弊和 P11 发布验收仍在开发。
 
 实际阶段状态见 [docs/PHASE_STATUS.md](docs/PHASE_STATUS.md)，产品/线程/资源契约见 [docs/PRODUCT_CONTRACT.md](docs/PRODUCT_CONTRACT.md)，规则集编辑和发布约束见 [docs/ARENA_RULESETS.md](docs/ARENA_RULESETS.md)，签名设计交换见 [docs/DESIGN_EXCHANGE.md](docs/DESIGN_EXCHANGE.md)，独立 mTLS 组织签名服务见 [docs/ORGANIZATION_SIGNER.md](docs/ORGANIZATION_SIGNER.md)，P9 交易 saga 边界见 [docs/TRANSACTION_SAGAS.md](docs/TRANSACTION_SAGAS.md)，GitHub 发布构建与来源证明见 [docs/RELEASING.md](docs/RELEASING.md)。
