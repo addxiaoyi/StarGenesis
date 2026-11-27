@@ -65,6 +65,7 @@ final class ArenaReleaseCatalog {
 
     record Entry(ArenaRuleset ruleset, boolean latest, boolean editable) {
         boolean playable() { return ruleset.metadata().permissions().publicRead() && ruleset.layout() != null; }
+        boolean cloneable() { return ruleset.metadata().permissions().publicRead() && ruleset.metadata().permissions().allowClone(); }
 
         String label() {
             var metadata = ruleset.metadata();
@@ -75,6 +76,7 @@ final class ArenaReleaseCatalog {
 
         String playCommand() { return "/genesis arena play " + identity(); }
         String editCommand() { return "/genesis arena edit " + identity(); }
+        String cloneCommand() { return "/genesis arena clone " + identity(); }
         private String identity() { return ruleset.metadata().id().value() + " " + ruleset.metadata().version(); }
     }
 }

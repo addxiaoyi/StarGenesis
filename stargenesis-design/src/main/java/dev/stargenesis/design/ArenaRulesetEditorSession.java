@@ -67,6 +67,8 @@ public final class ArenaRulesetEditorSession {
                 || source.metadata().permissions().editors().contains(actor);
         if (!canRead || !source.metadata().permissions().allowClone())
             throw new SecurityException("Arena ruleset is not available for cloning");
+        // A clone must pin verified source content, not a stale hash supplied with an edited object.
+        new DesignCodec().write(source);
         String player = actor.toString().replace("-", "");
         String version = "1.0.0";
         if (previous != null) {

@@ -78,6 +78,7 @@ final class ArenaRulesetMenu implements Listener {
     private final DesignCodec codec = new DesignCodec();
     private final PublishedDesignStore releases;
     private final ArenaEditService editService;
+    private final ArenaCloneService cloneService;
     private final ArenaReviewQueue reviews;
     private final ArenaMatchService matches;
     private final PlayerStateStore stateStore;
@@ -91,6 +92,7 @@ final class ArenaRulesetMenu implements Listener {
         this.plugin = plugin;
         this.releases = releases;
         editService = new ArenaEditService(releases);
+        cloneService = new ArenaCloneService(releases);
         this.reviews = reviews;
         this.matches = matches;
         checkpointKey = new NamespacedKey(plugin, "arena-editor-checkpoint-v1");
@@ -159,6 +161,48 @@ final class ArenaRulesetMenu implements Listener {
         }
         player.closeInventory();
         player.sendMessage(Component.text("已发布规则已打开为竞技草稿；请验证并保存，新版本仍须审核。"));
+        open(player, false);
+    }
+
+    void openPublishedClone(Player player, String id, String version) {
+        if (!player.hasPermission("stargenesis.arena")) return;
+        try {
+            byte[] saved = stateStore.get(player, savedRulesetKey);
+            var prepared = cloneService.prepare(player.getUniqueId(), id, version, saved);
+            var source = prepared.source().metadata();
+            var confirmation = new ArenaCloneService.Confirmation(player.getUniqueId(), prepared,
+                    stateStore.get(player, checkpointKey), saved);
+            CloneHolder holder = new CloneHolder(player.getUniqueId(), confirmation);
+            holder.inventory = Bukkit.createInventory(holder, 27, Component.text("确认复制竞技规则"));
+            holder.inventory.setItem(4, item(Material.WRITABLE_BOOK, source.id().value(), List.of(
+                    "来源版本 " + source.version(), "作者 " + source.author(), "内容 " + source.hash(),
+                    "个人草稿 " + prepared.target().id().value() + "@" + prepared.target().version(),
+                    "复制品归你所有，默认私有；精确来源将保留")));
+            holder.inventory.setItem(11, item(Material.EMERALD, "确认复制为个人草稿", List.of(
+                    "当前草稿与撤销历史将被替换", "已保存规则保留，直到你验证并保存新草稿", "发布仍须签名审核")));
+            holder.inventory.setItem(15, item(Material.OAK_DOOR, "取消复制", List.of("保留当前草稿")));
+            player.openInventory(holder.inventory);
+        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            player.sendMessage(Component.text("无法复制竞技规则：" + failure.getMessage()));
+        }
+    }
+
+    private void confirmPublishedClone(InventoryClickEvent event, CloneHolder holder) {
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player) || !holder.owner.equals(player.getUniqueId())) return;
+        if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
+        if (event.getRawSlot() == 15) { player.closeInventory(); return; }
+        if (event.getRawSlot() != 11) return;
+        try {
+            holder.confirmation.apply(player.getUniqueId(), cloneService,
+                    stateStore.get(player, checkpointKey), stateStore.get(player, savedRulesetKey),
+                    bytes -> stateStore.set(player, checkpointKey, bytes));
+        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            player.sendMessage(Component.text("竞技复制未应用：" + failure.getMessage()));
+            return;
+        }
+        player.closeInventory();
+        player.sendMessage(Component.text("规则已复制为你的私有竞技草稿；请验证并保存，发布仍须审核。"));
         open(player, false);
     }
 
@@ -324,6 +368,8 @@ final class ArenaRulesetMenu implements Listener {
                         .clickEvent(ClickEvent.suggestCommand(entry.playCommand())));
                 if (entry.editable()) row = row.append(Component.text(" [编辑]")
                         .clickEvent(ClickEvent.suggestCommand(entry.editCommand())));
+                if (entry.cloneable()) row = row.append(Component.text(" [复制]")
+                        .clickEvent(ClickEvent.suggestCommand(entry.cloneCommand())));
                 player.sendMessage(row);
             }
             Component navigation = Component.empty();
@@ -400,6 +446,10 @@ final class ArenaRulesetMenu implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof CloneHolder confirmation) {
+            confirmPublishedClone(event, confirmation);
+            return;
+        }
         if (event.getView().getTopInventory().getHolder() instanceof EditHolder confirmation) {
             confirmPublishedEditor(event, confirmation);
             return;
@@ -515,7 +565,7 @@ final class ArenaRulesetMenu implements Listener {
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
         InventoryHolder holder = event.getView().getTopInventory().getHolder();
-        if (holder instanceof ArenaHolder || holder instanceof EditHolder) event.setCancelled(true);
+        if (holder instanceof ArenaHolder || holder instanceof EditHolder || holder instanceof CloneHolder) event.setCancelled(true);
     }
 
     private ArenaRulesetEditorSession loadEditor(Player player, boolean reset) throws IOException {
@@ -668,9 +718,9 @@ final class ArenaRulesetMenu implements Listener {
         if (!holder.mapMode && ruleset.metadata().author().equals(holder.playerId)) {
             var permissions = ruleset.metadata().permissions();
             contents[PUBLIC_READ] = item(Material.ENDER_EYE, permissions.publicRead() ? "公开读取：开" : "公开读取：关",
-                    List.of("启用并通过审核后，此版本可用于公开房间"));
+                    List.of("启用并通过审核后，此版本可用于公开房间", "后续关闭不撤回历史版本的公开许可"));
             contents[ALLOW_CLONE] = item(Material.WRITABLE_BOOK, permissions.allowClone() ? "允许克隆：开" : "允许克隆：关",
-                    List.of("允许有读取权限的玩家复制此版本"));
+                    List.of("同时开启公开读取并通过审核后，此版本可复制", "后续关闭不撤回历史版本的复制许可"));
         }
         contents[WIDTH_DOWN] = item(Material.ARROW, "缩小宽度", List.of("当前 " + ruleset.width(), "最小 4"));
         contents[WIDTH_UP] = item(Material.SPECTRAL_ARROW, "增加宽度", List.of("当前 " + ruleset.width(), "最大 128"));
@@ -840,6 +890,19 @@ final class ArenaRulesetMenu implements Listener {
         private Inventory inventory;
 
         EditHolder(UUID owner, ArenaEditService.Confirmation confirmation) {
+            this.owner = owner;
+            this.confirmation = confirmation;
+        }
+
+        @Override public Inventory getInventory() { return inventory; }
+    }
+
+    private static final class CloneHolder implements InventoryHolder {
+        private final UUID owner;
+        private final ArenaCloneService.Confirmation confirmation;
+        private Inventory inventory;
+
+        CloneHolder(UUID owner, ArenaCloneService.Confirmation confirmation) {
             this.owner = owner;
             this.confirmation = confirmation;
         }

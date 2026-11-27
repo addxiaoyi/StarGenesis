@@ -39,6 +39,14 @@ class ArenaRulesetEditorSessionTest {
     }
 
     @Test
+    void cloningRejectsStaleSourceHashesInsteadOfRecordingUnverifiedProvenance() throws Exception {
+        ArenaRuleset source = starter();
+        ArenaRuleset tampered = new ArenaRuleset(source.metadata(), source.width() + 1, source.height(),
+                source.durationSteps(), source.unitBudget());
+        assertThrows(IllegalArgumentException.class, () -> ArenaRulesetEditorSession.create(PLAYER, tampered));
+    }
+
+    @Test
     void checkpointRestoresDraftUndoAndPreviewForTheSameActor() throws Exception {
         ArenaRulesetEditorSession editor = ArenaRulesetEditorSession.create(PLAYER, starter());
         editor.adjustDuration(100);

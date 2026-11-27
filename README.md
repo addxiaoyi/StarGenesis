@@ -75,6 +75,7 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 | `/genesis arena map` | stargenesis.arena | 所有人 |
 | `/genesis arena spawn <队伍> <出生位> <x> <y>` / `spawn remove <队伍> <出生位>` | stargenesis.arena | 所有人；仅更新自己的可编辑草稿，保存须校验 |
 | `/genesis arena edit <design-id> <version>` | stargenesis.arena | 作者/获授权编辑者；确认后打开最新发布版本的新草稿 |
+| `/genesis arena clone <design-id> <version>` | stargenesis.arena | 公开且允许复制的精确发布版本；确认后替换个人草稿 |
 | `/genesis arena play` | stargenesis.arena | 所有人 |
 | `/genesis arena rooms` | stargenesis.arena | 所有人 |
 | `/genesis arena join <room> <team:slot>` | stargenesis.arena | 所有人 |

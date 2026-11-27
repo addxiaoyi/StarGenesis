@@ -134,6 +134,32 @@ final class PublishedDesignStore {
         return latest;
     }
 
+    /** Public reuse, like dependencies, is licensed by the exact immutable version. */
+    synchronized ArenaRuleset cloneableArena(String id, String version) throws IOException {
+        new dev.stargenesis.api.design.DesignId(id);
+        DesignMetadata.requireVersion(version);
+        Path identity = identityDirectory(id);
+        if (!catalogPresent() || !identityPresent(identity))
+            throw new IllegalArgumentException("找不到指定的已发布规则版本。");
+        ArenaRuleset selected = null;
+        UUID author = null;
+        var versions = new java.util.HashSet<String>();
+        for (Path path : versionPaths(identity)) {
+            DesignDocument document = read(path);
+            if (!(document instanceof ArenaRuleset arena) || !arena.metadata().id().value().equals(id))
+                throw new IOException("Published design directory contains an unexpected document");
+            if (!versions.add(arena.metadata().version())
+                    || author != null && !author.equals(arena.metadata().author()))
+                throw new IOException("Published design history has conflicting authors or versions");
+            author = arena.metadata().author();
+            if (arena.metadata().version().equals(version)) selected = arena;
+        }
+        if (selected == null) throw new IllegalArgumentException("找不到指定的已发布规则版本。");
+        if (!selected.metadata().permissions().publicRead() || !selected.metadata().permissions().allowClone())
+            throw new SecurityException("此发布版本未开放公开读取和复制。");
+        return selected;
+    }
+
     synchronized void requireCanEdit(ArenaRuleset candidate, UUID actor) throws IOException {
         Optional<ArenaRuleset> latest = latestArenaRelease(candidate.metadata().id().value());
         if (latest.isEmpty()) {

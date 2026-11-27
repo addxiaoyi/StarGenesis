@@ -145,6 +145,20 @@ class ArenaReleaseCatalogTest {
         assertTrue(entry.label().endsWith(" | 需升级地图"));
     }
 
+    @Test void cloneSuggestionsUseTheExactPublicVersionLicenseIndependentlyOfEditingOrSchema() throws Exception {
+        publish("catalog:cloning", "1.0.0", true, Set.of());
+        publish("catalog:cloning", "1.0.1", false, Set.of(EDITOR));
+        var owner = store().arenaPage(AUTHOR, 1).entries();
+        assertFalse(owner.getFirst().cloneable()); assertTrue(owner.getLast().cloneable());
+        assertEquals("/genesis arena clone catalog:cloning 1.0.0", owner.getLast().cloneCommand());
+        assertTrue(store().arenaPage(OTHER, 1).entries().getFirst().cloneable());
+        var base = owner.getLast().ruleset(); var m = base.metadata();
+        var denied = new ArenaRuleset(new DesignMetadata(new DesignId("catalog:read-only"), 1, "1.0.0", AUTHOR,
+                m.source(), List.of(), "", new DesignPermissions(true, false, Set.of())), 16, 16, 1200, 4);
+        store().publish(denied, AUTHOR);
+        assertFalse(store().arenaPage(OTHER, 1).entries().getLast().cloneable());
+    }
+
     @Test void corruptPrivateReleasesAndDirectoryOrRecordLinksFailTheWholeReadAndCanRetry() throws Exception {
         publish("catalog:public", "1.0.0", true, Set.of());
         ArenaRuleset hidden = publish("catalog:hidden", "1.0.0", false, Set.of());

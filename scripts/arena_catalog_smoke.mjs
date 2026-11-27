@@ -190,7 +190,7 @@ async function query(bot, label, page = 1, bare = false) {
   const lines = bot.messages.slice(start), actual = lines.filter(line => line.includes(' #'))
   const expected = rows.map(({ doc, latest, editable }) => `${doc.metadata.id.value}@${doc.metadata.version} #${doc.metadata.hash.slice(0, 12)}`
     + ` | ${doc.metadata.permissions.publicRead ? '公开' : '私有'} | ${latest ? '最新' : '历史'}`
-    + `${doc.layout ? '' : ' | 需升级地图'}${doc.metadata.permissions.publicRead && doc.layout ? ' [游玩]' : ''}${editable ? ' [编辑]' : ''}`)
+    + `${doc.layout ? '' : ' | 需升级地图'}${doc.metadata.permissions.publicRead && doc.layout ? ' [游玩]' : ''}${editable ? ' [编辑]' : ''}${doc.metadata.permissions.publicRead && doc.metadata.permissions.allowClone ? ' [复制]' : ''}`)
   assert.deepEqual(actual, expected)
   const after = snapshot(); assert.deepEqual(after, before)
   const components = bot.components.slice(componentStart)
