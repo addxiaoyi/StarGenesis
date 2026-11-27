@@ -65,7 +65,8 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 | `/genesis arena reset` | stargenesis.arena | 所有人 |
 | `/genesis arena publish` | stargenesis.arena | 所有人，提交管理员审核 |
 | `/genesis arena releases [page]` | stargenesis.arena | 公开版本及当前作者/编辑者可见的私有版本；每页 20 条 |
-| `/genesis arena review` | stargenesis.arena.review | OP |
+| `/genesis arena review [page]` | stargenesis.arena.review | OP，玩家与控制台查询待审队列，每页 20 条 |
+| `/genesis arena candidate <sha256> [page]` | stargenesis.arena.review | OP，分页查看候选的完整地图、规则、ACL 与来源 |
 | `/genesis arena decisions [page]` | stargenesis.arena.review | OP，玩家与控制台只读查询审核历史 |
 | `/genesis arena decision <sha256>` | stargenesis.arena.review | OP，查看签名证据及实际发布状态 |
 | `/genesis arena recover <sha256> <reviewer-uuid> <signature>` | stargenesis.arena.review | OP，玩家或控制台重放已持久化的签名批准 |
@@ -121,7 +122,7 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 
 `/genesis arena` 打开规则编辑器。schema 2 支持障碍格、目标格、红蓝队出生位、`ANY`/`ALL` 胜利组合、控点数和目标积分。作者可切换公开读取及克隆许可，权限变化自动生成新补丁版本。`/genesis arena map` 打开 5 × 3 地图视口，点击元素按钮切换障碍、目标或队伍出生位，方向按钮移动视口。旧 schema-1 草稿可用编辑器升级控制迁移为 schema 2，升级保留原哈希记录并生成新补丁版本。
 
-预览会检查地图边界、重叠、出生位与目标路径连通以及回合工作量。预览后保存，再用 `/genesis arena publish` 提交管理员审核。管理员用 `/genesis arena review` 查看队列，使用完整 SHA-256 哈希执行 `approve` 或附带原因执行 `reject`。审核决定、候选和不可变发布版本保存在服务器数据目录。作者可用 `/genesis arena grant <uuid>` 与 `revoke <uuid>` 更新编辑权限草稿，授权仍须经审核发布后生效。依赖固定到已发布的 id、版本和哈希。
+预览会检查地图边界、重叠、出生位与目标路径连通以及回合工作量。预览后保存，再用 `/genesis arena publish` 提交管理员审核。管理员用 `/genesis arena review [page]` 查看队列，点击条目或执行 `/genesis arena candidate <sha256> [page]` 核对完整地图、胜利规则、编辑者、依赖和签名来源，再使用完整 SHA-256 哈希及离线审核签名执行 `approve` 或附带原因执行 `reject`。待审列表和详情均支持控制台只读查询；已有批准但未完成发布的候选会明确显示决议，查询不会恢复发布。审核决定、候选和不可变发布版本保存在服务器数据目录。作者可用 `/genesis arena grant <uuid>` 与 `revoke <uuid>` 更新编辑权限草稿，授权仍须经审核发布后生效。依赖固定到已发布的 id、版本和哈希。
 
 `/genesis arena play <design-id> <version>` 可用已发布且允许公开读取的 schema-2 规则创建房间；无参数的 `play` 使用玩家自己的精确已发布版本。内置规则可用 `/genesis arena play genesis:arena_ruleset 1.1.0` 直接开局。玩家通过 `/genesis arena rooms [page]` 按页浏览房间，再用房间 UUID 和 `red:1` 等席位加入。每个席位都须有不同玩家，两个队伍都要有人入座，房主用 `ready <房间>` 开始。玩家用 `/genesis arena act <房间> <tick> <action>` 为自己的席位提交 `wait`、`north`、`east`、`south` 或 `west`。动作同时结算，争抢同一格的单位原地等待。缺席玩家的动作在 30 秒后按等待处理。座位、待处理动作、进度和积分先通过校验，再原子保存到服务器数据目录；服务器重启后同一 UUID 可回到自己的座位继续对局。`match <房间>` 查看快照，`spectate <房间>` 查看只读地图和比分，房主可用 `stop <房间>` 删除房间和终局存档。服务器最多保存 256 个房间，达到上限时需由房主停止已结束的对局。竞技只使用虚拟地图，不修改 Minecraft 方块、背包、领地或真实货币。 Paper/Folia 非 OP 五客户端各 43 项提交失败、超时失败、三次进程崩溃与输入权限检查已通过，见 [P8 恢复证据](docs/evidence/p8/commit-recovery-20261125.json)；自动客户端不计作真人验收。
 

@@ -279,22 +279,6 @@ final class ArenaRulesetMenu implements Listener {
         }
     }
 
-    void listReviews(Player player) {
-        try {
-            List<ArenaReviewQueue.SubmissionView> pending = reviews.listPending();
-            if (pending.isEmpty()) {
-                player.sendMessage(Component.text("没有待审核的竞技规则集。"));
-                return;
-            }
-            player.sendMessage(Component.text("待审核竞技规则集 " + pending.size()));
-            pending.forEach(item -> player.sendMessage(Component.text(item.hash() + " | " + item.designId()
-                    + "@" + item.version() + " | author=" + item.author() + " | submitter=" + item.submitter()
-                    + (item.keyFingerprint().isEmpty() ? " | unsigned" : " | Ed25519=" + item.keyFingerprint()))));
-        } catch (IOException failure) {
-            player.sendMessage(Component.text("无法读取竞技审核队列：" + failure.getMessage()));
-        }
-    }
-
     void approveReview(Player player, String hash, String signature) {
         try {
             ArenaRuleset published = reviews.approve(hash, player.getUniqueId(), signature);

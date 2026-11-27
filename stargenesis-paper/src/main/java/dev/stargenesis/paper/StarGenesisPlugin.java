@@ -318,8 +318,15 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                     options = options.stream().filter(option -> !ArenaReviewCommands.requiresReviewPermission(option)).toList();
                     if (sender.hasPermission("stargenesis.arena.review"))
                         options = java.util.stream.Stream.concat(options.stream(),
-                                java.util.stream.Stream.of("review", "approve", "reject", "decisions", "decision", "recover")).toList();
+                                java.util.stream.Stream.of("review", "candidate", "approve", "reject", "decisions", "decision", "recover")).toList();
                 }
+                if (args.length == 3 && args[0].equalsIgnoreCase("arena")
+                        && args[1].equalsIgnoreCase("review") && sender.hasPermission("stargenesis.arena.review"))
+                    options = java.util.stream.IntStream.rangeClosed(1, Math.ceilDiv(ArenaReviewQueue.MAX_PENDING, ArenaReviewQueue.PENDING_PAGE_SIZE))
+                            .mapToObj(Integer::toString).toList();
+                if (args.length == 4 && args[0].equalsIgnoreCase("arena")
+                        && args[1].equalsIgnoreCase("candidate") && sender.hasPermission("stargenesis.arena.review"))
+                    options = java.util.stream.IntStream.rangeClosed(1, ArenaCandidateDetails.MAX_PAGES).mapToObj(Integer::toString).toList();
                 if (args.length == 3 && args[0].equalsIgnoreCase("arena")
                         && args[1].equalsIgnoreCase("decisions") && sender.hasPermission("stargenesis.arena.review"))
                     options = java.util.stream.IntStream.rangeClosed(1,
@@ -665,8 +672,6 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 } catch (IllegalArgumentException failure) {
                     player.sendMessage(Component.text(failure.getMessage()));
                 }
-            } else if (args.length == 2 && args[1].equalsIgnoreCase("review")) {
-                arenaRulesetMenu.listReviews(player);
             } else if (args.length == 3 && args[1].equalsIgnoreCase("approve")) {
                 arenaRulesetMenu.approveLegacyReviewRecovery(player, args[2]);
             } else if (args.length == 4 && args[1].equalsIgnoreCase("approve")) {
@@ -767,7 +772,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                     player.sendMessage(Component.text("请提供完整的玩家 UUID。"));
                 }
             } else {
-                sender.sendMessage("Usage: /genesis arena [reset|map|spawn|edit <design-id> <version>|clone <design-id> <version>|export <id> <version> [private|cloneable]|publish|releases [page]|review|decisions [page]|decision <sha256>|recover <sha256> <reviewer-uuid> <signature>|approve <sha256> <signature>|reject <sha256> <signature> <reason>|play [design-id version]|rooms [page]|join <room> <slot>|ready <room>|act <room> <tick> <action>|match <room>|roster <room> [page]|spectate <room> [x y]|leave <room>|kick <room> <uuid>|stop <room>]");
+                sender.sendMessage("Usage: /genesis arena [reset|map|spawn|edit <design-id> <version>|clone <design-id> <version>|export <id> <version> [private|cloneable]|publish|releases [page]|review [page]|candidate <sha256> [page]|decisions [page]|decision <sha256>|recover <sha256> <reviewer-uuid> <signature>|approve <sha256> <signature>|reject <sha256> <signature> <reason>|play [design-id version]|rooms [page]|join <room> <slot>|ready <room>|act <room> <tick> <action>|match <room>|roster <room> [page]|spectate <room> [x y]|leave <room>|kick <room> <uuid>|stop <room>]");
             }
         } else if (sub.equals("factory")) {
             if (args.length == 2 && args[1].equalsIgnoreCase("identity")) {
@@ -904,7 +909,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("/genesis ecosystem share menu - open the shared ecology Inventory");
             sender.sendMessage("/genesis ecosystem share <list|create|add|remove|leave|disband|status|step> - manage a shared ecology group");
             sender.sendMessage("/genesis factory - manage a four-member virtual factory, production stations and orders");
-            sender.sendMessage("/genesis arena [reset|map|spawn|edit <design-id> <version>|clone <design-id> <version>|export <id> <version> [private|cloneable]|publish|releases|review|decisions|decision|recover|approve|reject|play|rooms|roster|join|ready|act|match|spectate|leave|kick|stop] - edit and play shared arena matches");
+            sender.sendMessage("/genesis arena [reset|map|spawn|edit <design-id> <version>|clone <design-id> <version>|export <id> <version> [private|cloneable]|publish|releases|review [page]|candidate <sha256> [page]|decisions|decision|recover|approve|reject|play|rooms|roster|join|ready|act|match|spectate|leave|kick|stop] - edit and play shared arena matches");
             sender.sendMessage(ArenaSpawnEdit.usage());
             sender.sendMessage("/genesis arena edit <design-id> <version> - confirm editing the latest published version you are authorized to edit");
             sender.sendMessage("/genesis arena clone <design-id> <version> - confirm copying a public cloneable release to your private personal draft");

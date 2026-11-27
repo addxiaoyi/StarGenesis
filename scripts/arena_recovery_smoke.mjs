@@ -262,7 +262,7 @@ async function verifyReviewStorageAccess(document) {
       && !inspected.includes('Unknown arena review decision.'))
   }
   async function pendingQueries(label) {
-    await playerCommand('genesis arena review', '无法读取竞技审核队列：')
+    await playerCommand('genesis arena review', 'Arena review queue could not be read; no candidate state is available.')
     const imported = await consoleCommand('genesis design import success', 'Design signing operation failed:')
     check(`${label}_pending_read_and_resubmit_rejected`, !imported.includes('已提交'))
   }
@@ -270,7 +270,7 @@ async function verifyReviewStorageAccess(document) {
     check(`${label}_review_bytes_preserved`, readFileSync(decision).equals(originals.decision)
       && readFileSync(pending).equals(originals.pending) && !existsSync(releasePath(document)))
     await consoleCommand(`genesis arena decision ${hash}`, 'publication=APPROVED_AWAITING_PUBLICATION')
-    await playerCommand('genesis arena review', '待审核竞技规则集 3')
+    await playerCommand('genesis arena review', '待审核竞技规则集 | records=3 | page=1/1')
   }
   async function withMode(path, mode, unreadable, operation) {
     const original = statSync(path).mode & 0o777

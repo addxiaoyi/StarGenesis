@@ -89,7 +89,7 @@ export async function verifyArenaReviewPaths(context) {
       try {
         if (kind === 'file') writeFileSync(path, 'directory location occupied', { flag: 'wx' })
         else symlinkSync(kind === 'link' ? saved : missing, path)
-        if (component !== 'decisions') await playerCommand('genesis arena review', '无法读取竞技审核队列：')
+        if (component !== 'decisions') await playerCommand('genesis arena review', 'Arena review queue could not be read; no candidate state is available.')
         if (component !== 'pending') {
           const listed = await consoleCommand('genesis arena decisions', archiveFailure)
           const inspected = await consoleCommand(`genesis arena decision ${hash(document)}`, archiveFailure)
@@ -151,7 +151,7 @@ export async function verifyArenaReviewPaths(context) {
   await playerCommand(`genesis arena approve ${hash(newCandidate)} ${proof(newCandidate, true)}`, '已审核并发布')
   await recover(published, 'Recovered approved arena release')
   await reject(rejected, '已拒绝该规则集，原因已记录。')
-  await playerCommand('genesis arena review', '待审核竞技规则集 3')
+  await playerCommand('genesis arena review', '待审核竞技规则集 | records=3 | page=1/1')
   check('review_paths_repaired_new_decisions_and_terminal_retries_complete',
     !existsSync(pendingPath(hash(fresh))) && !existsSync(releasePath(fresh)) && existsSync(releasePath(newCandidate))
     && !existsSync(pendingPath(hash(newCandidate))) && readdirSync(backups).length === 0)

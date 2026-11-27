@@ -38,7 +38,8 @@ final class ArenaReviewQueue {
     private static final int MAGIC = 0x53475231;
     private static final int FORMAT = 3;
     private static final int HASH_BYTES = 32;
-    private static final int MAX_PENDING = 512;
+    static final int MAX_PENDING = 512;
+    static final int PENDING_PAGE_SIZE = 20;
     static final int MAX_DECISIONS = 8_192;
     static final int DECISION_PAGE_SIZE = 20;
     private static final int MAX_DECISION_BYTES = 2_048;
@@ -112,6 +113,33 @@ final class ArenaReviewQueue {
         }
         return result.stream().sorted(Comparator.comparingLong(SubmissionView::submittedAtMillis)
                 .thenComparing(SubmissionView::hash)).toList();
+    }
+
+    synchronized PendingPage listPending(int page) throws IOException {
+        if (page < 1 || page > Math.ceilDiv(MAX_PENDING, PENDING_PAGE_SIZE))
+            throw new IllegalArgumentException("Arena review page is outside the queue limit");
+        // Preserve submission-time/hash order and validate the whole bounded queue before exposing a page.
+        List<SubmissionView> pending = listPending();
+        int pages = Math.max(1, Math.ceilDiv(pending.size(), PENDING_PAGE_SIZE));
+        if (page > pages) throw new IllegalArgumentException("Arena review page must be within 1.." + pages);
+        int first = (page - 1) * PENDING_PAGE_SIZE;
+        return new PendingPage(page, pages, pending.size(), pending.subList(first, Math.min(first + PENDING_PAGE_SIZE, pending.size())));
+    }
+
+    synchronized Optional<CandidateInspection> inspectCandidate(String hash) throws IOException {
+        requireHash(hash);
+        if (!checkDirectories(pendingDirectory, false) || BoundedFileReader.isAbsent(pendingPath(hash)))
+            return Optional.empty();
+        Submission submission = readSubmission(pendingPath(hash));
+        ArenaRuleset ruleset = submission.ruleset();
+        SubmissionView view = new SubmissionView(hash, ruleset.metadata().id().value(), ruleset.metadata().version(),
+                ruleset.metadata().author(), submission.submitter(), submission.submittedAtMillis(), submission.keyFingerprint());
+        Decision decision = readDecisionIfPresent(hash);
+        if (decision != null && (!decision.submitter().equals(submission.submitter())
+                || !decision.keyFingerprint().equals(submission.keyFingerprint())))
+            throw new IOException("Pending arena provenance conflicts with its decision");
+        return Optional.of(new CandidateInspection(view, ruleset,
+                decision == null ? Optional.empty() : Optional.of(decisionView(hash, decision))));
     }
 
     synchronized ArenaRuleset approve(String hash, UUID reviewer) throws IOException {
@@ -536,6 +564,10 @@ final class ArenaReviewQueue {
 
     record SubmissionView(String hash, String designId, String version, UUID author, UUID submitter,
                           long submittedAtMillis, String keyFingerprint) { }
+    record PendingPage(int page, int totalPages, int totalRecords, List<SubmissionView> submissions) {
+        PendingPage { submissions = List.copyOf(submissions); }
+    }
+    record CandidateInspection(SubmissionView submission, ArenaRuleset ruleset, Optional<DecisionView> decision) { }
     record DecisionView(String hash, boolean approved, UUID submitter, UUID reviewer, long decidedAtMillis,
                         String reason, String keyFingerprint, String reviewerFingerprint,
                         String reviewerPublicKeyBase64, String reviewerSignatureBase64) {

@@ -177,12 +177,13 @@ class ArenaReviewCommandsTest {
         Files.writeString(directory.resolve("arena-reviews"), "Archive deliberately unavailable");
         CapturedSender output = new CapturedSender(false);
         ArenaReviewCommands commands = new ArenaReviewCommands(fixture.queue);
-        for (String[] args : List.of(new String[]{"arena", "decisions"}, inspect("a".repeat(64)))) {
+        for (String[] args : List.of(new String[]{"arena", "decisions"}, inspect("a".repeat(64)),
+                new String[]{"arena", "review"}, new String[]{"arena", "candidate", "a".repeat(64)})) {
             output.clear();
             commands.execute(output.sender, args);
             assertEquals(List.of(Component.text("StarGenesis: permission denied (stargenesis.arena.review)")), output.messages);
         }
-        for (String operation : List.of("review", "approve", "reject", "decisions", "decision", "recover")) {
+        for (String operation : List.of("review", "candidate", "approve", "reject", "decisions", "decision", "recover")) {
             assertTrue(ArenaReviewCommands.requiresReviewPermission(operation));
             assertTrue(ArenaReviewCommands.requiresReviewPermission(operation.toUpperCase(java.util.Locale.ROOT)));
         }
@@ -379,6 +380,154 @@ class ArenaReviewCommandsTest {
                 snapshot.put(directory.relativize(file).toString(), HexFormat.of().formatHex(Files.readAllBytes(file)));
         }
         return snapshot;
+    }
+
+    @Test
+    void pendingPagesPreserveSubmissionOrderAndValidateOffPageRecords(@TempDir Path directory) throws Exception {
+        Fixture fixture = new Fixture(directory);
+        for (int i = 1; i <= 43; i++) { var candidate = fixture.candidate(i); fixture.queue.submit(candidate, candidate.metadata().author()); }
+        var all = fixture.queue.listPending();
+        assertEquals(all, all.stream().sorted(Comparator.comparingLong(ArenaReviewQueue.SubmissionView::submittedAtMillis)
+                .thenComparing(ArenaReviewQueue.SubmissionView::hash)).toList());
+        List<ArenaReviewQueue.SubmissionView> paged = new ArrayList<>();
+        var commands = new ArenaReviewCommands(fixture.queue); var output = new CapturedSender(true);
+        var before = snapshot(directory);
+        for (int page = 1; page <= 3; page++) {
+            var result = fixture.queue.listPending(page); paged.addAll(result.submissions());
+            assertEquals(43, result.totalRecords()); assertEquals(3, result.totalPages());
+            output.clear(); commands.execute(output.sender, new String[]{"arena", "review", Integer.toString(page)});
+            assertTrue(output.text().contains("records=43 | page=" + page + "/3"));
+            assertEquals(result.submissions().size() + 2, output.messages.size());
+            for (var item : all) assertEquals(result.submissions().contains(item), output.text().contains(item.hash()));
+            for (var component : output.messages.subList(1, 1 + result.submissions().size()))
+                assertTrue(component.clickEvent().value().startsWith("/genesis arena candidate "));
+        }
+        assertEquals(all, paged); assertEquals(before, snapshot(directory));
+        var last = all.getLast(); Path path = directory.resolve("arena-reviews/pending/" + last.hash() + ".submission");
+        byte[] bytes = Files.readAllBytes(path); bytes[bytes.length - 1] ^= 1; Files.write(path, bytes);
+        output.clear(); commands.execute(output.sender, new String[]{"arena", "review"});
+        assertEquals(List.of(Component.text("Arena review queue could not be read; no candidate state is available.")), output.messages);
+        assertTrue(fixture.queue.inspectCandidate(all.getFirst().hash()).isPresent(), "Exact inspection need not decode unrelated submissions");
+    }
+
+    @Test
+    void pendingCapacityAndEveryPageRemainAccessible(@TempDir Path directory) throws Exception {
+        Fixture fixture = new Fixture(directory);
+        for (int i = 1; i <= ArenaReviewQueue.MAX_PENDING; i++) { var candidate = fixture.candidate(i); fixture.queue.submit(candidate, candidate.metadata().author()); }
+        var last = fixture.queue.listPending(26); assertEquals(512, last.totalRecords()); assertEquals(12, last.submissions().size());
+        var overflow = fixture.candidate(513);
+        assertThrows(IOException.class, () -> fixture.queue.submit(overflow, overflow.metadata().author()));
+        assertThrows(IllegalArgumentException.class, () -> fixture.queue.listPending(27));
+        assertThrows(UnsupportedOperationException.class, () -> last.submissions().clear());
+    }
+
+    @Test
+    void exactCandidateShowsBodyAndSignatureProvenanceWithoutWriting(@TempDir Path directory) throws Exception {
+        Fixture fixture = new Fixture(directory); var candidate = fixture.candidate(1);
+        fixture.queue.submitSigned(candidate, candidate.metadata().author(), "a".repeat(64));
+        var before = snapshot(directory); var inspection = fixture.queue.inspectCandidate(candidate.metadata().hash()).orElseThrow();
+        assertEquals(candidate, inspection.ruleset()); assertEquals("a".repeat(64), inspection.submission().keyFingerprint());
+        assertTrue(inspection.decision().isEmpty());
+        CapturedSender output = new CapturedSender(true);
+        new ArenaReviewCommands(fixture.queue).execute(output.sender, new String[]{"arena", "candidate", candidate.metadata().hash()});
+        String text = output.text(); assertTrue(text.contains("author-key=" + "a".repeat(64) + " | decision=NONE"));
+        assertTrue(text.contains("width=16 | height=16 | durationSteps=1200 | unitBudget=4"));
+        assertTrue(text.contains("victory=ALL")); assertTrue(text.contains("condition=OBJECTIVE_POINTS >= 3"));
+        assertTrue(text.contains("spawn=blue:2 x=15 y=14")); assertTrue(text.contains("obstacle=2 x=9 y=9"));
+        assertTrue(text.contains("objective=2 x=7 y=8"));
+        assertTrue(text.contains("dependency=genesis:arena_ruleset@1.1.0 #" + fixture.starter.metadata().hash()));
+        assertEquals(before, snapshot(directory));
+    }
+
+    @Test
+    void candidateWithPersistedDecisionIsClearlyMarkedAndNeverRecoveredByQuery(@TempDir Path directory) throws Exception {
+        Fixture reference = new Fixture(directory.resolve("reference")), fixture = new Fixture(directory.resolve("recovering"));
+        var candidate = fixture.interruptedApprovalFrom(reference); String hash = candidate.metadata().hash();
+        var before = snapshot(fixture.directory); var output = new CapturedSender(true); var commands = new ArenaReviewCommands(fixture.queue);
+        commands.execute(output.sender, new String[]{"arena", "candidate", hash});
+        assertTrue(output.text().contains("decision=APPROVE"));
+        assertTrue(output.messages.stream().anyMatch(component -> component.clickEvent() != null
+                && component.clickEvent().value().equals("/genesis arena decision " + hash)));
+        assertTrue(fixture.releases.findArenaByHash(hash).isEmpty()); assertEquals(before, snapshot(fixture.directory));
+        byte[] decision = Files.readAllBytes(fixture.decisionPath(candidate)); decision[decision.length - 1] ^= 1;
+        Files.write(fixture.decisionPath(candidate), decision);
+        output.clear(); commands.execute(output.sender, new String[]{"arena", "candidate", hash});
+        assertEquals(List.of(Component.text("Arena review queue could not be read; no candidate state is available.")), output.messages);
+    }
+
+    @Test
+    void candidateRejectsDecisionWithDifferentSubmissionProvenance(@TempDir Path directory) throws Exception {
+        Fixture reference = new Fixture(directory.resolve("reference"));
+        Fixture fixture = new Fixture(directory.resolve("recovering"));
+        var candidate = fixture.interruptedApprovalFrom(reference);
+        Path decision = fixture.decisionPath(candidate);
+        byte[] original = Files.readAllBytes(decision);
+        byte[] changed = original.clone();
+        changed[41] ^= 1; // First byte of submitter UUID, outside the signed reviewer statement.
+        byte[] checksum = MessageDigest.getInstance("SHA-256").digest(Arrays.copyOf(changed, changed.length - 32));
+        System.arraycopy(checksum, 0, changed, changed.length - 32, 32);
+        Files.write(decision, changed);
+        assertThrows(IOException.class, () -> fixture.queue.inspectCandidate(candidate.metadata().hash()));
+        Files.write(decision, original);
+        Files.delete(fixture.directory.resolve("arena-reviews/pending/" + candidate.metadata().hash() + ".submission"));
+        Files.delete(decision);
+        fixture.queue.submitSigned(candidate, candidate.metadata().author(), "b".repeat(64));
+        Files.write(decision, original);
+        assertThrows(IOException.class, () -> fixture.queue.inspectCandidate(candidate.metadata().hash()));
+    }
+
+    @Test
+    void emptyMalformedAndMissingCandidateQueriesDoNotCreateState(@TempDir Path directory) throws Exception {
+        Fixture fixture = new Fixture(directory); var before = snapshot(directory);
+        var output = new CapturedSender(true); var commands = new ArenaReviewCommands(fixture.queue);
+        commands.execute(output.sender, new String[]{"arena", "review"});
+        assertEquals(List.of(Component.text("待审核竞技规则集 | records=0 | page=1/1")), output.messages);
+        for (String page : List.of("0", "-1", "01", "1.0", "27", "999999999999999999999")) {
+            output.clear(); commands.execute(output.sender, new String[]{"arena", "review", page});
+            assertEquals(1, output.messages.size()); assertFalse(output.text().contains("records="));
+        }
+        for (String hash : List.of("../pending", "a".repeat(63), "A".repeat(64))) {
+            output.clear(); commands.execute(output.sender, new String[]{"arena", "candidate", hash});
+            assertEquals(List.of(Component.text("Review ID must be a full lowercase SHA-256 hash")), output.messages);
+        }
+        output.clear(); commands.execute(output.sender, new String[]{"arena", "candidate", "a".repeat(64)});
+        assertTrue(output.text().startsWith("Unknown arena review candidate."));
+        for (String[] args : List.of(new String[]{"arena", "review", "1", "extra"}, new String[]{"arena", "candidate"},
+                new String[]{"arena", "candidate", "a".repeat(64), "1", "extra"})) {
+            output.clear(); commands.execute(output.sender, args); assertTrue(output.text().startsWith("Usage:"));
+        }
+        assertEquals(before, snapshot(directory));
+        assertTrue(ArenaReviewCommands.isQuery(new String[]{"arena", "REVIEW"}));
+        assertTrue(ArenaReviewCommands.isQuery(new String[]{"arena", "CANDIDATE"}));
+    }
+
+    @Test
+    void candidateReadRejectsLinksWrongNamesAndCorruptionAndReflectsRemoval(@TempDir Path directory) throws Exception {
+        Fixture fixture = new Fixture(directory); var candidate = fixture.candidate(1); String hash = candidate.metadata().hash();
+        fixture.queue.submit(candidate, candidate.metadata().author()); Path path = directory.resolve("arena-reviews/pending/" + hash + ".submission");
+        byte[] original = Files.readAllBytes(path); Path backing = directory.resolve("submission-backup"); Files.write(backing, original);
+        Files.delete(path); Files.createSymbolicLink(path, backing);
+        assertThrows(IOException.class, () -> fixture.queue.inspectCandidate(hash)); Files.delete(path); Files.write(path, original);
+        Path wrong = path.resolveSibling("b".repeat(64) + ".submission"); Files.copy(path, wrong);
+        assertThrows(IOException.class, () -> fixture.queue.inspectCandidate("b".repeat(64))); Files.delete(wrong);
+        byte[] bad = original.clone(); bad[bad.length - 1] ^= 1; Files.write(path, bad);
+        assertThrows(IOException.class, () -> fixture.queue.inspectCandidate(hash)); Files.write(path, original);
+        fixture.queue.approve(hash, REVIEWER, fixture.signature(candidate, ArenaReviewSignature.Outcome.APPROVE, ""));
+        assertTrue(fixture.queue.inspectCandidate(hash).isEmpty()); assertEquals(0, fixture.queue.listPending(1).totalRecords());
+        assertArrayEquals(original, Files.readAllBytes(backing));
+    }
+
+    @Test
+    void candidateSourceTextStaysLiteralAndCannotCreateActions(@TempDir Path directory) throws Exception {
+        Fixture fixture = new Fixture(directory); var source = fixture.candidate(1); var m = source.metadata();
+        String literal = "<click:run_command:'/op nobody'>来源🌍</click>";
+        var metadata = new dev.stargenesis.api.design.DesignMetadata(m.id(), 2, m.version(), m.author(), literal, m.dependencies(), "", m.permissions());
+        var candidate = new ArenaRuleset(metadata, source.width(), source.height(), source.durationSteps(), source.unitBudget(), source.layout(), source.victory());
+        candidate = (ArenaRuleset) fixture.codec.load(fixture.codec.writeEdited(candidate, m.author()));
+        candidate = fixture.queue.submit(candidate, m.author());
+        var output = new CapturedSender(true); new ArenaReviewCommands(fixture.queue).execute(output.sender, new String[]{"arena", "candidate", candidate.metadata().hash()});
+        var row = output.messages.stream().filter(c -> ((TextComponent) c).content().startsWith("source=")).findFirst().orElseThrow();
+        assertEquals(Component.text("source=" + literal), row); assertNull(row.clickEvent()); assertTrue(row.children().isEmpty());
     }
 
     private static final class Fixture {
