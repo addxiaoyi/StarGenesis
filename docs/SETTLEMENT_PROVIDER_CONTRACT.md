@@ -70,11 +70,19 @@ Paper按真实目录与完整saga UUID共享JVM监视器，并在整个操作期
 
 一次复核固定最初取得的审核授权，并通过`SettlementReviewAuthorizer.verify`在每项资产查询前后及最终绑定检查后、提交前重新核验。查询边界的核验位于provider能力回调之后，且不在“provider异常转UNKNOWN”的catch内：权限失效、验证异常或LinkageError直接中止，保留原记录，不追加“未解决”审核。默认verify用同一snapshot/request/tick重新授权并要求policy/evidence完全相同；会签发一次性凭据的策略须覆写verify来验证原凭据，不能把每次重签当成原授权仍有效的证明。已提交review的重试取得并验证当前授权，然后返回原历史，旧审核证据不改写，也不要求provider在线。
 
-Paper已提供`PlayerSettlementReviewAuthorizer`作为玩家权限策略组件。它绑定实际Player对象、UUID和独立请求会话，不能由调用者指定另一个审核员；每次核验要求插件启用、当前线程拥有该玩家区域、玩家在线且Server按UUID返回同一个Player对象，并检查`stargenesis.settlement.review`。该权限默认false，OP与诊断权限均不自动赋予它。权限解析回调后再次检查插件和会话；`close()`永久关闭该策略实例。授权摘要用带长度的UTF-16字段编码，绑定review/saga/reviewer、revision、完整case、逻辑tick、原交易hash与permit、待审状态和本实例会话；它是审计关联摘要，不是签名或可独立使用的访问令牌。
+Paper已提供`PlayerSettlementReviewAuthorizer`作为玩家权限策略组件。它绑定实际Player对象、UUID和独立请求会话，不能由调用者指定另一个审核员；构造时和每次核验都要求插件启用、当前线程拥有该玩家区域、玩家在线且Server按UUID返回同一个Player对象，并检查`stargenesis.settlement.review`。该权限默认false，OP与诊断权限均不自动赋予它。权限解析回调后再次检查插件和会话；`close()`永久关闭该策略实例。授权摘要用带长度的UTF-16字段编码，绑定review/saga/reviewer、revision、完整case、逻辑tick、原交易hash与permit、待审状态和本实例会话；它是审计关联摘要，不是签名或可独立使用的访问令牌。
 
-该组件尚未注册为执行服务或命令，运营方未被自动赋权。构造与核验都必须在玩家所属区域，未来接入须提供有界的权限调度与worker交接，不能直接在tick线程执行阻塞的provider查询或文件提交。这些前后检查不是跨权限系统、provider和文件仓库的原子lease；不能证明最后检查与实际提交间没有撤权，也不能发现两次检查间短暂撤销后恢复的权限。真实启用仍须补齐上述调度、可信provider与运营策略。
+`PlayerSettlementReviewService`已实现权限调度与后台复核的交接，但尚未注册服务实例或执行命令，运营方未被自动赋权。启动时`open`创建仓库并取得worker目录lease；`submit`必须在玩家所属区域调用，先检查当前会话与显式权限，再捕获EntityScheduler、请求与逻辑tick，返回`Submission`，不读写交易文件或调用provider。无权限、离线/替换会话、满队列和已关闭服务同步拒绝。一个专用串行worker执行原coordinator，队列可配置1–128项；每次权限核验通过捕获的EntityScheduler运行回调，只有worker等待结果。每次等待时限必须大于0且不超过5秒，包含调度与回调耗时；超时、线程中断、调度拒绝/退役、权限错误均中止复核。重复、取消后迟到及超时后返回的回调不能被接纳为有效授权。调度器自身仍须遵循非阻塞的Paper API合同，以上时限不是对任意第三方回调的强制终止。
+
+`Submission.cancel()`撤销请求并唤醒权限等待；尚未开始的任务立即以取消结束，已运行的任务等实际退出后完成。关闭服务先停止准入、逐项撤销请求，再有界等待worker退出和尝试中断。阻塞的provider或文件操作不一定响应中断；结果保持待定，目录lease直到worker实际终止才释放，其他服务无法提前重开。同一saga锁等待后的回调再次检查请求有效性，等待期间已经取消的任务在取得锁后拒绝读取。最终提交入口也检查取消，但检查与实际调用并非原子操作，取消仍可能与检查后开始的提交竞争；成功落盘时返回真实成功，不能把已提交结果伪报为取消，也不承诺取消可以回滚文件。
+
+结果以只读`CompletionStage`视图交付，取消其`toCompletableFuture()`副本不等于取消工作，须显式调用`Submission.cancel()`。完成回调没有Bukkit线程归属，可能在worker或取消/关闭调用线程内同步运行；回调应短小，玩家消息须重新调度到所属区域，不能在区域线程join结果，也不能在worker回调里等待自身关闭。实际provider必须支持后台调用、有界外部超时及既有幂等/连续性合同；不能从后台直接访问玩家背包。
+
+这些前后检查不是跨权限系统、provider和文件仓库的原子lease；不能证明最后检查与实际提交间没有撤权，也不能发现两次检查间短暂撤销后恢复的权限。真实启用仍须补齐可信provider、操作入口、生命周期注册和运营策略。
 
 本批新增25项单元回归，实际文件验证撤权/证据替换/权限错误不改写状态与历史，恢复权限后同一review ID可重试；Bukkit代理验证玩家身份、区域线程与权限策略。原实现先复现8项失败，后续检查顺序再复现1项；最终156项结算定向测试与Java21/25各780项基础模块测试、98份报告通过。原始失败、最终日志、源码和219份报告见[审核授权开发证据](evidence/p9/review-authorization/summary.json)，不代表Paper/Folia实际权限插件、线程调度或生产运营验收。
+
+后续调度服务批次新增23项回归，使用真实文件与独立线程验证权限和阻塞操作分离、队列容量、取消/关闭、超时/中断、退役/重复/迟到回调、连接替换、目录lease以及提交中取消。新增回归分别复现了首版服务的退役后授权接纳和无权限请求提前入队；修复后最终179项结算定向测试与Java21/25各803项基础模块测试通过，各99份报告、零失败/错误/跳过。两JDK的308个输入文件相同；原始失败、修改前的802项中间全套结果、最终报告和源码见[后台复核开发证据](evidence/p9/review-worker/summary.json)。调度器和Bukkit对象使用受控代理，没有实际Paper/Folia、生产provider、候选或正式发行验收。
 
 任一UNKNOWN、异常/null结果或矛盾组合继续保持MANUAL_REVIEW并保存此次未解决的复核记录。此前已确认APPLIED的操作不能因后来的NOT_APPLIED而被抹除。历史结构校验仍只承认原coordinator可能产生的旧v1停止来源：revision 1/2的EXTERNAL_OUTCOME_UNKNOWN，以及revision 3的COMPENSATION_OUTCOME_UNKNOWN或COMPENSATION_REJECTED；后两条路径都已经确认付款。符合旧结构也不会赋予未绑定记录新复核资格；来源不明的旧文件同样拒绝，不能仅凭人工填写“成功”或“失败”放行。
 

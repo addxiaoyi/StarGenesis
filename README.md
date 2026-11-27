@@ -270,7 +270,7 @@ P9 settlement saga 已定义显式授权 permit、credits/item 双腿、稳定�
 
 管理员可用 `/genesis settlement inspect <saga-uuid>` 查看已保存的结算快照，`reviews <saga-uuid> [page]`分页查看审核历史，`review <saga-uuid> <review-uuid>`查看单条证据。权限为`stargenesis.settlement.inspect`（默认OP）；数据来自`plugins/StarGenesis/settlements`，诊断不查询或变更外部资产。旧档缺少原始绑定时明确显示`UNBOUND_LEGACY`，不会采用当前provider补认。命令与测试范围见[结算诊断合同](docs/SETTLEMENT_PROVIDER_CONTRACT.md#已保存记录的诊断命令)。
 
-复核协议现在持续核验原审核授权，撤权或证据替换时保留原状态与历史。Paper玩家权限策略组件已实现身份、会话和区域线程检查，`stargenesis.settlement.review`默认false；执行命令、有界权限调度与真实provider接入仍待完成，查看诊断不会取得审核权。实现范围及测试见[结算复核合同](docs/SETTLEMENT_PROVIDER_CONTRACT.md#显式复核与对账)。
+复核协议持续核验原审核授权，撤权或证据替换时保留原状态与历史。Paper玩家权限策略检查身份、会话和区域线程，`stargenesis.settlement.review`默认false；后台复核服务已提供有界队列及权限调度，处理超时、断线、关闭和迟到回调。服务尚未注册，执行命令与真实provider接入仍待完成，查看诊断不会取得审核权。实现范围及测试见[结算复核合同](docs/SETTLEMENT_PROVIDER_CONTRACT.md#显式复核与对账)。
 
 P10 signed design import 使用 Ed25519 envelope。管理员先把 publisher 的 X.509 PEM 公钥暂存到 `publisher-inbox`，再用 OP 命令显式加入信任列表；签名包放入固定 inbox，玩家导入到自己的私有目录：
 

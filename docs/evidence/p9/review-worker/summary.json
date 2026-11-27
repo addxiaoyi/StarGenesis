@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-27T14:47:19.588827+00:00",
+  "sourceHead": "eae6f6750e0511f82978543be62c7682a3ce7abc",
+  "workingTreeIncludedChanges": true,
+  "unitChecksPassed": true,
+  "phaseGatesPassed": false,
+  "change": "Add an unregistered Paper review service: bounded serial worker and per-check entity-scheduler permission handoff, request cancellation and honest completion/lease lifetime across shutdown.",
+  "newTests": 23,
+  "java": {
+    "21": {
+      "result": "final-21/result.json",
+      "tests": {
+        "tests": 803,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 99
+    },
+    "25": {
+      "result": "final-25/result.json",
+      "tests": {
+        "tests": 803,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 99
+    }
+  },
+  "focused": {
+    "result": "focused-final-21/result.json",
+    "tests": 179,
+    "reports": 16
+  },
+  "intermediateRuns": [
+    {
+      "result": "focused-21/result.json",
+      "tests": {
+        "tests": 178,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "note": "Passed before the final admission permission check and its regression were added."
+    },
+    {
+      "result": "full-21/result.json",
+      "tests": {
+        "tests": 802,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "note": "Passed before the final admission permission check and its regression were added."
+    },
+    {
+      "result": "full-25/result.json",
+      "tests": {
+        "tests": 802,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "note": "Passed before the final admission permission check and its regression were added."
+    }
+  ],
+  "initialDraft": {
+    "result": "focused-21a/result.json",
+    "tests": 21,
+    "passed": true
+  },
+  "reproduction": {
+    "result": "retirement-21/result.json",
+    "tests": 1,
+    "failures": 1,
+    "failedTests": [
+      "dev.stargenesis.paper.settlement.PlayerSettlementReviewServiceTest.retirementAfterCallbackButBeforeScheduleReturnsInvalidatesTheGrant"
+    ],
+    "note": "Additional test against the first new service implementation: scheduler retirement after callback completion but before dispatch returns was ignored, allowing reconciliation to commit. Fixed by checking retirement before publishing/accepting the grant. This was a new-draft defect, not a pre-existing registered entry point."
+  },
+  "admissionReproduction": {
+    "result": "admission-21/result.json",
+    "tests": 1,
+    "failures": 1,
+    "failedTests": [
+      "dev.stargenesis.paper.settlement.PlayerSettlementReviewServiceTest.deniedOfflineOrReplacedSessionCannotEnterTheWorkerQueue"
+    ],
+    "note": "The new submit API accepted a player without permission, only denying after background file access. The player policy now checks live permission/session during construction on the owning region, before queue admission; existing coordinator checks still revalidate later."
+  },
+  "sourceInputs": 308,
+  "checks": [
+    "Actual file reconciliation and committed-review retry; Player/Server reads on a dedicated region thread, provider/repository calls on a separate serial worker, no asset apply",
+    "Bounded queue rejection, queued cancellation without saga access, wrong region/reviewer/tick/plugin admission; denied/offline/replaced sessions reject before queueing or filesystem access",
+    "Permission timeout, already-running late callback, duplicate callback, scheduler retirement/null/exception/linkage failure and wrong-thread dispatch",
+    "Disconnect, replacement Player identity, plugin disable and permission revoke before/after provider query",
+    "Worker interruption preserves the interrupt flag; shutdown wakes permission waits and completes cancelled queued jobs",
+    "Uncooperative provider keeps the result pending and directory lease held through bounded shutdown; reopening only succeeds after worker termination",
+    "Cancellation while waiting for a real saga lock rejects before reading; cancellation inside commit returns actual committed success",
+    "Read-only completion view, invalid shutdown duration, self-shutdown rejection and cancellation before scheduler handle publication"
+  ],
+  "scope": "Windows Java21/25 tests from fresh isolated copies of all five base modules, serial offline Maven test with forkCount=0. Actual local files/locks, controlled dedicated region thread and Bukkit scheduler/interface proxies; no live Paper or Folia server.",
+  "limits": [
+    "Service factory exists but no runtime instance, command or provider registration was added; production settlement remains disabled",
+    "Permission timeout bounds worker waits/check acceptance, not arbitrary blocking code inside a provider, filesystem, scheduler method or permission callback",
+    "Cancellation is cooperative. It can race between the last cancellation check and file commit; running work keeps its result pending and directory leased until actual termination, and a successful commit is reported as success",
+    "Completion continuations can run inline on worker/cancel/shutdown callers; they must stay short and schedule player feedback on the owning region",
+    "Authorization remains a boundary check, not an atomic lease; transient revocation/restoration between checks is not detected",
+    "No real asset provider, trusted migration, operator assignment, actual scheduler acceptance, optional bridges, candidate/SBOM, human or formal release acceptance in this batch"
+  ]
+}

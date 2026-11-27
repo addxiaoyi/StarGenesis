@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Player-session permission policy for a future synchronous review entry point; not a provider lease. */
+/** Player-session permission policy called on the owning region; not a provider lease. */
 public final class PlayerSettlementReviewAuthorizer implements SettlementReviewAuthorizer, AutoCloseable {
     public static final String PERMISSION = "stargenesis.settlement.review";
     public static final String POLICY_ID = "stargenesis:paper-review-permission:v1";
@@ -26,13 +26,14 @@ public final class PlayerSettlementReviewAuthorizer implements SettlementReviewA
     private final String session = UUID.randomUUID().toString();
     private final AtomicBoolean closed = new AtomicBoolean();
 
-    /** Call and use on the player's owning region, closing the authorizer when the request finishes. */
+    /** Check admission on the owning region; use there and close when the request finishes. */
     public PlayerSettlementReviewAuthorizer(Plugin plugin, Player player) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.player = Objects.requireNonNull(player, "player");
         server = Objects.requireNonNull(plugin.getServer(), "server");
         requireContext();
         reviewer = Objects.requireNonNull(player.getUniqueId(), "reviewer");
+        requirePermission();
     }
 
     @Override public Authorization authorize(SettlementSaga saga, SettlementReviewRequest request, long logicalTick) {
