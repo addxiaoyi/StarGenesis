@@ -1,0 +1,74 @@
+[
+  {
+    "queue": "async",
+    "observed_at": "2026-11-27T20:56:21.739538+00:00",
+    "queue_state": {
+      "pid": 3564697,
+      "started_at": "2026-11-27T20:54:59.317739+00:00",
+      "state": "measuring",
+      "predecessor": "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127",
+      "predecessor_sequence_sha256": "5ff332739abd1096190b145446b03102f8bba5c7d8bddaa6b2e87ed44649d710",
+      "predecessor_finished_at": "2026-11-27T20:52:57.609457+00:00"
+    },
+    "sequence_started_at": "2026-11-27T20:54:59.348078+00:00",
+    "plugin_sha256": "f25f9c4799b4ca2d055b8936f6b10592bc8db217b0e5ac969567e2b7cc9a68c0",
+    "measured_seconds": 60,
+    "regular_samples": 4,
+    "workload": {
+      "connected_clients": 4,
+      "status_commands": 124,
+      "advance_commands": 31,
+      "simulated_ticks": 3100
+    },
+    "processes": [
+      {
+        "pid": 3564697,
+        "present": true,
+        "state": "S",
+        "ppid": 1,
+        "command": "python3 -B /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/run_after_previous.py"
+      },
+      {
+        "pid": 3564699,
+        "present": true,
+        "state": "S",
+        "ppid": 3564697,
+        "command": "python3 -B /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/run_sequence.py"
+      },
+      {
+        "pid": 3564700,
+        "present": true,
+        "state": "S",
+        "ppid": 3564699,
+        "command": "node /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/tools/server_benchmark.mjs --kind paper --java /usr/lib/jvm/java-21-openjdk-amd64/bin/java --server-jar /home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --plugin-jar /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/java21.jar --runtime-directory /home/add/StarGenesis/.work/workshop-final-console-paper --directory /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/paper-default --result /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/paper-default.json --port 47305 --accept-eula --duration-seconds 1800 --allow-concurrent-java --gc-log --environment-note Frozen 41534b0 async settlement candidate, four sequential 30-minute profiles on the shared Linux host. Unrelated JVMs are retained. Default and explicit G1 reserve20 are distinct profiles. Four offline factory clients, 72000 simulated ticks; no real settlement, target-hardware, isolated-host or human acceptance. The prior frozen-candidate benchmark sequence must finish before these profiles begin. Other development or diagnostic workloads may overlap and are recorded by the JVM monitor."
+      },
+      {
+        "pid": 3564730,
+        "present": true,
+        "state": "S",
+        "ppid": 3564700,
+        "command": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -Xms128M -Xmx512M -XX:ActiveProcessorCount=4 -XX:+UseG1GC -Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0 -jar /home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+      }
+    ]
+  },
+  {
+    "queue": "export",
+    "observed_at": "2026-11-27T20:56:21.739787+00:00",
+    "queue_state": {
+      "pid": 3564698,
+      "started_at": "2026-11-27T20:54:59.338008+00:00",
+      "state": "waiting-for-preceding-queue",
+      "predecessor": "/home/add/stargenesis/.work/async-candidate-benchmarks-20261127"
+    },
+    "measurements_started": false,
+    "processes": [
+      {
+        "pid": 3564698,
+        "present": true,
+        "state": "S",
+        "ppid": 1,
+        "command": "python3 -B /home/add/stargenesis/.work/export-candidate-benchmarks-20261127/run_after_previous.py"
+      }
+    ]
+  }
+]

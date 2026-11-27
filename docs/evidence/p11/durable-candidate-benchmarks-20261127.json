@@ -1,0 +1,868 @@
+{
+  "phase": "P11 durable storage candidate shared-host measurements",
+  "checked_at": "2026-11-27T20:53:00.636732+00:00",
+  "base_commit": "6bb5192ab20a5a91f444c361fbe8c0d9d67ff21f",
+  "plugin_sha256": "35b7d40222afbdc1b651bbd97e84dcaac0f5e1c00e077282b0a55364a5402512",
+  "frozen_plugin_unchanged": true,
+  "profiles": [
+    {
+      "name": "paper-default",
+      "kind": "paper",
+      "profile": "default",
+      "recorded_passed": true,
+      "audit_consistent": true,
+      "all_observed_heap_at_most_480_mib": false,
+      "regular_samples": 119,
+      "heap_samples": 30,
+      "periodic_heap_max_mib": 466.2392578125,
+      "gc_max_mib_rounded": 485,
+      "rss_max_mib": 1027.62109375,
+      "tps_p50": 20.0,
+      "tick_gate_p95_ms": 7.7,
+      "full_workload_checks": {
+        "duration_1800_seconds": true,
+        "four_clients_complete": true,
+        "factory_72000_ticks": true,
+        "status_queries": true,
+        "heap_limit_512_mib": true,
+        "normal_exit": true,
+        "no_failure": true,
+        "periodic_sample_gate": true
+      },
+      "command": [
+        "node",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/tools/server_benchmark.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/paper-default",
+        "--result",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/paper-default.json",
+        "--port",
+        "38579",
+        "--accept-eula",
+        "--duration-seconds",
+        "1800",
+        "--allow-concurrent-java",
+        "--gc-log",
+        "--environment-note",
+        "Current frozen candidate, four sequential 30-minute profiles on the shared Linux host. Unrelated JVMs are retained. Default and explicit G1 reserve20 are distinct profiles. Four offline factory clients, 72000 simulated ticks; no real settlement, target-hardware, isolated-host or human acceptance. Candidate recovery/proxy/service checks and diagnostic work may run concurrently."
+      ],
+      "final_persisted_state": {
+        "consistent": true,
+        "kind": "paper",
+        "factory": {
+          "sha256": "3834469264bb8163275fd736271f506f913270eb3296ae19c00d0b0313b50a56",
+          "tick": 72000,
+          "state_hash": "50db6b77b9ed0f7afd2c65c556840cb62f2d5c01ff4e262ead4c043d08bcf163",
+          "members": [
+            "9ef63657-ff3d-3b02-9d11-b3a7126121d3",
+            "b1143e12-e313-30cc-8048-36d9bf9ca10d",
+            "d5c1238a-4e60-34d0-8256-38f68f962c7d",
+            "f8dce2aa-e4e6-3c8c-b34a-6d6e93d4aea1"
+          ],
+          "balances": {
+            "factory:treasury": {
+              "factory:credit": 1000
+            },
+            "player:9ef63657ff3d3b029d11b3a7126121d3": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:b1143e12e31330cc804836d9bf9ca10d": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:d5c1238a4e6034d0825638f68f962c7d": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:f8dce2aae4e63c8cb34a6d6e93d4aea1": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            }
+          },
+          "orders": 0,
+          "jobs": 0,
+          "ledger_attempts": 0,
+          "bid_actions": 0,
+          "production_actions": 0,
+          "total_credits": 1000,
+          "total_material_mass": 224
+        },
+        "organization": {
+          "sha256": "6e3e8525e95cbcd47eb69af8bfcdf92d1247deb83be8a653e906f61a3450464f",
+          "name": "p11_paper",
+          "owner": "d5c1238a-4e60-34d0-8256-38f68f962c7d",
+          "members": [
+            "9ef63657-ff3d-3b02-9d11-b3a7126121d3",
+            "b1143e12-e313-30cc-8048-36d9bf9ca10d",
+            "d5c1238a-4e60-34d0-8256-38f68f962c7d",
+            "f8dce2aa-e4e6-3c8c-b34a-6d6e93d4aea1"
+          ]
+        },
+        "scope": "Final persisted idle-factory state only: four fixed offline members, 72000 ticks, unchanged initial balances, no orders or station activity. No intermediate-state replay or human acceptance."
+      }
+    },
+    {
+      "name": "folia-default",
+      "kind": "folia",
+      "profile": "default",
+      "recorded_passed": true,
+      "audit_consistent": true,
+      "all_observed_heap_at_most_480_mib": false,
+      "regular_samples": 119,
+      "heap_samples": 30,
+      "periodic_heap_max_mib": 470.357421875,
+      "gc_max_mib_rounded": 484,
+      "rss_max_mib": 995.734375,
+      "tps_p50": 20.0,
+      "tick_gate_p95_ms": 0.4,
+      "full_workload_checks": {
+        "duration_1800_seconds": true,
+        "four_clients_complete": true,
+        "factory_72000_ticks": true,
+        "status_queries": true,
+        "heap_limit_512_mib": true,
+        "normal_exit": true,
+        "no_failure": true,
+        "periodic_sample_gate": true
+      },
+      "command": [
+        "node",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/tools/server_benchmark.mjs",
+        "--kind",
+        "folia",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia",
+        "--directory",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/folia-default",
+        "--result",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/folia-default.json",
+        "--port",
+        "47899",
+        "--accept-eula",
+        "--duration-seconds",
+        "1800",
+        "--allow-concurrent-java",
+        "--gc-log",
+        "--environment-note",
+        "Current frozen candidate, four sequential 30-minute profiles on the shared Linux host. Unrelated JVMs are retained. Default and explicit G1 reserve20 are distinct profiles. Four offline factory clients, 72000 simulated ticks; no real settlement, target-hardware, isolated-host or human acceptance. Candidate recovery/proxy/service checks and diagnostic work may run concurrently."
+      ],
+      "final_persisted_state": {
+        "consistent": true,
+        "kind": "folia",
+        "factory": {
+          "sha256": "ab45d236606adbc71dca55e22a8f71a671ea0d6730a8cb3cfa6fe38ed645118f",
+          "tick": 72000,
+          "state_hash": "974391dafecbbee559111c58aacfa23fb4fbb6d5ff152b828606e6796f7bd98b",
+          "members": [
+            "0d12e4c0-7369-3758-90a4-c3159c09bea6",
+            "12a42441-96c2-3530-a206-3e305ed5a0f5",
+            "4bb2919f-9f41-3a8d-80a1-a11d0f73938e",
+            "c6746f3b-8ae0-36b9-9a2b-0e40040c2ef2"
+          ],
+          "balances": {
+            "factory:treasury": {
+              "factory:credit": 1000
+            },
+            "player:0d12e4c07369375890a4c3159c09bea6": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:12a4244196c23530a2063e305ed5a0f5": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:4bb2919f9f413a8d80a1a11d0f73938e": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:c6746f3b8ae036b99a2b0e40040c2ef2": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            }
+          },
+          "orders": 0,
+          "jobs": 0,
+          "ledger_attempts": 0,
+          "bid_actions": 0,
+          "production_actions": 0,
+          "total_credits": 1000,
+          "total_material_mass": 224
+        },
+        "organization": {
+          "sha256": "26cf5bb97ee86e1db24beaf3e3412949d1ff66551c7885ec2a8e275c0ae4e811",
+          "name": "p11_folia",
+          "owner": "c6746f3b-8ae0-36b9-9a2b-0e40040c2ef2",
+          "members": [
+            "c6746f3b-8ae0-36b9-9a2b-0e40040c2ef2",
+            "0d12e4c0-7369-3758-90a4-c3159c09bea6",
+            "12a42441-96c2-3530-a206-3e305ed5a0f5",
+            "4bb2919f-9f41-3a8d-80a1-a11d0f73938e"
+          ]
+        },
+        "scope": "Final persisted idle-factory state only: four fixed offline members, 72000 ticks, unchanged initial balances, no orders or station activity. No intermediate-state replay or human acceptance."
+      }
+    },
+    {
+      "name": "paper-reserve20",
+      "kind": "paper",
+      "profile": "reserve20",
+      "recorded_passed": true,
+      "audit_consistent": true,
+      "all_observed_heap_at_most_480_mib": true,
+      "regular_samples": 119,
+      "heap_samples": 30,
+      "periodic_heap_max_mib": 428.3505859375,
+      "gc_max_mib_rounded": 434,
+      "rss_max_mib": 1024.1640625,
+      "tps_p50": 20.0,
+      "tick_gate_p95_ms": 8.1,
+      "full_workload_checks": {
+        "duration_1800_seconds": true,
+        "four_clients_complete": true,
+        "factory_72000_ticks": true,
+        "status_queries": true,
+        "heap_limit_512_mib": true,
+        "normal_exit": true,
+        "no_failure": true,
+        "periodic_sample_gate": true
+      },
+      "command": [
+        "node",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/tools/server_benchmark.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/paper-reserve20",
+        "--result",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/paper-reserve20.json",
+        "--port",
+        "55089",
+        "--accept-eula",
+        "--duration-seconds",
+        "1800",
+        "--allow-concurrent-java",
+        "--gc-log",
+        "--environment-note",
+        "Current frozen candidate, four sequential 30-minute profiles on the shared Linux host. Unrelated JVMs are retained. Default and explicit G1 reserve20 are distinct profiles. Four offline factory clients, 72000 simulated ticks; no real settlement, target-hardware, isolated-host or human acceptance. Candidate recovery/proxy/service checks and diagnostic work may run concurrently.",
+        "--g1-reserve-percent",
+        "20"
+      ],
+      "final_persisted_state": {
+        "consistent": true,
+        "kind": "paper",
+        "factory": {
+          "sha256": "3834469264bb8163275fd736271f506f913270eb3296ae19c00d0b0313b50a56",
+          "tick": 72000,
+          "state_hash": "50db6b77b9ed0f7afd2c65c556840cb62f2d5c01ff4e262ead4c043d08bcf163",
+          "members": [
+            "9ef63657-ff3d-3b02-9d11-b3a7126121d3",
+            "b1143e12-e313-30cc-8048-36d9bf9ca10d",
+            "d5c1238a-4e60-34d0-8256-38f68f962c7d",
+            "f8dce2aa-e4e6-3c8c-b34a-6d6e93d4aea1"
+          ],
+          "balances": {
+            "factory:treasury": {
+              "factory:credit": 1000
+            },
+            "player:9ef63657ff3d3b029d11b3a7126121d3": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:b1143e12e31330cc804836d9bf9ca10d": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:d5c1238a4e6034d0825638f68f962c7d": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:f8dce2aae4e63c8cb34a6d6e93d4aea1": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            }
+          },
+          "orders": 0,
+          "jobs": 0,
+          "ledger_attempts": 0,
+          "bid_actions": 0,
+          "production_actions": 0,
+          "total_credits": 1000,
+          "total_material_mass": 224
+        },
+        "organization": {
+          "sha256": "6e3e8525e95cbcd47eb69af8bfcdf92d1247deb83be8a653e906f61a3450464f",
+          "name": "p11_paper",
+          "owner": "d5c1238a-4e60-34d0-8256-38f68f962c7d",
+          "members": [
+            "9ef63657-ff3d-3b02-9d11-b3a7126121d3",
+            "b1143e12-e313-30cc-8048-36d9bf9ca10d",
+            "d5c1238a-4e60-34d0-8256-38f68f962c7d",
+            "f8dce2aa-e4e6-3c8c-b34a-6d6e93d4aea1"
+          ]
+        },
+        "scope": "Final persisted idle-factory state only: four fixed offline members, 72000 ticks, unchanged initial balances, no orders or station activity. No intermediate-state replay or human acceptance."
+      }
+    },
+    {
+      "name": "folia-reserve20",
+      "kind": "folia",
+      "profile": "reserve20",
+      "recorded_passed": true,
+      "audit_consistent": true,
+      "all_observed_heap_at_most_480_mib": true,
+      "regular_samples": 119,
+      "heap_samples": 30,
+      "periodic_heap_max_mib": 431.8349609375,
+      "gc_max_mib_rounded": 438,
+      "rss_max_mib": 977.015625,
+      "tps_p50": 20.0,
+      "tick_gate_p95_ms": 0.26,
+      "full_workload_checks": {
+        "duration_1800_seconds": true,
+        "four_clients_complete": true,
+        "factory_72000_ticks": true,
+        "status_queries": true,
+        "heap_limit_512_mib": true,
+        "normal_exit": true,
+        "no_failure": true,
+        "periodic_sample_gate": true
+      },
+      "command": [
+        "node",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/tools/server_benchmark.mjs",
+        "--kind",
+        "folia",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia",
+        "--directory",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/folia-reserve20",
+        "--result",
+        "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127/folia-reserve20.json",
+        "--port",
+        "20251",
+        "--accept-eula",
+        "--duration-seconds",
+        "1800",
+        "--allow-concurrent-java",
+        "--gc-log",
+        "--environment-note",
+        "Current frozen candidate, four sequential 30-minute profiles on the shared Linux host. Unrelated JVMs are retained. Default and explicit G1 reserve20 are distinct profiles. Four offline factory clients, 72000 simulated ticks; no real settlement, target-hardware, isolated-host or human acceptance. Candidate recovery/proxy/service checks and diagnostic work may run concurrently.",
+        "--g1-reserve-percent",
+        "20"
+      ],
+      "final_persisted_state": {
+        "consistent": true,
+        "kind": "folia",
+        "factory": {
+          "sha256": "ab45d236606adbc71dca55e22a8f71a671ea0d6730a8cb3cfa6fe38ed645118f",
+          "tick": 72000,
+          "state_hash": "974391dafecbbee559111c58aacfa23fb4fbb6d5ff152b828606e6796f7bd98b",
+          "members": [
+            "0d12e4c0-7369-3758-90a4-c3159c09bea6",
+            "12a42441-96c2-3530-a206-3e305ed5a0f5",
+            "4bb2919f-9f41-3a8d-80a1-a11d0f73938e",
+            "c6746f3b-8ae0-36b9-9a2b-0e40040c2ef2"
+          ],
+          "balances": {
+            "factory:treasury": {
+              "factory:credit": 1000
+            },
+            "player:0d12e4c07369375890a4c3159c09bea6": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:12a4244196c23530a2063e305ed5a0f5": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:4bb2919f9f413a8d80a1a11d0f73938e": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            },
+            "player:c6746f3b8ae036b99a2b0e40040c2ef2": {
+              "factory:component": 24,
+              "factory:ore": 8,
+              "factory:polymer": 16
+            }
+          },
+          "orders": 0,
+          "jobs": 0,
+          "ledger_attempts": 0,
+          "bid_actions": 0,
+          "production_actions": 0,
+          "total_credits": 1000,
+          "total_material_mass": 224
+        },
+        "organization": {
+          "sha256": "26cf5bb97ee86e1db24beaf3e3412949d1ff66551c7885ec2a8e275c0ae4e811",
+          "name": "p11_folia",
+          "owner": "c6746f3b-8ae0-36b9-9a2b-0e40040c2ef2",
+          "members": [
+            "c6746f3b-8ae0-36b9-9a2b-0e40040c2ef2",
+            "0d12e4c0-7369-3758-90a4-c3159c09bea6",
+            "12a42441-96c2-3530-a206-3e305ed5a0f5",
+            "4bb2919f-9f41-3a8d-80a1-a11d0f73938e"
+          ]
+        },
+        "scope": "Final persisted idle-factory state only: four fixed offline members, 72000 ticks, unchanged initial balances, no orders or station activity. No intermediate-state replay or human acceptance."
+      }
+    }
+  ],
+  "final_persisted_state_comparison": {
+    "paper": {
+      "default_and_reserve20_checkpoints_identical": true,
+      "default_and_reserve20_rosters_identical": true
+    },
+    "folia": {
+      "default_and_reserve20_checkpoints_identical": true,
+      "default_and_reserve20_rosters_identical": true
+    }
+  },
+  "cleanup": {
+    "all_observed_processes_exited": true,
+    "pids": [
+      3388545,
+      3388568,
+      3388600,
+      3451156,
+      3451182,
+      3495541,
+      3495568,
+      3539325,
+      3539354
+    ]
+  },
+  "storage_evidence": {
+    "path": "docs/evidence/p9/settlement-durability-20261127.json",
+    "sha256": "e609a148240561ce4bfcaa67dc8740507652b71d1124d5d205d262235c6e14a1"
+  },
+  "scope": "Current frozen candidate, four sequential 30-minute profiles on the shared Linux host. Unrelated JVMs are retained. Default and explicit G1 reserve20 are distinct profiles. Four offline factory clients, 72000 simulated ticks; no real settlement, target-hardware, isolated-host or human acceptance. Candidate recovery/proxy/service checks and diagnostic work may run concurrently.",
+  "limitations": [
+    "Shared host and offline factory workload only; no target-hardware, isolation, human usability or physical power-loss acceptance.",
+    "Paper reports tick P95 windows; Folia reports regional mean MSPT, so these are not directly comparable tick distributions.",
+    "The unchanged 480 MiB periodic heap gate and rounded pre-GC observations are reported separately; tuned results never overwrite default outcomes.",
+    "The four factory clients advance an idle factory with no orders, transfers or station jobs to 72000 ticks, then continue status queries through the full 30 minutes; this does not load all plugin systems simultaneously.",
+    "The independent factory decoder verifies final persisted state, roster, canonical hash and unchanged initial balances; it does not replay intermediate commands or checkpoints.",
+    "Other services/development workloads are recorded by the runtime process monitor and supplemental overlap records. Short process inventory intervals are not an exhaustive host activity trace.",
+    "These measurements bind the 517c602 durable storage artifact; the later 41534b0 async command artifact has separate evidence.",
+    "No real settlement or formal release."
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/analysis-inputs.json",
+      "sha256": "13f6768337e2048c85b602be67e4118b3b1dc5b91da78e886bd1fc288df22515",
+      "bytes": 709
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/archive_completed.py",
+      "sha256": "5baee6b75d87e9bba6fca5eff94c4dc08fe730ef99e633624b14201d6237d386",
+      "bytes": 9643
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/factory-review-validation/extra_credit_with_valid_hash.checkpoint",
+      "sha256": "5bfed2c76ec615fd34d559206e35462b5b80840e7df362a6799563d52d88a90c",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/factory-review-validation/folia-default.json",
+      "sha256": "dc823b6249f50639c28b150e713f0fd6553a67eec5e4c560f4a28081d5c85a7c",
+      "bytes": 1909
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/factory-review-validation/paper-default.json",
+      "sha256": "0c7d395de08cd428b9b38e911ec5d0933947d363ee9a38a7e7d1689a03dd6a87",
+      "bytes": 1909
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/factory-review-validation/short_workload_with_valid_hash.checkpoint",
+      "sha256": "7c12ff8437a65de99bed51d249180a395988277ccad9d1f5fae0aed3329a91b3",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/factory-review-validation/validation.json",
+      "sha256": "761611c4077b0e58a495c99354a550399588e56b0917184460ec2f1e84b9374a",
+      "bytes": 1140
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/factory-review-validation/wrong_owner_with_valid_checksum.checkpoint",
+      "sha256": "8939f0448c4c33f2edbb1ec758354af118a19c22ea91949a839ad2114afc54ba",
+      "bytes": 137
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/factory-review-validation/wrong_state_hash.checkpoint",
+      "sha256": "037d42a097c370feb4b07b4c9ac66fc94345b21137d12a9c28e6bdf58d6fe2e9",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/finalize_benchmarks.py",
+      "sha256": "b32f871ddf0b83f26132de6a66f9fe1912d8bb10ed411a56a6e016eb8292f38d",
+      "bytes": 1397
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-audit.json",
+      "sha256": "cd722a472fa7872aa9fa1febb642fb2f93a5b0f4de040bd89b19f38dff09bc3e",
+      "bytes": 18710
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-audit.log",
+      "sha256": "e6f38d269d80b34f6e14ae2bed8c8eb01bd299cd3e1c2a333a379d9fd06404a7",
+      "bytes": 159
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-factory.checkpoint",
+      "sha256": "ab45d236606adbc71dca55e22a8f71a671ea0d6730a8cb3cfa6fe38ed645118f",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-folia-global.yml",
+      "sha256": "04e26565fb7d6cd70de6b599282e8a4f219aa72e78d3e48e6ee2f5d2addbe1ff",
+      "bytes": 43
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-gc.log",
+      "sha256": "d322940aa74ae659a1eeb14856b3a7920b116dc7775f5b3a5f098eaaf0383055",
+      "bytes": 231732
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-paper-global.yml",
+      "sha256": "632b96bb40434ebe58b03c8bad014b5a1fbf14dab2e6ea63a62fa29bc1aa4eb0",
+      "bytes": 4563
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-plugin-config.yml",
+      "sha256": "d21a9623c8f2e71e7b940deee2863f33de858634b105ccf8f50d6879186abe0c",
+      "bytes": 1347
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-roster.checkpoint",
+      "sha256": "26cf5bb97ee86e1db24beaf3e3412949d1ff66551c7885ec2a8e275c0ae4e811",
+      "bytes": 137
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-server.log",
+      "sha256": "c1d17a2e18fe7e5cafda083812377b8d88af553a96b863bb694220fa4580ac1d",
+      "bytes": 474548
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-server.properties",
+      "sha256": "98c3854c12a3d675d08caf91a4c138371fada0f9568766a18fc086179fb3b47b",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default-worker.log",
+      "sha256": "ba2892a3bc9615496770ab395df7d99f498075737e30f3547b44233989fb4f4c",
+      "bytes": 324327
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-default.json",
+      "sha256": "ae748aae4bd41a9753d01e698e0d3cf9328b3a2a4c85cda0f43bb70163f8a81c",
+      "bytes": 324127
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-audit.json",
+      "sha256": "6ef411454ace2a1b2683b9d7b704a0cbb4cffedbfa5fd714f6b4098b12b12eb0",
+      "bytes": 21251
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-audit.log",
+      "sha256": "4299d8cf624d65f17f17535d51b5c8b6410d8979ac1e08b7db1fa0ff0e64bc3b",
+      "bytes": 158
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-factory.checkpoint",
+      "sha256": "ab45d236606adbc71dca55e22a8f71a671ea0d6730a8cb3cfa6fe38ed645118f",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-folia-global.yml",
+      "sha256": "04e26565fb7d6cd70de6b599282e8a4f219aa72e78d3e48e6ee2f5d2addbe1ff",
+      "bytes": 43
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-gc.log",
+      "sha256": "34af3ca0f7fc1b67f5205611bc331af9a3443212656a794dd7f9a1328ddd5106",
+      "bytes": 252327
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-paper-global.yml",
+      "sha256": "632b96bb40434ebe58b03c8bad014b5a1fbf14dab2e6ea63a62fa29bc1aa4eb0",
+      "bytes": 4563
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-plugin-config.yml",
+      "sha256": "d21a9623c8f2e71e7b940deee2863f33de858634b105ccf8f50d6879186abe0c",
+      "bytes": 1347
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-roster.checkpoint",
+      "sha256": "26cf5bb97ee86e1db24beaf3e3412949d1ff66551c7885ec2a8e275c0ae4e811",
+      "bytes": 137
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-server.log",
+      "sha256": "722a5de45203b0c46bc9a591f9cfa40f8f8446365c8f86c9a75cd2c6df6113a3",
+      "bytes": 474305
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-server.properties",
+      "sha256": "17e8f2d985a43591bba7280976ddf8bdb9cd636ca5bdef01d8a63bb1e9f96ad9",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20-worker.log",
+      "sha256": "7d5df7d7b2936ed8871ac9acd4d41e522e8a80a79a112f07e0272964587bb95c",
+      "bytes": 239541
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/folia-reserve20.json",
+      "sha256": "c695281e88f2a507139a725b66bd178d78f35cce680d8620e0a0baa370da2a18",
+      "bytes": 239341
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/frozen-inputs.json",
+      "sha256": "74f9bc3a49e9dd8776aa8bbc363c7c0a081a130ed73f9e07ae79e93c780d80d7",
+      "bytes": 393
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/heap-observations.png",
+      "sha256": "e39808fd3a5e6d87eef84a7876273d3de6e667691f53039f514dc098db3b1732",
+      "bytes": 320596
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/heap-observations.svg",
+      "sha256": "c9f636a98680a8208d577a2bff064a70a8f961d3e3ee8944497b26d690a70354",
+      "bytes": 144765
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/overlap/async-release-distribution-exercise-20261127.json",
+      "sha256": "84ea641460dba3004a880e9d4700ffbd5dbeec53a39c1c3fe94fb66790de2cbe",
+      "bytes": 1210
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/overlap/async-release-rehearsal-completed-20261127.json",
+      "sha256": "3026a127b5b970e3cc16bc6fee35236d5ddd7d7a5a2aadd6475aebae38fed7da",
+      "bytes": 10871
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/overlap/async-release-rehearsal-start-20261127.json",
+      "sha256": "40025a1be69e1deda75bde791867b2ff66f12c0d80f56d6b9712783e749808d1",
+      "bytes": 636
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/overlap/export-release-candidate-completed-20261127.json",
+      "sha256": "643a33e9dfb0e3b408458e26902a7bf8861de699a376aa14ca6c3777aa83806d",
+      "bytes": 5760
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/overlap/export-release-candidate-start-20261127.json",
+      "sha256": "84f1476abb73288c0a1de307ef2fc4ab3155a0b02f768cfa1a32c5a3cf2a5e43",
+      "bytes": 711
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/overlap/export-release-distribution-exercise-20261127.json",
+      "sha256": "c6652e7ceeba53a4789ddcce3364d1d8479129d9dcde381c14aa7d63ce86d06e",
+      "bytes": 1210
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/overlap/export-storage-completed-20261127.json",
+      "sha256": "cf2d623332d14bb5994a6b0132072f8ab1e07e192e786eadc4fe6a79056810dd",
+      "bytes": 434
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/overlap/export-storage-start-20261127.json",
+      "sha256": "6f8cd76bcf42443d32e921673b7e59610d11ac2435c02132548ba4f3ca98539c",
+      "bytes": 489
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default-audit.json",
+      "sha256": "b4543ed1ecf48c72b14348d20d77c9da75e3089f31bd9f07bfadef0127d99e2a",
+      "bytes": 20022
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default-audit.log",
+      "sha256": "e6f38d269d80b34f6e14ae2bed8c8eb01bd299cd3e1c2a333a379d9fd06404a7",
+      "bytes": 159
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default-factory.checkpoint",
+      "sha256": "3834469264bb8163275fd736271f506f913270eb3296ae19c00d0b0313b50a56",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default-gc.log",
+      "sha256": "779a9f7260100a1ceba58070a526c5acc351826dd7a1949343471619b6c63d96",
+      "bytes": 232639
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default-paper-global.yml",
+      "sha256": "f95780716b0bbdb7d23e90f6dd7084726d9219f5ddc8b4c1be65877ece74bd42",
+      "bytes": 4495
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default-plugin-config.yml",
+      "sha256": "d21a9623c8f2e71e7b940deee2863f33de858634b105ccf8f50d6879186abe0c",
+      "bytes": 1347
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default-roster.checkpoint",
+      "sha256": "6e3e8525e95cbcd47eb69af8bfcdf92d1247deb83be8a653e906f61a3450464f",
+      "bytes": 137
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default-server.log",
+      "sha256": "f1e9e214c865f96838afeb691db22e374d5a238d74e9796038fea30442d543f2",
+      "bytes": 504219
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default-server.properties",
+      "sha256": "06ffe232fadb6a09e169323f70d8efed38a8f4aac19ec24e135f1ed8e26576cf",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default-worker.log",
+      "sha256": "1b8df14f4195647ae43df3fea82ed40224dd9d30945e778469b0ecb7063a9123",
+      "bytes": 712983
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-default.json",
+      "sha256": "f2eea43f9c2884f5f6ef1888ef0d19db049e3df137334a9804d1e790f9d4c0c9",
+      "bytes": 712783
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20-audit.json",
+      "sha256": "2745f14dbab068e6c0416ec07c621d02ffcaae0186bf70d2a9841293acb227a2",
+      "bytes": 27820
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20-audit.log",
+      "sha256": "4299d8cf624d65f17f17535d51b5c8b6410d8979ac1e08b7db1fa0ff0e64bc3b",
+      "bytes": 158
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20-factory.checkpoint",
+      "sha256": "3834469264bb8163275fd736271f506f913270eb3296ae19c00d0b0313b50a56",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20-gc.log",
+      "sha256": "f7909d7c2b931dc10b60856f66c3810cf4dd3f53777ffdf648f80027bd677b8e",
+      "bytes": 285570
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20-paper-global.yml",
+      "sha256": "f95780716b0bbdb7d23e90f6dd7084726d9219f5ddc8b4c1be65877ece74bd42",
+      "bytes": 4495
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20-plugin-config.yml",
+      "sha256": "d21a9623c8f2e71e7b940deee2863f33de858634b105ccf8f50d6879186abe0c",
+      "bytes": 1347
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20-roster.checkpoint",
+      "sha256": "6e3e8525e95cbcd47eb69af8bfcdf92d1247deb83be8a653e906f61a3450464f",
+      "bytes": 137
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20-server.log",
+      "sha256": "4e70737a37c15df1a3ea0911a46aea548c75900181c1f295fa64f152d4067713",
+      "bytes": 504129
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20-server.properties",
+      "sha256": "cfcc6dc2df507cecc9e033402835200a093fb86c6e8c52943a5f7848b04582a8",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20-worker.log",
+      "sha256": "9e98c1f5a26b0e86d483b6c47d0076671bc4f7615077692335540859ac221b7b",
+      "bytes": 255258
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/paper-reserve20.json",
+      "sha256": "e2b6bd53fd2ac66364dd0709647e311fe68bceceb4b7b19fe5fa2bea691002b1",
+      "bytes": 255058
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/portable_archive_audit.py",
+      "sha256": "aa940c38a48b20ab0a3e369bfaa77c6ac632e6ce83c1367b59fa822f1eff4c59",
+      "bytes": 7381
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/relocate_archive.py",
+      "sha256": "3abc91366b53a5a81317b1aa6e754ca8117495ff0382f7d2cfac66bdaabfde84",
+      "bytes": 2096
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/review_factory_state.py",
+      "sha256": "a497f6a9344052b515311e9d841739a90f2d3e28d03c7514fa2cf510a146d8c3",
+      "bytes": 5621
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/run_sequence.py",
+      "sha256": "c0af56ec0391d1041adc1881e02ac9fbe0275c4300cb40c3b7db4181a2dcb955",
+      "bytes": 6103
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/sequence.json",
+      "sha256": "5ff332739abd1096190b145446b03102f8bba5c7d8bddaa6b2e87ed44649d710",
+      "bytes": 8210
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/tools/audit_benchmark_evidence.py",
+      "sha256": "1509a5509542943e538767046d46bb2898b176d3f2158c49af10dca5f4cf3e86",
+      "bytes": 13236
+    },
+    {
+      "path": "docs/evidence/p11/durable-candidate-benchmarks-20261127/tools/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    }
+  ]
+}

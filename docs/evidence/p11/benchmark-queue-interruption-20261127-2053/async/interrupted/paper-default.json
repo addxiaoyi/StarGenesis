@@ -1,0 +1,192 @@
+{
+  "phase": "P11 Paper/Folia runtime load and memory benchmark",
+  "worker_pid": 3563183,
+  "lifecycle": "running",
+  "passed": false,
+  "kind": "paper",
+  "benchmark_script_sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+  "requested_duration_seconds": 1800,
+  "sample_interval_seconds": 15,
+  "work_interval_seconds": 2,
+  "advance_steps_per_write": 100,
+  "memory_sample_interval_seconds": 60,
+  "g1_reserve_percent": null,
+  "gc_log": "/home/add/stargenesis/.work/async-candidate-benchmarks-20261127/paper-default/benchmark-gc.log",
+  "jvm_arguments": [
+    "-Xms128M",
+    "-Xmx512M",
+    "-XX:ActiveProcessorCount=4",
+    "-XX:+UseG1GC",
+    "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+    "-jar",
+    "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+    "--nogui"
+  ],
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": null,
+  "plugin_jar_sha256": "f25f9c4799b4ca2d055b8936f6b10592bc8db217b0e5ac969567e2b7cc9a68c0",
+  "server_log": "/home/add/stargenesis/.work/async-candidate-benchmarks-20261127/paper-default/benchmark-server.log",
+  "server_process": {
+    "pid": 3563209,
+    "spawned_at": "2026-11-27T20:53:08.577Z"
+  },
+  "samples": [
+    {
+      "elapsed_seconds": 15,
+      "tps": 19.6,
+      "tps_window": "1m",
+      "tick_duration_mean_ms": 1.3,
+      "tick_duration_min_ms": 0.2,
+      "tick_duration_median_ms": 0.5,
+      "tick_duration_p95_ms": 7,
+      "tick_duration_max_ms": 36.8,
+      "tick_duration_window": "10s",
+      "tick_metric": "spark tick-duration distribution",
+      "performance_lines": [
+        "[20:53:33 INFO]: TPS from last 1m, 5m, 15m: 19.6, 19.6, 19.6",
+        "[20:53:33 INFO]: [⚡] TPS from last 5s, 10s, 1m, 5m, 15m:",
+        "[20:53:33 INFO]: [⚡]  20.0, *20.0, 19.88, 19.98, 19.99",
+        "[20:53:33 INFO]: [⚡]",
+        "[20:53:33 INFO]: [⚡] Tick durations (min/med/95%ile/max ms) from last 10s, 1m:",
+        "[20:53:33 INFO]: Server tick times (avg/min/max) from last 5s, 10s, 1m:",
+        "[20:53:33 INFO]: ◴ 1.3/0.3/37.4, 1.1/0.3/37.4, 5.0/0.3/652.9",
+        "[20:53:33 INFO]: [⚡]  0.2/0.5/7.0/36.8;  0.2/0.6/8.9/162.3",
+        "[20:53:33 INFO]: [⚡]",
+        "[20:53:33 INFO]: [⚡] CPU usage from last 10s, 1m, 15m:",
+        "[20:53:33 INFO]: [⚡]  0%, 1%, 1%  (system)",
+        "[20:53:33 INFO]: [⚡]  0%, 0%, 0%  (process)"
+      ],
+      "cpu_percent_of_one_core": null,
+      "available_memory_bytes": 35029774336,
+      "rss_bytes": 1036972032,
+      "private_bytes": null,
+      "heap_used_bytes": 411383808
+    }
+  ],
+  "workload": {
+    "connected_clients": 4,
+    "status_commands": 32,
+    "advance_commands": 8,
+    "simulated_ticks": 800
+  },
+  "runtime_environment": {
+    "os": "linux 7.0.0-28-generic",
+    "architecture": "x64",
+    "logical_processors": 32,
+    "total_memory_bytes": 98710425600,
+    "available_memory_bytes_at_start": 36029292544,
+    "other_server_workload": "Frozen 41534b0 async settlement candidate, four sequential 30-minute profiles on the shared Linux host. Unrelated JVMs are retained. Default and explicit G1 reserve20 are distinct profiles. Four offline factory clients, 72000 simulated ticks; no real settlement, target-hardware, isolated-host or human acceptance. The prior frozen-candidate benchmark sequence must finish before these profiles begin. Other development or diagnostic workloads may overlap and are recorded by the JVM monitor.",
+    "library_mode": "copied runtime",
+    "java_processes_at_start": [
+      {
+        "pid": 198314,
+        "description": "/opt/java/zulu21/bin/java -Xms2G -Xmx4G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 2015054,
+        "description": "java -Dlog4j2.formatMsgNoLookup @user_jvm_args.txt -jar server.jar --installer-force --installer 21.1.250 nogui"
+      },
+      {
+        "pid": 3948563,
+        "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+      },
+      {
+        "pid": 3974911,
+        "description": "/opt/java/zulu21/bin/java -Xms2524M -Xmx2524M -XX:MaxDirectMemorySize=4G -XX:+AlwaysPreTouch -XX:+ParallelRefProcEnabled -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:MaxInlineLevel=15 -Dvelocity.max-known-packs=250 -Djava.net.preferIPv4Stack=true -jar server.jar"
+      },
+      {
+        "pid": 3975849,
+        "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar"
+      },
+      {
+        "pid": 4135029,
+        "description": "/opt/java/zulu21/bin/java -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 4135544,
+        "description": "/opt/java/zulu25/bin/java -Xms8024M -Xmx8024M -Dfile.encoding=UTF-8 -Dconsole.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true -Dpaper.disableChannelWarning=true -jar server.jar"
+      },
+      {
+        "pid": 4135876,
+        "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 4136206,
+        "description": "/opt/java/zulu21/bin/java -Xms1G -Xmx2G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 4136532,
+        "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms2G -Xmx4G -Xbootclasspath/a:/data/minecraft/zombie/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar paper-1.21.11-132.jar nogui"
+      }
+    ],
+    "java_processes_started_during_run": [],
+    "java_process_probe_errors": [],
+    "java_process_observations": [
+      {
+        "elapsed_seconds": 5,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 0
+      },
+      {
+        "elapsed_seconds": 10,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 0
+      }
+    ],
+    "measurement_mode": "shared-host"
+  },
+  "scope": "Four offline Mineflayer clients exercise the persisted P6 factory on a shared host. Concurrent Java processes are observed and recorded; measurements are not an isolated-host comparison.",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "concurrent_java_processes_at_start": [
+    {
+      "pid": 198314,
+      "description": "/opt/java/zulu21/bin/java -Xms2G -Xmx4G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 2015054,
+      "description": "java -Dlog4j2.formatMsgNoLookup @user_jvm_args.txt -jar server.jar --installer-force --installer 21.1.250 nogui"
+    },
+    {
+      "pid": 3948563,
+      "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+    },
+    {
+      "pid": 3948568,
+      "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+    },
+    {
+      "pid": 3974911,
+      "description": "/opt/java/zulu21/bin/java -Xms2524M -Xmx2524M -XX:MaxDirectMemorySize=4G -XX:+AlwaysPreTouch -XX:+ParallelRefProcEnabled -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:MaxInlineLevel=15 -Dvelocity.max-known-packs=250 -Djava.net.preferIPv4Stack=true -jar server.jar"
+    },
+    {
+      "pid": 3975849,
+      "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar"
+    },
+    {
+      "pid": 4135029,
+      "description": "/opt/java/zulu21/bin/java -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 4135544,
+      "description": "/opt/java/zulu25/bin/java -Xms8024M -Xmx8024M -Dfile.encoding=UTF-8 -Dconsole.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true -Dpaper.disableChannelWarning=true -jar server.jar"
+    },
+    {
+      "pid": 4135876,
+      "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 4136206,
+      "description": "/opt/java/zulu21/bin/java -Xms1G -Xmx2G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 4136532,
+      "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms2G -Xmx4G -Xbootclasspath/a:/data/minecraft/zombie/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar paper-1.21.11-132.jar nogui"
+    }
+  ],
+  "benchmark_started_at": "2026-11-27T20:53:18.833Z",
+  "measured_duration_seconds": 15
+}

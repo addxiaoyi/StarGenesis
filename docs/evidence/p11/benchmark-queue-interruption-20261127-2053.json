@@ -1,0 +1,338 @@
+{
+  "phase": "P11 stopped queue preservation and resumption",
+  "checked_at": "2026-11-27T20:56:21.746878+00:00",
+  "outcome": "Original interrupted snapshot retained; replacement measurement is still running.",
+  "interrupted_async_duration_seconds": 15,
+  "original_processes_observed_absent": [
+    3452813,
+    3526303,
+    3563182,
+    3563183,
+    3563209
+  ],
+  "original_queue_session_exit_codes": [
+    {
+      "session_id": 69780,
+      "exit_code": 143
+    },
+    {
+      "session_id": 26520,
+      "exit_code": 143
+    }
+  ],
+  "cause": "Unknown; SIGTERM exit status observed for both original queue sessions.",
+  "frozen_artifacts_and_scripts_unchanged": true,
+  "completed_durable_measurements_repeated": false,
+  "resume_observation": [
+    {
+      "queue": "async",
+      "observed_at": "2026-11-27T20:56:21.739538+00:00",
+      "queue_state": {
+        "pid": 3564697,
+        "started_at": "2026-11-27T20:54:59.317739+00:00",
+        "state": "measuring",
+        "predecessor": "/home/add/stargenesis/.work/durable-candidate-benchmarks-20261127",
+        "predecessor_sequence_sha256": "5ff332739abd1096190b145446b03102f8bba5c7d8bddaa6b2e87ed44649d710",
+        "predecessor_finished_at": "2026-11-27T20:52:57.609457+00:00"
+      },
+      "sequence_started_at": "2026-11-27T20:54:59.348078+00:00",
+      "plugin_sha256": "f25f9c4799b4ca2d055b8936f6b10592bc8db217b0e5ac969567e2b7cc9a68c0",
+      "measured_seconds": 60,
+      "regular_samples": 4,
+      "workload": {
+        "connected_clients": 4,
+        "status_commands": 124,
+        "advance_commands": 31,
+        "simulated_ticks": 3100
+      },
+      "processes": [
+        {
+          "pid": 3564697,
+          "present": true,
+          "state": "S",
+          "ppid": 1,
+          "command": "python3 -B /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/run_after_previous.py"
+        },
+        {
+          "pid": 3564699,
+          "present": true,
+          "state": "S",
+          "ppid": 3564697,
+          "command": "python3 -B /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/run_sequence.py"
+        },
+        {
+          "pid": 3564700,
+          "present": true,
+          "state": "S",
+          "ppid": 3564699,
+          "command": "node /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/tools/server_benchmark.mjs --kind paper --java /usr/lib/jvm/java-21-openjdk-amd64/bin/java --server-jar /home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --plugin-jar /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/java21.jar --runtime-directory /home/add/StarGenesis/.work/workshop-final-console-paper --directory /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/paper-default --result /home/add/stargenesis/.work/async-candidate-benchmarks-20261127/paper-default.json --port 47305 --accept-eula --duration-seconds 1800 --allow-concurrent-java --gc-log --environment-note Frozen 41534b0 async settlement candidate, four sequential 30-minute profiles on the shared Linux host. Unrelated JVMs are retained. Default and explicit G1 reserve20 are distinct profiles. Four offline factory clients, 72000 simulated ticks; no real settlement, target-hardware, isolated-host or human acceptance. The prior frozen-candidate benchmark sequence must finish before these profiles begin. Other development or diagnostic workloads may overlap and are recorded by the JVM monitor."
+        },
+        {
+          "pid": 3564730,
+          "present": true,
+          "state": "S",
+          "ppid": 3564700,
+          "command": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -Xms128M -Xmx512M -XX:ActiveProcessorCount=4 -XX:+UseG1GC -Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0 -jar /home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --nogui"
+        }
+      ]
+    },
+    {
+      "queue": "export",
+      "observed_at": "2026-11-27T20:56:21.739787+00:00",
+      "queue_state": {
+        "pid": 3564698,
+        "started_at": "2026-11-27T20:54:59.338008+00:00",
+        "state": "waiting-for-preceding-queue",
+        "predecessor": "/home/add/stargenesis/.work/async-candidate-benchmarks-20261127"
+      },
+      "measurements_started": false,
+      "processes": [
+        {
+          "pid": 3564698,
+          "present": true,
+          "state": "S",
+          "ppid": 1,
+          "command": "python3 -B /home/add/stargenesis/.work/export-candidate-benchmarks-20261127/run_after_previous.py"
+        }
+      ]
+    }
+  ],
+  "scope": "Incomplete measurement and process lifecycle evidence only; no new performance pass or production defect conclusion.",
+  "files": [
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/archive-preflight-01/archive_interruption.py",
+      "sha256": "cb4283235cb7f962ccfbf2e6668cc8f05a530c74724d82f6f94342402be634f1",
+      "bytes": 5804
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/archive-preflight-01/failure.json",
+      "sha256": "c5f527f0b5de404de27d074b1b2ef52f809173d08207b193bf460572b0e33ee3",
+      "bytes": 532
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/archive-preflight-02/archive_interruption.py",
+      "sha256": "4c1466e772c50a8c9d3699eb556191e8e6e127734bff73b65f549ef2c994e356",
+      "bytes": 6063
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/archive-preflight-02/failure.json",
+      "sha256": "81ce1289b713d10fb1864208573625b7658ed27546c09664dc415e18882b9b66",
+      "bytes": 323
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/archive_interruption.py",
+      "sha256": "b90224488272644eb749cb632a88dea5e13f1d3fbcdd9c76a2398f7f3dfbdc14",
+      "bytes": 6096
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/analysis-inputs.json",
+      "sha256": "da970d5d866c6cbf993ad40a3dd5940ad53db1001bb0f90e613334bbd914e1c1",
+      "bytes": 775
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/archive_completed.py",
+      "sha256": "18223a4f1a90bac79f1275113cfb2f6b7b02f3d74ecfddc536d12b756b91ef55",
+      "bytes": 9752
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/artifact-reference.json",
+      "sha256": "96d32d3f7e4fcbbdb6b5c230674449b7417beee83c9b723e30db8b92fcdc8d9a",
+      "bytes": 225999
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/frozen-inputs.json",
+      "sha256": "084132847f3201a8054c04943592b413ff12f4c8f996a3a0105d2f8de9d56be5",
+      "bytes": 519
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/portable_archive_audit.py",
+      "sha256": "19a0af985c42ec15238294563f1a9744a2850ff202398cf6c473a94965585d0b",
+      "bytes": 7771
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/relocate_archive.py",
+      "sha256": "a508eba957e44a21b335f405b48aacd22a4e9519db2113de984d96c0f62d17f6",
+      "bytes": 2092
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/review_factory_state.py",
+      "sha256": "a497f6a9344052b515311e9d841739a90f2d3e28d03c7514fa2cf510a146d8c3",
+      "bytes": 5621
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/run_after_previous.py",
+      "sha256": "1cda20a5ce9282d139933453a64f8a24753b6e4bef675bfc0f98e658baad0a72",
+      "bytes": 2294
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/run_sequence.py",
+      "sha256": "8a733f968b0eb643a5fd179c40bcca9d8171ffd514b8813c3e695452451cd439",
+      "bytes": 6242
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/tools/audit_benchmark_evidence.py",
+      "sha256": "1509a5509542943e538767046d46bb2898b176d3f2158c49af10dca5f4cf3e86",
+      "bytes": 13236
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/inputs/tools/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/paper-default/benchmark-gc.log",
+      "sha256": "05be1ad950dba649b6e6647bbe28ad2c305b61915cca01ab68ab041ce7d612e8",
+      "bytes": 155487
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/paper-default/benchmark-server.log",
+      "sha256": "ad77a56bbd3857a9a4730e06296fb02523c477464a1b60133604f7cea54f3bf8",
+      "bytes": 16809
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/paper-default/config/paper-global.yml",
+      "sha256": "f95780716b0bbdb7d23e90f6dd7084726d9219f5ddc8b4c1be65877ece74bd42",
+      "bytes": 4495
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/paper-default/plugins/StarGenesis/config.yml",
+      "sha256": "d21a9623c8f2e71e7b940deee2863f33de858634b105ccf8f50d6879186abe0c",
+      "bytes": 1347
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/paper-default/plugins/StarGenesis/factory-organization-v1.checkpoint",
+      "sha256": "6e3e8525e95cbcd47eb69af8bfcdf92d1247deb83be8a653e906f61a3450464f",
+      "bytes": 137
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/paper-default/plugins/StarGenesis/factory-v1.checkpoint",
+      "sha256": "1d893a7da83a2af6fe697636b206e691254cddfe5f6aeb981d43e070b143efb8",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/paper-default/server.properties",
+      "sha256": "cf4bb0c406e764399f423ef8de0a913a2eb1cfc844e9411ca055e38a8aeadb39",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/paper-default-worker.log",
+      "sha256": "f84c2d002f419bc784eb1b38a2379f74b857df759dc9985d05466ffc8f30d389",
+      "bytes": 200
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/paper-default.json",
+      "sha256": "21d6da0e87baf92a8cb04f7e3b6de7176454a8e426c60e5a7e6e8bbd71047239",
+      "bytes": 13556
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/queue.json",
+      "sha256": "bb3401358e30739b027fcb8aba2d64c095afde6fe2418699f214d02bcc2ee706",
+      "bytes": 349
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/run_sequence-worker.log",
+      "sha256": "cfb3c0777c42e555655d776e9ea29030f63781c23b7188193f3ffd034c439252",
+      "bytes": 52
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/async/interrupted/sequence.json",
+      "sha256": "5707bd05eae0e145882eac610b1ea97ef0dbfbfdd99dd069c1fcd97480d4dd5d",
+      "bytes": 2782
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/analysis-inputs.json",
+      "sha256": "bf4b0a5f1c95dd83d9cb29849cf61d3dcb4b010f43d922233fb7e4f522ce9aa5",
+      "bytes": 982
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/archive_completed.py",
+      "sha256": "a22883d8cd148b7c6bd8cbbb4d9ca335505d9c481aa252661a64061841a078fb",
+      "bytes": 9854
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/artifact-reference.json",
+      "sha256": "3303616c468b2e0968973328a4693d9ce3122dfba5b252bf35b4e36ca44712f9",
+      "bytes": 54862
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/frozen-inputs.json",
+      "sha256": "0ee4055b77bab528f83244f6a24ff64ecfcc9d3a907a31776e72062fd7d4030a",
+      "bytes": 809
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/portable_archive_audit.py",
+      "sha256": "08650cad00f71f50770a1f91eac1bd25288dc33420f916df00bbb4d36a7c26da",
+      "bytes": 7949
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/relocate_archive.py",
+      "sha256": "9f656ca10471454a4f97d737656aa4f3ee01a57359ad689e31c071e20f0d282e",
+      "bytes": 2094
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/review_factory_state.py",
+      "sha256": "a497f6a9344052b515311e9d841739a90f2d3e28d03c7514fa2cf510a146d8c3",
+      "bytes": 5621
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/run_after_previous.py",
+      "sha256": "cb90d7cded2503db1f6e768654ce99c50ff7e74fdcfb17705d3360ec6f83e8e1",
+      "bytes": 2918
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/run_sequence.py",
+      "sha256": "7f6ab64c36a02a86d15e1e64fdaffd41e31e2db68a8eeb9c7a02035210ed46e2",
+      "bytes": 5508
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/tools/audit_benchmark_evidence.py",
+      "sha256": "1509a5509542943e538767046d46bb2898b176d3f2158c49af10dca5f4cf3e86",
+      "bytes": 13236
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/tools/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/inputs/verify_inputs.py",
+      "sha256": "a559ca51f1f31da23e09319e1d0278f69ceae4940daf754e66a067e9238be02c",
+      "bytes": 2601
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/export/interrupted/queue.json",
+      "sha256": "d1c1baddc5b345f8733f7ddbf73b8323b71b2a982fe97248f2f4c060fd5246ba",
+      "bytes": 199
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/interruption.json",
+      "sha256": "48e9281492a4b6f4335ba4d7d2190239e77be1456607b4891ab141663d5bdac7",
+      "bytes": 5686
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/launch.json",
+      "sha256": "406eea268d64edb27dffc5b2a26faea6e40548aaaa9d82d314631a75d5f93315",
+      "bytes": 970
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/launch_preserved_queues.py",
+      "sha256": "c5f3fd3523c2b8e9c801cbba44efac211f894ce7e991d0f7af0cca87fd2fb82b",
+      "bytes": 2334
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/resume-observation.json",
+      "sha256": "96ee6a05c58b086b0283eee941f53d224c7fdca0e6f773d8aa68c250b7496521",
+      "bytes": 3622
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/resume-preflight.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p11/benchmark-queue-interruption-20261127-2053/resume-preflight.stdout",
+      "sha256": "e861bf1be4a55b66776e82b7e48f8b8d6b69036decc22fc433ede41d6877b99f",
+      "bytes": 370
+    }
+  ]
+}

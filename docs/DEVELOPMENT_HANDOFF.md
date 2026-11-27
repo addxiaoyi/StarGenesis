@@ -10,7 +10,7 @@
 
 首轮便携审计误把包含夹具文件名的 javac 编译命令当成运行命令；保留 `audit-failure01/`，改为精确 main-class 参数匹配，直接重审已有字节。成功迁移工作目录为 `relocation-02/`；不重跑构建、原生、实服、暂存、归档或迁移脚本。
 
-当前 JAR 在本目录 `java21|java25/plugin.jar`；Java 21 SHA `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`，Java 25 SHA `65251890531e68f5e79dbf849632ef41fadd1a89e79408c7dcc8bbd000746ab0`。与结算后台执行 JAR 各仅四个导出存储类条目不同，SDK 未变。两条既有性能队列仍使用原冻结 JAR，新导出队列排在它们之后；没有新导出构件的性能或发布演练结果。
+当前 JAR 在本目录 `java21|java25/plugin.jar`；Java 21 SHA `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`，Java 25 SHA `65251890531e68f5e79dbf849632ef41fadd1a89e79408c7dcc8bbd000746ab0`。与结算后台执行 JAR 各仅四个导出存储类条目不同，SDK 未变。原持久化性能批次已完成，结算后台执行队列正在测量，新导出队列继续等待；各队列使用原冻结 JAR，没有新导出构件的性能或完整发布演练结果。
 
 ## 已完成的共享生态批次
 
@@ -79,29 +79,35 @@ Java 25 实服补充工作目录 `.work/settlement-async-java25-20261127` 已结
 
 工作目录 `.work/durable-candidate-regression-20261127`。原执行会话 `28493/79365/85014`、剩余审计 `63937`、归档 `54925` 均已完成，`pending-reviews.json`、`finalization.json` 为通过。不要重启实服、暂存、归档或迁移脚本。只读便携复核入口为归档目录内的 `portable_audit.py`，参数为同名清单 JSON。
 
-## 正在接续的旧构件性能队列
+## 已完成的结算持久化构件性能批次
 
-以下仍绑定上述 `517c602` 构件，不能转授后台执行构件。不要重复启动。
+`.work/durable-candidate-benchmarks-20261127` 绑定 `517c602` 的 Java 21 `35b7d402…` 构件，不能转授后台执行或导出构件。四组各 1,800 秒于 **20:52:57 UTC** 完成，各 119 常规/30 堆样本、四离线客户端、720 次推进、72,000 tick 和 3,600 次状态查询；全部正常停服，无 full GC。
 
-- `.work/durable-candidate-benchmarks-20261127`：协调器 PID `3388545`，会话 `32192`，`sequence.json` 和 `sequence-worker.log`；18:52:08 UTC 启动。按 Paper 默认、Folia 默认、Paper reserve20、Folia reserve20 串行各 1,800 秒，四离线工厂客户端、GC 日志和 72,000 模拟 tick。Paper/Folia 默认均已完成且独立审计一致：各 119 常规/30 堆样本，定期采样门通过，堆峰值 466.24/470.36 MiB；GC 记录峰值 485/484 MiB，补充堆检查均不通过。Paper reserve20 于 20:22:44 UTC 完成且独立审计一致，各 119 常规/30 堆样本，定期门与补充堆检查均通过；堆峰值 428.35 MiB、GC 峰值 434 MiB、TPS P50 20、采样 tick P95 的 P95 8.1 ms。worker `3495541` 与 JVM `3495568` 已退出。Folia reserve20 自动接续，worker PID `3539325`，以 `folia-reserve20.json` 查询当前 JVM/进度。共享主机同期回归、诊断、发布演练和新候选打包的重叠记录保留。
+Paper/Folia 默认定期采样门通过，堆峰值 466.24/470.36 MiB；GC 峰值 485/484 MiB，补充堆检查均失败。reserve20 两端定期门与补充堆检查通过，堆峰值 428.35/431.83 MiB、GC 峰值 434/438 MiB。四组 TPS P50 均为 20；Paper 调优组采样 tick P95 的 P95 为 8.1 ms，Folia 调优组采样区域平均 MSPT 的 P95 为 0.26 ms，不混用指标定义。
 
-性能归档协调器会话 `67076` / PID `3445276`，状态 `.work/durable-candidate-benchmarks-20261127/finalization.json`；只在原四组队列完成且协调器退出后归档、绘图及迁移审计，预定 `docs/evidence/p11/durable-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。等待期间不重建或修改冻结构件。
+**20:53:00 UTC** 完成 [74 文件归档](evidence/p11/durable-candidate-benchmarks-20261127.json)和[迁移审计](evidence/p11/durable-candidate-benchmarks-20261127-audit.json)，清单 SHA `da1f1e9f568262c96cfbb689cc2d8c7a9033611442e2affac5b85d8f685405d6`。独立验证四份最终工厂状态和四份名册，同端默认/调优字节一致；四种状态篡改及两种重算外层哈希归档篡改被拒绝。PNG/SVG 已核对，默认超限观测、共享主机重叠记录及原始数据均保留。
 
-后续遇到归档审计失败先保留失败数据，再修正工具并只复核已有字节；不得降低校验或重跑已完成实服。性能归档工具已经准备，首次实际执行后须核对结果。
+原会话 `32192` / 协调器 `3388545`、四 worker、四 JVM 全部退出；归档会话 `67076` / PID `3445276` 也已退出，`finalization.json` 为 `completed/passed`。不重跑测量、归档、绘图或迁移脚本。只读入口为归档目录 `portable_archive_audit.py`，参数为同名清单 JSON。
 
-## 等待启动的结算后台执行构件性能队列
+## 正在运行的结算后台执行构件性能队列
 
-`.work/async-candidate-benchmarks-20261127` 冻结 `41534b0` 的 Java 21 `f25f9c47…` 插件、两份原性能工具及独立审计器。协调器会话 `69780` / PID `3452813`，状态 `queue.json`，当前为 `waiting-for-preceding-sequence`。只有前述旧构件四组测试、数值复核、归档及迁移审计完成，且原协调器和归档进程退出后，才运行本批四组默认/reserve20 各 1,800 秒；等待期间不启动新性能服务端。
+`.work/async-candidate-benchmarks-20261127` 冻结 `41534b0` 的 Java 21 `f25f9c47…` 插件、原性能工具及独立审计器。原队列在前批归档完成后于 20:53:08 UTC 自动接续；随后会话 `69780` 返回 143。原队列 `3452813`、序列 `3563182`、worker `3563183` 和 JVM `3563209` 均确认退出，15 秒/一个常规样本的快照及服务端后续日志原样保存在 `interruption-01/`，不能作为完成结果。
 
-`run_after_previous.py` 依次执行 `run_sequence.py`、`archive_completed.py`、`relocate_archive.py`，每一步只执行一次。各阶段日志为脚本同名 `*-worker.log`；开始测量后出现 `sequence.json`。预定归档 `docs/evidence/p11/async-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。它测量同一空闲工厂负载，不包含最大结算日志或真实 provider 负载。尚无测量结果，不重复启动；任何失败先保留数据，再按实际失败阶段接续。
+**20:54:59 UTC** 用相同冻结脚本和 JAR 恢复未完成队列，当前队列 PID **`3564697`**、序列 PID **`3564699`**，状态 `queue.json` 为 `measuring`。Paper 默认 worker **`3564700`**、JVM **`3564730`** 正在采样，另三组尚未开始。新队列由独立进程会话启动，日志为 `resume-01-worker.log`；没有可轮询的原工具会话，应读取 JSON 并核对 `/proc`，不要再轮询或重启已退出的 `69780`。
+
+`run_after_previous.py` 依次执行 `run_sequence.py`、`archive_completed.py`、`relocate_archive.py`。各阶段日志为脚本同名 `*-worker.log`；预定归档 `docs/evidence/p11/async-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。它测量同一空闲工厂负载，不包含最大结算日志或真实 provider 负载。尚无完整性能结果，不重复启动；任何失败先保留数据，再按实际失败阶段接续。
 
 ## 等待启动的最新导出构件性能队列
 
-`.work/export-candidate-benchmarks-20261127` 冻结 `bd88108` 的 Java 21 `e3c58a28…` 插件。协调器会话 `26520` / PID `3526303`，状态 `queue.json`，初始为 `waiting-for-preceding-queue`。只有上一异步结算队列全部测量、归档和迁移审计成功完成，且队列/序列/worker/JVM 都退出后，才接续四组默认/reserve20 各 1,800 秒。当前没有 `sequence.json`，没有新测试 JVM 或测量结果。
+`.work/export-candidate-benchmarks-20261127` 冻结 `bd88108` 的 Java 21 `e3c58a28…` 插件。原会话 `26520` 返回 143，原 PID `3526303` 已退出，尚未开始任何测量；原 `queue.json` 保存在 `interruption-01/`。20:54:59 UTC 以未改动的冻结脚本恢复，当前队列 PID **`3564698`**，`queue.json` 为 `waiting-for-preceding-queue`，日志为 `resume-01-worker.log`。它同样使用独立进程会话，应读取状态及 `/proc`，不再轮询旧会话。
+
+只有上一异步结算队列全部测量、归档和迁移审计成功完成，且队列/序列/worker/JVM 都退出后，才接续四组默认/reserve20 各 1,800 秒。当前没有 `sequence.json`，没有新测试 JVM 或测量结果。
 
 `verify_inputs.py` 已通过，只读核对冻结 JAR、工具、源构件的 1,171 项 Maven/28 原生/100 实服结果，以及完整归档、迁移和 Git 检出审计。协调器在每一阶段、序列在每组之前重新核对输入，不从当前 `target/` 取构件。[23 文件准备归档](evidence/p11/export-candidate-benchmarks-20261127-plan.json)保留脚本、冻结哈希、423 个生产类清单、预检和排队观察；不含二进制或任何性能通过声明。
 
 依次运行 `run_sequence.py`、`archive_completed.py`、`relocate_archive.py`，预定输出 `docs/evidence/p11/export-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。保留数值失败和默认/调优差异；若失败，保存现场并仅接续实际失败环节，不重启已通过场景。四客户端空闲工厂负载不测导出写入延迟或所有系统并发，不能代表目标硬件/真人验收。冻结后不编辑脚本和输入。
+
+两队列中断原因未确认；[47 文件中断与恢复记录](evidence/p11/benchmark-queue-interruption-20261127-2053.json)保留原状态、日志、输入哈希、启动器及恢复后的进程观察。工作目录 `.work/benchmark-queue-interruption-20261127-2053`；`launch.json` 已存在，禁止重跑一次性启动器。归档预检曾两次因恢复采样不足 60 秒退出，原脚本/失败记录保留；之后仅重读既有数据完成归档，没有为此重启测量。两队列的 `overlap/interruption-01.json` 均引用该清单。已完成的持久化四组未重复。
 
 ## 已完成的前一结算源码发布演练
 
@@ -137,6 +143,6 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 
 ## 后续工作与开放门槛
 
-本地存储持久化系列、结算后台执行、导出存储修复和旧构件整合回归已完成；继续三条串行性能队列的独立审计与归档。最新导出构件的性能、默认堆门及目标硬件仍待验证。更早的 `f1fc750` 候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
+本地存储持久化系列、结算后台执行、导出存储修复、旧构件整合回归和持久化构件四组长测归档已完成；继续异步结算、导出两条串行性能队列的独立审计与归档。最新导出构件的性能、默认堆门及目标硬件仍待验证。更早的 `f1fc750` 候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
 P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 20:25:10 UTC（`docs/evidence/p9/upstream-release-recheck-20261127-2025.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。

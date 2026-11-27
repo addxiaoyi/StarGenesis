@@ -1,0 +1,308 @@
+{
+  "started_at": "2026-11-27T19:36:38.832043+00:00",
+  "coordinator_pid": 3464051,
+  "scope": "Local non-SNAPSHOT assembly from the current async settlement source, changing only six POM version declarations in isolated copies. New JARs are distinct from the frozen snapshot performance candidate. Shared host; no remote workflow, tag, upload, attestation, formal release or production settlement.",
+  "plan_sha256": "f6fe5f3e12c32f8fa0c8e47597bfe3fde2aacf6f653373526b3a3851825744f8",
+  "note": "Dual-JDK Maven/Node/mTLS/etcd checks and SBOM generation on the shared host; both queued snapshot performance candidates are unchanged.",
+  "finished_at": "2026-11-27T19:46:33.695549+00:00",
+  "lifecycle": "completed",
+  "checks": [
+    {
+      "name": "java21-resolve",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/project_artifacts.py --release-tag \"$GITHUB_REF_NAME\" --github-env \"$GITHUB_ENV\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21",
+      "started_at": "2026-11-27T19:36:38.840474+00:00",
+      "pid": 3464052,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:36:38.861973+00:00"
+    },
+    {
+      "name": "java21-python",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21",
+      "started_at": "2026-11-27T19:36:38.862096+00:00",
+      "pid": 3464053,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:36:39.127425+00:00"
+    },
+    {
+      "name": "java21-boundaries",
+      "command": [
+        "python3",
+        "scripts/check_boundaries.py"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21",
+      "started_at": "2026-11-27T19:36:39.127639+00:00",
+      "pid": 3464061,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:36:39.143961+00:00"
+    },
+    {
+      "name": "java21-verify",
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "-DargLine=-Xmx192m -XX:ActiveProcessorCount=2",
+        "clean",
+        "verify"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21",
+      "started_at": "2026-11-27T19:36:39.144045+00:00",
+      "pid": 3464062,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:37:41.111331+00:00"
+    },
+    {
+      "name": "java21-node",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21",
+      "started_at": "2026-11-27T19:37:41.111636+00:00",
+      "pid": 3465301,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:39:44.062184+00:00"
+    },
+    {
+      "name": "java21-etcd-store",
+      "command": [
+        "python3",
+        "scripts/arena_cluster_faults.py",
+        "--tls",
+        "--etcd",
+        "/home/add/stargenesis/.work/etcd-tools-validated/etcd",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--plugin-jar",
+        "stargenesis-paper/target/stargenesis-paper-4.0.0.jar",
+        "--directory",
+        ".work/arena-cluster-store",
+        "--result",
+        ".work/arena-cluster-store.json"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21",
+      "started_at": "2026-11-27T19:39:44.062520+00:00",
+      "pid": 3472791,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:40:52.822565+00:00"
+    },
+    {
+      "name": "java21-etcd-read",
+      "command": [
+        "python3",
+        "scripts/arena_cluster_read_fence.py",
+        "--etcd",
+        "/home/add/stargenesis/.work/etcd-tools-validated/etcd",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--plugin-jar",
+        "stargenesis-paper/target/stargenesis-paper-4.0.0.jar",
+        "--directory",
+        ".work/arena-cluster-read-fence",
+        "--result",
+        ".work/arena-cluster-read-fence.json"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21",
+      "started_at": "2026-11-27T19:40:52.822836+00:00",
+      "pid": 3474691,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:41:20.642080+00:00"
+    },
+    {
+      "name": "java21-sbom",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "sh mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DskipTests"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21",
+      "started_at": "2026-11-27T19:41:20.642476+00:00",
+      "pid": 3475306,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:41:22.375872+00:00"
+    },
+    {
+      "name": "java21-assemble",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "mkdir -p dist\ncp \"$STARGENESIS_PLUGIN_JAR\" dist/StarGenesis.jar\ncp \"$STARGENESIS_SDK_JAR\" dist/StarGenesis-Integrations-SDK.jar\ncp target/bom.json target/bom.xml dist/\ncp scripts/design_exchange.mjs scripts/arena_review_sign.mjs scripts/organization_signer.mjs scripts/organization_signer.example.json dist/\ncp docs/DESIGN_EXCHANGE.md docs/EXTENSION_SDK.md docs/ORGANIZATION_SIGNER.md docs/TRANSACTION_SAGAS.md docs/ARENA_CLUSTER.md dist/\n(cd dist && sha256sum StarGenesis.jar StarGenesis-Integrations-SDK.jar design_exchange.mjs arena_review_sign.mjs organization_signer.mjs organization_signer.example.json DESIGN_EXCHANGE.md EXTENSION_SDK.md ORGANIZATION_SIGNER.md TRANSACTION_SAGAS.md ARENA_CLUSTER.md bom.json bom.xml > SHA256SUMS.txt)\n"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21",
+      "started_at": "2026-11-27T19:41:22.376180+00:00",
+      "pid": 3475512,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:41:22.383824+00:00"
+    },
+    {
+      "name": "java21-checksums",
+      "command": [
+        "sha256sum",
+        "-c",
+        "SHA256SUMS.txt"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21/dist",
+      "started_at": "2026-11-27T19:41:22.383965+00:00",
+      "pid": 3475521,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:41:22.386320+00:00"
+    },
+    {
+      "name": "java21-asset-gate",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java21",
+      "started_at": "2026-11-27T19:41:22.386415+00:00",
+      "pid": 3475522,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:41:22.415950+00:00"
+    },
+    {
+      "name": "java25-resolve",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/project_artifacts.py --release-tag \"$GITHUB_REF_NAME\" --github-env \"$GITHUB_ENV\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25",
+      "started_at": "2026-11-27T19:41:22.424508+00:00",
+      "pid": 3475523,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:41:22.442817+00:00"
+    },
+    {
+      "name": "java25-python",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25",
+      "started_at": "2026-11-27T19:41:22.443030+00:00",
+      "pid": 3475524,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:41:22.603907+00:00"
+    },
+    {
+      "name": "java25-boundaries",
+      "command": [
+        "python3",
+        "scripts/check_boundaries.py"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25",
+      "started_at": "2026-11-27T19:41:22.604169+00:00",
+      "pid": 3475528,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:41:22.619889+00:00"
+    },
+    {
+      "name": "java25-verify",
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "-DargLine=-Xmx192m -XX:ActiveProcessorCount=2",
+        "clean",
+        "verify"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25",
+      "started_at": "2026-11-27T19:41:22.620007+00:00",
+      "pid": 3475529,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:42:24.023530+00:00"
+    },
+    {
+      "name": "java25-node",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25",
+      "started_at": "2026-11-27T19:42:24.023896+00:00",
+      "pid": 3477218,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:44:49.507369+00:00"
+    },
+    {
+      "name": "java25-etcd-store",
+      "command": [
+        "python3",
+        "scripts/arena_cluster_faults.py",
+        "--tls",
+        "--etcd",
+        "/home/add/stargenesis/.work/etcd-tools-validated/etcd",
+        "--java",
+        "/opt/java/zulu25/bin/java",
+        "--plugin-jar",
+        "stargenesis-paper/target/stargenesis-paper-4.0.0.jar",
+        "--directory",
+        ".work/arena-cluster-store",
+        "--result",
+        ".work/arena-cluster-store.json"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25",
+      "started_at": "2026-11-27T19:44:49.507751+00:00",
+      "pid": 3485273,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:46:06.538209+00:00"
+    },
+    {
+      "name": "java25-etcd-read",
+      "command": [
+        "python3",
+        "scripts/arena_cluster_read_fence.py",
+        "--etcd",
+        "/home/add/stargenesis/.work/etcd-tools-validated/etcd",
+        "--java",
+        "/opt/java/zulu25/bin/java",
+        "--plugin-jar",
+        "stargenesis-paper/target/stargenesis-paper-4.0.0.jar",
+        "--directory",
+        ".work/arena-cluster-read-fence",
+        "--result",
+        ".work/arena-cluster-read-fence.json"
+      ],
+      "cwd": "/home/add/stargenesis/.work/async-release-rehearsal-20261127/java25",
+      "started_at": "2026-11-27T19:46:06.538531+00:00",
+      "pid": 3486818,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:46:33.695215+00:00"
+    }
+  ]
+}

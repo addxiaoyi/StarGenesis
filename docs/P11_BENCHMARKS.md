@@ -38,11 +38,30 @@ If a run stops after collecting samples, the result still includes summary stati
 
 ## Active queues: 2026-11-27
 
-Three artifact-specific queues are ordered on the shared host. The `517c602` durable-settlement queue is running; its completed Paper/Folia default profiles pass the periodic sample gate, while rounded pre-GC peaks of 485/484 MiB exceed 480 MiB. Paper reserve20 completed at 20:22:44 UTC with 119 regular/30 heap samples and a normal exit. Its periodic gate and supplemental heap check pass: heap peak 428.35 MiB, rounded pre-GC peak 434 MiB, TPS P50 20 and sample P95 of reported tick P95 8.1 ms. Folia reserve20 is running; the four-profile archive waits for its completion. The `41534b0` asynchronous-settlement queue waits for those measurements, archive review and process exits. The latest `bd88108` export-durability queue waits for the entire asynchronous-settlement queue and its review to finish.
+The `517c602` durable-settlement queue completed its four profiles and archive review at 20:53:00 UTC; its results are below. The `41534b0` asynchronous-settlement queue began automatically at 20:53:08 UTC. Both that queue's original tool session and the waiting export queue's session then returned exit code 143. The cause is unconfirmed. The asynchronous run retained one sample at 15 measured seconds; all five associated queue/sequence/worker/JVM PIDs were observed absent before resumption. Original snapshots, logs and state are preserved in the [interruption record](evidence/p11/benchmark-queue-interruption-20261127-2053.json).
+
+At 20:54:59 UTC the two incomplete queues resumed with the same frozen scripts and artifacts, using independent process sessions and file-backed output. The asynchronous Paper default profile is sampling; its other three profiles remain pending. The latest `bd88108` export-durability queue waits for the entire asynchronous-settlement queue and its review to finish. No completed durable-settlement profile was repeated.
 
 The [latest queue plan](evidence/p11/export-candidate-benchmarks-20261127-plan.json) freezes plugin SHA-256 `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`, the unchanged benchmark/numerical tools, the final-state decoder and the queue scripts. Preflight verifies its completed 1,171-test build, 28 native scenarios, 100 runtime checks and archive/checkout audits. It will run Paper/Folia default and explicit reserve20 profiles sequentially for 1,800 seconds each, then independently review the metrics and persisted factory state. A measured failure remains a failure; it does not prevent evidence review or replace the default result with a tuned result.
 
 The latest queue has not started a measurement and has no performance result. These four-client factory runs do not exercise export writes, all systems together or a real settlement provider. Target hardware and human acceptance remain open. Live state and continuation instructions are in [the handoff](DEVELOPMENT_HANDOFF.md); do not restart completed profiles or alter frozen artifacts.
+
+## Durable-settlement candidate: 2026-11-27
+
+Production source `517c602`, Java 21 plugin SHA-256 `35b7d40222afbdc1b651bbd97e84dcaac0f5e1c00e077282b0a55364a5402512`, completed four sequential 1,800-second profiles at **20:52:57 UTC**. Each has 119 regular samples and 30 heap samples. Four offline clients completed 720 advances, 72,000 ticks and 3,600 status queries per profile. All four servers exited normally; no profile recorded a full GC. The nine measurement processes and the archive coordinator have exited.
+
+| Profile | TPS P50 | Sampled tick metric P95 | RSS peak MiB | Periodic heap peak MiB | GC peak MiB (rounded) | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper default | 20 | 7.7 ms | 1,027.62 | 466.24 | 485 | Periodic gate passes; GC observation exceeds 480 MiB |
+| Folia default | 20 | 0.40 ms | 995.73 | 470.36 | 484 | Periodic gate passes; GC observation exceeds 480 MiB |
+| Paper reserve20 | 20 | 8.1 ms | 1,024.16 | 428.35 | 434 | Periodic gate and supplemental heap check pass |
+| Folia reserve20 | 20 | 0.26 ms | 977.02 | 431.83 | 438 | Periodic gate and supplemental heap check pass |
+
+The periodic gates pass for all four profiles; both default profiles fail the supplemental check that all observed heap remains at or below 480 MiB. Those observations remain in the raw evidence and [PNG](evidence/p11/durable-candidate-benchmarks-20261127/heap-observations.png)/[SVG](evidence/p11/durable-candidate-benchmarks-20261127/heap-observations.svg) figures. Paper uses the sample P95 of reported tick P95, while Folia uses the sample P95 of regional mean MSPT; they are different measurements. The reserve20 results do not replace default outcomes.
+
+The [74-file archive](evidence/p11/durable-candidate-benchmarks-20261127.json) and [relocation audit](evidence/p11/durable-candidate-benchmarks-20261127-audit.json) preserve raw results, logs, configurations, frozen tools and overlap records. Independent review verified four final factory states and four organization rosters. Each final factory has 72,000 ticks, 1,000 virtual credits and 224 material mass. Default/reserve20 checkpoint and roster bytes match within each server kind. Four altered-state fixtures were rejected. A relocated copy passed from cwd `/`; fabricated heap statistics and a shortened checkpoint with a recomputed valid hash were rejected after outer file hashes were recomputed.
+
+These results apply only to the recorded durable-settlement artifact and idle factory workload on the shared host. They do not measure the later asynchronous-settlement or export artifacts, target hardware, active factory jobs, physical power loss or human acceptance. Real settlement stayed disabled. The completed sequence and archive scripts must not be restarted.
 
 ## Previous frozen candidate: 2026-11-27
 

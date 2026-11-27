@@ -1,0 +1,152 @@
+{
+  "started_at": "2026-11-27T20:13:05.816061+00:00",
+  "coordinator_pid": 3529822,
+  "scope": "Local candidate packaging from committed export-durability source. Only six POM versions change in isolated copies. Compile/package with tests skipped, exact production-class comparison, release asset gate and bundled CLI checks. No tag, remote workflow, public release, benchmark result transfer or external acceptance.",
+  "plan_sha256": "f8b8b50255ed0e02baed755f48beba57149c36e308a1a69cf41dd1a3c1fbdd54",
+  "note": "Dual-JDK compile/package with tests skipped, SBOM and asset checks on the shared host. Previously tested production class bytes will be compared; all three performance artifacts remain frozen.",
+  "finished_at": "2026-11-27T20:13:17.559174+00:00",
+  "lifecycle": "completed",
+  "checks": [
+    {
+      "name": "java21-resolve",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/project_artifacts.py --release-tag \"$GITHUB_REF_NAME\" --github-env \"$GITHUB_ENV\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/export-release-candidate-20261127/java21",
+      "started_at": "2026-11-27T20:13:05.824795+00:00",
+      "pid": 3529823,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:13:05.843431+00:00"
+    },
+    {
+      "name": "java21-boundaries",
+      "command": [
+        "python3",
+        "scripts/check_boundaries.py"
+      ],
+      "cwd": "/home/add/stargenesis/.work/export-release-candidate-20261127/java21",
+      "started_at": "2026-11-27T20:13:05.843554+00:00",
+      "pid": 3529824,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:13:05.859543+00:00"
+    },
+    {
+      "name": "java21-package",
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "-DskipTests",
+        "clean",
+        "package"
+      ],
+      "cwd": "/home/add/stargenesis/.work/export-release-candidate-20261127/java21",
+      "started_at": "2026-11-27T20:13:05.859680+00:00",
+      "pid": 3529825,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:13:10.936326+00:00"
+    },
+    {
+      "name": "java21-sbom",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "sh mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DskipTests"
+      ],
+      "cwd": "/home/add/stargenesis/.work/export-release-candidate-20261127/java21",
+      "started_at": "2026-11-27T20:13:10.936604+00:00",
+      "pid": 3530059,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:13:12.607451+00:00"
+    },
+    {
+      "name": "java21-assemble",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "mkdir -p dist\ncp \"$STARGENESIS_PLUGIN_JAR\" dist/StarGenesis.jar\ncp \"$STARGENESIS_SDK_JAR\" dist/StarGenesis-Integrations-SDK.jar\ncp target/bom.json target/bom.xml dist/\ncp scripts/design_exchange.mjs scripts/arena_review_sign.mjs scripts/organization_signer.mjs scripts/organization_signer.example.json dist/\ncp docs/DESIGN_EXCHANGE.md docs/EXTENSION_SDK.md docs/ORGANIZATION_SIGNER.md docs/TRANSACTION_SAGAS.md docs/ARENA_CLUSTER.md dist/\n(cd dist && sha256sum StarGenesis.jar StarGenesis-Integrations-SDK.jar design_exchange.mjs arena_review_sign.mjs organization_signer.mjs organization_signer.example.json DESIGN_EXCHANGE.md EXTENSION_SDK.md ORGANIZATION_SIGNER.md TRANSACTION_SAGAS.md ARENA_CLUSTER.md bom.json bom.xml > SHA256SUMS.txt)\n"
+      ],
+      "cwd": "/home/add/stargenesis/.work/export-release-candidate-20261127/java21",
+      "started_at": "2026-11-27T20:13:12.607759+00:00",
+      "pid": 3530243,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:13:12.615563+00:00"
+    },
+    {
+      "name": "java21-checksums",
+      "command": [
+        "sha256sum",
+        "-c",
+        "SHA256SUMS.txt"
+      ],
+      "cwd": "/home/add/stargenesis/.work/export-release-candidate-20261127/java21/dist",
+      "started_at": "2026-11-27T20:13:12.615713+00:00",
+      "pid": 3530252,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:13:12.618019+00:00"
+    },
+    {
+      "name": "java21-asset-gate",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/export-release-candidate-20261127/java21",
+      "started_at": "2026-11-27T20:13:12.618118+00:00",
+      "pid": 3530253,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:13:12.650145+00:00"
+    },
+    {
+      "name": "java25-resolve",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/project_artifacts.py --release-tag \"$GITHUB_REF_NAME\" --github-env \"$GITHUB_ENV\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/export-release-candidate-20261127/java25",
+      "started_at": "2026-11-27T20:13:12.658371+00:00",
+      "pid": 3530254,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:13:12.676814+00:00"
+    },
+    {
+      "name": "java25-boundaries",
+      "command": [
+        "python3",
+        "scripts/check_boundaries.py"
+      ],
+      "cwd": "/home/add/stargenesis/.work/export-release-candidate-20261127/java25",
+      "started_at": "2026-11-27T20:13:12.676993+00:00",
+      "pid": 3530255,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:13:12.691850+00:00"
+    },
+    {
+      "name": "java25-package",
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "-DskipTests",
+        "clean",
+        "package"
+      ],
+      "cwd": "/home/add/stargenesis/.work/export-release-candidate-20261127/java25",
+      "started_at": "2026-11-27T20:13:12.691963+00:00",
+      "pid": 3530256,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:13:17.558873+00:00"
+    }
+  ]
+}
