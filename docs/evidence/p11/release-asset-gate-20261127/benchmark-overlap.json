@@ -1,0 +1,93 @@
+{
+  "started_at": "2026-11-27T14:54:42.934962+00:00",
+  "finished_at": "2026-11-27T14:54:43.349344+00:00",
+  "checks": [
+    {
+      "name": "python",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/home/add/stargenesis",
+      "started_at": "2026-11-27T14:54:42.934962+00:00",
+      "pid": 2848731,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.151359+00:00"
+    },
+    {
+      "name": "actionlint",
+      "command": [
+        "/home/add/stargenesis/.work/project-artifacts-20261127/bin/actionlint",
+        ".github/workflows/verify.yml",
+        ".github/workflows/release.yml"
+      ],
+      "cwd": "/home/add/stargenesis",
+      "started_at": "2026-11-27T14:54:43.151412+00:00",
+      "pid": 2848737,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.153301+00:00"
+    },
+    {
+      "name": "boundaries",
+      "command": [
+        "python3",
+        "scripts/check_boundaries.py"
+      ],
+      "cwd": "/home/add/stargenesis",
+      "started_at": "2026-11-27T14:54:43.153306+00:00",
+      "pid": 2848742,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.168670+00:00"
+    },
+    {
+      "name": "actual-workflow-valid",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/release-asset-gate-20261127/actual-workflow",
+      "started_at": "2026-11-27T14:54:43.172661+00:00",
+      "pid": 2848744,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.203468+00:00"
+    },
+    {
+      "name": "actual-workflow-stale-sdk",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/release-asset-gate-20261127/actual-workflow",
+      "started_at": "2026-11-27T14:54:43.206157+00:00",
+      "pid": 2848748,
+      "exit_code": 1,
+      "finished_at": "2026-11-27T14:54:43.233011+00:00"
+    },
+    {
+      "name": "actual-workflow-stale-sbom",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/release-asset-gate-20261127/actual-workflow",
+      "started_at": "2026-11-27T14:54:43.316179+00:00",
+      "pid": 2848752,
+      "exit_code": 1,
+      "finished_at": "2026-11-27T14:54:43.346556+00:00"
+    }
+  ],
+  "scope": "Short Python/actionlint checks and distribution reads, no new JVMs."
+}

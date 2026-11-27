@@ -1,0 +1,175 @@
+{
+  "passed": true,
+  "base_commit": "0b409d54ff3e1de84460f75d3c89a47c3953ac19",
+  "started_at": "2026-11-27T14:54:42.934962+00:00",
+  "finished_at": "2026-11-27T14:54:43.349344+00:00",
+  "python_tests": 32,
+  "new_python_tests": 8,
+  "actual_workflow_command": "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\"",
+  "checksums_recomputed_for_negative_cases": true,
+  "rehearsal_evidence": "docs/evidence/p11/release-rehearsal-20261127.json",
+  "production_java_changed": false,
+  "scope": "Local pre-upload validation, not a GitHub workflow execution or release. Negative cases use disposable copies of actual assembled artifacts.",
+  "checked_at": "2026-11-27T14:55:10.743075+00:00",
+  "checks": [
+    {
+      "name": "python",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/home/add/stargenesis",
+      "started_at": "2026-11-27T14:54:42.934962+00:00",
+      "pid": 2848731,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.151359+00:00"
+    },
+    {
+      "name": "actionlint",
+      "command": [
+        "/home/add/stargenesis/.work/project-artifacts-20261127/bin/actionlint",
+        ".github/workflows/verify.yml",
+        ".github/workflows/release.yml"
+      ],
+      "cwd": "/home/add/stargenesis",
+      "started_at": "2026-11-27T14:54:43.151412+00:00",
+      "pid": 2848737,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.153301+00:00"
+    },
+    {
+      "name": "boundaries",
+      "command": [
+        "python3",
+        "scripts/check_boundaries.py"
+      ],
+      "cwd": "/home/add/stargenesis",
+      "started_at": "2026-11-27T14:54:43.153306+00:00",
+      "pid": 2848742,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.168670+00:00"
+    },
+    {
+      "name": "actual-workflow-valid",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/release-asset-gate-20261127/actual-workflow",
+      "started_at": "2026-11-27T14:54:43.172661+00:00",
+      "pid": 2848744,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.203468+00:00"
+    },
+    {
+      "name": "actual-workflow-stale-sdk",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/release-asset-gate-20261127/actual-workflow",
+      "started_at": "2026-11-27T14:54:43.206157+00:00",
+      "pid": 2848748,
+      "exit_code": 1,
+      "finished_at": "2026-11-27T14:54:43.233011+00:00"
+    },
+    {
+      "name": "actual-workflow-stale-sbom",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/release-asset-gate-20261127/actual-workflow",
+      "started_at": "2026-11-27T14:54:43.316179+00:00",
+      "pid": 2848752,
+      "exit_code": 1,
+      "finished_at": "2026-11-27T14:54:43.346556+00:00"
+    }
+  ],
+  "recorded_processes_exited": true,
+  "files": [
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/actionlint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/actual-workflow-stale-sbom.log",
+      "sha256": "8f5ec9e1db116842939877556d02e13481454e3e8019144af1027003037f7053",
+      "bytes": 57
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/actual-workflow-stale-sdk.log",
+      "sha256": "e7ca9085b2ac1be1ab842b99fd74672f8656a824aea78bce0d4bf26c23f6bf98",
+      "bytes": 88
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/actual-workflow-valid.log",
+      "sha256": "ce60a1f03a6d5a6e66fcc1a472192d969e1f8a332e9252aa57e9754a0924afd3",
+      "bytes": 107
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/benchmark-overlap.json",
+      "sha256": "c30f1bcfd96174fa579372b8ed7ec022ccccc549cad024f332bd537579f7016e",
+      "bytes": 2733
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/boundaries.log",
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+      "bytes": 89
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/python.log",
+      "sha256": "f6af99b027c5e17991e602d9ebc3d50c836395814b5ff0c3e185a36205da32d2",
+      "bytes": 5627
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/result.json",
+      "sha256": "a43e4a50931f6d7b4d6e888dc2f06d43180a9e30256aea78f7f8e41406a72be4",
+      "bytes": 3761
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/source/.github/workflows/release.yml",
+      "sha256": "c22a589c1f2d655b678090a575c05a1dcaae0feed8a1725b2b1534278d802fad",
+      "bytes": 4556
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/source/.github/workflows/verify.yml",
+      "sha256": "0b3f7547b57b300d36cd8b2068698061e909ff3fe2455df069acc105235eb6e9",
+      "bytes": 4764
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/source/docs/RELEASING.md",
+      "sha256": "eeb0c6d7d84810e0deb9d17befde58b8bcf2370c55e6fe921e43989c6af4bb79",
+      "bytes": 4231
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/source/scripts/project_artifacts.py",
+      "sha256": "b91b1ddbe5cf36ad0ae0e206f20564fbd0eccab2e7a02ea290a075c316727931",
+      "bytes": 1897
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/source/scripts/test_verify_release_assets.py",
+      "sha256": "bdf6427352751becf61ac71c598894b7e414441adfa627e9ae887d8d93bb5ec0",
+      "bytes": 8039
+    },
+    {
+      "path": "docs/evidence/p11/release-asset-gate-20261127/source/scripts/verify_release_assets.py",
+      "sha256": "791818e71144aeb8e314dd720b5129721c39df843d479509da6066734f457953",
+      "bytes": 7674
+    }
+  ]
+}

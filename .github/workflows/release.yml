@@ -27,6 +27,7 @@ jobs:
       - name: Validate release version
         run: python scripts/project_artifacts.py --release-tag "$GITHUB_REF_NAME" --github-env "$GITHUB_ENV"
       - run: python -m unittest discover -s scripts -p test_project_artifacts.py -v
+      - run: python -m unittest discover -s scripts -p test_verify_release_assets.py -v
       - run: python scripts/check_boundaries.py
       - run: python -m unittest discover -s scripts -p test_audit_benchmark_evidence.py -v
       - run: python -m unittest discover -s scripts -p test_audit_arena_endurance.py -v
@@ -61,6 +62,9 @@ jobs:
           cp scripts/design_exchange.mjs scripts/arena_review_sign.mjs scripts/organization_signer.mjs scripts/organization_signer.example.json dist/
           cp docs/DESIGN_EXCHANGE.md docs/EXTENSION_SDK.md docs/ORGANIZATION_SIGNER.md docs/TRANSACTION_SAGAS.md docs/ARENA_CLUSTER.md dist/
           (cd dist && sha256sum StarGenesis.jar StarGenesis-Integrations-SDK.jar design_exchange.mjs arena_review_sign.mjs organization_signer.mjs organization_signer.example.json DESIGN_EXCHANGE.md EXTENSION_SDK.md ORGANIZATION_SIGNER.md TRANSACTION_SAGAS.md ARENA_CLUSTER.md bom.json bom.xml > SHA256SUMS.txt)
+      - name: Verify assembled release assets
+        if: matrix.java == '21'
+        run: python scripts/verify_release_assets.py --release-tag "$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v4
         if: matrix.java == '21'
         with:

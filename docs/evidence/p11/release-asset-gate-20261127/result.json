@@ -1,0 +1,108 @@
+{
+  "passed": true,
+  "base_commit": "0b409d54ff3e1de84460f75d3c89a47c3953ac19",
+  "started_at": "2026-11-27T14:54:42.934962+00:00",
+  "finished_at": "2026-11-27T14:54:43.349344+00:00",
+  "checks": [
+    {
+      "name": "python",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "/home/add/stargenesis",
+      "started_at": "2026-11-27T14:54:42.934962+00:00",
+      "pid": 2848731,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.151359+00:00"
+    },
+    {
+      "name": "actionlint",
+      "command": [
+        "/home/add/stargenesis/.work/project-artifacts-20261127/bin/actionlint",
+        ".github/workflows/verify.yml",
+        ".github/workflows/release.yml"
+      ],
+      "cwd": "/home/add/stargenesis",
+      "started_at": "2026-11-27T14:54:43.151412+00:00",
+      "pid": 2848737,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.153301+00:00"
+    },
+    {
+      "name": "boundaries",
+      "command": [
+        "python3",
+        "scripts/check_boundaries.py"
+      ],
+      "cwd": "/home/add/stargenesis",
+      "started_at": "2026-11-27T14:54:43.153306+00:00",
+      "pid": 2848742,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.168670+00:00"
+    },
+    {
+      "name": "actual-workflow-valid",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/release-asset-gate-20261127/actual-workflow",
+      "started_at": "2026-11-27T14:54:43.172661+00:00",
+      "pid": 2848744,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T14:54:43.203468+00:00"
+    },
+    {
+      "name": "actual-workflow-stale-sdk",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/release-asset-gate-20261127/actual-workflow",
+      "started_at": "2026-11-27T14:54:43.206157+00:00",
+      "pid": 2848748,
+      "exit_code": 1,
+      "finished_at": "2026-11-27T14:54:43.233011+00:00"
+    },
+    {
+      "name": "actual-workflow-stale-sbom",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\""
+      ],
+      "cwd": "/home/add/stargenesis/.work/release-asset-gate-20261127/actual-workflow",
+      "started_at": "2026-11-27T14:54:43.316179+00:00",
+      "pid": 2848752,
+      "exit_code": 1,
+      "finished_at": "2026-11-27T14:54:43.346556+00:00"
+    }
+  ],
+  "python_tests": 32,
+  "new_python_tests": 8,
+  "actual_workflow_command": "python scripts/verify_release_assets.py --release-tag \"$GITHUB_REF_NAME\"",
+  "checksums_recomputed_for_negative_cases": true,
+  "rehearsal_evidence": "docs/evidence/p11/release-rehearsal-20261127.json",
+  "source_files": {
+    "scripts/verify_release_assets.py": "791818e71144aeb8e314dd720b5129721c39df843d479509da6066734f457953",
+    "scripts/test_verify_release_assets.py": "bdf6427352751becf61ac71c598894b7e414441adfa627e9ae887d8d93bb5ec0",
+    "scripts/project_artifacts.py": "b91b1ddbe5cf36ad0ae0e206f20564fbd0eccab2e7a02ea290a075c316727931",
+    ".github/workflows/release.yml": "c22a589c1f2d655b678090a575c05a1dcaae0feed8a1725b2b1534278d802fad",
+    ".github/workflows/verify.yml": "0b3f7547b57b300d36cd8b2068698061e909ff3fe2455df069acc105235eb6e9"
+  },
+  "production_java_changed": false,
+  "scope": "Local pre-upload validation, not a GitHub workflow execution or release. Negative cases use disposable copies of actual assembled artifacts."
+}
