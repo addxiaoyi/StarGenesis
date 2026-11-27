@@ -58,6 +58,7 @@ final class SharedEcologyMenu implements Listener {
             player.closeInventory();
             return;
         }
+        if (!storageAvailable(player)) return;
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
         switch (holder.screen) {
@@ -210,10 +211,20 @@ final class SharedEcologyMenu implements Listener {
     }
 
     private void openInventory(Player player, SharedHolder holder, String title) {
+        if (!storageAvailable(player)) return;
         Inventory inventory = Bukkit.createInventory(holder, SIZE, Component.text(title));
         holder.inventory = inventory;
         inventory.setContents(render(holder));
         player.openInventory(inventory);
+    }
+
+    private boolean storageAvailable(Player player) {
+        try { service.requireAvailable(); return true; }
+        catch (EcologyGroupStore.CommitUncertainException failure) {
+            player.sendMessage(Component.text(EcologyGroupStore.failureMessage(failure)));
+            player.closeInventory();
+            return false;
+        }
     }
 
     private ItemStack[] render(SharedHolder holder) {

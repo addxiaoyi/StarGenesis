@@ -22,11 +22,18 @@ final class SharedEcologyCommands {
     private final Map<UUID, EcologyGroupRecord> groups = new HashMap<>();
 
     SharedEcologyCommands(Path dataDirectory) throws IOException {
-        store = new EcologyGroupStore(Objects.requireNonNull(dataDirectory, "dataDirectory"));
+        this(new EcologyGroupStore(Objects.requireNonNull(dataDirectory, "dataDirectory")));
+    }
+
+    SharedEcologyCommands(EcologyGroupStore store) throws IOException {
+        this.store = Objects.requireNonNull(store, "store");
         for (EcologyGroupRecord group : store.loadAll()) groups.put(group.id(), group);
     }
 
+    void requireAvailable() throws EcologyGroupStore.CommitUncertainException { store.requireAvailable(); }
+
     String execute(UUID actorId, String[] arguments) throws IOException {
+        store.requireAvailable();
         Objects.requireNonNull(actorId, "actorId");
         Objects.requireNonNull(arguments, "arguments");
         if (arguments.length == 0) throw new IllegalArgumentException(usage());
@@ -43,7 +50,8 @@ final class SharedEcologyCommands {
         };
     }
 
-    List<EcologyGroupRecord> groupsFor(UUID actorId) {
+    List<EcologyGroupRecord> groupsFor(UUID actorId) throws IOException {
+        store.requireAvailable();
         Objects.requireNonNull(actorId, "actorId");
         return groups.values().stream()
                 .filter(group -> group.contains(actorId))
@@ -68,7 +76,7 @@ final class SharedEcologyCommands {
         return "共享生态组已创建，组 ID " + groupId + "。你是所有者，可邀请最多 7 位成员。";
     }
 
-    private String list(UUID actorId, String[] arguments) {
+    private String list(UUID actorId, String[] arguments) throws IOException {
         if (arguments.length > 2) throw new IllegalArgumentException("Usage: /genesis ecosystem share list [page]");
         List<EcologyGroupRecord> joined = groupsFor(actorId);
         if (joined.isEmpty()) return "你还没有加入共享生态组。";

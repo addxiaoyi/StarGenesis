@@ -33,11 +33,16 @@ final class SharedEcologyService {
 
     SharedEcologyService(Path dataDirectory, Consumer<Runnable> scheduler, Supplier<List<OnlineMember>> onlineMembers,
                         Consumer<String> warning, PlayerRequestGate requests) throws IOException {
+        this(new EcologyGroupStore(dataDirectory), scheduler, onlineMembers, warning, requests);
+    }
+
+    SharedEcologyService(EcologyGroupStore store, Consumer<Runnable> scheduler, Supplier<List<OnlineMember>> onlineMembers,
+                        Consumer<String> warning, PlayerRequestGate requests) throws IOException {
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.onlineMembers = Objects.requireNonNull(onlineMembers, "onlineMembers");
         this.warning = Objects.requireNonNull(warning, "warning");
         this.requests = Objects.requireNonNull(requests, "requests");
-        commands = new SharedEcologyCommands(dataDirectory);
+        commands = new SharedEcologyCommands(store);
     }
 
     void execute(UUID actorId, String[] arguments, Consumer<String> reply) {
@@ -49,8 +54,9 @@ final class SharedEcologyService {
             try {
                 message = commands.execute(actorId, copiedArguments);
             } catch (IOException failure) {
-                warning.accept("Shared ecology state was not committed: " + failure.getMessage());
-                message = "共享生态未保存，旧状态仍有效：" + failure.getMessage();
+                warning.accept((failure instanceof EcologyGroupStore.CommitUncertainException
+                        ? "Shared ecology storage paused: " : "Shared ecology state was not committed: ") + failure.getMessage());
+                message = EcologyGroupStore.failureMessage(failure);
             } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
                 message = "共享生态操作未完成：" + failure.getMessage();
             }
@@ -62,12 +68,19 @@ final class SharedEcologyService {
         Objects.requireNonNull(actorId, "actorId");
         Objects.requireNonNull(reply, "reply");
         Objects.requireNonNull(rejected, "rejected");
-        schedule(actorId, () -> reply.accept(new View(commands.groupsFor(actorId), onlineMembers.get())), rejected);
+        schedule(actorId, () -> {
+            final List<EcologyGroupRecord> groups;
+            try { groups = commands.groupsFor(actorId); }
+            catch (IOException failure) { rejected.accept(EcologyGroupStore.failureMessage(failure)); return; }
+            reply.accept(new View(groups, onlineMembers.get()));
+        }, rejected);
     }
 
     void close() {
         requests.close();
     }
+
+    void requireAvailable() throws EcologyGroupStore.CommitUncertainException { commands.requireAvailable(); }
 
     private void schedule(UUID actorId, Runnable work, Consumer<String> rejected) {
         try {
