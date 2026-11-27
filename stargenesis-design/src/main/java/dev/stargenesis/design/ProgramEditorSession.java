@@ -155,6 +155,44 @@ public final class ProgramEditorSession {
         return added;
     }
 
+    /** Patch an existing node without changing its operation, types, ID or downstream graph. */
+    public void updateParameters(String nodeId, Map<String, String> changes) {
+        requireEditPermission();
+        Program.Node existing = requireNode(nodeId);
+        changes = Map.copyOf(changes);
+        if (changes.isEmpty() || !existing.parameters().keySet().containsAll(changes.keySet()))
+            throw new IllegalArgumentException("Specify existing parameters of node " + nodeId);
+        Map<String, String> parameters = new LinkedHashMap<>(existing.parameters());
+        parameters.putAll(changes);
+        Program.Node updated = node(existing.id(), existing.operation(), existing.inputType(), existing.outputType(), parameters);
+        List<Program.Node> nodes = draft.nodes().stream().map(n -> n.id().equals(nodeId) ? updated : n).toList();
+        Program candidate = new Program(draft.metadata(), nodes, draft.edges(), draft.maxInstructionsPerStep());
+        compile(candidate);
+        accept(candidate);
+    }
+
+    /** Replace incoming edges in operand order; the complete candidate must remain a typed DAG. */
+    public void replaceInputs(String nodeId, List<String> inputIds) {
+        requireEditPermission();
+        Program.Node target = requireNode(nodeId);
+        inputIds = List.copyOf(inputIds);
+        if (inputIds.size() != inputCount(target.operation()))
+            throw new IllegalArgumentException("Select the exact number of typed input nodes for " + target.operation());
+        List<String> previous = draft.edges().stream().filter(e -> e.to().equals(nodeId)).map(Program.Edge::from).toList();
+        if (previous.equals(inputIds)) return;
+        List<Program.Edge> edges = new ArrayList<>(draft.edges().stream().filter(e -> !e.to().equals(nodeId)).toList());
+        inputIds.forEach(id -> edges.add(new Program.Edge(id, nodeId)));
+        Program candidate = new Program(draft.metadata(), draft.nodes(), edges, draft.maxInstructionsPerStep());
+        compile(candidate);
+        accept(candidate);
+    }
+
+    private Program.Node requireNode(String nodeId) {
+        Program.Node node = index(draft).get(nodeId);
+        if (node == null) throw new IllegalArgumentException("Unknown program node " + nodeId);
+        return node;
+    }
+
     public void remove(String nodeId) {
         requireEditPermission();
         Map<String, Program.Node> existing = index(draft);

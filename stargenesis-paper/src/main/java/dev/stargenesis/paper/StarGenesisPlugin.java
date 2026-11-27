@@ -227,7 +227,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 if (args.length == 2 && args[0].equalsIgnoreCase("assemble") && sender.hasPermission("stargenesis.blueprint"))
                     options = List.of("reset");
                 if (args.length == 2 && args[0].equalsIgnoreCase("program") && sender.hasPermission("stargenesis.program"))
-                    options = List.of("reset", "run", "debug");
+                    options = List.of("reset", "run", "debug", "params", "inputs");
                 if (args.length == 2 && args[0].equalsIgnoreCase("protocol") && sender.hasPermission("stargenesis.protocol"))
                     options = List.of("send", "inbox", "reset");
                 if (args.length == 2 && args[0].equalsIgnoreCase("ecosystem") && sender.hasPermission("stargenesis.ecosystem"))
@@ -768,8 +768,10 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 programEditor.runSaved(player);
             } else if (args.length == 2 && args[1].equalsIgnoreCase("debug")) {
                 programEditor.debugSaved(player);
+            } else if (args.length >= 2 && (args[1].equalsIgnoreCase("params") || args[1].equalsIgnoreCase("inputs"))) {
+                programEditor.editDraft(player, args);
             } else {
-                sender.sendMessage("Usage: /genesis program [reset|run|debug]");
+                sender.sendMessage("Usage: /genesis program [reset|run|debug|params|inputs]");
             }
         } else if (sub.equals("protocol")) {
             if (!(sender instanceof Player player)) {
@@ -843,6 +845,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("/genesis blueprint [reset] - edit, preview and save your private blueprint");
             sender.sendMessage("/genesis assemble [reset] - assemble the saved blueprint in a private virtual workbench");
             sender.sendMessage("/genesis program [reset|run|debug] - edit, compile, run or debug your private typed behavior graph");
+            sender.sendMessage("/genesis program params <node> <key=value>... | inputs <node> [sources...] - edit existing graph nodes");
             sender.sendMessage("/genesis protocol - unlock and equip a public protocol chip");
             sender.sendMessage("/genesis ecosystem [reset] - inspect and advance your private closed ecosystem");
             sender.sendMessage("/genesis ecosystem share menu - open the shared ecology Inventory");

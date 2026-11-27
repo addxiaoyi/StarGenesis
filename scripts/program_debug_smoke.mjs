@@ -15,7 +15,7 @@ import { main as designTool } from './design_exchange.mjs'
 const { values: args } = parseArgs({ options: {
   kind: { type: 'string' }, java: { type: 'string' }, 'server-jar': { type: 'string' },
   'plugin-jar': { type: 'string' }, 'runtime-directory': { type: 'string' }, directory: { type: 'string' },
-  result: { type: 'string' }, eula: { type: 'string' }, 'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
+  result: { type: 'string' }, 'node-edits': { type: 'boolean', default: false }, eula: { type: 'string' }, 'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
 } })
 for (const key of ['kind', 'java', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula']) assert.ok(args[key], `Missing --${key}`)
 assert.ok(['paper', 'folia'].includes(args.kind))
@@ -32,9 +32,9 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const names = ['SgDebugOwner', 'SgDebugPeer'], owners = names.map(offlinePlayerUuid)
 const recordPath = (domain = 'laboratory', who = 0) => join(data, 'player-state', owners[who], `${domain}.state`)
 const recordHash = (domain = 'laboratory', who = 0) => sha(readFileSync(recordPath(domain, who)))
-const result = { phase: 'P3 player program debugger', kind: args.kind, lifecycle: 'running', passed: false,
+const result = { phase: args['node-edits'] ? 'P3 player program node editing and debugger' : 'P3 player program debugger', kind: args.kind, lifecycle: 'running', passed: false,
   started_at: new Date().toISOString(), checks: {}, lifecycles: [], owners, checkpoints: {}, views: {},
-  script_sha256: sha(readFileSync(fileURLToPath(import.meta.url))), plugin_sha256: sha(readFileSync(pluginJar)),
+  script_sha256: sha(readFileSync(fileURLToPath(import.meta.url))), plugin_sha256: sha(readFileSync(pluginJar)), node_edits: args['node-edits'], program_checkpoints: {},
   server_sha256: sha(readFileSync(serverJar)), scope: 'Two non-operator offline clients on a shared Linux host. '
     + 'The starter is created/saved with real editor clicks. Synthetic sealed 47-node and error programs are installed in the isolated owner record for paging/error checks. '
     + 'Only this test JVM is killed. No human, physical power-loss or performance acceptance.' }
@@ -64,6 +64,7 @@ async function open(bot, command, title) {
   await sleep(80); assert.ok(JSON.stringify(bot.currentWindow.title).includes(title))
 }
 async function command(bot, command, expected) {
+  if (args['node-edits']) await sleep(1100) // Respect the server's normal command-spam limit.
   const before = bot.messages.length; bot.chat(`/genesis ${command}`)
   await until(() => bot.messages.slice(before).some(text => text.includes(expected)), command)
 }
@@ -91,8 +92,9 @@ async function startServer() {
     const bot = createBot({ host: '127.0.0.1', port, username: name, auth: 'offline', version: '1.21.11' })
     bots.push(bot); bot.messages = []; bot.windows = 0; bot.contents = 0
     monitorBenchmarkBot(bot, name, { events: [] }, () => closing, fail)
+    bot.on('message', message => { if (args['node-edits']) appendFileSync(join(directory, 'chat-components.ndjson'), JSON.stringify({ player: name, message: message.json }) + '\n') });
     bot.on('messagestr', message => { bot.messages.push(message); appendFileSync(commandLog, `${name} < ${message}\n`) })
-    bot.on('windowOpen', () => bot.windows++); bot._client.on('window_items', () => bot.contents++)
+    bot.on('windowOpen', () => bot.windows++); bot._client.on('window_items', () => bot.contents++); bot._client.on('set_slot', () => bot.contents++)
     await waitForBenchmarkBot(bot, name)
     assert.equal(bot.player.uuid, offlinePlayerUuid(name))
   }
@@ -137,6 +139,95 @@ function installProgram(name, nodes, edges, budget = 64) {
   int(0x53475053); int(1); parts.push(Buffer.from(owners[0].replaceAll('-', ''), 'hex')); utf('program'); int(map.size)
   for (const [key, value] of [...map].sort(([a], [b]) => a.localeCompare(b))) { utf(key); int(value.length); parts.push(value) }
   const payload = Buffer.concat(parts); writeFileSync(recordPath('program'), Buffer.concat([payload, createHash('sha256').update(payload).digest()]))
+}
+function captureProgram(name) {
+  const bytes = readFileSync(recordPath('program')); result.program_checkpoints[name] = sha(bytes)
+  mkdirSync(join(directory, 'program-checkpoints'), { recursive: true })
+  writeFileSync(join(directory, 'program-checkpoints', `${name}.state`), bytes)
+}
+const savedProgram = () => fields().get('program-saved-v1')
+async function nodeEditing() {
+  let owner = bots[0]
+  const labHash = recordHash(), initialSaved = savedProgram()
+  await open(owner, 'program', '有限行为图编辑器'); captureProgram('initial')
+  await botRightClick(owner, 0)
+  await until(() => !owner.currentWindow, 'right-click closes inventory')
+  check('node_edit_right_click_suggests_current_parameters', owner.messages.some(s => s.includes('program params sense_resource field=resource_here')))
+  await command(owner, 'program params sense_resource field=inventory', '行为图草稿已更新')
+  captureProgram('parameters')
+  check('node_edit_changes_draft_preserving_saved_program_and_lab', savedProgram().equals(initialSaved) && recordHash() === labHash)
+  await open(owner, 'program', '有限行为图编辑器')
+  assert.ok(textAt(owner, 0).includes('inventory')); assert.ok(textAt(owner, 1).includes('sense_resource'))
+  const beforeInvalid = recordHash('program')
+  for (const suffix of ['params sense_resource field=x', 'params sense_resource field=missing',
+    'params sense_resource field=inventory field=shared_stock', 'params sense_resource field=',
+    'params sense_resource command=op', 'params missing field=inventory', 'inputs harvest harvest', 'inputs harvest']) {
+    await command(owner, `program ${suffix}`, '行为图操作未应用')
+    assert.equal(recordHash('program'), beforeInvalid)
+  }
+  check('node_edit_invalid_parameters_types_keys_arity_keep_record')
+  deniedMode = statSync(dirname(recordPath())).mode & 0o777; chmodSync(dirname(recordPath()), 0o555)
+  try { await command(owner, 'program params sense_resource field=shared_stock', '行为图操作未应用') } finally { restoreWrites() }
+  check('node_edit_write_failure_keeps_draft_and_open_menu', recordHash('program') === beforeInvalid && textAt(owner, 0).includes('inventory'))
+  await command(owner, 'program params sense_resource field=shared_stock', '行为图草稿已更新')
+  await until(() => textAt(owner, 0).includes('shared_stock'), 'parameter menu refresh')
+  check('node_edit_retry_refreshes_open_inventory', textAt(owner, 0).includes('shared_stock')); captureProgram('retry')
+  await click(owner, 50)
+  check('node_edit_undo_restores_previous_parameter', textAt(owner, 0).includes('inventory'))
+  async function operation(name) {
+    for (let i = 0; i < 26 && !textAt(owner, 45).startsWith(`操作 ${name}\n`); i++) await click(owner, 45)
+    assert.ok(textAt(owner, 45).startsWith(`操作 ${name}\n`))
+  }
+  await operation('CONSTANT'); await click(owner, 46); await click(owner, 46)
+  assert.ok(textAt(owner, 2).includes('node_1')); assert.ok(textAt(owner, 3).includes('node_2'))
+  await command(owner, 'program params node_1 value=19', '行为图草稿已更新')
+  await command(owner, 'program params node_2 value=6', '行为图草稿已更新')
+  await operation('SUBTRACT'); await click(owner, 2); await click(owner, 3); await click(owner, 47)
+  await operation('ABS'); await click(owner, 4)
+  check('node_edit_builds_arithmetic_with_existing_editor', textAt(owner, 4).includes('SUBTRACT') && textAt(owner, 5).includes('ABS'))
+  await command(owner, 'program inputs node_3 node_2 node_1', '行为图草稿已更新')
+  await until(() => textAt(owner, 4).includes('[node_2, node_1]'), 'rewired menu refresh')
+  check('node_edit_rewire_retains_downstream_and_operand_order', textAt(owner, 4).includes('[node_2, node_1]') && textAt(owner, 5).includes('[node_3]'))
+  captureProgram('rewired')
+  const validDraft = recordHash('program')
+  for (const suffix of ['inputs node_3 node_1 node_1', 'inputs node_3 node_4 node_1',
+    'inputs node_3 node_3 node_1', 'inputs node_3 sense_resource node_1', 'inputs node_3 missing node_1']) {
+    await command(owner, `program ${suffix}`, '行为图操作未应用'); assert.equal(recordHash('program'), validDraft)
+  }
+  check('node_edit_cycles_duplicate_unknown_and_wrong_type_rejected')
+  await click(owner, 52, 'Compile preview the current program before saving')
+  check('node_edit_requires_new_preview_before_save', recordHash('program') === validDraft && savedProgram().equals(initialSaved))
+  await click(owner, 51, '编译成功')
+  const previewed = recordHash('program')
+  deniedMode = statSync(dirname(recordPath())).mode & 0o777; chmodSync(dirname(recordPath()), 0o555)
+  try { await click(owner, 52, '行为图操作未应用') } finally { restoreWrites() }
+  check('node_edit_failed_save_keeps_preview_and_original_saved', recordHash('program') === previewed && savedProgram().equals(initialSaved))
+  await click(owner, 52, '行为图已编译验证并保存'); captureProgram('committed')
+  check('node_edit_retry_saves_complete_graph', !savedProgram().equals(initialSaved) && JSON.parse(savedProgram()).nodes.length === 6)
+  await open(owner, 'program debug', '行为图单步调试器'); await click(owner, 47)
+  const nodes = owner.currentWindow.slots.slice(0, 45).map(inventoryItemText)
+  check('node_edit_debugger_executes_reversed_subtraction', nodes.some(s => s.includes('node_3') && s.includes('IntegerValue[value=-13]'))
+    && nodes.some(s => s.includes('node_4') && s.includes('IntegerValue[value=13]')))
+  captureView('edited-program', owner)
+  await open(owner, 'program', '有限行为图编辑器')
+  await command(owner, 'program params node_1 value=30', '行为图草稿已更新')
+  captureProgram('before-edit-crash'); const beforeCrash = recordHash('program')
+  await stopServer(true); await startServer(); owner = bots[0]
+  check('node_edit_crash_preserves_saved_draft_and_undo', recordHash('program') === beforeCrash)
+  captureProgram('recovered'); await open(owner, 'program', '有限行为图编辑器')
+  assert.ok(textAt(owner, 2).includes('30'))
+  await click(owner, 50); captureProgram('undone')
+  check('node_edit_undo_after_restart_restores_committed_value', textAt(owner, 2).includes('19'))
+  await click(owner, 51, '编译成功'); await click(owner, 52, '行为图已编译验证并保存'); captureProgram('final')
+  await open(bots[1], 'program', '有限行为图编辑器')
+  const peerBefore = recordHash('program', 1), ownerBefore = recordHash('program')
+  await command(bots[1], 'program params node_1 value=99', '行为图操作未应用')
+  check('node_edit_peer_cannot_target_owners_nodes', recordHash('program', 1) === peerBefore && recordHash('program') === ownerBefore)
+  check('node_edit_never_changes_laboratory', recordHash() === labHash)
+}
+async function botRightClick(bot, slot) {
+  appendFileSync(commandLog, `${bot.username} > right-click ${slot}\n`)
+  await bot.clickWindow(slot, 1, 0)
 }
 try {
   mkdirSync(data, { recursive: true }); mkdirSync(join(directory, 'checkpoints')); writeBenchmarkResult(resultPath, result)
@@ -199,7 +290,9 @@ try {
   check('new_debugger_can_commit_after_crash'); check('peer_laboratory_is_unchanged', recordHash('laboratory', 1) === peer)
   check('saved_program_is_unchanged', readFileSync(recordPath('program')).equals(saved))
   check('real_settlement_remains_disabled', /allow-real-settlement:\s*false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
-  await stopServer(); check('owned_lifecycles_exit', result.lifecycles.length === 2 && result.lifecycles[0].signal === 'SIGKILL' && result.lifecycles[1].exit_code === 0)
+  if (args['node-edits']) await nodeEditing()
+  await stopServer(); check('owned_lifecycles_exit', result.lifecycles.length === (args['node-edits'] ? 3 : 2)
+    && result.lifecycles.slice(0, -1).every(run => run.signal === 'SIGKILL') && result.lifecycles.at(-1).exit_code === 0)
   result.passed = Object.values(result.checks).every(Boolean)
 } catch (error) { result.error = error.stack ?? String(error); process.exitCode = 1 }
 finally {

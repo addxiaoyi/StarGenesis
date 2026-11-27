@@ -1,0 +1,578 @@
+{
+  "phase": "P3 editable node parameters and ordered input rewiring",
+  "checked_at": "2026-11-27T09:57:15.399288+00:00",
+  "base_commit": "92a1b2274e7b41229986a73081f5955d2a208f86",
+  "new_java_tests": 11,
+  "targeted_tests": 25,
+  "changes": [
+    "Right-click nodes to suggest editable commands with current parameter values and operand order.",
+    "Patch existing typed parameters as one operation; replace incoming edges in explicit operand order without dropping downstream nodes.",
+    "Reject invalid keys, values, arity, types, duplicate inputs and cycles before modifying the draft; same-value changes preserve previews.",
+    "Persist only the player draft until explicit compile/save; support undo, write-failure retry, open-menu refresh and crash recovery."
+  ],
+  "compatibility": "Program and editor checkpoint formats, operation/type signatures, node budgets and saved-program execution remain unchanged.",
+  "builds": {
+    "21": {
+      "counts": {
+        "tests": 768,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "0cc368587e31950d009c479b542836c74d1ff86ca5298abca05016af909e5b0a",
+      "signing_and_interoperability": 85,
+      "changed_jar_entries": [
+        "dev/stargenesis/design/ProgramEditorSession$NodeSpec.class",
+        "dev/stargenesis/design/ProgramEditorSession.class",
+        "dev/stargenesis/paper/ProgramDraftEdit.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$1.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$ProgramHolder.class",
+        "dev/stargenesis/paper/ProgramEditorMenu.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ]
+    },
+    "25": {
+      "counts": {
+        "tests": 768,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "6e64bcc307bbba707c06632fc6c8743aa28399eee1c3db9ce04c6888c3f76ee8",
+      "signing_and_interoperability": 85,
+      "changed_jar_entries": [
+        "dev/stargenesis/design/ProgramEditorSession$NodeSpec.class",
+        "dev/stargenesis/design/ProgramEditorSession.class",
+        "dev/stargenesis/paper/ProgramDraftEdit.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$1.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$ProgramHolder.class",
+        "dev/stargenesis/paper/ProgramEditorMenu.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ]
+    }
+  },
+  "node_tests": 50,
+  "python_auditor_tests": 18,
+  "module_boundaries": "passed",
+  "runtime": [
+    {
+      "kind": "paper",
+      "attempt": "04",
+      "checks": 35,
+      "passed": true,
+      "processes": 3,
+      "command": "node scripts/program_debug_smoke.mjs --kind paper --java /usr/lib/jvm/java-21-openjdk-amd64/bin/java --server-jar /home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --plugin-jar /home/add/stargenesis/.work/program-node-edit-20261127/java21.jar --runtime-directory /home/add/StarGenesis/.work/workshop-final-console-paper --directory /home/add/stargenesis/.work/program-node-edit-20261127/paper-04 --result /home/add/stargenesis/.work/program-node-edit-20261127/paper-04.json --eula /home/add/StarGenesis/.work/workshop-final-console-paper/eula.txt --node-edits",
+      "actual_harness": "paper/runtime-script.mjs",
+      "independent_program_review": {
+        "consistent": true,
+        "checkpoints": 9,
+        "independently_verified_design_hashes": 40,
+        "rewired_subtraction": -13,
+        "downstream_absolute": 13,
+        "persisted_pending_subtraction": -24,
+        "recovered_bytes_equal": true,
+        "undo_restores_committed_graph": true,
+        "suggestion_event_verified": true,
+        "scope": "Recorded SENSE/HARVEST/CONSTANT/SUBTRACT/ABS graph fixtures; no human usability acceptance."
+      },
+      "independent_replay_review": {
+        "consistent": true,
+        "checkpoints": 5,
+        "recomputed_grid_hashes": 10,
+        "independently_replayed_frames": 8,
+        "view_transcripts": 6,
+        "runtime_checks": 35,
+        "snapshots": {
+          "before": {
+            "tick": 0,
+            "state_hash": "e3aca42964b5edacba50daa60cb233ee83ad565ab5129b85c13d3b3eaa9583e7",
+            "total_resources": 33,
+            "inventory": 0,
+            "frames": []
+          },
+          "applied": {
+            "tick": 1,
+            "state_hash": "d0b41f8821f25aea1031d11d67773c9355aea6164bfe1bd75f694a55f71e463d",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              }
+            ]
+          },
+          "advanced": {
+            "tick": 2,
+            "state_hash": "90720d8dd653d13bc59b3f75e758cead5f05c15743e1624aebd5281bbbf9eae1",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              }
+            ]
+          },
+          "before-crash": {
+            "tick": 2,
+            "state_hash": "90720d8dd653d13bc59b3f75e758cead5f05c15743e1624aebd5281bbbf9eae1",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              }
+            ]
+          },
+          "recovered-applied": {
+            "tick": 3,
+            "state_hash": "f877cb4dbcdc1626aed47cbb5f774d1729d28500af1028b66b549e50d2ecfe77",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              },
+              {
+                "tick": 2,
+                "actions": []
+              }
+            ]
+          }
+        },
+        "scope": "Recorded single-agent gather and empty-frame fixtures only; no human, physical power-loss or performance acceptance."
+      }
+    },
+    {
+      "kind": "folia",
+      "attempt": "03",
+      "checks": 35,
+      "passed": true,
+      "processes": 3,
+      "command": "node scripts/program_debug_smoke.mjs --kind folia --java /usr/lib/jvm/java-21-openjdk-amd64/bin/java --server-jar /home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar --plugin-jar /home/add/stargenesis/.work/program-node-edit-20261127/java21.jar --runtime-directory /home/add/StarGenesis/.work/workshop-final-console-folia --directory /home/add/stargenesis/.work/program-node-edit-20261127/folia-03 --result /home/add/stargenesis/.work/program-node-edit-20261127/folia-03.json --eula /home/add/StarGenesis/.work/workshop-final-console-folia/eula.txt --node-edits",
+      "actual_harness": "folia/runtime-script.mjs",
+      "independent_program_review": {
+        "consistent": true,
+        "checkpoints": 9,
+        "independently_verified_design_hashes": 40,
+        "rewired_subtraction": -13,
+        "downstream_absolute": 13,
+        "persisted_pending_subtraction": -24,
+        "recovered_bytes_equal": true,
+        "undo_restores_committed_graph": true,
+        "suggestion_event_verified": true,
+        "scope": "Recorded SENSE/HARVEST/CONSTANT/SUBTRACT/ABS graph fixtures; no human usability acceptance."
+      },
+      "independent_replay_review": {
+        "consistent": true,
+        "checkpoints": 5,
+        "recomputed_grid_hashes": 10,
+        "independently_replayed_frames": 8,
+        "view_transcripts": 6,
+        "runtime_checks": 35,
+        "snapshots": {
+          "before": {
+            "tick": 0,
+            "state_hash": "e3aca42964b5edacba50daa60cb233ee83ad565ab5129b85c13d3b3eaa9583e7",
+            "total_resources": 33,
+            "inventory": 0,
+            "frames": []
+          },
+          "applied": {
+            "tick": 1,
+            "state_hash": "d0b41f8821f25aea1031d11d67773c9355aea6164bfe1bd75f694a55f71e463d",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              }
+            ]
+          },
+          "advanced": {
+            "tick": 2,
+            "state_hash": "90720d8dd653d13bc59b3f75e758cead5f05c15743e1624aebd5281bbbf9eae1",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              }
+            ]
+          },
+          "before-crash": {
+            "tick": 2,
+            "state_hash": "90720d8dd653d13bc59b3f75e758cead5f05c15743e1624aebd5281bbbf9eae1",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              }
+            ]
+          },
+          "recovered-applied": {
+            "tick": 3,
+            "state_hash": "f877cb4dbcdc1626aed47cbb5f774d1729d28500af1028b66b549e50d2ecfe77",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              },
+              {
+                "tick": 2,
+                "actions": []
+              }
+            ]
+          }
+        },
+        "scope": "Recorded single-agent gather and empty-frame fixtures only; no human, physical power-loss or performance acceptance."
+      }
+    }
+  ],
+  "failures": [
+    {
+      "attempt": "paper-01",
+      "reason": "Initial command burst hit the unchanged server command-spam limit.",
+      "preserved": "failed-attempts/paper-01"
+    },
+    {
+      "attempt": "folia-01",
+      "reason": "Initial command burst hit the unchanged server command-spam limit.",
+      "preserved": "failed-attempts/folia-01"
+    },
+    {
+      "attempt": "paper-02",
+      "reason": "Harness waited for a full inventory packet; undo succeeded and arrived through individual slot updates.",
+      "preserved": "failed-attempts/paper-02"
+    },
+    {
+      "attempt": "folia-02",
+      "reason": "Harness waited for a full inventory packet; undo succeeded and arrived through individual slot updates.",
+      "preserved": "failed-attempts/folia-02"
+    },
+    {
+      "attempt": "paper-03",
+      "reason": "Harness asserted the item contents immediately after the chat response, before the following slot update.",
+      "preserved": "failed-attempts/paper-03"
+    },
+    {
+      "attempt": "targeted-initial-failure",
+      "reason": "New test assumed MOVE was the last emitted action; stable node-ID topology also emits HARVEST. Corrected the assertion to select the MOVE action.",
+      "preserved": "targeted-initial-failure.log"
+    }
+  ],
+  "harness_correction": "Both servers passed the slot-aware harness. Final Paper additionally waits for the requested node text after successful parameter/rewire commands; Folia had already passed with the preceding harness, archived verbatim. Production JAR and workload are identical.",
+  "cleanup": {
+    "observed_pids": [
+      2124106,
+      2124178,
+      2126543,
+      2128554,
+      2128564,
+      2128639,
+      2128668,
+      2128701,
+      2128736,
+      2128743,
+      2128772,
+      2128816,
+      2128932,
+      2129005,
+      2129012,
+      2129045,
+      2129071,
+      2129102,
+      2129145,
+      2129175,
+      2129182,
+      2129209,
+      2129238,
+      2129265,
+      2129291,
+      2129425,
+      2129464,
+      2132465,
+      2132920,
+      2132969,
+      2133020,
+      2133070,
+      2133122,
+      2133148,
+      2133204,
+      2133257,
+      2133323,
+      2133419,
+      2133433,
+      2133485,
+      2133563,
+      2133637,
+      2133727,
+      2133751,
+      2133804,
+      2133839,
+      2133846,
+      2133871,
+      2133904,
+      2133931,
+      2133965,
+      2133972,
+      2133998,
+      2134038,
+      2134098,
+      2134137,
+      2134242,
+      2134249,
+      2134331,
+      2134391,
+      2134442,
+      2134497,
+      2134554,
+      2134604,
+      2134611,
+      2134637,
+      2134667,
+      2134718,
+      2134766,
+      2134817,
+      2134826,
+      2135224,
+      2135256,
+      2137010,
+      2137538,
+      2137597,
+      2137610,
+      2137851,
+      2137878,
+      2137910,
+      2137941,
+      2137983,
+      2137992,
+      2138020,
+      2138059,
+      2138086,
+      2138123,
+      2138131,
+      2138160,
+      2138202,
+      2138238,
+      2138310,
+      2138317,
+      2138348,
+      2138375,
+      2138566,
+      2138666,
+      2138766,
+      2139487,
+      2141104,
+      2143661,
+      2143662,
+      2143687,
+      2143688,
+      2144419,
+      2144497,
+      2145998,
+      2146989,
+      2146998,
+      2147701,
+      2148418
+    ],
+    "all_observed_processes_exited": true,
+    "runtime_jvms": 16,
+    "workers": 7,
+    "signature_workers_returned_exit_zero": true
+  },
+  "scope": [
+    "Shared Linux host, two non-OP offline Minecraft clients per server; original debugger flow plus graph built entirely with real editor clicks and editing commands.",
+    "Successful runs each include two owned JVM SIGKILLs and one normal shutdown; original server command-spam protection is unchanged.",
+    "Independent Python verifies 18 editor records, 80 canonical design hashes, ordered subtraction/ABS, saved/draft separation, undo history and a real suggest_command chat event.",
+    "Independent laboratory reviewer verifies 10 player records, 20 state hashes and 16 recorded replay frames; Paper/Folia corresponding program and lab bytes match."
+  ],
+  "limitations": [
+    "No human usability, physical power-loss or P11 performance acceptance.",
+    "Independent program reviewer covers recorded SENSE/HARVEST/CONSTANT/SUBTRACT/ABS fixtures, not arbitrary typed programs.",
+    "P9 published atomic/domain-bound upstream API remains unavailable; real settlement stays disabled.",
+    "P1–P11 acceptance gates remain open as recorded in PHASE_STATUS.md."
+  ],
+  "commands": {
+    "maven": "JAVA_HOME=<jdk> PATH=<jdk>/bin:$PATH MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2' sh mvnw -B -ntp '-DargLine=-Xmx192m -XX:ActiveProcessorCount=2' clean verify",
+    "signing": "SGDESIGN_JAVA=<jdk>/bin/java SGDESIGN_VALIDATOR_JAR=<frozen-jar> node --test scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs",
+    "node": "node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs",
+    "python": "python3 -m unittest discover -s scripts -p 'test_audit_*.py'",
+    "boundaries": "python3 scripts/check_boundaries.py",
+    "independent_program_review": "python3 docs/evidence/p3/node-editing-20261127/review_programs.py",
+    "independent_replay_review": "python3 docs/evidence/p3/node-editing-20261127/review_replays.py"
+  },
+  "files": {
+    "boundaries.log": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+    "failed-attempts/folia-01/chat-components.ndjson": "0ba2162bf257e8d7c5a260246070d648ff6f5bb4768a80144adadbf38b3491ac",
+    "failed-attempts/folia-01/commands.log": "7a05eb0595e6d389fdd3bfc14799775e8775573572655f1eec6c6e7bbf380018",
+    "failed-attempts/folia-01/program.state": "9dccd0b36dea446832a7a0c21fde780a7064636d6163ee1e4f81bca0f5218712",
+    "failed-attempts/folia-01/result.json": "c586747221a21cdd161a65d3dff6674ef52461e0568461a8bc1ad155ee9c04dc",
+    "failed-attempts/folia-01/runtime-script.mjs": "c6dfd8fd5335a041b0f1aa0e9ddf057798b1d023136520c6e29b550b4e5bacfa",
+    "failed-attempts/folia-01/server.log": "b99d690a6ae4cc97234af000ae74d79166c33d62c5076c391a225e5e651c7e7b",
+    "failed-attempts/folia-01/worker.log": "495e413c0cac12dbae7ba0a2ef954bae0dea3e3ef615c9f9933f022bda828282",
+    "failed-attempts/folia-02/chat-components.ndjson": "8eed5f6406a6377cff87a9beb05715906ab399a55bff4c5cfd8abcaf13670c3e",
+    "failed-attempts/folia-02/commands.log": "599d3438c24c4857a6cd1c0a5d291f367d4c0841afefe33f1fe8998b2b946b80",
+    "failed-attempts/folia-02/program.state": "9dccd0b36dea446832a7a0c21fde780a7064636d6163ee1e4f81bca0f5218712",
+    "failed-attempts/folia-02/result.json": "a27fa0b9896715c56e9205b66f500c1b6a120094297f651debadaf5597f3c25a",
+    "failed-attempts/folia-02/runtime-script.mjs": "427da8bea2a1950ae7474a7f021ca7b6a3e679e9ad2f4cf7e8f1f6ed346fb045",
+    "failed-attempts/folia-02/server.log": "3878c311c9c26d2f28e2de696498afd398359dd411efe033bee19db43dae5fff",
+    "failed-attempts/folia-02/worker.log": "efad1a41bea0b551f5c5961d9fc86511e64fc552623a243a3789f9a25acd1b2a",
+    "failed-attempts/paper-01/chat-components.ndjson": "8cd3a89c6622a9af26409df36b161193b47bedae91ff11856e5847a18e5aa092",
+    "failed-attempts/paper-01/commands.log": "0f71e8305426f5b264a68871f82d7c3e7bd1ee213213223f9dabd371f5a37352",
+    "failed-attempts/paper-01/program.state": "9dccd0b36dea446832a7a0c21fde780a7064636d6163ee1e4f81bca0f5218712",
+    "failed-attempts/paper-01/result.json": "43b85fcd6b9a1faddcbf8e545083f8e20a592224d2d31e2367568dd65128d8f6",
+    "failed-attempts/paper-01/runtime-script.mjs": "c6dfd8fd5335a041b0f1aa0e9ddf057798b1d023136520c6e29b550b4e5bacfa",
+    "failed-attempts/paper-01/server.log": "210fc086701abb86e2e46c7ba052bfac13f70e5e7b905cc1f370101f5c7ada11",
+    "failed-attempts/paper-01/worker.log": "49bfa473ba55ef22254010cbe12636ee9f8dba075559a5c2a71890610f23b269",
+    "failed-attempts/paper-02/chat-components.ndjson": "8eed5f6406a6377cff87a9beb05715906ab399a55bff4c5cfd8abcaf13670c3e",
+    "failed-attempts/paper-02/commands.log": "599d3438c24c4857a6cd1c0a5d291f367d4c0841afefe33f1fe8998b2b946b80",
+    "failed-attempts/paper-02/program.state": "9dccd0b36dea446832a7a0c21fde780a7064636d6163ee1e4f81bca0f5218712",
+    "failed-attempts/paper-02/result.json": "84253dcf122911cc689bfeed7a7149c4f2b27b69c0b44bb51a88da16a3449bed",
+    "failed-attempts/paper-02/runtime-script.mjs": "427da8bea2a1950ae7474a7f021ca7b6a3e679e9ad2f4cf7e8f1f6ed346fb045",
+    "failed-attempts/paper-02/server.log": "4744b2ea85957907447740d7cd1866967c2b438f940ed3a81505475377738667",
+    "failed-attempts/paper-02/worker.log": "5789f59ad9ce4cb0d737b70097ef33d292661a44d900e398bace5c99e2738e60",
+    "failed-attempts/paper-03/chat-components.ndjson": "8eed5f6406a6377cff87a9beb05715906ab399a55bff4c5cfd8abcaf13670c3e",
+    "failed-attempts/paper-03/commands.log": "56e744e486ff67d1fccf0fae74da30f9cf5b040fa6f97fe9540bf0ff20aaf1b2",
+    "failed-attempts/paper-03/program.state": "41a2989bcc12adda1543e77aaf3398966a35d20a8f79bbff0b6733b2c66e1638",
+    "failed-attempts/paper-03/result.json": "f8b560593370cc6367fd026b78918ff27c865bf756f9deaf5a35fabbf1323896",
+    "failed-attempts/paper-03/runtime-script.mjs": "dc76356a9a5f65789ea77293cbdc8c7280031dc5aa4c6909b1a77536b7066cd9",
+    "failed-attempts/paper-03/server.log": "19ff07a32d812fd6e5ed8d68ec34df8f78f37d97eb6a69707fd18a2acec533da",
+    "failed-attempts/paper-03/worker.log": "ad233c98058442445c0c1ce72a9b628afe14470179bea3475fe19e910da23af7",
+    "folia/chat-components.ndjson": "830f35cecec3a9d7cead0b3092b65d65732a083093422b6e86beaca833974d48",
+    "folia/checkpoints/advanced.state": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+    "folia/checkpoints/applied.state": "0882047aa432bb33b8a4ea350dda923541c7173a6cef412146af5f02b817ba15",
+    "folia/checkpoints/before-crash.state": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+    "folia/checkpoints/before.state": "e749cb91a20dfa31f77061319a2a817eea298bc5d7af55d3c6116cc5f58f4c7e",
+    "folia/checkpoints/recovered-applied.state": "da16635e6f5dc5015134b6b0030e5e39b0a147979351a95fb1dd107c19e5cf4f",
+    "folia/commands.log": "fd878066af5086157ab9c9d671719519f9b820d17cf3b532e44365268cdfd236",
+    "folia/error-program.json": "67452626c95d5f19c0d4a3ba204e90f78d8c5598e8b37c9cdb1b0ddb3a3e4860",
+    "folia/independent-program-review.json": "1f820a7294ac11c0ce56759c5d3856234934b67c7c905bf672368f6434358b17",
+    "folia/independent-review.json": "b6058dfc7e0b2b3e799c82b483be9f2113e7951f4c0cf9bd3f9bd38bc71a0597",
+    "folia/long-program.json": "75f8b72110f0c8b44d7d3186fe227dae2e7693b4c0636e3f2c682b465105be9a",
+    "folia/ops.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "folia/program-checkpoints/before-edit-crash.state": "1e5023c982ebcf011070a09e215dde74925b89ad60c08223f8b052b26a94f41a",
+    "folia/program-checkpoints/committed.state": "0886293be98ef2c6a0b9c2cca38e9bfb654886124e819cc9364c7b9fc45d7763",
+    "folia/program-checkpoints/final.state": "0886293be98ef2c6a0b9c2cca38e9bfb654886124e819cc9364c7b9fc45d7763",
+    "folia/program-checkpoints/initial.state": "a3a3f9c75c21508f3e40ff44564ffa7298d75cf66e357f5ea4525fe4c4b96829",
+    "folia/program-checkpoints/parameters.state": "9dccd0b36dea446832a7a0c21fde780a7064636d6163ee1e4f81bca0f5218712",
+    "folia/program-checkpoints/recovered.state": "1e5023c982ebcf011070a09e215dde74925b89ad60c08223f8b052b26a94f41a",
+    "folia/program-checkpoints/retry.state": "41a2989bcc12adda1543e77aaf3398966a35d20a8f79bbff0b6733b2c66e1638",
+    "folia/program-checkpoints/rewired.state": "2b701d9b9ef3f4ae3f2ff3b43c9e85b3e064e5245ac57231d85d3529dd0a427c",
+    "folia/program-checkpoints/undone.state": "0886293be98ef2c6a0b9c2cca38e9bfb654886124e819cc9364c7b9fc45d7763",
+    "folia/result.json": "b94f419936a05e80038d1a9f6cd1931e09bf24fbc86e18f107abdfb034318dae",
+    "folia/runtime-script.mjs": "dc76356a9a5f65789ea77293cbdc8c7280031dc5aa4c6909b1a77536b7066cd9",
+    "folia/server.log": "631628d097b950bc4a7b9e15ec3515ea3d3c76020dfe91a1d3ea17a9058ee3aa",
+    "folia/worker.log": "d2da4c235a150950b9ba463d08e8e512163001a774595763951b021ef4450920",
+    "java21-signing.log": "e7ce6eb5c7933abbeb57056b8d3fdd7e70fa0045b6e9facb2b351e2194bb42cd",
+    "java21-verify.log": "415b3dd97bb40110dd6e54a645165e5a3c4e8cdaac4cc52854255e4509c02023",
+    "java25-signing.log": "d4912b50495ec268e0f06a256f3905b3bb175c855befce22a20e860035874c22",
+    "java25-verify.log": "ef4083584943f80f1ae152b6ba853ba7cef4e6dfbfbac658ac2d56591045f4b2",
+    "node.log": "dd8ae43d98c796ec9d0c3fc438c75627ad28e822b993575c354b25d4f97ea112",
+    "paper/chat-components.ndjson": "830f35cecec3a9d7cead0b3092b65d65732a083093422b6e86beaca833974d48",
+    "paper/checkpoints/advanced.state": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+    "paper/checkpoints/applied.state": "0882047aa432bb33b8a4ea350dda923541c7173a6cef412146af5f02b817ba15",
+    "paper/checkpoints/before-crash.state": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+    "paper/checkpoints/before.state": "e749cb91a20dfa31f77061319a2a817eea298bc5d7af55d3c6116cc5f58f4c7e",
+    "paper/checkpoints/recovered-applied.state": "da16635e6f5dc5015134b6b0030e5e39b0a147979351a95fb1dd107c19e5cf4f",
+    "paper/commands.log": "fd878066af5086157ab9c9d671719519f9b820d17cf3b532e44365268cdfd236",
+    "paper/error-program.json": "67452626c95d5f19c0d4a3ba204e90f78d8c5598e8b37c9cdb1b0ddb3a3e4860",
+    "paper/independent-program-review.json": "1f820a7294ac11c0ce56759c5d3856234934b67c7c905bf672368f6434358b17",
+    "paper/independent-review.json": "b6058dfc7e0b2b3e799c82b483be9f2113e7951f4c0cf9bd3f9bd38bc71a0597",
+    "paper/long-program.json": "75f8b72110f0c8b44d7d3186fe227dae2e7693b4c0636e3f2c682b465105be9a",
+    "paper/ops.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "paper/program-checkpoints/before-edit-crash.state": "1e5023c982ebcf011070a09e215dde74925b89ad60c08223f8b052b26a94f41a",
+    "paper/program-checkpoints/committed.state": "0886293be98ef2c6a0b9c2cca38e9bfb654886124e819cc9364c7b9fc45d7763",
+    "paper/program-checkpoints/final.state": "0886293be98ef2c6a0b9c2cca38e9bfb654886124e819cc9364c7b9fc45d7763",
+    "paper/program-checkpoints/initial.state": "a3a3f9c75c21508f3e40ff44564ffa7298d75cf66e357f5ea4525fe4c4b96829",
+    "paper/program-checkpoints/parameters.state": "9dccd0b36dea446832a7a0c21fde780a7064636d6163ee1e4f81bca0f5218712",
+    "paper/program-checkpoints/recovered.state": "1e5023c982ebcf011070a09e215dde74925b89ad60c08223f8b052b26a94f41a",
+    "paper/program-checkpoints/retry.state": "41a2989bcc12adda1543e77aaf3398966a35d20a8f79bbff0b6733b2c66e1638",
+    "paper/program-checkpoints/rewired.state": "2b701d9b9ef3f4ae3f2ff3b43c9e85b3e064e5245ac57231d85d3529dd0a427c",
+    "paper/program-checkpoints/undone.state": "0886293be98ef2c6a0b9c2cca38e9bfb654886124e819cc9364c7b9fc45d7763",
+    "paper/result.json": "1882e3b69c8405f9fd0793ab136f4699123e82d595c04a5c2cc70652dad51784",
+    "paper/runtime-script.mjs": "801ae4de215c1af3ca372a4091d595fd914af22624a63057c5a37b205de6f72d",
+    "paper/server.log": "1934dabb4e0f468b31ff82fbc4b4f9568440e8a12d00506f0380a99297b78b7a",
+    "paper/worker.log": "b2a75baae7f0a5d1d2450198745784b9f0ec7cc9feeab6d404521ead060e97c5",
+    "python.log": "eee9eca4b167c9dd35407f7031a553bd026e80959e9a95c986f6f52a3a0ab3c9",
+    "review_programs.py": "7959e09ac0c4e49f55e261d2ee552ac4122e31c72aeebdb14fc86269e658b15a",
+    "review_replays.py": "74b50fce1f57525261c278777aaffa797492ee5b413fc2ac6948685f0b5b689c",
+    "source/README.md": "034e75a33a6274e18693bc967beb21613b297b4ba51f9b9c16e5bba8f87ed9f2",
+    "source/docs/DEVELOPMENT_HANDOFF.md": "30d3002baa754a7febc45398ddf2e6b7f77845ca4dd46b41f6fd88a518347562",
+    "source/docs/PHASE_STATUS.md": "db63c5662de51a802b456059dd8d057fe29b477580800947999f5d3b909109c5",
+    "source/docs/PRODUCT_CONTRACT.md": "cda9a183ef6ba424b364107c65218f6379f9bf241700a101ceeb8170d9b968a3",
+    "source/docs/PROGRAM_ENGINE.md": "7c2cb8714ffddfb423c21b33b1149be16dd21043eb5d0c38e3c818ea48d7cecc",
+    "source/scripts/check_boundaries.py": "35e6a7c15528c99433047031391011678fac14b3a2fc76019092054cf230a04f",
+    "source/scripts/design_exchange.mjs": "13694b62d2d8b91a18773f28bfad3089d6c279e007c7293d1913aef08d307282",
+    "source/scripts/design_exchange_interop.test.mjs": "faabee5fc7f68854724df850803d24b3e90dc369bcd3650b563cbef4ea19b15b",
+    "source/scripts/organization_signer.test.mjs": "8220f692ad02a5fff450a886d9e3068a04992c2ce79b014e777b29ed1dbde0a0",
+    "source/scripts/program_debug_smoke.mjs": "801ae4de215c1af3ca372a4091d595fd914af22624a63057c5a37b205de6f72d",
+    "source/scripts/protocol_proxy_smoke_helpers.mjs": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+    "source/scripts/server_benchmark.mjs": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+    "source/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java": "955618c8870a565c33981463edfbe5ab5596d838b2fb7b4be0d2786913438c5c",
+    "source/stargenesis-design/src/main/java/dev/stargenesis/design/Program.java": "3074e91aabde9c959eb7642e54e2b9a5d0521e697a42dd650139c2985d16a47f",
+    "source/stargenesis-design/src/main/java/dev/stargenesis/design/ProgramCompiler.java": "06860ea1b321fe5baea6eac9ea8e456c4ead889e73dc5df8df25c287a1726d8c",
+    "source/stargenesis-design/src/main/java/dev/stargenesis/design/ProgramEditorSession.java": "ec9926523da178920c1041f820724190e2d6436b02cf9017495d9adf4f66071a",
+    "source/stargenesis-design/src/main/java/dev/stargenesis/design/ProgramExecutionSession.java": "8c6fceac311801f0e04d90e1b3534d0953a8f61d83fe74e3e92e062e9fc13161",
+    "source/stargenesis-design/src/main/java/dev/stargenesis/design/ProgramSemantics.java": "48b388576a8f96e5988d274030a63a2f6b040426f70753592f2c171a0759b860",
+    "source/stargenesis-design/src/test/java/dev/stargenesis/design/ProgramEditorSessionTest.java": "0607424a5b8b78f95a94f248752aabbd304a8984628d2fcd170c5cf9d368ef99",
+    "source/stargenesis-design/src/test/java/dev/stargenesis/design/ProgramNodeEditingTest.java": "e117de812445124d267e2ca57aa2925adb5e21f380b5e07d9034a2ec1cae9885",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java": "9d18346874562212f5fd09ff6c1346e6ac617a3a70aec54560ff2b01ad5513c9",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java": "6f34295625eef0fbc1f07fb0b370f080d0724890ec2eaa37b23a3d42faa3e882",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProgramDraftEdit.java": "3cc81038078027e4d6e7bcee43dcc9553ca2d76540f0066e6416d0d45e13fdeb",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProgramEditorMenu.java": "64d5d296279cec4a18f77933d0b3013bc30f167f55c712e9fe16baa5e3fcb2e1",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java": "2663a1970784d9720878f43c23e891d3dfd5db96aa420f804a8e52882590a7c2",
+    "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/ProgramDraftEditTest.java": "fdbbcf8f2e63eef75bb0c8820b0b114021b4649e7bc98ca311e57750a8f04492",
+    "targeted-initial-failure.log": "3d352e90267a6cec0b3edc6b95a27f97070ea9adc8d8aebd377dba67be8b6642",
+    "targeted.log": "3f511bde4c805f155801bc91bd3502013232428556f892b25ca7e5849be69997"
+  }
+}

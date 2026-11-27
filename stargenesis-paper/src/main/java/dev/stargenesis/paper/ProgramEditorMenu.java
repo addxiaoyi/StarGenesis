@@ -6,6 +6,7 @@ import dev.stargenesis.design.ProgramEditorSession;
 import dev.stargenesis.design.TypedProgram;
 import dev.stargenesis.api.design.DesignDocument;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -100,6 +101,31 @@ final class ProgramEditorMenu implements Listener {
         }
     }
 
+    void editDraft(Player player, String[] args) {
+        if (!player.hasPermission("stargenesis.program")) {
+            player.sendMessage(Component.text("你没有编辑行为图的权限。"));
+            return;
+        }
+        try {
+            ProgramDraftEdit edit = ProgramDraftEdit.parse(args);
+            ProgramEditorSession staged = loadEditor(player, false);
+            edit.apply(staged);
+            persistEditor(player, staged);
+            Inventory open = player.getOpenInventory().getTopInventory();
+            if (open.getHolder() instanceof ProgramHolder holder && holder.playerId.equals(player.getUniqueId())) {
+                holder.session = staged;
+                holder.firstInput = null;
+                holder.secondInput = null;
+                holder.selectedForRemoval = false;
+                open.setContents(render(holder));
+            }
+            player.sendMessage(Component.text("行为图草稿已更新：" + edit.nodeId()
+                    + "。可撤销；在 /genesis program 中编译并保存后用于运行。"));
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            player.sendMessage(Component.text("行为图操作未应用：" + failure.getMessage()));
+        }
+    }
+
     @EventHandler
     public void onClick(InventoryClickEvent event) {
         Inventory inventory = event.getView().getTopInventory();
@@ -112,6 +138,10 @@ final class ProgramEditorMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
+        if (slot < NODE_SLOTS && event.isRightClick()) {
+            suggestNodeEdit(player, holder, slot);
+            return;
+        }
         ProgramEditorSession committed = holder.session;
         try {
             holder.session = ProgramEditorSession.resume(player.getUniqueId(), committed.encodeCheckpoint(codec), codec);
@@ -198,6 +228,29 @@ final class ProgramEditorMenu implements Listener {
         }
     }
 
+    private void suggestNodeEdit(Player player, ProgramHolder holder, int slot) {
+        List<Program.Node> nodes = holder.session.draft().nodes();
+        if (slot >= nodes.size()) return;
+        Program.Node node = nodes.get(slot);
+        player.closeInventory();
+        player.sendMessage(Component.text("编辑节点 " + node.id() + " · " + node.operation()
+                + "；点击下方命令，修改后发送。输入顺序决定运算顺序。"));
+        if (!node.parameters().isEmpty()) {
+            String command = "/genesis program params " + node.id() + " " + node.parameters().entrySet().stream()
+                    .sorted(Map.Entry.comparingByKey()).map(e -> e.getKey() + "=" + e.getValue())
+                    .collect(java.util.stream.Collectors.joining(" "));
+            player.sendMessage(Component.text(command).clickEvent(ClickEvent.suggestCommand(command)));
+        }
+        if (holder.session.inputCount(node.operation()) > 0) {
+            String command = "/genesis program inputs " + node.id() + " " + holder.session.draft().edges().stream()
+                    .filter(e -> e.to().equals(node.id())).map(Program.Edge::from)
+                    .collect(java.util.stream.Collectors.joining(" "));
+            player.sendMessage(Component.text(command).clickEvent(ClickEvent.suggestCommand(command)));
+        }
+        if (node.parameters().isEmpty() && holder.session.inputCount(node.operation()) == 0)
+            player.sendMessage(Component.text("此节点没有可调整的参数或输入。"));
+    }
+
     private void activate(Player player, ProgramHolder holder, int slot) {
         if (slot == OPERATION) {
             holder.operationIndex = (holder.operationIndex + 1) % holder.session.operations().size();
@@ -267,7 +320,8 @@ final class ProgramEditorMenu implements Listener {
             Program.Node node = nodes.get(slot);
             List<String> lore = new ArrayList<>(List.of("输入 " + node.inputType() + " | 输出 " + node.outputType(),
                     "参数 " + node.parameters(), "连线来自 " + holder.session.draft().edges().stream()
-                            .filter(edge -> edge.to().equals(node.id())).map(Program.Edge::from).toList(), "点击作为类型化输入"));
+                            .filter(edge -> edge.to().equals(node.id())).map(Program.Edge::from).toList(),
+                    "左键作为类型化输入；右键编辑此节点"));
             if (node.id().equals(holder.firstInput)) lore.add("已选为第一输入");
             if (node.id().equals(holder.secondInput)) lore.add("已选为第二输入");
             if (holder.selectedForRemoval) lore.add("点击删除此节点及其下游");
