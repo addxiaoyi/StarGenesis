@@ -56,9 +56,13 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 以下均绑定 `517c602` 的冻结插件 `35b7d40222afbdc1b651bbd97e84dcaac0f5e1c00e077282b0a55364a5402512`。后台执行改动之后的构件不能继承其通过结果。不要重复启动。
 
 - `.work/durable-candidate-benchmarks-20261127`：协调器 PID `3388545`，会话 `32192`，`sequence.json` 和 `sequence-worker.log`；18:52:08 UTC 启动。按 Paper 默认、Folia 默认、Paper reserve20、Folia reserve20 串行各 1,800 秒，四离线工厂客户端、GC 日志和 72,000 模拟 tick。第一组尚在进行。共享主机同期回归和诊断已明确记录。
-- `.work/durable-candidate-regression-20261127`：`plan.json` 冻结 22 个任务、命令、脚本源码和构件；会话 `28493` 跑 protocol/factory/cluster，`79365` 跑 player/room/ecology/sdk/review/archive，`85014` 跑双 JDK etcd。四组 etcd、两端 protocol/factory/player/room、Paper ecology 已通过；cluster-paper 和 ecology-folia 在进行，随后自动接续剩余任务。各任务均有 `*-worker.json/log` 和结果 JSON。
+- `.work/durable-candidate-regression-20261127`：`plan.json` 冻结 22 个任务、命令、脚本源码和构件；会话 `28493` 跑 protocol/factory/cluster，`79365` 跑 player/room/ecology/sdk/review/archive，`85014` 跑双 JDK etcd。四组 etcd、两端 protocol/factory/player/room/cluster/ecology、Paper SDK 已通过并独立审计；Folia SDK 在进行，随后接续两端 review/archive。各任务均有 `*-worker.json/log` 和结果 JSON。
 
-下一步逐组暂存、独立审计和归档上述队列。可复用 `.work/candidate-acceptance-20261127` 的个人恢复与 etcd 审计器、`.work/candidate-proxy-20261127` 的代理审计器、`.work/arena-storage-durability-20261127` 的房间审计器、`docs/evidence/p11/candidate-services-20261127` 的生态/SDK 审计器和 `.work/design-storage-durability-20261127` 的审核/归档审计器。旧工具有旧构件 SHA 或首次失败批次的特殊断言，须按本次固定原始证据调整；不得降低校验或重跑已通过实服。代理 HMAC 审计可读取本机配置，归档不能包含密钥。
+剩余审计协调器为会话 `63937`，状态 `pending-reviews.json`，日志 `pending-reviews-worker.log`。整合归档协调器会话 `54925` / PID `3443216`，状态 `finalization.json`；等待所有审计通过后只执行一次 `archive_completed.py` 和 `relocate_audit.py`，产物预定 `docs/evidence/p11/durable-candidate-regression-20261127.json` 及同名 `-audit.json`。目前尚未生成，须查看完成结果，不要重复运行暂存或归档。
+
+性能归档协调器会话 `67076` / PID `3445276`，状态 `.work/durable-candidate-benchmarks-20261127/finalization.json`；只在原四组队列完成且协调器退出后归档、绘图及迁移审计，预定 `docs/evidence/p11/durable-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。等待期间不重建或修改冻结构件。
+
+整合审计器按组隔离在 `review/recovery`、`review/proxy`、`review/room`、`review/services`、`review/design`，已准备可迁移总审计器。个人/etcd、房间、代理、生态已完成的暂存不重跑。353 份原生产/测试输入已按 `517c602` 从 Git 固定，与后来后台实现分开。后续遇到审计失败先保留失败数据，再修正工具并只复核已有字节。可复用 `.work/candidate-acceptance-20261127` 的个人恢复与 etcd 审计器、`.work/candidate-proxy-20261127` 的代理审计器、`.work/arena-storage-durability-20261127` 的房间审计器、`docs/evidence/p11/candidate-services-20261127` 的生态/SDK 审计器和 `.work/design-storage-durability-20261127` 的审核/归档审计器。旧工具有旧构件 SHA 或首次失败批次的特殊断言，须按本次固定原始证据调整；不得降低校验或重跑已通过实服。代理 HMAC 审计可读取本机配置，归档不能包含密钥。
 
 ## 本机环境与约束
 
@@ -74,4 +78,4 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 本地存储持久化系列和结算后台执行已完成；继续既有冻结构件队列的独立审计与归档。当前后台执行构件的完整性能、默认堆门及目标硬件仍待验证。前一候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
-P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 15:58:07 UTC，main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。
+P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 19:18:10 UTC（`docs/evidence/p9/upstream-release-recheck-20261127-1918.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。
