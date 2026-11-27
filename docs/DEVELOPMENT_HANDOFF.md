@@ -51,6 +51,8 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 原始诊断工作目录 `.work/durable-storage-latency-20261127` 已结束；会话 `66400/50909` 无需重启。随新证据归档全部 2,475 样本和 8,930 个持久化夹具文件（压缩保存），其中 8,925 份决议逐条独立解码。最大记录页查询 P50 335.33 ms、P95 631.01 ms，绑定旧 `35b7d4…` 构件，不能当作新构件性能。
 
+Java 25 实服补充工作目录 `.work/settlement-async-java25-20261127` 已结束，会话 `94805` 退出。同一 `5c3dd384…` 冻结构件在 Paper/Folia 各通过 34 项，八次正常生命周期；独立复核 16 saga、18 决议、每端 87 个全局回调，最终 saga 与 Java 21 归档一致。75 文件归档和 cwd `/` 迁移及三种篡改负例均通过，11 个记录 PID 退出，见 `docs/evidence/p9/settlement-async-java25-20261127.json` 及同名 `-audit.json`。没有重建构件、重复 Java 21 批次或增加性能结论，不重跑实服、暂存和归档。
+
 ## 已完成的旧构件整合回归
 
 绑定 `517c602` 的 Java 21 插件 `35b7d40222afbdc1b651bbd97e84dcaac0f5e1c00e077282b0a55364a5402512` 和 Java 25 插件 `175c84f31d6c71bee281459c3ab6451cc410f526eb586c5160cf255b3d6906f6`。后台执行改动之后的构件不能继承其通过结果。
@@ -65,11 +67,17 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 以下仍绑定上述 `517c602` 构件，不能转授后台执行构件。不要重复启动。
 
-- `.work/durable-candidate-benchmarks-20261127`：协调器 PID `3388545`，会话 `32192`，`sequence.json` 和 `sequence-worker.log`；18:52:08 UTC 启动。按 Paper 默认、Folia 默认、Paper reserve20、Folia reserve20 串行各 1,800 秒，四离线工厂客户端、GC 日志和 72,000 模拟 tick。第一组尚在进行。共享主机同期回归和诊断已明确记录。
+- `.work/durable-candidate-benchmarks-20261127`：协调器 PID `3388545`，会话 `32192`，`sequence.json` 和 `sequence-worker.log`；18:52:08 UTC 启动。按 Paper 默认、Folia 默认、Paper reserve20、Folia reserve20 串行各 1,800 秒，四离线工厂客户端、GC 日志和 72,000 模拟 tick。Paper 默认已完成且独立审计一致：119 常规/30 堆样本，定期采样门通过，堆峰值 466.24 MiB；GC 记录峰值 485 MiB，补充堆检查不通过。Folia 默认在运行。共享主机同期回归和诊断已明确记录。
 
 性能归档协调器会话 `67076` / PID `3445276`，状态 `.work/durable-candidate-benchmarks-20261127/finalization.json`；只在原四组队列完成且协调器退出后归档、绘图及迁移审计，预定 `docs/evidence/p11/durable-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。等待期间不重建或修改冻结构件。
 
 后续遇到归档审计失败先保留失败数据，再修正工具并只复核已有字节；不得降低校验或重跑已完成实服。性能归档工具已经准备，首次实际执行后须核对结果。
+
+## 等待启动的当前构件性能队列
+
+`.work/async-candidate-benchmarks-20261127` 冻结当前 `41534b0` 的 Java 21 `f25f9c47…` 插件、两份原性能工具及独立审计器。协调器会话 `69780` / PID `3452813`，状态 `queue.json`，当前为 `waiting-for-preceding-sequence`。只有前述旧构件四组测试、数值复核、归档及迁移审计完成，且原协调器和归档进程退出后，才运行本批四组默认/reserve20 各 1,800 秒；等待期间不启动新性能服务端。
+
+`run_after_previous.py` 依次执行 `run_sequence.py`、`archive_completed.py`、`relocate_archive.py`，每一步只执行一次。各阶段日志为脚本同名 `*-worker.log`；开始测量后出现 `sequence.json`。预定归档 `docs/evidence/p11/async-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。它测量同一空闲工厂负载，不包含最大结算日志或真实 provider 负载。尚无测量结果，不重复启动；任何失败先保留数据，再按实际失败阶段接续。
 
 ## 本机环境与约束
 

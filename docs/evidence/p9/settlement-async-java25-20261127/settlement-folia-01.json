@@ -1,0 +1,639 @@
+{
+  "phase": "P9 read-only authenticated provider reconciliation",
+  "kind": "folia",
+  "lifecycle": "completed",
+  "passed": true,
+  "started_at": "2026-11-27T19:24:15.924Z",
+  "checks": {
+    "non_op_denied_before_receipt_query": true,
+    "unknown_preserves_journal": true,
+    "throw_preserves_journal": true,
+    "authorized_player_reconciles_once": true,
+    "player_identity_and_artifact_retained": true,
+    "stale_request_does_not_query": true,
+    "reconciled_cursor_is_not_automatically_advanced": true,
+    "known_missing_apply_starts_compensation_without_transfers": true,
+    "known_applied_compensation_finishes_abort": true,
+    "missing_compensation_remains_pending_without_execution": true,
+    "journal_search_fault_reports_unavailable": true,
+    "journal_search_fault_does_not_query_observer": true,
+    "journal_search_fault_preserves_journal_and_audit": true,
+    "data_search_fault_reports_unavailable": true,
+    "data_search_fault_does_not_query_observer": true,
+    "data_search_fault_preserves_journal_and_audit": true,
+    "cursor_write_failure_retains_old_cursor_and_audit": true,
+    "cursor_write_repair_rechecks_and_commits_once": true,
+    "audit_write_failure_does_not_advance": true,
+    "audit_repair_retries_successfully": true,
+    "concurrent_journal_command_is_rejected_without_backlog": true,
+    "late_applied_observation_cannot_commit_after_timeout": true,
+    "inactive_cannot_advance": true,
+    "drift_cannot_advance": true,
+    "replace-during-query_cannot_advance": true,
+    "withdraw_cannot_advance": true,
+    "withdrawn_service_is_not_reused": true,
+    "fresh_registration_can_reconcile": true,
+    "corrupt_prior_audit_blocks_reconciliation": true,
+    "no-grant_prevents_observer_invocation": true,
+    "wrong-hash_prevents_observer_invocation": true,
+    "restart_restores_reviews_and_can_reconcile": true,
+    "old_player_audit_is_unchanged_after_restarts": true,
+    "observer_callbacks_stay_on_global_scheduler": true
+  },
+  "lifecycles": [
+    {
+      "profile": "granted",
+      "pid": 3453359,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "profile": "no-grant",
+      "pid": 3453858,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "profile": "wrong-hash",
+      "pid": 3454012,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "profile": "restarted",
+      "pid": 3454205,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    }
+  ],
+  "plugin_sha256": "5c3dd38439a84a3b5ee08c4f5c3b6af309ca170ba249d0d5e4718ce9dc9b6e9e",
+  "sdk_sha256": "bb3bbe6504c2aa2c15255fbf43e0f73d67365a987f3ef83a1b70a8250e096f90",
+  "server_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "script_sha256": "db950112ad14c19af8eb88e7d379c2dad7c86bd0c1a8e52bfcd3467e74446f9d",
+  "fixture_sources": {
+    "SettlementFixture.java": "56e5bfc83b41e9d24dca53973dd55daae8c9626db765bf32e1e1d8fda83df62f",
+    "plugin.yml": "289d924fe720cfaae68279ea07cbd56022b5df09111c8bf8b83e02fa81c15a4b",
+    "MANIFEST.MF": "d05e74fefa839172bf1ace743da687d2a2a7ba0c862a4a5b349aa50ac77a6a0a"
+  },
+  "scope": "Shared local Linux host; synthetic receipt-only extension, offline client and seeded saga files. No real economic adapter, transfers, power loss, organizational identity or human acceptance.",
+  "provider_sha256": "6826d5921e0b51b5a72f4a0e6059c5dfc76bc6c4dbf198156088ee767dfbfd61",
+  "server_version": "1.21.11-14-ver/1.21.11@529aabc",
+  "client_uuid": "bacf6b54-e382-3d50-bf5e-a8148ddbbc7e",
+  "storage_read_faults": {
+    "journal_search_fault": {
+      "mode": "0600",
+      "saga_id": "00000000-0000-0000-0000-000000000005",
+      "queries_before": 6,
+      "queries_after": 6,
+      "sagas_before": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "sagas_after": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "audits_before": {
+        "1e3d0627-05b2-4501-b61e-7448edd69cbe.review": "fb1d196a16ccd130f396b712cf39e5920df1f6a46f968f4ee48224c8c48b510f",
+        "1e4a07a6-b15c-4137-a193-8ae5a295d8a1.review": "ea378e40535b94a58ea954a40e16861f917cddede7360acf4dd5b920db438223",
+        "4e8db6bf-bf69-4c13-b3a6-d6ed0f31e179.review": "9671e69b536439838d66d2f27c5f666b738f25415f2f516c64c82a2c4e300682",
+        "f91f078f-3fa0-493b-b78d-9c9533c93070.review": "13390e8522fafd69c992412f47e8c4c9703cb886f587731b8400af5d4c69b475"
+      },
+      "audits_after": {
+        "1e3d0627-05b2-4501-b61e-7448edd69cbe.review": "fb1d196a16ccd130f396b712cf39e5920df1f6a46f968f4ee48224c8c48b510f",
+        "1e4a07a6-b15c-4137-a193-8ae5a295d8a1.review": "ea378e40535b94a58ea954a40e16861f917cddede7360acf4dd5b920db438223",
+        "4e8db6bf-bf69-4c13-b3a6-d6ed0f31e179.review": "9671e69b536439838d66d2f27c5f666b738f25415f2f516c64c82a2c4e300682",
+        "f91f078f-3fa0-493b-b78d-9c9533c93070.review": "13390e8522fafd69c992412f47e8c4c9703cb886f587731b8400af5d4c69b475"
+      }
+    },
+    "data_search_fault": {
+      "mode": "0600",
+      "saga_id": "00000000-0000-0000-0000-000000000005",
+      "queries_before": 6,
+      "queries_after": 6,
+      "sagas_before": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "sagas_after": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "audits_before": {
+        "1e3d0627-05b2-4501-b61e-7448edd69cbe.review": "fb1d196a16ccd130f396b712cf39e5920df1f6a46f968f4ee48224c8c48b510f",
+        "1e4a07a6-b15c-4137-a193-8ae5a295d8a1.review": "ea378e40535b94a58ea954a40e16861f917cddede7360acf4dd5b920db438223",
+        "4e8db6bf-bf69-4c13-b3a6-d6ed0f31e179.review": "9671e69b536439838d66d2f27c5f666b738f25415f2f516c64c82a2c4e300682",
+        "f91f078f-3fa0-493b-b78d-9c9533c93070.review": "13390e8522fafd69c992412f47e8c4c9703cb886f587731b8400af5d4c69b475"
+      },
+      "audits_after": {
+        "1e3d0627-05b2-4501-b61e-7448edd69cbe.review": "fb1d196a16ccd130f396b712cf39e5920df1f6a46f968f4ee48224c8c48b510f",
+        "1e4a07a6-b15c-4137-a193-8ae5a295d8a1.review": "ea378e40535b94a58ea954a40e16861f917cddede7360acf4dd5b920db438223",
+        "4e8db6bf-bf69-4c13-b3a6-d6ed0f31e179.review": "9671e69b536439838d66d2f27c5f666b738f25415f2f516c64c82a2c4e300682",
+        "f91f078f-3fa0-493b-b78d-9c9533c93070.review": "13390e8522fafd69c992412f47e8c4c9703cb886f587731b8400af5d4c69b475"
+      }
+    }
+  },
+  "timed_out_observation": {
+    "saga_id": "00000000-0000-0000-0000-000000000007",
+    "before_sha256": "4213d30a64a51e3eef43a7df4de31dc0a0d2e52119057c23b5b27b68b7fb90a0",
+    "after_sha256": "4213d30a64a51e3eef43a7df4de31dc0a0d2e52119057c23b5b27b68b7fb90a0",
+    "audit_count_before": 7,
+    "audit_count_after": 7,
+    "provider_delay_ms": 5500,
+    "dispatch_timeout_ms": 5000,
+    "log": "[19:24:37 INFO]: Settlement journal is busy; retry after the pending request.\n[19:24:38 INFO]: [SgSettlementFixture] SGRECOVERY THREAD callback=selection global=true thread=Folia Region Scheduler Thread #3\n[19:24:38 INFO]: [SgSettlementFixture] SGRECOVERY THREAD callback=identity global=true thread=Folia Region Scheduler Thread #3\n[19:24:38 INFO]: [SgSettlementFixture] SGRECOVERY THREAD callback=identity global=true thread=Folia Region Scheduler Thread #3\n[19:24:38 INFO]: [SgSettlementFixture] SGRECOVERY THREAD callback=observation global=true thread=Folia Region Scheduler Thread #3\n[19:24:38 INFO]: [SgSettlementFixture] SGRECOVERY QUERY key=fixture-ledger:00000000-0000-0000-0000-000000000007:apply:0 operation=APPLY transfer=SettlementTransfer[sourceAccount=buyer, targetAccount=escrow, assetId=fixture:ore, amount=12]\n[19:24:43 ERROR]: [io.papermc.paper.threadedregions.FoliaWatchdogThread] Global region has not responded in 5.360547053s:\n[19:24:43 ERROR]: ------------------------------\n[19:24:43 ERROR]: Current Thread: Folia Region Scheduler Thread #3\n[19:24:43 ERROR]: \tPID: 70 | Suspended: false | Native: false | State: TIMED_WAITING\n[19:24:43 ERROR]: \tStack:\n[19:24:43 ERROR]: \t\tjava.base@25.0.2/java.lang.Thread.sleepNanos0(Native Method)\n[19:24:43 ERROR]: \t\tjava.base@25.0.2/java.lang.Thread.sleepNanos(Thread.java:509)\n[19:24:43 ERROR]: \t\tjava.base@25.0.2/java.lang.Thread.sleep(Thread.java:540)\n[19:24:43 ERROR]: \t\tSgSettlementFixture.jar//dev.stargenesis.fixture.SettlementFixture$Provider$1.observe(SettlementFixture.java:93)\n[19:24:43 ERROR]: \t\tStarGenesis.jar//dev.stargenesis.paper.StarGenesisPlugin$1.observe(StarGenesisPlugin.java:596)\n[19:24:43 ERROR]: \t\tStarGenesis.jar//dev.stargenesis.paper.SettlementCommandExecutor$Request$1.lambda$observe$0(SettlementCommandExecutor.java:119)\n[19:24:43 ERROR]: \t\tStarGenesis.jar//dev.stargenesis.paper.SettlementCommandExecutor$Request$1$$Lambda/0x000000009caa74b0.call(Unknown Source)\n[19:24:43 ERROR]: \t\tStarGenesis.jar//dev.stargenesis.paper.SettlementCommandExecutor$Request.lambda$dispatch$0(SettlementCommandExecutor.java:165)\n[19:24:43 ERROR]: \t\tStarGenesis.jar//dev.stargenesis.paper.SettlementCommandExecutor$Request$$Lambda/0x000000009c4365f8.call(Unknown Source)\n[19:24:43 ERROR]: \t\tjava.base@25.0.2/java.util.concurrent.FutureTask.run(FutureTask.java:328)\n[19:24:43 ERROR]: \t\tio.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler.lambda$execute$0(FoliaGlobalRegionScheduler.java:46)\n[19:24:43 ERROR]: \t\tio.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler$$Lambda/0x000000009c37b410.accept(Unknown Source)\n[19:24:43 ERROR]: \t\tio.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler$GlobalScheduledTask.run(FoliaGlobalRegionScheduler.java:178)\n[19:24:43 ERROR]: \t\tio.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler.tick(FoliaGlobalRegionScheduler.java:36)\n[19:24:43 ERROR]: \t\tio.papermc.paper.threadedregions.RegionizedServer.globalTick(RegionizedServer.java:340)\n[19:24:43 ERROR]: \t\tio.papermc.paper.threadedregions.RegionizedServer$GlobalTickTickHandle.tickRegion(RegionizedServer.java:184)\n[19:24:43 ERROR]: \t\tio.papermc.paper.threadedregions.TickRegionScheduler$RegionScheduleHandle.runTick(TickRegionScheduler.java:481)\n[19:24:43 ERROR]: \t\tca.spottedleaf.concurrentutil.scheduler.EDFSchedulerThreadPool$TickThreadRunner.run(EDFSchedulerThreadPool.java:526)\n[19:24:43 ERROR]: \t\tjava.base@25.0.2/java.lang.Thread.runWith(Thread.java:1487)\n[19:24:43 ERROR]: \t\tjava.base@25.0.2/java.lang.Thread.run(Thread.java:1474)\n[19:24:43 INFO]: Settlement request could not complete; inspect the journal before retrying.\n"
+  },
+  "callback_threads": [
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #3"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #0"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #0"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #0"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #0"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #0"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Folia Region Scheduler Thread #0"
+    }
+  ],
+  "completed_at": "2026-11-27T19:25:08.946Z",
+  "server_log_sha256": "3eb118993fa670cb8c36ee0c7b7c922a0aa7ceb6f6c7fc338b5848eb474e8f24",
+  "audit_files": [
+    {
+      "name": "1e3d0627-05b2-4501-b61e-7448edd69cbe.review",
+      "sha256": "fb1d196a16ccd130f396b712cf39e5920df1f6a46f968f4ee48224c8c48b510f"
+    },
+    {
+      "name": "1e4a07a6-b15c-4137-a193-8ae5a295d8a1.review",
+      "sha256": "ea378e40535b94a58ea954a40e16861f917cddede7360acf4dd5b920db438223"
+    },
+    {
+      "name": "4e8db6bf-bf69-4c13-b3a6-d6ed0f31e179.review",
+      "sha256": "9671e69b536439838d66d2f27c5f666b738f25415f2f516c64c82a2c4e300682"
+    },
+    {
+      "name": "53ed4a58-7d5b-4eb3-b0ad-2e4c0fe00480.review",
+      "sha256": "9f493172ae6bd18926eabbbd57632d55995f00375a5c01d6dc9fa9bf5cb960d1"
+    },
+    {
+      "name": "597d7944-0756-4c24-9f77-82450e8416a5.review",
+      "sha256": "b2da5cd320ad64734bee60d7fbf3c6f0c801eb510ec5c8525da17cdb2418a0ae"
+    },
+    {
+      "name": "6813ef4e-4014-4aee-bb29-7175934cd35f.review",
+      "sha256": "ddc80d3f0a35fbc2e1e42b12b1947c8a811289fca369492b47dc9bfa91ee075d"
+    },
+    {
+      "name": "7386f4b5-8f58-450c-931d-7d40df7766ee.review",
+      "sha256": "75d01ad7d3514cc13a7492eea93720dffcc0508272793e99fd2d58dab56328fa"
+    },
+    {
+      "name": "82f356be-63a2-4780-88f3-66867cc5b555.review",
+      "sha256": "fbb366339f7c1b3c8da860882c11ef9dcd501413630c09c4a7cace3336a18221"
+    },
+    {
+      "name": "f91f078f-3fa0-493b-b78d-9c9533c93070.review",
+      "sha256": "13390e8522fafd69c992412f47e8c4c9703cb886f587731b8400af5d4c69b475"
+    }
+  ]
+}
