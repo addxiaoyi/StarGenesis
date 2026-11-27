@@ -2,7 +2,7 @@
 
 **玩家发明规则，世界检验发明。**
 
-换设备继续开发：先读 [开发交接与阶段进度（2026-11-25）](docs/DEVELOPMENT_HANDOFF.md)，包含当前验证结果、新设备构建命令和下一步任务。
+换设备继续开发：先读 [开发交接与阶段进度（2026-11-27）](docs/DEVELOPMENT_HANDOFF.md)，包含当前验证结果、新设备构建命令和下一步任务。
 
 原创 Minecraft 创作与确定性模拟插件。长期目标是让玩家组合结构、有限行为图、通信协议、组织和规则创作新玩法。当前为 **4.0.0-SNAPSHOT / P0 基础验收通过，P1-P11 开发中**。已有确定性网格实验室、玩家蓝图与行为图入口、有界通信核心、守恒生态实验室及跨玩家共享生态组命令和 Inventory、四人虚拟工厂命令入口，经过审核的竞技规则发布、共享多人房间、Ed25519 签名设计交换和 P9 有界 saga 合约与持久日志；真人 Paper/Folia 玩家体验、真实经济适配、反作弊和 P11 发布验收仍在开发。
 
@@ -35,6 +35,7 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 | `/genesis program` | stargenesis.program | 所有人 |
 | `/genesis program reset` | stargenesis.program | 所有人 |
 | `/genesis program run` | stargenesis.program | 所有人 |
+| `/genesis program debug` | stargenesis.program | 所有人 |
 | `/genesis protocol` | stargenesis.protocol | 所有人 |
 | `/genesis protocol send <player> <sequence>` | stargenesis.protocol | 所有人 |
 | `/genesis protocol relay <server> <player-uuid> <sequence>` | stargenesis.protocol | 所有人 |
@@ -94,6 +95,8 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 实验室在 Minecraft Inventory 中展示局部网格。点击方向、采集、存入或等待按钮推进一个逻辑步。玩家检查点使用独立原子文件保存，旧 Paper PersistentDataContainer 数据仅在首次迁移时读取；`reset` 会替换该玩家的实验状态。恢复与故障语义见 [个人状态存储](docs/PLAYER_STATE_STORAGE.md)。
 
 蓝图编辑器提供模块放置、移动、旋转、删除、连接、断开、撤销、预算预览及签名保存，编辑草稿和撤销历史保存在玩家检查点。`/genesis program` 打开行为图编辑器，玩家从有限 typed IR 操作目录选择节点，连接类型匹配的输入，轮换传感器、方向和比较模板，撤销、编译预览并签名保存。编辑草稿和撤销历史保存在玩家检查点。保存的程序可通过 `/genesis program run` 在私人实验室对当前玩家快照使用有界解释器运行，调试跟踪显示节点结果，动作进入同一确定性网格步。
+
+`/genesis program debug` 打开单步调试器，支持节点断点、继续执行、分页查看输出和动作。调试使用打开时的实验室快照，只有成功完成后点击“应用完整结果”才保存并推进实验室；保存失败可重试，实验室已变化时须重新打开。关闭或断线丢弃未应用预览。详见 [行为图引擎](docs/PROGRAM_ENGINE.md)。
 
 `/genesis arena` 打开规则编辑器。schema 2 支持障碍格、目标格、红蓝队出生位、`ANY`/`ALL` 胜利组合、控点数和目标积分。作者可切换公开读取及克隆许可，权限变化自动生成新补丁版本。`/genesis arena map` 打开 5 × 3 地图视口，点击元素按钮切换障碍、目标或队伍出生位，方向按钮移动视口。旧 schema-1 草稿可用编辑器升级控制迁移为 schema 2，升级保留原哈希记录并生成新补丁版本。
 

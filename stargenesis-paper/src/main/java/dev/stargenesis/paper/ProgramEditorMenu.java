@@ -42,14 +42,16 @@ final class ProgramEditorMenu implements Listener {
 
     private final JavaPlugin plugin;
     private final LaboratoryMenu laboratory;
+    private final ProgramDebugMenu debugger;
     private final DesignCodec codec = new DesignCodec();
     private final PlayerStateStore stateStore;
     private final NamespacedKey editorKey;
     private final NamespacedKey savedProgramKey;
 
-    ProgramEditorMenu(JavaPlugin plugin, LaboratoryMenu laboratory, PlayerStateFileStore files) {
+    ProgramEditorMenu(JavaPlugin plugin, LaboratoryMenu laboratory, ProgramDebugMenu debugger, PlayerStateFileStore files) {
         this.plugin = plugin;
         this.laboratory = laboratory;
+        this.debugger = debugger;
         editorKey = new NamespacedKey(plugin, "program-editor-checkpoint-v1");
         savedProgramKey = new NamespacedKey(plugin, "program-saved-v1");
         stateStore = new PlayerStateStore(files, "program", editorKey, savedProgramKey);
@@ -82,6 +84,19 @@ final class ProgramEditorMenu implements Listener {
             laboratory.runProgram(player, program);
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text("已保存行为图无效：" + failure.getMessage()));
+        }
+    }
+
+    void debugSaved(Player player) {
+        try {
+            Program program = loadSaved(player);
+            if (program == null) {
+                player.sendMessage(Component.text("请先在 /genesis program 中编译并保存行为图。"));
+                return;
+            }
+            debugger.open(player, program);
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            player.sendMessage(Component.text("无法调试行为图：" + failure.getMessage()));
         }
     }
 

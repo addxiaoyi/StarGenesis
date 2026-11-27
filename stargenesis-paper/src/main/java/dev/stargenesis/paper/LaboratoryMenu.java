@@ -77,6 +77,20 @@ final class LaboratoryMenu implements Listener {
             open.setContents(render(session.snapshot()));
     }
 
+    ProgramDebugSession debugProgram(Player player, Program program) {
+        LaboratorySession session = load(player, false);
+        return session == null ? null : session.debug(program);
+    }
+
+    void applyDebug(Player player, ProgramDebugSession debug) {
+        LaboratorySession session = load(player, false);
+        if (session == null) throw new IllegalStateException("无法读取当前实验室状态。");
+        LaboratorySession.ProgramRun run = session.apply(debug, bytes -> stateStore.set(player, checkpointKey, bytes));
+        player.sendMessage(Component.text("调试动作已保存 | 实验步 " + run.step().tick()
+                + " | 动作 " + run.execution().commands().size()));
+        sendOutcome(player, run.step());
+    }
+
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
         Inventory top = event.getView().getTopInventory();

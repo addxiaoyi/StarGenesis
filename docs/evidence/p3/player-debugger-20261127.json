@@ -1,0 +1,454 @@
+{
+  "phase": "P3 player program debugger",
+  "checked_at": "2026-11-27T09:44:02.407026+00:00",
+  "base_commit": "3cea644cdda51769fd024161dd187970de9d13de",
+  "new_java_tests": 8,
+  "targeted_tests": 23,
+  "changes": [
+    "Player-scoped Inventory debugger for the saved typed program: step, continue, breakpoints, outputs and 45-node pages.",
+    "Execution reads one immutable private laboratory snapshot; explicit apply requires complete success and unchanged original replay.",
+    "Durable full replay save precedes in-memory apply; failures can retry, stale and duplicate previews are rejected.",
+    "Closing, disconnect and owned JVM crash discard uncommitted preview; committed replay restores normally."
+  ],
+  "compatibility": "Program schema, laboratory/player-state formats and normal run behavior preserved; new optional debug command.",
+  "builds": {
+    "21": {
+      "counts": {
+        "tests": 757,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "signing_and_interoperability": 85,
+      "plugin_sha256": "7ab4341c2a3b865d5a892162cc8005b097ce77087e247be1e2cbf40682aab96f",
+      "changed_jar_entries": [
+        "dev/stargenesis/paper/LaboratoryMenu$Button.class",
+        "dev/stargenesis/paper/LaboratoryMenu$LaboratoryHolder.class",
+        "dev/stargenesis/paper/LaboratoryMenu.class",
+        "dev/stargenesis/paper/LaboratorySession$ProgramRun.class",
+        "dev/stargenesis/paper/LaboratorySession.class",
+        "dev/stargenesis/paper/ProgramDebugMenu$DebugHolder.class",
+        "dev/stargenesis/paper/ProgramDebugMenu.class",
+        "dev/stargenesis/paper/ProgramDebugSession.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$1.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$ProgramHolder.class",
+        "dev/stargenesis/paper/ProgramEditorMenu.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$1.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$RegisteredExtensionProvider.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ]
+    },
+    "25": {
+      "counts": {
+        "tests": 757,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "signing_and_interoperability": 85,
+      "plugin_sha256": "accb8d6d4601fa93797f261b7e688f2ab8247a5ef3eb1b04b7679a9076bfb334",
+      "changed_jar_entries": [
+        "dev/stargenesis/paper/LaboratoryMenu$Button.class",
+        "dev/stargenesis/paper/LaboratoryMenu$LaboratoryHolder.class",
+        "dev/stargenesis/paper/LaboratoryMenu.class",
+        "dev/stargenesis/paper/LaboratorySession$ProgramRun.class",
+        "dev/stargenesis/paper/LaboratorySession.class",
+        "dev/stargenesis/paper/ProgramDebugMenu$DebugHolder.class",
+        "dev/stargenesis/paper/ProgramDebugMenu.class",
+        "dev/stargenesis/paper/ProgramDebugSession.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$1.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$ProgramHolder.class",
+        "dev/stargenesis/paper/ProgramEditorMenu.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$1.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$RegisteredExtensionProvider.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ]
+    }
+  },
+  "node_tests": 50,
+  "python_auditor_tests": 18,
+  "module_boundaries": "passed",
+  "runtime": [
+    {
+      "kind": "paper",
+      "checks": 18,
+      "passed": true,
+      "processes": 2,
+      "command": "node scripts/program_debug_smoke.mjs --kind paper --java /usr/lib/jvm/java-21-openjdk-amd64/bin/java --server-jar /home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar --plugin-jar /home/add/stargenesis/.work/program-debug-20261127/java21.jar --runtime-directory /home/add/StarGenesis/.work/workshop-final-console-paper --directory /home/add/stargenesis/.work/program-debug-20261127/paper-01 --result /home/add/stargenesis/.work/program-debug-20261127/paper-01.json --eula /home/add/StarGenesis/.work/workshop-final-console-paper/eula.txt",
+      "independent_review": {
+        "consistent": true,
+        "checkpoints": 5,
+        "recomputed_grid_hashes": 10,
+        "independently_replayed_frames": 8,
+        "view_transcripts": 6,
+        "runtime_checks": 18,
+        "snapshots": {
+          "before": {
+            "tick": 0,
+            "state_hash": "e3aca42964b5edacba50daa60cb233ee83ad565ab5129b85c13d3b3eaa9583e7",
+            "total_resources": 33,
+            "inventory": 0,
+            "frames": []
+          },
+          "applied": {
+            "tick": 1,
+            "state_hash": "d0b41f8821f25aea1031d11d67773c9355aea6164bfe1bd75f694a55f71e463d",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              }
+            ]
+          },
+          "advanced": {
+            "tick": 2,
+            "state_hash": "90720d8dd653d13bc59b3f75e758cead5f05c15743e1624aebd5281bbbf9eae1",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              }
+            ]
+          },
+          "before-crash": {
+            "tick": 2,
+            "state_hash": "90720d8dd653d13bc59b3f75e758cead5f05c15743e1624aebd5281bbbf9eae1",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              }
+            ]
+          },
+          "recovered-applied": {
+            "tick": 3,
+            "state_hash": "f877cb4dbcdc1626aed47cbb5f774d1729d28500af1028b66b549e50d2ecfe77",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              },
+              {
+                "tick": 2,
+                "actions": []
+              }
+            ]
+          }
+        },
+        "scope": "Recorded single-agent gather and empty-frame fixtures only; no human, physical power-loss or performance acceptance."
+      }
+    },
+    {
+      "kind": "folia",
+      "checks": 18,
+      "passed": true,
+      "processes": 2,
+      "command": "node scripts/program_debug_smoke.mjs --kind folia --java /usr/lib/jvm/java-21-openjdk-amd64/bin/java --server-jar /home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar --plugin-jar /home/add/stargenesis/.work/program-debug-20261127/java21.jar --runtime-directory /home/add/StarGenesis/.work/workshop-final-console-folia --directory /home/add/stargenesis/.work/program-debug-20261127/folia-01 --result /home/add/stargenesis/.work/program-debug-20261127/folia-01.json --eula /home/add/StarGenesis/.work/workshop-final-console-folia/eula.txt",
+      "independent_review": {
+        "consistent": true,
+        "checkpoints": 5,
+        "recomputed_grid_hashes": 10,
+        "independently_replayed_frames": 8,
+        "view_transcripts": 6,
+        "runtime_checks": 18,
+        "snapshots": {
+          "before": {
+            "tick": 0,
+            "state_hash": "e3aca42964b5edacba50daa60cb233ee83ad565ab5129b85c13d3b3eaa9583e7",
+            "total_resources": 33,
+            "inventory": 0,
+            "frames": []
+          },
+          "applied": {
+            "tick": 1,
+            "state_hash": "d0b41f8821f25aea1031d11d67773c9355aea6164bfe1bd75f694a55f71e463d",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              }
+            ]
+          },
+          "advanced": {
+            "tick": 2,
+            "state_hash": "90720d8dd653d13bc59b3f75e758cead5f05c15743e1624aebd5281bbbf9eae1",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              }
+            ]
+          },
+          "before-crash": {
+            "tick": 2,
+            "state_hash": "90720d8dd653d13bc59b3f75e758cead5f05c15743e1624aebd5281bbbf9eae1",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              }
+            ]
+          },
+          "recovered-applied": {
+            "tick": 3,
+            "state_hash": "f877cb4dbcdc1626aed47cbb5f774d1729d28500af1028b66b549e50d2ecfe77",
+            "total_resources": 33,
+            "inventory": 1,
+            "frames": [
+              {
+                "tick": 0,
+                "actions": [
+                  "gather"
+                ]
+              },
+              {
+                "tick": 1,
+                "actions": []
+              },
+              {
+                "tick": 2,
+                "actions": []
+              }
+            ]
+          }
+        },
+        "scope": "Recorded single-agent gather and empty-frame fixtures only; no human, physical power-loss or performance acceptance."
+      }
+    }
+  ],
+  "cleanup": {
+    "observed_pids": [
+      2093776,
+      2093968,
+      2096996,
+      2097862,
+      2097869,
+      2097895,
+      2097925,
+      2097956,
+      2097990,
+      2097998,
+      2098024,
+      2098057,
+      2098088,
+      2098114,
+      2098121,
+      2098153,
+      2098179,
+      2098206,
+      2098236,
+      2098274,
+      2098281,
+      2098311,
+      2098339,
+      2098371,
+      2098401,
+      2100895,
+      2100943,
+      2101887,
+      2101897,
+      2101929,
+      2101961,
+      2101990,
+      2102021,
+      2102028,
+      2102057,
+      2102088,
+      2102116,
+      2102153,
+      2102160,
+      2102189,
+      2102221,
+      2102249,
+      2102281,
+      2102310,
+      2102317,
+      2102346,
+      2102382,
+      2102409,
+      2102440,
+      2102562,
+      2102592,
+      2102623,
+      2102649,
+      2102675,
+      2102684,
+      2102700,
+      2102735,
+      2102769,
+      2102836,
+      2102864,
+      2102874,
+      2102907,
+      2102937,
+      2102963,
+      2103036,
+      2103044,
+      2103072,
+      2103104,
+      2103307,
+      2103430,
+      2103564,
+      2105152,
+      2105642,
+      2105671,
+      2105698,
+      2105730,
+      2105764,
+      2105771,
+      2105798,
+      2105829,
+      2105856,
+      2105888,
+      2105895,
+      2105924,
+      2105951,
+      2105982,
+      2106054,
+      2106063,
+      2106090,
+      2106121,
+      2106293,
+      2106389,
+      2106491,
+      2108173
+    ],
+    "all_observed_processes_exited": true,
+    "runtime_jvms": 4,
+    "workers": 2,
+    "signature_workers_returned_exit_zero": true
+  },
+  "scope": [
+    "Shared Linux host, Paper 1.21.11-132 and Folia 1.21.11-14, Java 21 runtime, two non-operator offline clients each.",
+    "Real editor clicks create and save the starter; isolated sealed 47-node and division-by-zero programs cover paging and errors.",
+    "Each runtime performs one owned JVM SIGKILL and one normal shutdown; POSIX write faults run as a non-root user.",
+    "Independent stdlib Python reviewer verifies 10 player-state checksums and identities, 20 grid state hashes, 16 gather/empty replay frames and 12 view transcripts; both servers have identical checkpoint bytes."
+  ],
+  "limitations": [
+    "No human usability, physical power-loss, sustained load or new P11 performance acceptance.",
+    "The reviewer independently replays only the recorded gather/empty-frame fixture, not arbitrary programs or simulation actions.",
+    "P9 published upstream atomic/domain-bound API and production adapter remain unavailable; real settlement stays disabled.",
+    "P1–P11 stage gates remain open as recorded in PHASE_STATUS.md."
+  ],
+  "commands": {
+    "maven": "JAVA_HOME=<jdk> PATH=<jdk>/bin:$PATH MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2' sh mvnw -B -ntp '-DargLine=-Xmx192m -XX:ActiveProcessorCount=2' clean verify",
+    "signing": "SGDESIGN_JAVA=<jdk>/bin/java SGDESIGN_VALIDATOR_JAR=<frozen-jar> node --test scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs",
+    "node": "node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs",
+    "python": "python3 -m unittest discover -s scripts -p 'test_audit_*.py'",
+    "boundaries": "python3 scripts/check_boundaries.py",
+    "independent_review": "python3 docs/evidence/p3/player-debugger-20261127/review_replays.py"
+  },
+  "files": {
+    "boundaries.log": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+    "folia/checkpoints/advanced.state": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+    "folia/checkpoints/applied.state": "0882047aa432bb33b8a4ea350dda923541c7173a6cef412146af5f02b817ba15",
+    "folia/checkpoints/before-crash.state": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+    "folia/checkpoints/before.state": "e749cb91a20dfa31f77061319a2a817eea298bc5d7af55d3c6116cc5f58f4c7e",
+    "folia/checkpoints/recovered-applied.state": "da16635e6f5dc5015134b6b0030e5e39b0a147979351a95fb1dd107c19e5cf4f",
+    "folia/commands.log": "19ce5ba2764a8d8de18921a3e29a1f6aa0d32de4a359a8b2ee9ee163761cc91c",
+    "folia/error-program.json": "67452626c95d5f19c0d4a3ba204e90f78d8c5598e8b37c9cdb1b0ddb3a3e4860",
+    "folia/independent-review.json": "70aaab6b836754d1794ba26858795df13a3616e7849db3dccccb285414f66548",
+    "folia/long-program.json": "75f8b72110f0c8b44d7d3186fe227dae2e7693b4c0636e3f2c682b465105be9a",
+    "folia/ops.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "folia/result.json": "9fea76185ddf153f22fe99e6065556ed2aef16150a78ec3d6b3d5e78bf2cbe2d",
+    "folia/server.log": "d15c91a0a6ce7bf9043ddb78eaf79ad29f00d8b02845fa793b837720a731d5cc",
+    "folia/worker.log": "05a0df3810f8dc77e3d9f57048a702c4a4671e7082a82a12881c6b2edde1a088",
+    "java21-signing.log": "1bc5a04d7aa921631da03793d714d8870733ca5205815fedf50ccd9afe24c497",
+    "java21-verify.log": "ded1076948b9ec73d092e69f6bb241b417195ba03ec569e42161b9ea7fa43480",
+    "java25-signing.log": "cc7a6fa21c021ff70637288060795c01c538fb3941bc5989a7a95b9550c45486",
+    "java25-verify.log": "a70c9d9fa89dde2c2a65b3011372e613b3843e3a3e2c9b6e3e2d8136d84cdc86",
+    "node.log": "2002ffc5cdd71ace4d6d63bf529d85a96a2caa216a211be4fb42c9e74c1b9d5c",
+    "paper/checkpoints/advanced.state": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+    "paper/checkpoints/applied.state": "0882047aa432bb33b8a4ea350dda923541c7173a6cef412146af5f02b817ba15",
+    "paper/checkpoints/before-crash.state": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+    "paper/checkpoints/before.state": "e749cb91a20dfa31f77061319a2a817eea298bc5d7af55d3c6116cc5f58f4c7e",
+    "paper/checkpoints/recovered-applied.state": "da16635e6f5dc5015134b6b0030e5e39b0a147979351a95fb1dd107c19e5cf4f",
+    "paper/commands.log": "19ce5ba2764a8d8de18921a3e29a1f6aa0d32de4a359a8b2ee9ee163761cc91c",
+    "paper/error-program.json": "67452626c95d5f19c0d4a3ba204e90f78d8c5598e8b37c9cdb1b0ddb3a3e4860",
+    "paper/independent-review.json": "70aaab6b836754d1794ba26858795df13a3616e7849db3dccccb285414f66548",
+    "paper/long-program.json": "75f8b72110f0c8b44d7d3186fe227dae2e7693b4c0636e3f2c682b465105be9a",
+    "paper/ops.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "paper/result.json": "f3da04bdf53449f76937b27028ee2a85cd1f266d9bf8b0f4d2cf080ebcd5402d",
+    "paper/server.log": "f023d193454d233a97bf746b9550ea7ce48183e79a43a9e4468132e7c7317da2",
+    "paper/worker.log": "8af65715a7fae0062228cdebbfea3b110caaf253093a9f70d443ae814551c819",
+    "python.log": "7c556eb6397782ace4120008c45e307cf7a5cdf9a3b312aeddc7dc5badd1e735",
+    "review_replays.py": "3e3c8f45bc4f9ce907d4554fc8532196abc5e379f578cfe56df12db13b51e1ac",
+    "source/README.md": "6ec04bb24c82a91cd87097d4ad2eb29583fcfabdf6f10f44470809a87c7023d1",
+    "source/docs/DEVELOPMENT_HANDOFF.md": "e27c378937671af7cd08c3452cdc80a56fa9db197e5453690f9e40a0557e8798",
+    "source/docs/PHASE_STATUS.md": "27e8735472951fc9a6087ca2d1401a6306e1a291da5832cd3bbca987fb6c185c",
+    "source/docs/PRODUCT_CONTRACT.md": "d2b8043b85963d72cb7be28a76d22735c4830446f7b18592e4b3ece9c9e0bb7d",
+    "source/docs/PROGRAM_ENGINE.md": "ba1b15406184eaac404dd81c121592726bdf7eccae3be87ff17282f7730e63b4",
+    "source/scripts/check_boundaries.py": "35e6a7c15528c99433047031391011678fac14b3a2fc76019092054cf230a04f",
+    "source/scripts/design_exchange.mjs": "13694b62d2d8b91a18773f28bfad3089d6c279e007c7293d1913aef08d307282",
+    "source/scripts/design_exchange_interop.test.mjs": "faabee5fc7f68854724df850803d24b3e90dc369bcd3650b563cbef4ea19b15b",
+    "source/scripts/organization_signer.test.mjs": "8220f692ad02a5fff450a886d9e3068a04992c2ce79b014e777b29ed1dbde0a0",
+    "source/scripts/program_debug_smoke.mjs": "7c8b0fc688c15616e9785eafc1f94a39220f7e562900832a61abc4b547afe925",
+    "source/scripts/protocol_proxy_smoke_helpers.mjs": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+    "source/scripts/server_benchmark.mjs": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+    "source/stargenesis-design/src/main/java/dev/stargenesis/design/ProgramCompiler.java": "06860ea1b321fe5baea6eac9ea8e456c4ead889e73dc5df8df25c287a1726d8c",
+    "source/stargenesis-design/src/main/java/dev/stargenesis/design/ProgramExecutionSession.java": "8c6fceac311801f0e04d90e1b3534d0953a8f61d83fe74e3e92e062e9fc13161",
+    "source/stargenesis-design/src/test/java/dev/stargenesis/design/ProgramExecutionTest.java": "55900d5c14469410d501115472656a417270ead5f34264e5eaf89d06544ede61",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/LaboratoryMenu.java": "9856286e83f36efc05c40910bbcbc859a659d4040617fecff6083c2503af241a",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/LaboratorySession.java": "5c51576274959c8613faaac96800574449d4099b813ee4444b500728f731675a",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java": "9d18346874562212f5fd09ff6c1346e6ac617a3a70aec54560ff2b01ad5513c9",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java": "6f34295625eef0fbc1f07fb0b370f080d0724890ec2eaa37b23a3d42faa3e882",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProgramDebugMenu.java": "9795560c50035950c7fccd971cc671373595eb37e0ec3ae70c3cc6252c3873ae",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProgramDebugSession.java": "558f3d0645a2b359e3b588e8fbb1aaa24b938fbfad85a17c2ddc5e15dfaa9d9f",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProgramEditorMenu.java": "23bfaf70696580e82594222f0e34df8e455349e64dbd43df146115012b6d5fcf",
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java": "6f05edaced4b6c690102b8991e18cf757357e9a0e269c94f031e992f55175a62",
+    "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/LaboratorySessionTest.java": "133803e71d0a0e633e4cced688b3830fe016b4f0bad43187316c498c708bded6",
+    "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/ProgramDebugSessionTest.java": "8556267337eff1ac38502dbe510d940d67e49c3ac92877226c15f1a5692e6563",
+    "source/stargenesis-sim/src/main/java/dev/stargenesis/sim/GridSimulationWorld.java": "15e36e146942a4bd2aaec759fede56e15b9418389ebd4ac8fadbda9147fe9426",
+    "source/stargenesis-sim/src/main/java/dev/stargenesis/sim/GridWorldCheckpointCodec.java": "03ccbb97a7cfa95bd5f2081b278cfe4bc66f584c814ef020340fa381f3d60541",
+    "source/stargenesis-sim/src/main/java/dev/stargenesis/sim/GridWorldReplayCheckpointCodec.java": "6cb7a9fd2984a42eac2fe90f4058342c9babd4916304c2ee4dbe54a99a8cb338",
+    "targeted.log": "37e1e0767b8a5ef3fc4338de887a73e269bb2710c94e8b2fc78b53a265cb6bc6"
+  }
+}

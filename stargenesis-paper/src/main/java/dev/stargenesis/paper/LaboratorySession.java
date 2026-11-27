@@ -102,6 +102,13 @@ final class LaboratorySession {
     }
 
     ProgramRun run(Program program) {
+        ProgramDebugSession debug = debug(program);
+        debug.continueExecution();
+        if (!debug.canApply()) return new ProgramRun(debug.result(), null, encodeCheckpoint());
+        return apply(debug, ignored -> { });
+    }
+
+    ProgramDebugSession debug(Program program) {
         Objects.requireNonNull(program, "program");
         DesignPermissions permissions = program.metadata().permissions();
         if (!program.metadata().author().equals(ownerId)
@@ -117,17 +124,25 @@ final class LaboratorySession {
             if (compiled.maxInstructionsPerStep() > checkpoint.settings().budget().nodesPerAgentStep())
                 throw new IllegalArgumentException("Program instruction budget exceeds the player's simulation budget");
             GridWorldSnapshot snapshot = world.snapshot();
-            ProgramExecutionSession execution = new ProgramExecutionSession(compiled, view(snapshot), new AgentId(ownerId));
-            execution.continueUntilPause();
-            ProgramExecutionResult result = execution.result();
-            if (!result.complete() || !result.status().equals("COMPLETED"))
-                return new ProgramRun(result, null, encodeCheckpoint());
+            return new ProgramDebugSession(ownerId, executable.metadata().hash(), encodeCheckpoint(), snapshot,
+                    compiled, new ProgramExecutionSession(compiled, view(snapshot), new AgentId(ownerId)));
+        }
+    }
+
+    /** The preview remains retryable until the complete next replay has been durably accepted. */
+    ProgramRun apply(ProgramDebugSession debug, java.util.function.Consumer<byte[]> persist) {
+        Objects.requireNonNull(persist, "persist");
+        debug.requireApplicable(ownerId, encodeCheckpoint());
+        ProgramExecutionResult result = debug.result();
+        try (GridSimulationWorld world = GridSimulationWorld.restore(checkpoint)) {
             StepInput input = new StepInput(world.tick(), result.commands());
             StepResult step = world.step(input);
             LaboratorySession staged = stage(world, input);
             byte[] encoded = staged.encodeCheckpoint();
+            persist.accept(encoded.clone());
             checkpoint = staged.checkpoint;
             replayInputs = staged.replayInputs;
+            debug.markApplied();
             return new ProgramRun(result, step, encoded);
         }
     }
