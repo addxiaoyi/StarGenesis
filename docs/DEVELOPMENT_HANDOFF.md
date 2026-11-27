@@ -139,4 +139,4 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 
 本地存储持久化系列、结算后台执行、导出存储修复和旧构件整合回归已完成；继续三条串行性能队列的独立审计与归档。最新导出构件的性能、默认堆门及目标硬件仍待验证。更早的 `f1fc750` 候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
-P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 19:18:10 UTC（`docs/evidence/p9/upstream-release-recheck-20261127-1918.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。
+P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 20:25:10 UTC（`docs/evidence/p9/upstream-release-recheck-20261127-2025.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。

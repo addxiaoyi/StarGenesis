@@ -71,6 +71,6 @@ Paper/Folia 的蓝图/程序及竞技导出共 **100** 项通过，四次自有 
 
 ## P9 依赖和持续约束
 
-2026-11-27 **19:18:10 UTC** 的[只读上游复核](evidence/p9/upstream-release-recheck-20261127-1918.json)：`addxiaoyi/starcore` 的 main 仍为 `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空，仅有 latest 标签，与此前复核一致。针对另一固定源码 `f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524` 的[资源契约审计](audits/STARCORE_RESOURCE_CONTRACT_20261125.md)确认单国家持久扣减/发放不足以满足双国家原子转移与权威域绑定。
+2026-11-27 **20:25:10 UTC** 的[只读上游复核](evidence/p9/upstream-release-recheck-20261127-2025.json)：`addxiaoyi/starcore` 的 main 仍为 `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空，仅有 latest 标签，与此前复核一致。针对另一固定源码 `f1ffcf83473c6d3c3eb1e03fd76d8d5cdb7e0524` 的[资源契约审计](audits/STARCORE_RESOURCE_CONTRACT_20261125.md)确认单国家持久扣减/发放不足以满足双国家原子转移与权威域绑定。
 
 继续保持 `integrations.allow-real-settlement: false`，扩展和跨服能力按配置显式启用。不得以两次独立 consume/grant 代替原子转移，也不能用接口存在、单元测试或本地演练宣称真实经济、组织身份、来源证明或正式发布已验收。
