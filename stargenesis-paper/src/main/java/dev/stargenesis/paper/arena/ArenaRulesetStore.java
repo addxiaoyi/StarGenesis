@@ -14,6 +14,7 @@ import dev.stargenesis.api.design.DesignPermissions;
 import dev.stargenesis.design.ArenaRuleset;
 import dev.stargenesis.design.DesignCodec;
 import dev.stargenesis.design.DesignValidationException;
+import dev.stargenesis.paper.runtime.DocumentDirectoryLock;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -52,8 +53,15 @@ public final class ArenaRulesetStore {
     private final Path reviews;
     private final DesignCodec codec = new DesignCodec();
     private final ObjectMapper reviewMapper;
+    private final EntryWriter writer;
+    private final DocumentDirectoryLock writes;
 
     public ArenaRulesetStore(Path root) throws IOException {
+        this(root, ArenaRulesetStore::writeAtomic);
+    }
+
+    ArenaRulesetStore(Path root, EntryWriter writer) throws IOException {
+        this.writer = Objects.requireNonNull(writer, "writer");
         Path directory = root.toAbsolutePath().normalize();
         drafts = directory.resolve("drafts");
         published = directory.resolve("published");
@@ -65,6 +73,7 @@ public final class ArenaRulesetStore {
         rejectSymlink(drafts);
         rejectSymlink(published);
         rejectSymlink(reviews);
+        writes = new DocumentDirectoryLock(directory);
         reviewMapper = new ObjectMapper(JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(12)
                         .maxStringLength(MAX_REVIEW_REASON_LENGTH + 256).maxNumberLength(12).build()).build());
@@ -78,6 +87,10 @@ public final class ArenaRulesetStore {
     }
 
     public synchronized ArenaRuleset create(UUID owner, DesignId id) throws IOException {
+        return writes.execute(() -> createLocked(owner, id));
+    }
+
+    private ArenaRuleset createLocked(UUID owner, DesignId id) throws IOException {
         if (owner == null || id == null) throw new IllegalArgumentException("Missing arena owner or ID");
         if (loadDraft(owner, id).isPresent()) throw new IOException("Arena draft already exists; open it before editing");
         Path directory = prepareOwnerDirectory(owner);
@@ -90,6 +103,10 @@ public final class ArenaRulesetStore {
     }
 
     public synchronized ArenaRuleset clonePublished(UUID owner, DesignId sourceId, DesignId targetId) throws IOException {
+        return writes.execute(() -> clonePublishedLocked(owner, sourceId, targetId));
+    }
+
+    private ArenaRuleset clonePublishedLocked(UUID owner, DesignId sourceId, DesignId targetId) throws IOException {
         ArenaRuleset source = latestPublished(sourceId)
                 .orElseThrow(() -> new IOException("Published arena does not exist"));
         if (!source.metadata().permissions().publicRead() || !source.metadata().permissions().allowClone())
@@ -143,6 +160,10 @@ public final class ArenaRulesetStore {
     }
 
     public synchronized ArenaRuleset saveDraft(UUID editor, ArenaRuleset candidate, String expectedHash) throws IOException {
+        return writes.execute(() -> saveDraftLocked(editor, candidate, expectedHash));
+    }
+
+    private ArenaRuleset saveDraftLocked(UUID editor, ArenaRuleset candidate, String expectedHash) throws IOException {
         Objects.requireNonNull(editor, "editor");
         Path target = path(candidate.metadata().author(), candidate.metadata().id());
         Path directory = ownerDirectory(candidate.metadata().author());
@@ -167,6 +188,10 @@ public final class ArenaRulesetStore {
     }
 
     public synchronized ReviewRecord submitForReview(UUID actor, DesignId id, String expectedHash) throws IOException {
+        return writes.execute(() -> submitForReviewLocked(actor, id, expectedHash));
+    }
+
+    private ReviewRecord submitForReviewLocked(UUID actor, DesignId id, String expectedHash) throws IOException {
         ArenaRuleset draft = loadDraft(actor, id).orElseThrow(() -> new IOException("Arena draft does not exist"));
         authorize(actor, draft);
         validatePublicationCandidate(draft, expectedHash);
@@ -209,6 +234,10 @@ public final class ArenaRulesetStore {
     }
 
     public synchronized ReviewRecord approveReview(UUID reviewer, DesignId id, String version) throws IOException {
+        return writes.execute(() -> approveReviewLocked(reviewer, id, version));
+    }
+
+    private ReviewRecord approveReviewLocked(UUID reviewer, DesignId id, String version) throws IOException {
         if (reviewer == null) throw new IllegalArgumentException("Missing Arena reviewer");
         ReviewRecord submission = reviewRecord(id, version)
                 .orElseThrow(() -> new IOException("Arena review submission does not exist"));
@@ -242,6 +271,10 @@ public final class ArenaRulesetStore {
     }
 
     public synchronized ReviewRecord rejectReview(UUID reviewer, DesignId id, String version, String reason) throws IOException {
+        return writes.execute(() -> rejectReviewLocked(reviewer, id, version, reason));
+    }
+
+    private ReviewRecord rejectReviewLocked(UUID reviewer, DesignId id, String version, String reason) throws IOException {
         ReviewRecord submission = requirePendingReview(id, version);
         requireIndependentReviewer(reviewer, submission);
         if (reason == null || reason.isBlank() || reason.length() > MAX_REVIEW_REASON_LENGTH)
@@ -544,22 +577,9 @@ public final class ArenaRulesetStore {
     }
 
     private void writeReview(Path target, ReviewRecord record) throws IOException {
-        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
-        rejectSymlink(target);
-        rejectSymlink(temporary);
         byte[] data = reviewMapper.writeValueAsBytes(record);
         if (data.length > 8192) throw new IOException("Arena review record exceeds 8 KiB");
-        try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            var buffer = java.nio.ByteBuffer.wrap(data);
-            while (buffer.hasRemaining()) channel.write(buffer);
-            channel.force(true);
-        }
-        try { Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
-        catch (AtomicMoveNotSupportedException failure) {
-            Files.deleteIfExists(temporary);
-            throw new IOException("Atomic Arena review write unavailable; previous record preserved", failure);
-        }
+        writer.write(target, data);
     }
 
     private Path ownerDirectory(UUID owner) {
@@ -600,10 +620,14 @@ public final class ArenaRulesetStore {
     private void write(Path target, String encoded) throws IOException {
         byte[] data = encoded.getBytes(StandardCharsets.UTF_8);
         if (data.length > MAX_FILE_BYTES) throw new IOException("Arena document exceeds its byte budget");
+        writer.write(target, data);
+    }
+
+    static void writeAtomic(Path target, byte[] data) throws IOException {
         Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         rejectSymlink(target);
         rejectSymlink(temporary);
-        try (var channel = java.nio.channels.FileChannel.open(temporary, StandardOpenOption.CREATE,
+        try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
             var buffer = java.nio.ByteBuffer.wrap(data);
             while (buffer.hasRemaining()) channel.write(buffer);
@@ -617,7 +641,9 @@ public final class ArenaRulesetStore {
         }
     }
 
-    private void rejectSymlink(Path path) throws IOException {
+    @FunctionalInterface interface EntryWriter { void write(Path target, byte[] bytes) throws IOException; }
+
+    private static void rejectSymlink(Path path) throws IOException {
         if (Files.isSymbolicLink(path)) throw new IOException("Arena symlink path rejected");
     }
 

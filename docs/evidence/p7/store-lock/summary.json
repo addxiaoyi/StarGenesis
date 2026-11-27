@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-27T12:13:19.130835+00:00",
+  "sourceHead": "bb95ee312a430f8e130d58a057ea1919605941bc",
+  "workingTreeIncludedChanges": true,
+  "unitChecksPassed": true,
+  "phaseGatesPassed": false,
+  "change": "Serialize Arena create/clone/save/submission/review decisions and publication through a shared root directory lock; preserve approved-decision recovery by the original reviewer.",
+  "newTests": 14,
+  "beforeFix": {
+    "result": "before-corrected/result.json",
+    "tests": {
+      "tests": 14,
+      "failures": 13,
+      "errors": 0,
+      "skipped": 0
+    },
+    "scope": "Real local store instances with extracted atomic writer and corrected tests; 13 contention checks failed. The publication-count boundary test passed in this schedule and is not claimed as an observed old-code failure. No Paper/Folia runtime failure was reproduced."
+  },
+  "initialAttempts": [
+    {
+      "result": "before/result.json",
+      "note": "Initial test development: 11 contention failures, two first-writer wait expirations, and one invalid stale-hash candidate. Do not count all 14 as reproduced production races."
+    },
+    {
+      "result": "focused-21/result.json",
+      "note": "63 tests passed; one failed because the new resize fixture retained a nonempty hash. Corrected the test candidate; no production hash validation was weakened."
+    },
+    {
+      "result": "full-21/result.json",
+      "note": "Initial 723-test Java 21 run passed before the capacity-fixture preparation timeout adjustment."
+    },
+    {
+      "result": "full-25/result.json",
+      "note": "722 tests passed; the 512-review-record fixture did not reach its first write within the original five-second preparation wait. Capacity tests now allow 30 seconds for preparation; contention and final-state assertions are unchanged. Final source copies were retested on both JDKs."
+    }
+  ],
+  "java": {
+    "21": {
+      "result": "full-21b/result.json",
+      "tests": {
+        "tests": 723,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 93
+    },
+    "25": {
+      "result": "full-25b/result.json",
+      "tests": {
+        "tests": 723,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 93
+    }
+  },
+  "focused": {
+    "result": "focused-25/result.json",
+    "tests": 64,
+    "reports": 7
+  },
+  "scope": "Local Windows unit tests of all five base modules in isolated source copies; serial in-process offline Maven with bounded heap. Optional bridges, candidate packaging, SBOM and server acceptance were not run in this batch.",
+  "lockingChecks": [
+    "conflicting create/save/clone and last per-author draft slot",
+    "duplicate submission and cross-author ID reservation",
+    "editor revocation before submission",
+    "opposing review decisions and approving identity retention",
+    "512 review and 256 publication file budgets",
+    "original-reviewer retry waits for success or resumes after publication failure without rewriting decision"
+  ],
+  "limits": [
+    "Cooperating updated writers only; old writers and external edits are outside this protocol",
+    "Approved review and published document remain two atomic files; ordinary reads are not multi-file snapshots",
+    "Synchronous lock and disk waits have no hard bound; no multi-server sharing, network filesystem or production latency guarantee",
+    "Real provider, operational trust root, human and formal release acceptance remain deferred by user"
+  ]
+}

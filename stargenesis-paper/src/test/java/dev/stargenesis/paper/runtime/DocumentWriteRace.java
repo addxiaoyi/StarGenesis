@@ -26,10 +26,18 @@ public final class DocumentWriteRace {
 
     public static <T> T rejectsContender(Callable<T> first, Callable<?> second,
                                          CountDownLatch writing, CountDownLatch release) throws Exception {
+        return rejectsContender(first, second, writing, release, 5);
+    }
+
+    public static <T> T rejectsContender(Callable<T> first, Callable<?> second,
+                                         CountDownLatch writing, CountDownLatch release, int prepareSeconds) throws Exception {
         var executor = Executors.newFixedThreadPool(2);
         try {
             var pending = executor.submit(first);
-            assertTrue(writing.await(5, TimeUnit.SECONDS), "First writer did not reach publication");
+            if (!writing.await(prepareSeconds, TimeUnit.SECONDS)) {
+                if (pending.isDone()) pending.get(1, TimeUnit.SECONDS); // Surface setup errors instead of hiding them as a timeout.
+                fail("First writer did not reach publication");
+            }
             var started = new CountDownLatch(1);
             var contender = executor.submit(() -> { started.countDown(); return second.call(); });
             assertTrue(started.await(5, TimeUnit.SECONDS));
