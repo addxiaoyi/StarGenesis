@@ -56,13 +56,32 @@ class ArenaRelayTest {
     void commandGrammarRequiresRevisionForRosterAndTickForAction() {
         assertEquals(7, ArenaRelayCommand.parse(List.of("join", ROOM, "7", "red:1")).expected());
         assertEquals(5, ArenaRelayCommand.parse(List.of("act", ROOM, "5", "east")).expected());
-        assertEquals(13, ArenaRelayCommand.parse(List.of("rooms", "13")).page());
+        assertEquals(32, ArenaRelayCommand.parse(List.of("rooms", "32")).page());
         for (List<String> invalid : List.of(List.of("join", ROOM, "red:1"), List.of("ready", ROOM),
                 List.of("stop", ROOM, "-1"), List.of("act", ROOM, "72001", "wait"),
-                List.of("act", ROOM, "1", "execute"), List.of("rooms", "14"),
+                List.of("act", ROOM, "1", "execute"), List.of("rooms", "33"),
                 List.of("approve", ROOM), List.of("play", "genesis:arena_ruleset", "1.1.0"),
                 List.of("join", "0-0-0-0-1", "7", "red:1"), List.of("leave", ROOM, "0001")))
             assertThrows(IllegalArgumentException.class, () -> ArenaRelayCommand.parse(invalid), invalid.toString());
+    }
+
+    @Test
+    void spectatorCoordinatesAreOptionalBoundedAndPreservedAcrossSignedTransport() {
+        assertNull(ArenaRelayCommand.parse(List.of("spectate", ROOM)).viewport());
+        for (List<String> args : List.of(List.of("spectate", ROOM, "0", "127"),
+                List.of("spectate", ROOM, "127", "0"))) {
+            ArenaRelayCommand command = ArenaRelayCommand.parse(args);
+            assertEquals(Integer.parseInt(args.get(2)), command.viewport().x());
+            assertEquals(Integer.parseInt(args.get(3)), command.viewport().y());
+            ArenaRelayPacket decoded = ArenaRelayPacketCodec.decode(ArenaRelayPacketCodec.encode(request(args), SECRET),
+                    SECRET, "hub_b", Set.of("hub_a"));
+            assertEquals(command, ArenaRelayCommand.parse(decoded.arguments()));
+        }
+        for (List<String> args : List.of(List.of("spectate", ROOM, "0"), List.of("spectate", ROOM, "0", "0", "0"),
+                List.of("spectate", ROOM, "-1", "0"), List.of("spectate", ROOM, "0", "128"),
+                List.of("spectate", ROOM, "00", "1"), List.of("spectate", ROOM, "1.5", "0"),
+                List.of("match", ROOM, "0", "0")))
+            assertThrows(IllegalArgumentException.class, () -> ArenaRelayCommand.parse(args));
     }
 
     @Test

@@ -26,6 +26,7 @@ public final class ArenaInputFixture extends JavaPlugin {
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof ConsoleCommandSender)) return false;
+        if (command.getName().equals("arenaqueryfixtures")) return queryFixtures(sender, args);
         if (command.getName().equals("arenainputquota")) return quota(sender, args);
         if (command.getName().equals("relayingress")) return ingress(sender, args);
         if (command.getName().equals("relaysubmission")) return submission(sender, args);
@@ -63,6 +64,56 @@ public final class ArenaInputFixture extends JavaPlugin {
             } catch (Exception failure) {
                 sender.sendMessage("SGINPUT ERROR " + failure);
                 getLogger().log(java.util.logging.Level.SEVERE, "Arena input fixture failed", failure);
+            }
+        });
+        return true;
+    }
+
+    /** Populate only an empty isolated local room service; all normal queries still use production commands. */
+    private boolean queryFixtures(CommandSender sender, String[] args) {
+        if (args.length != 1 || !args[0].equals("seed")) return false;
+        getServer().getGlobalRegionScheduler().execute(this, () -> {
+            try {
+                Object genesis = getServer().getPluginManager().getPlugin("StarGenesis");
+                Object service = field(genesis, "arenaMatches"), releases = field(service, "releases");
+                @SuppressWarnings("unchecked") Map<UUID, Object> rooms = (Map<UUID, Object>) field(service, "rooms");
+                if (field(service, "cluster") != null || !rooms.isEmpty())
+                    throw new IllegalStateException("Query fixtures require an empty non-cluster room service");
+                var teams = new ArrayList<dev.stargenesis.design.ArenaRuleset.Team>();
+                for (int team = 0; team < 8; team++) {
+                    var spawns = new ArrayList<dev.stargenesis.design.ArenaRuleset.Cell>();
+                    for (int unit = 0; unit < 8; unit++) spawns.add(new dev.stargenesis.design.ArenaRuleset.Cell(120 + unit, 120 + team));
+                    teams.add(new dev.stargenesis.design.ArenaRuleset.Team("t" + team + "x".repeat(22), spawns));
+                }
+                UUID author = new UUID(0, 700);
+                var metadata = new dev.stargenesis.api.design.DesignMetadata(
+                        new dev.stargenesis.api.design.DesignId("n".repeat(32) + ":" + "d".repeat(95)),
+                        2, "999999.999999.999999", author, "synthetic query fixture", List.of(), "",
+                        new dev.stargenesis.api.design.DesignPermissions(true, true, java.util.Set.of()));
+                var unsigned = new dev.stargenesis.design.ArenaRuleset(metadata, 128, 128, 16, 64,
+                        new dev.stargenesis.design.ArenaRuleset.Layout(List.of(), teams,
+                                List.of(new dev.stargenesis.design.ArenaRuleset.Cell(119, 127))),
+                        new dev.stargenesis.design.ArenaRuleset.Victory(dev.stargenesis.design.ArenaRuleset.Combination.ANY,
+                                List.of(new dev.stargenesis.design.ArenaRuleset.Condition(
+                                        dev.stargenesis.design.ArenaRuleset.Metric.CONTROLLED_OBJECTIVES, 1))));
+                var codec = new dev.stargenesis.design.DesignCodec();
+                var rules = (dev.stargenesis.design.ArenaRuleset) codec.load(codec.writeEdited(unsigned, author));
+                method(releases.getClass(), "publish", dev.stargenesis.api.design.DesignDocument.class, UUID.class)
+                        .invoke(releases, rules, author);
+                Class<?> roomClass = Class.forName("dev.stargenesis.paper.ArenaRoom", true, genesis.getClass().getClassLoader());
+                var constructor = roomClass.getDeclaredConstructor(UUID.class, UUID.class, dev.stargenesis.design.ArenaRuleset.class);
+                constructor.setAccessible(true);
+                Method save = method(service.getClass(), "saveRoom", roomClass);
+                for (int i = 0; i < 256; i++) {
+                    UUID id = new UUID(0, 10_000 + i);
+                    Object room = constructor.newInstance(id, new UUID(0, 20_000 + i), rules);
+                    save.invoke(service, room);
+                    rooms.put(id, room);
+                }
+                sender.sendMessage("SGVIEWS seeded | rooms " + rooms.size() + " | hash " + rules.metadata().hash());
+            } catch (Throwable failure) {
+                sender.sendMessage("SGVIEWS failed | " + failure);
+                getLogger().log(java.util.logging.Level.SEVERE, "Query fixture failed", failure);
             }
         });
         return true;

@@ -238,6 +238,59 @@ export async function testArenaRelay(context) {
     await remote(target, `stop ${room} ${committed.revision}`, '竞技房间已停止并删除')
     check('recovered_authority_room_can_be_closed', !existsSync(checkpoint))
   }
+  if (options.arenaQueryViews) {
+    const carrier = await connectBot('SgArenaViews', '127.0.0.1')
+    const start = result.servers.hub_b.output.length
+    children.get('hub_b').stdin.write('arenaqueryfixtures seed\n')
+    await waitFor(() => result.servers.hub_b.output.slice(start).includes('SGVIEWS seeded | rooms 256'),
+      30_000, 'maximum room query fixtures')
+    const originals = Object.fromEntries(readdirSync(matches).filter(name => name.endsWith('.match')).sort()
+      .map(name => [name, hash(join(matches, name))]))
+    assert.equal(Object.keys(originals).length, 256)
+    const idFor = i => `00000000-0000-0000-0000-${(10_000 + i).toString(16).padStart(12, '0')}`
+    const pages = [], seen = new Set()
+    for (let page = 1; page <= 32; page++) {
+      const response = await remote(source, `rooms ${page}`, `竞技房间 ${page}/32`)
+      const text = response.message.slice('远程竞技结果 | '.length)
+      assert.ok(Buffer.byteLength(text, 'utf8') <= 4096)
+      assert.ok(!text.includes('输出已截断'))
+      const ids = text.match(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g)
+      assert.deepEqual(ids, Array.from({ length: 8 }, (_, i) => idFor((page - 1) * 8 + i)))
+      ids.forEach(id => { assert.ok(!seen.has(id)); seen.add(id) })
+      pages.push({ page, utf8_bytes: Buffer.byteLength(text, 'utf8'), text })
+    }
+    check('all_256_rooms_reachable_over_32_untruncated_remote_pages', seen.size === 256)
+    const localLast = await local(carrier, 'rooms 32', '竞技房间 32/32')
+    check('local_and_remote_last_page_are_identical', localLast === pages.at(-1).text)
+    const queryRoom = idFor(255)
+    const corners = []
+    for (const [x, y, bounds] of [[0, 0, '视窗 x=0..4 y=0..2'], [127, 127, '视窗 x=123..127 y=125..127']]) {
+      const remoteView = await remote(spectator, `spectate ${queryRoom} ${x} ${y}`, bounds)
+      const localView = await local(carrier, `spectate ${queryRoom} ${x} ${y}`, bounds)
+      assert.equal(remoteView.message, '远程竞技结果 | ' + localView)
+      assert.ok(!localView.includes('输出已截断')); assert.ok(Buffer.byteLength(localView, 'utf8') <= 4096)
+      const rows = localView.split('\n').slice(1, 4)
+      assert.equal(rows.length, 3); assert.ok(rows.every(row => row.length === 5))
+      if (x === 127) assert.deepEqual(rows, ['GGGGG', 'HHHHH', 'IIIII'])
+      corners.push({ x, y, text: localView })
+    }
+    check('local_and_remote_viewports_reach_opposite_map_corners_with_distinct_team_glyphs')
+    const defaultView = await remote(spectator, `spectate ${queryRoom}`, '观战 | ')
+    const legend = defaultView.message.split('\n').at(-1)
+    check('eight_team_legend_is_complete', 'ACDEFGHI'.split('').every((symbol, i) =>
+      legend.includes(`${symbol}=t${i}${'x'.repeat(22)}`)))
+    await local(carrier, `spectate ${queryRoom} 128 0`, '观战坐标须为')
+    const invalid = waitForMessage(source, message => message.includes('远程竞技命令无效'), 'wire coordinate bound')
+    await pace(source); source.chat(`/genesis arena remote hub_b spectate ${queryRoom} 0 128`); await invalid
+    await local(carrier, 'rooms 33', '房间页码须为 1..32')
+    const after = Object.fromEntries(readdirSync(matches).filter(name => name.endsWith('.match')).sort()
+      .map(name => [name, hash(join(matches, name))]))
+    check('query_pages_viewports_and_invalid_coordinates_leave_all_256_checkpoints_unchanged',
+      JSON.stringify(originals) === JSON.stringify(after))
+    result.arena_query_views = { pages, corners, legend, checkpoints: originals,
+      scope: 'Trusted console seeds a synthetic 8-team/64-unit maximum-name ruleset and 256 persisted lobbies; local and real proxy client queries use production commands. No 256-player or human test.' }
+    result.scope += ' Maximum room pagination and movable spectator viewports are tested with synthetic fixtures.'
+  }
   check('real_settlement_stays_disabled', ['hub_a', 'hub_b'].every(name => /allow-real-settlement:\s*false/.test(
     readFileSync(join(options.directory, name, 'plugins', 'StarGenesis', 'config.yml'), 'utf8'))))
 }

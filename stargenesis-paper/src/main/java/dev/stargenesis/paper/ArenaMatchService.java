@@ -25,6 +25,8 @@ import java.util.function.Consumer;
 
 /** Serializes room, roster and turn changes and publishes them only after durable storage succeeds. */
 final class ArenaMatchService {
+    static final int ROOMS_PER_PAGE = 8;
+    static final int MAX_ROOM_PAGES = Math.ceilDiv(ArenaRoomStore.MAX_ROOMS, ROOMS_PER_PAGE);
     private final JavaPlugin plugin;
     private final PublishedDesignStore releases;
     private final ArenaRoomStore store;
@@ -183,20 +185,27 @@ final class ArenaMatchService {
         execute(actor, reply, () -> formatSpectator(requireRoom(roomId)));
     }
 
+    void spectate(UUID roomId, UUID actor, int x, int y, Consumer<String> reply) {
+        execute(actor, reply, () -> formatSpectator(requireRoom(roomId), x, y));
+    }
+
     void listRooms(UUID actor, int page, Consumer<String> reply) {
         execute(actor, reply, () -> listRoomsNow(page));
     }
 
     private String listRoomsNow(int page) throws IOException {
-        List<ArenaRoom> ordered = rooms.values().stream()
+        return formatRooms(new ArrayList<>(rooms.values()), page);
+    }
+
+    static String formatRooms(List<ArenaRoom> rooms, int page) {
+        List<ArenaRoom> ordered = rooms.stream()
                 .sorted((first, second) -> first.id().toString().compareTo(second.id().toString())).toList();
-        int pages = Math.max(1, (ordered.size() + 19) / 20);
+        int pages = Math.max(1, Math.ceilDiv(ordered.size(), ROOMS_PER_PAGE));
         if (page < 1 || page > pages) throw new IllegalArgumentException("房间页码须为 1.." + pages);
-        List<String> listed = ordered.stream().skip((long) (page - 1) * 20).limit(20)
-                .map(room -> room.finished()
-                        ? room.id() + " | " + format(room.snapshot()) + " | revision " + room.revision() + " | 已结束"
-                        : formatLobby(room))
-                .toList();
+        // A fixed small page and summary rows keep all room IDs within the relay byte limit,
+        // including maximum-length design/team names and completed 64-unit matches.
+        List<String> listed = ordered.stream().skip((long) (page - 1) * ROOMS_PER_PAGE).limit(ROOMS_PER_PAGE)
+                .map(ArenaMatchService::formatLobby).toList();
         return listed.isEmpty() ? "当前没有竞技房间。"
                 : "竞技房间 " + page + "/" + pages + "\n" + String.join("\n", listed);
     }
@@ -350,7 +359,8 @@ final class ArenaMatchService {
             if (!List.of("act", "match", "spectate").contains(command.verb())) room.requireRevision(command.expected());
             return switch (command.verb()) {
                 case "match" -> formatFor(room, actor);
-                case "spectate" -> formatSpectator(room);
+                case "spectate" -> command.viewport() == null ? formatSpectator(room)
+                        : formatSpectator(room, command.viewport().x(), command.viewport().y());
                 case "join" -> joinNow(room.id(), actor, command.slot());
                 case "leave" -> leaveNow(room.id(), actor);
                 case "kick" -> kickNow(room.id(), actor, command.target());
@@ -446,7 +456,8 @@ final class ArenaMatchService {
         Snapshot snapshot = room.snapshot();
         return room.id() + " | " + snapshot.rulesetId() + "@" + snapshot.rulesetVersion()
                 + " | " + room.occupied().size() + "/" + room.slots().size() + " 座位 | revision " + room.revision()
-                + (room.started() ? " | tick " + snapshot.tick() + " 对局中" : " | 等待房主开始");
+                + (room.finished() ? " | tick " + snapshot.tick() + " | " + snapshot.outcome() + " 已结束"
+                : room.started() ? " | tick " + snapshot.tick() + " 对局中" : " | 等待房主开始");
     }
 
     private static String format(ArenaRoom room) {
@@ -465,37 +476,63 @@ final class ArenaMatchService {
 
     static String formatSpectator(ArenaRoom room) {
         Snapshot snapshot = room.snapshot();
-        int width = Math.min(5, snapshot.width());
-        int height = Math.min(3, snapshot.height());
         int centerX = snapshot.units().isEmpty() ? snapshot.width() / 2 : snapshot.units().getFirst().x();
         int centerY = snapshot.units().isEmpty() ? snapshot.height() / 2 : snapshot.units().getFirst().y();
+        return formatSpectator(room, centerX, centerY);
+    }
+
+    static String formatSpectator(ArenaRoom room, int centerX, int centerY) {
+        Snapshot snapshot = room.snapshot();
+        if (centerX < 0 || centerX >= snapshot.width() || centerY < 0 || centerY >= snapshot.height())
+            throw new IllegalArgumentException("观战坐标须在 x=0.." + (snapshot.width() - 1)
+                    + "、y=0.." + (snapshot.height() - 1) + " 范围内。");
+        int width = Math.min(5, snapshot.width());
+        int height = Math.min(3, snapshot.height());
         int left = Math.max(0, Math.min(snapshot.width() - width, centerX - width / 2));
         int top = Math.max(0, Math.min(snapshot.height() - height, centerY - height / 2));
+        Map<String, Character> symbols = new java.util.TreeMap<>();
+        int other = 0;
+        for (ArenaMatchWorld.TeamScore team : snapshot.teams()) {
+            char symbol = switch (team.id()) {
+                case "red" -> 'R';
+                case "blue" -> 'B';
+                default -> "ACDEFGHI".charAt(other++);
+            };
+            symbols.put(team.id(), symbol);
+        }
         StringBuilder output = new StringBuilder("观战 | ").append(snapshot.rulesetId()).append('@')
-                .append(snapshot.rulesetVersion()).append(" | ").append(format(snapshot))
-                .append(" | revision ").append(room.revision()).append(" | 座位 ").append(room.occupied().size()).append('/').append(room.slots().size());
+                .append(snapshot.rulesetVersion()).append(" | ").append(formatSummary(snapshot))
+                .append(" | hash ").append(snapshot.stateHash(), 0, 12)
+                .append(" | revision ").append(room.revision()).append(" | 座位 ").append(room.occupied().size()).append('/').append(room.slots().size())
+                .append(" | 视窗 x=").append(left).append("..").append(left + width - 1)
+                .append(" y=").append(top).append("..").append(top + height - 1);
         for (int y = top; y < top + height; y++) {
             output.append('\n');
-            for (int x = left; x < left + width; x++) output.append(cellGlyph(snapshot, x, y));
+            for (int x = left; x < left + width; x++) output.append(cellGlyph(snapshot, symbols, x, y));
         }
-        output.append("\n图例 . 空格 # 障碍 o 目标 r/b 单位");
+        output.append("\n图例 . 空格 # 障碍 o 目标 | ");
+        output.append(symbols.entrySet().stream().map(entry -> entry.getValue() + "=" + entry.getKey()).toList());
         return output.toString();
     }
 
-    private static char cellGlyph(Snapshot snapshot, int x, int y) {
+    private static char cellGlyph(Snapshot snapshot, Map<String, Character> symbols, int x, int y) {
         for (ArenaMatchWorld.Unit unit : snapshot.units())
-            if (unit.x() == x && unit.y() == y) return unit.teamId().equals("red") ? 'R' : 'B';
+            if (unit.x() == x && unit.y() == y) return symbols.get(unit.teamId());
         if (snapshot.obstacles().stream().anyMatch(cell -> cell.x() == x && cell.y() == y)) return '#';
         if (snapshot.objectives().stream().anyMatch(objective -> objective.cell().x() == x && objective.cell().y() == y)) return 'o';
         return '.';
     }
 
     private static String format(Snapshot snapshot) {
-        return "tick " + snapshot.tick() + "/" + snapshot.durationSteps() + " | " + snapshot.outcome()
-                + (snapshot.winners().isEmpty() ? "" : " " + snapshot.winners())
-                + " | " + snapshot.teams().stream().map(ArenaMatchService::formatTeam).toList()
+        return formatSummary(snapshot)
                 + " | 单位 " + snapshot.units().stream().map(ArenaMatchService::formatUnit).toList()
                 + " | hash " + snapshot.stateHash().substring(0, 12);
+    }
+
+    private static String formatSummary(Snapshot snapshot) {
+        return "tick " + snapshot.tick() + "/" + snapshot.durationSteps() + " | " + snapshot.outcome()
+                + (snapshot.winners().isEmpty() ? "" : " " + snapshot.winners())
+                + " | " + snapshot.teams().stream().map(ArenaMatchService::formatTeam).toList();
     }
 
     private static String formatTeam(ArenaMatchWorld.TeamScore team) {

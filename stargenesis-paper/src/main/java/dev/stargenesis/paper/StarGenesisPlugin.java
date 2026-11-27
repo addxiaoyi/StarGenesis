@@ -663,7 +663,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                         if (!args[2].matches("[1-9][0-9]{0,1}")) throw new NumberFormatException();
                         page = Integer.parseInt(args[2]);
                     } catch (NumberFormatException failure) {
-                        player.sendMessage(Component.text("房间页码须为 1..13 的整数。"));
+                        player.sendMessage(Component.text("房间页码须为 1..32 的整数。"));
                         return true;
                     }
                 }
@@ -696,9 +696,17 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             } else if (args.length == 3 && args[1].equalsIgnoreCase("match")) {
                 UUID roomId = readArenaRoomId(player, args[2]);
                 if (roomId != null) arenaRulesetMenu.matchStatus(player, roomId);
-            } else if (args.length == 3 && args[1].equalsIgnoreCase("spectate")) {
+            } else if ((args.length == 3 || args.length == 5) && args[1].equalsIgnoreCase("spectate")) {
                 UUID roomId = readArenaRoomId(player, args[2]);
-                if (roomId != null) arenaRulesetMenu.spectateMatch(player, roomId);
+                if (roomId != null) {
+                    try {
+                        if (args.length == 3) arenaRulesetMenu.spectateMatch(player, roomId);
+                        else arenaRulesetMenu.spectateMatch(player, roomId,
+                                ArenaRelayCommand.coordinate(args[3]), ArenaRelayCommand.coordinate(args[4]));
+                    } catch (IllegalArgumentException failure) {
+                        player.sendMessage(Component.text("观战坐标须为 0..127 的整数，并在地图范围内。"));
+                    }
+                }
             } else if (args.length == 4 && args[1].equalsIgnoreCase("kick")) {
                 try {
                     arenaRulesetMenu.kickMatch(player, parseArenaRoomId(args[2]), UUID.fromString(args[3]));
@@ -717,7 +725,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                     player.sendMessage(Component.text("请提供完整的玩家 UUID。"));
                 }
             } else {
-                sender.sendMessage("Usage: /genesis arena [reset|map|publish|releases|review|decisions [page]|decision <sha256>|recover <sha256> <reviewer-uuid> <signature>|approve <sha256> <signature>|reject <sha256> <signature> <reason>|play [design-id version]|rooms [page]|join <room> <slot>|ready <room>|act <room> <tick> <action>|match <room>|spectate <room>|leave <room>|kick <room> <uuid>|stop <room>]");
+                sender.sendMessage("Usage: /genesis arena [reset|map|publish|releases|review|decisions [page]|decision <sha256>|recover <sha256> <reviewer-uuid> <signature>|approve <sha256> <signature>|reject <sha256> <signature> <reason>|play [design-id version]|rooms [page]|join <room> <slot>|ready <room>|act <room> <tick> <action>|match <room>|spectate <room> [x y]|leave <room>|kick <room> <uuid>|stop <room>]");
             }
         } else if (sub.equals("factory")) {
             if (args.length == 2 && args[1].equalsIgnoreCase("identity")) {

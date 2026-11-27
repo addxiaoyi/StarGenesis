@@ -7,31 +7,40 @@ import java.util.UUID;
 
 /** A finite command grammar. Delayed roster operations must name the observed room revision. */
 record ArenaRelayCommand(String verb, UUID roomId, long expected, String slot, UUID target,
-                         Action action, int page, List<String> arguments) {
+                         Action action, int page, Viewport viewport, List<String> arguments) {
     static ArenaRelayCommand parse(List<String> arguments) {
         List<String> args = List.copyOf(arguments);
         if (args.isEmpty()) throw new IllegalArgumentException(usage());
         String verb = args.getFirst();
         if (verb.equals("rooms") && (args.size() == 1 || args.size() == 2))
             return new ArenaRelayCommand(verb, null, 0, null, null, null,
-                    args.size() == 1 ? 1 : (int) number(args.get(1), 1, 13), args);
+                    args.size() == 1 ? 1 : (int) number(args.get(1), 1, ArenaMatchService.MAX_ROOM_PAGES), null, args);
         if (args.size() < 2) throw new IllegalArgumentException(usage());
         UUID room = uuid(args.get(1));
         if ((verb.equals("match") || verb.equals("spectate")) && args.size() == 2)
-            return new ArenaRelayCommand(verb, room, 0, null, null, null, 0, args);
+            return new ArenaRelayCommand(verb, room, 0, null, null, null, 0, null, args);
+        if (verb.equals("spectate") && args.size() == 4)
+            return new ArenaRelayCommand(verb, room, 0, null, null, null, 0,
+                    new Viewport(coordinate(args.get(2)), coordinate(args.get(3))), args);
         if (verb.equals("act") && args.size() == 4)
             return new ArenaRelayCommand(verb, room, number(args.get(2), 0, 72_000), null, null,
-                    ArenaMatchService.parseAction(args.get(3)), 0, args);
+                    ArenaMatchService.parseAction(args.get(3)), 0, null, args);
         if (args.size() >= 3) {
             long revision = number(args.get(2), 0, Long.MAX_VALUE - 1);
             if (verb.equals("join") && args.size() == 4 && args.get(3).matches("[a-z][a-z0-9_-]{0,31}:[1-9][0-9]?"))
-                return new ArenaRelayCommand(verb, room, revision, args.get(3), null, null, 0, args);
+                return new ArenaRelayCommand(verb, room, revision, args.get(3), null, null, 0, null, args);
             if (verb.equals("kick") && args.size() == 4)
-                return new ArenaRelayCommand(verb, room, revision, null, uuid(args.get(3)), null, 0, args);
+                return new ArenaRelayCommand(verb, room, revision, null, uuid(args.get(3)), null, 0, null, args);
             if (List.of("ready", "leave", "stop").contains(verb) && args.size() == 3)
-                return new ArenaRelayCommand(verb, room, revision, null, null, null, 0, args);
+                return new ArenaRelayCommand(verb, room, revision, null, null, null, 0, null, args);
         }
         throw new IllegalArgumentException(usage());
+    }
+
+    record Viewport(int x, int y) { }
+
+    static int coordinate(String value) {
+        return (int) number(value, 0, dev.stargenesis.design.ArenaRuleset.MAX_DIMENSION - 1);
     }
 
     private static UUID uuid(String value) {
@@ -48,7 +57,7 @@ record ArenaRelayCommand(String verb, UUID roomId, long expected, String slot, U
     }
 
     static String usage() {
-        return "rooms [page] | match/spectate <room> | join <room> <revision> <slot> | "
+        return "rooms [page] | match <room> | spectate <room> [x y] | join <room> <revision> <slot> | "
                 + "ready/leave/stop <room> <revision> | kick <room> <revision> <player-uuid> | act <room> <tick> <action>";
     }
 }
