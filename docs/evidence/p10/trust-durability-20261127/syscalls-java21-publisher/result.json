@@ -1,0 +1,1246 @@
+{
+  "kind": "PUBLISHER",
+  "passed": true,
+  "started_at": 1795803660.7465467,
+  "commands": [
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-version"
+      ],
+      "stdout": "java-version.stdout",
+      "stderr": "java-version.stderr",
+      "pid": 3283690,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "--version"
+      ],
+      "stdout": "strace-version.stdout",
+      "stderr": "strace-version.stderr",
+      "pid": 3283707,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "-d",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes",
+        "/home/add/stargenesis/scripts/fixtures/TrustStorageDurabilityProbe.java"
+      ],
+      "stdout": "compile.stdout",
+      "stderr": "compile.stderr",
+      "pid": 3283708,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-normal/plugin",
+        "false"
+      ],
+      "stdout": "rotate-normal-seed.stdout",
+      "stderr": "rotate-normal-seed.stderr",
+      "pid": 3283741,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "run",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-normal/plugin",
+        "true"
+      ],
+      "stdout": "rotate-normal.stdout",
+      "stderr": "rotate-normal.stderr",
+      "pid": 3283762,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-normal/plugin",
+        "true"
+      ],
+      "stdout": "rotate-normal-restart.stdout",
+      "stderr": "rotate-normal-restart.stderr",
+      "pid": 3283784,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-normal/plugin",
+        "false"
+      ],
+      "stdout": "create-normal-seed.stdout",
+      "stderr": "create-normal-seed.stderr",
+      "pid": 3283810,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "run",
+        "PUBLISHER",
+        "create",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-normal/plugin",
+        "true"
+      ],
+      "stdout": "create-normal.stdout",
+      "stderr": "create-normal.stderr",
+      "pid": 3283831,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "create",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-normal/plugin",
+        "true"
+      ],
+      "stdout": "create-normal-restart.stdout",
+      "stderr": "create-normal-restart.stderr",
+      "pid": 3283872,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-normal/plugin",
+        "false"
+      ],
+      "stdout": "revoke-normal-seed.stdout",
+      "stderr": "revoke-normal-seed.stderr",
+      "pid": 3283907,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "run",
+        "PUBLISHER",
+        "revoke",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-normal/plugin",
+        "true"
+      ],
+      "stdout": "revoke-normal.stdout",
+      "stderr": "revoke-normal.stderr",
+      "pid": 3283939,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "revoke",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-normal/plugin",
+        "true"
+      ],
+      "stdout": "revoke-normal-restart.stdout",
+      "stderr": "revoke-normal-restart.stderr",
+      "pid": 3283985,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-normal/plugin",
+        "false"
+      ],
+      "stdout": "read-normal-seed.stdout",
+      "stderr": "read-normal-seed.stderr",
+      "pid": 3284033,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "run",
+        "PUBLISHER",
+        "read",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-normal/plugin",
+        "true"
+      ],
+      "stdout": "read-normal.stdout",
+      "stderr": "read-normal.stderr",
+      "pid": 3284064,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "read",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-normal/plugin",
+        "true"
+      ],
+      "stdout": "read-normal-restart.stdout",
+      "stderr": "read-normal-restart.stderr",
+      "pid": 3284107,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-syscall/plugin",
+        "false"
+      ],
+      "stdout": "rotate-syscall-seed.stdout",
+      "stderr": "rotate-syscall-seed.stderr",
+      "pid": 3284136,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "fence",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-syscall/plugin",
+        "true"
+      ],
+      "stdout": "rotate-syscall.stdout",
+      "stderr": "rotate-syscall.stderr",
+      "pid": 3284178,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-syscall/plugin",
+        "false"
+      ],
+      "stdout": "rotate-syscall-restart.stdout",
+      "stderr": "rotate-syscall-restart.stderr",
+      "pid": 3284203,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-directory/plugin",
+        "false"
+      ],
+      "stdout": "rotate-directory-seed.stdout",
+      "stderr": "rotate-directory-seed.stderr",
+      "pid": 3284229,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=8",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "fence",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-directory/plugin",
+        "true"
+      ],
+      "stdout": "rotate-directory.stdout",
+      "stderr": "rotate-directory.stderr",
+      "pid": 3284261,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-directory/plugin",
+        "true"
+      ],
+      "stdout": "rotate-directory-restart.stdout",
+      "stderr": "rotate-directory-restart.stderr",
+      "pid": 3284288,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-syscall/plugin",
+        "false"
+      ],
+      "stdout": "create-syscall-seed.stdout",
+      "stderr": "create-syscall-seed.stderr",
+      "pid": 3284312,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "fence",
+        "PUBLISHER",
+        "create",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-syscall/plugin",
+        "true"
+      ],
+      "stdout": "create-syscall.stdout",
+      "stderr": "create-syscall.stderr",
+      "pid": 3284337,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "create",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-syscall/plugin",
+        "false"
+      ],
+      "stdout": "create-syscall-restart.stdout",
+      "stderr": "create-syscall-restart.stderr",
+      "pid": 3284363,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-directory/plugin",
+        "false"
+      ],
+      "stdout": "create-directory-seed.stdout",
+      "stderr": "create-directory-seed.stderr",
+      "pid": 3284389,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=8",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "fence",
+        "PUBLISHER",
+        "create",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-directory/plugin",
+        "true"
+      ],
+      "stdout": "create-directory.stdout",
+      "stderr": "create-directory.stderr",
+      "pid": 3284413,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "create",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-directory/plugin",
+        "true"
+      ],
+      "stdout": "create-directory-restart.stdout",
+      "stderr": "create-directory-restart.stderr",
+      "pid": 3284441,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-syscall/plugin",
+        "false"
+      ],
+      "stdout": "revoke-syscall-seed.stdout",
+      "stderr": "revoke-syscall-seed.stderr",
+      "pid": 3284467,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-syscall.strace",
+        "-e",
+        "inject=unlink:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "fence",
+        "PUBLISHER",
+        "revoke",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-syscall/plugin",
+        "true"
+      ],
+      "stdout": "revoke-syscall.stdout",
+      "stderr": "revoke-syscall.stderr",
+      "pid": 3284488,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "revoke",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-syscall/plugin",
+        "false"
+      ],
+      "stdout": "revoke-syscall-restart.stdout",
+      "stderr": "revoke-syscall-restart.stderr",
+      "pid": 3284512,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-directory/plugin",
+        "false"
+      ],
+      "stdout": "revoke-directory-seed.stdout",
+      "stderr": "revoke-directory-seed.stderr",
+      "pid": 3284540,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=7",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "fence",
+        "PUBLISHER",
+        "revoke",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-directory/plugin",
+        "true"
+      ],
+      "stdout": "revoke-directory.stdout",
+      "stderr": "revoke-directory.stderr",
+      "pid": 3284561,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "revoke",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-directory/plugin",
+        "true"
+      ],
+      "stdout": "revoke-directory-restart.stdout",
+      "stderr": "revoke-directory-restart.stderr",
+      "pid": 3284584,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-precommit/plugin",
+        "false"
+      ],
+      "stdout": "rotate-precommit-seed.stdout",
+      "stderr": "rotate-precommit-seed.stderr",
+      "pid": 3284607,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-precommit.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=6",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "retry",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-precommit/plugin",
+        "true"
+      ],
+      "stdout": "rotate-precommit.stdout",
+      "stderr": "rotate-precommit.stderr",
+      "pid": 3284632,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-precommit-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-precommit/plugin",
+        "true"
+      ],
+      "stdout": "rotate-precommit-restart.stdout",
+      "stderr": "rotate-precommit-restart.stderr",
+      "pid": 3284656,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-file/plugin",
+        "false"
+      ],
+      "stdout": "rotate-file-seed.stdout",
+      "stderr": "rotate-file-seed.stderr",
+      "pid": 3284678,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-file.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=7",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "retry",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-file/plugin",
+        "true"
+      ],
+      "stdout": "rotate-file.stdout",
+      "stderr": "rotate-file.stderr",
+      "pid": 3284701,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-file-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-file/plugin",
+        "true"
+      ],
+      "stdout": "rotate-file-restart.stdout",
+      "stderr": "rotate-file-restart.stderr",
+      "pid": 3284727,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-unsupported/plugin",
+        "false"
+      ],
+      "stdout": "rotate-unsupported-seed.stdout",
+      "stderr": "rotate-unsupported-seed.stderr",
+      "pid": 3284750,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-unsupported.strace",
+        "-e",
+        "inject=rename:error=EXDEV:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "retry",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-unsupported/plugin",
+        "true"
+      ],
+      "stdout": "rotate-unsupported.stdout",
+      "stderr": "rotate-unsupported.stderr",
+      "pid": 3284770,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-unsupported-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-unsupported/plugin",
+        "true"
+      ],
+      "stdout": "rotate-unsupported-restart.stdout",
+      "stderr": "rotate-unsupported-restart.stderr",
+      "pid": 3284799,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "seed",
+        "PUBLISHER",
+        "rotate",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-recovery/plugin",
+        "false"
+      ],
+      "stdout": "read-recovery-seed.stdout",
+      "stderr": "read-recovery-seed.stderr",
+      "pid": 3284823,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-recovery.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=4",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "read-retry",
+        "PUBLISHER",
+        "read",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-recovery/plugin",
+        "true"
+      ],
+      "stdout": "read-recovery.stdout",
+      "stderr": "read-recovery.stderr",
+      "pid": 3284844,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-recovery-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/classes:/home/add/stargenesis/.work/trust-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.TrustStorageDurabilityProbe",
+        "restart",
+        "PUBLISHER",
+        "read",
+        "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-recovery/plugin",
+        "true"
+      ],
+      "stdout": "read-recovery-restart.stdout",
+      "stderr": "read-recovery-restart.stderr",
+      "pid": 3284868,
+      "returncode": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "rotate-normal",
+      "operation": "rotate",
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "7495bb941a561305676e86949488a198f1b57d7fa19c34dddf486c68a3afff38"
+      }
+    },
+    {
+      "name": "create-normal",
+      "operation": "create",
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000049.key": "c29a69f06d9c8f32eb07eb2c950313e646cbacb948eaa8ce156f728a00ac7254",
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "3b87ecfaad64f2da8adc25bca4c1290d7d1d5d4b4320b26f5b4a2224dd6afe42"
+      }
+    },
+    {
+      "name": "revoke-normal",
+      "operation": "revoke",
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e"
+      }
+    },
+    {
+      "name": "read-normal",
+      "operation": "read",
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "3b87ecfaad64f2da8adc25bca4c1290d7d1d5d4b4320b26f5b4a2224dd6afe42"
+      }
+    },
+    {
+      "name": "rotate-syscall",
+      "operation": "rotate",
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-syscall/plugin/design-trust/trust-7621656716085089517.tmp",
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-syscall/plugin/design-trust/00000000-0000-0000-0000-000000000047.key"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3284182 rename(\"/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-syscall/plugin/design-trust/trust-7621656716085089517.tmp\", \"/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-syscall/plugin/design-trust/00000000-0000-0000-0000-000000000047.key\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "3b87ecfaad64f2da8adc25bca4c1290d7d1d5d4b4320b26f5b4a2224dd6afe42"
+      }
+    },
+    {
+      "name": "rotate-directory",
+      "operation": "rotate",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=8",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-directory/plugin/design-trust"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 8,
+        "line": "3284265 fsync(7</home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-directory/plugin/design-trust>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "7495bb941a561305676e86949488a198f1b57d7fa19c34dddf486c68a3afff38"
+      }
+    },
+    {
+      "name": "create-syscall",
+      "operation": "create",
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-syscall/plugin/design-trust/trust-4339420839988342666.tmp",
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-syscall/plugin/design-trust/00000000-0000-0000-0000-000000000049.key"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3284341 rename(\"/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-syscall/plugin/design-trust/trust-4339420839988342666.tmp\", \"/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-syscall/plugin/design-trust/00000000-0000-0000-0000-000000000049.key\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "3b87ecfaad64f2da8adc25bca4c1290d7d1d5d4b4320b26f5b4a2224dd6afe42"
+      }
+    },
+    {
+      "name": "create-directory",
+      "operation": "create",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=8",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-directory/plugin/design-trust"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 8,
+        "line": "3284417 fsync(7</home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/create-directory/plugin/design-trust>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000049.key": "c29a69f06d9c8f32eb07eb2c950313e646cbacb948eaa8ce156f728a00ac7254",
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "3b87ecfaad64f2da8adc25bca4c1290d7d1d5d4b4320b26f5b4a2224dd6afe42"
+      }
+    },
+    {
+      "name": "revoke-syscall",
+      "operation": "revoke",
+      "boundary": "syscall",
+      "injection": "unlink:error=EIO:when=1",
+      "injected": {
+        "syscall": "unlink",
+        "paths": [
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-syscall/plugin/design-trust/00000000-0000-0000-0000-000000000047.key"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3284492 unlink(\"/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-syscall/plugin/design-trust/00000000-0000-0000-0000-000000000047.key\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "3b87ecfaad64f2da8adc25bca4c1290d7d1d5d4b4320b26f5b4a2224dd6afe42"
+      }
+    },
+    {
+      "name": "revoke-directory",
+      "operation": "revoke",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=7",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-directory/plugin/design-trust"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 7,
+        "line": "3284565 fsync(5</home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/revoke-directory/plugin/design-trust>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e"
+      }
+    },
+    {
+      "name": "rotate-precommit",
+      "operation": "rotate",
+      "boundary": "precommit",
+      "injection": "fsync:error=EIO:when=6",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-precommit/plugin/design-trust"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 6,
+        "line": "3284636 fsync(7</home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-precommit/plugin/design-trust>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "7495bb941a561305676e86949488a198f1b57d7fa19c34dddf486c68a3afff38"
+      }
+    },
+    {
+      "name": "rotate-file",
+      "operation": "rotate",
+      "boundary": "file",
+      "injection": "fsync:error=EIO:when=7",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-file/plugin/design-trust/trust-2462305308561872344.tmp"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 7,
+        "line": "3284705 fsync(7</home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-file/plugin/design-trust/trust-2462305308561872344.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "7495bb941a561305676e86949488a198f1b57d7fa19c34dddf486c68a3afff38"
+      }
+    },
+    {
+      "name": "rotate-unsupported",
+      "operation": "rotate",
+      "boundary": "unsupported",
+      "injection": "rename:error=EXDEV:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-unsupported/plugin/design-trust/trust-4893114050653020324.tmp",
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-unsupported/plugin/design-trust/00000000-0000-0000-0000-000000000047.key"
+        ],
+        "status": "-1 EXDEV (Invalid cross-device link) (INJECTED)",
+        "ordinal": 1,
+        "line": "3284774 rename(\"/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-unsupported/plugin/design-trust/trust-4893114050653020324.tmp\", \"/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/rotate-unsupported/plugin/design-trust/00000000-0000-0000-0000-000000000047.key\") = -1 EXDEV (Invalid cross-device link) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "7495bb941a561305676e86949488a198f1b57d7fa19c34dddf486c68a3afff38"
+      }
+    },
+    {
+      "name": "read-recovery",
+      "operation": "read",
+      "boundary": "recovery",
+      "injection": "fsync:error=EIO:when=4",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-recovery"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 4,
+        "line": "3284848 fsync(5</home/add/stargenesis/.work/trust-storage-durability-20261127/syscalls-java21-publisher/read-recovery>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "design-trust/00000000-0000-0000-0000-000000000048.key": "d10b1052f7e5e21a817358c055940068b05350203471def2f4f1d66eaa38927e",
+        "design-trust/00000000-0000-0000-0000-000000000047.key": "3b87ecfaad64f2da8adc25bca4c1290d7d1d5d4b4320b26f5b4a2224dd6afe42"
+      }
+    }
+  ],
+  "plugin_sha256": "f82072833501e2c4c4b4f982970288e0bdbf0eb03eee952ebb7adbb6c7ec58f1",
+  "script_sha256": "75b652578d6ce095c4aea290c69367bea2f2870320e9fe252f9bb150275c608e",
+  "fixture_sha256": "baf71ffc82a3f86abfe67209dce8de1ff50a6e60d91409b20937ed2a8eb9b3cc",
+  "trace_parser_sha256": "dee91f8030a3dcd85bf2aff65046f7bae34528d9d3b236245ff1e918b4f77569",
+  "scope": "Packaged publisher/reviewer trust store and storage in owned Linux JVMs. Native syscall failures, exact records and restart recovery; no Minecraft UI, physical power loss, performance or non-POSIX guarantee.",
+  "finished_at": 1795803666.7757375
+}

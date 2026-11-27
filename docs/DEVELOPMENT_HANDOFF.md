@@ -19,11 +19,15 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 工作目录 `.work/arena-storage-durability-20261127`；协调器会话 `62929` 已结束，四个 worker 均已通过独立审计。不要重启批次或归档脚本。初始定向测试夹具和 Java 25 syscall 审计失败及接续均保留；Java 21 结果仍绑定修正前脚本。证据见 `docs/evidence/p8/room-durability-20261127.json` 及其 `-audit.json`。
 
-## 正在接续的信任存储批次
+## 已完成的信任存储批次
 
-生产 `e3d64b1`：作者与审核人注册表共用目录持久化实现，各自独立暂停；轮换/撤销结果不确定时，所有查询和新授权停用至重启。新的导入、复制确认、目录查询和审核决议都不能使用暂停注册表；已有签名决议的历史恢复契约保留。新增 48 项回归，定向共 110 项通过。初始测试引用了错误的归档 API，修正夹具后通过，日志保留。
+生产 `e3d64b1`，原生工具 `09bf31e`。作者与审核人注册表共用目录持久化实现，各自独立暂停；轮换/撤销不确定时，所有查询和新授权停用至重启，已有签名决议的历史恢复契约保留。新增 48 项回归，定向 110；双 JDK 各 1,068 Maven、135 Node；Python 32。各 JDK 两类信任各 14 syscall，共 56 场景，独立解码 112 份公钥记录和 56 次恢复。Paper/Folia 各 63 项，八份公钥快照、八个审核签名、六个设计签名独立复核。
 
-工作目录 `.work/trust-storage-durability-20261127`。双 JDK 各 1,068 Maven 已通过，构件冻结在 `java21|java25/plugin.jar`；每 JDK 作者/审核人各 14 个 syscall 已通过。Node、实服及独立证据审计仍待收尾。实服协调器会话 `50588`，串行 `trust-paper-01`、`trust-folia-01`（63 项预期）；不可重复启动。新工具 `scripts/trust_storage_durability_faults.py`、`scripts/fixtures/TrustStorageDurabilityProbe.java` 尚待提交。后续收尾须以实际结果和独立解码为准，不能将此前竞技证据转授此构件。
+工作目录 `.work/trust-storage-durability-20261127`；会话 `50588` 实服协调器已结束，构建/原生/Node 也全部退出。924 文件证据在 `docs/evidence/p10/trust-durability-20261127.json`，189 个记录 PID 均退出，cwd `/` 迁移审计和三种篡改负例通过。不要重跑批次或归档脚本。首轮测试用了不存在的归档 API、归档扫描误判源码 PEM 头字符串，均保留记录；归档 `.key` 是公钥，没有私钥。
+
+## 下一批
+
+继续补齐发布目录、审核队列多记录顺序、签名归档和结算存储边界。信任候选构件为 `java21/plugin.jar` SHA `f82072833501e2c4c4b4f982970288e0bdbf0eb03eee952ebb7adbb6c7ec58f1`，Java 25 为 `163a0c8913ff512bb32a84d533efd4dba1a04833b9a4d013c67615c54b2e9c83`。当前已验证批次全部结束。
 
 ## 本机环境与约束
 
@@ -37,6 +41,6 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 ## 后续工作与开放门槛
 
-先完成信任存储当前批次，再评估发布、审核队列和结算存储的目录持久化、多记录顺序与缓存恢复。新增同步 I/O 的延迟、当前候选性能、默认堆门及目标硬件仍待验证。前一候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
+继续实现发布、审核队列和结算存储的目录持久化、多记录顺序与缓存恢复。新增同步 I/O 的延迟、当前候选性能、默认堆门及目标硬件仍待验证。前一候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
 P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 15:58:07 UTC，main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。
