@@ -51,18 +51,25 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 原始诊断工作目录 `.work/durable-storage-latency-20261127` 已结束；会话 `66400/50909` 无需重启。随新证据归档全部 2,475 样本和 8,930 个持久化夹具文件（压缩保存），其中 8,925 份决议逐条独立解码。最大记录页查询 P50 335.33 ms、P95 631.01 ms，绑定旧 `35b7d4…` 构件，不能当作新构件性能。
 
-## 正在接续的旧构件队列
+## 已完成的旧构件整合回归
 
-以下均绑定 `517c602` 的冻结插件 `35b7d40222afbdc1b651bbd97e84dcaac0f5e1c00e077282b0a55364a5402512`。后台执行改动之后的构件不能继承其通过结果。不要重复启动。
+绑定 `517c602` 的 Java 21 插件 `35b7d40222afbdc1b651bbd97e84dcaac0f5e1c00e077282b0a55364a5402512` 和 Java 25 插件 `175c84f31d6c71bee281459c3ab6451cc410f526eb586c5160cf255b3d6906f6`。后台执行改动之后的构件不能继承其通过结果。
+
+22 组、1,428 项检查全部通过：双 JDK etcd，Paper/Folia 个人恢复、协议、工厂、集群、房间、生态、SDK、审核和签名归档。独立复核 50 份个人检查点、22 对跨服务端字节相同记录、8 份 etcd 快照、260 份代理状态及 56 个本机 HMAC 验签包。归档不含 HMAC 密钥，便携审计复核结构、哈希和保留的本机验签记录，不声称再次独立验签。
+
+19:20:52 UTC 完成 [1,240 文件归档](evidence/p11/durable-candidate-regression-20261127.json)和[迁移审计](evidence/p11/durable-candidate-regression-20261127-audit.json)，167 个记录 PID 均退出。cwd `/` 迁移通过；虚增 etcd 检查、替换校验和合法的旧个人检查点、将多数派 GUARD 拒绝改为成功三个重算哈希负例均被拒绝。353 份原生产/测试/POM 输入固定于 `517c602`。
+
+工作目录 `.work/durable-candidate-regression-20261127`。原执行会话 `28493/79365/85014`、剩余审计 `63937`、归档 `54925` 均已完成，`pending-reviews.json`、`finalization.json` 为通过。不要重启实服、暂存、归档或迁移脚本。只读便携复核入口为归档目录内的 `portable_audit.py`，参数为同名清单 JSON。
+
+## 正在接续的旧构件性能队列
+
+以下仍绑定上述 `517c602` 构件，不能转授后台执行构件。不要重复启动。
 
 - `.work/durable-candidate-benchmarks-20261127`：协调器 PID `3388545`，会话 `32192`，`sequence.json` 和 `sequence-worker.log`；18:52:08 UTC 启动。按 Paper 默认、Folia 默认、Paper reserve20、Folia reserve20 串行各 1,800 秒，四离线工厂客户端、GC 日志和 72,000 模拟 tick。第一组尚在进行。共享主机同期回归和诊断已明确记录。
-- `.work/durable-candidate-regression-20261127`：`plan.json` 冻结 22 个任务、命令、脚本源码和构件；会话 `28493` 跑 protocol/factory/cluster，`79365` 跑 player/room/ecology/sdk/review/archive，`85014` 跑双 JDK etcd。四组 etcd、两端 protocol/factory/player/room/cluster/ecology、Paper SDK 已通过并独立审计；Folia SDK 在进行，随后接续两端 review/archive。各任务均有 `*-worker.json/log` 和结果 JSON。
-
-剩余审计协调器为会话 `63937`，状态 `pending-reviews.json`，日志 `pending-reviews-worker.log`。整合归档协调器会话 `54925` / PID `3443216`，状态 `finalization.json`；等待所有审计通过后只执行一次 `archive_completed.py` 和 `relocate_audit.py`，产物预定 `docs/evidence/p11/durable-candidate-regression-20261127.json` 及同名 `-audit.json`。目前尚未生成，须查看完成结果，不要重复运行暂存或归档。
 
 性能归档协调器会话 `67076` / PID `3445276`，状态 `.work/durable-candidate-benchmarks-20261127/finalization.json`；只在原四组队列完成且协调器退出后归档、绘图及迁移审计，预定 `docs/evidence/p11/durable-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。等待期间不重建或修改冻结构件。
 
-整合审计器按组隔离在 `review/recovery`、`review/proxy`、`review/room`、`review/services`、`review/design`，已准备可迁移总审计器。个人/etcd、房间、代理、生态已完成的暂存不重跑。353 份原生产/测试输入已按 `517c602` 从 Git 固定，与后来后台实现分开。后续遇到审计失败先保留失败数据，再修正工具并只复核已有字节。可复用 `.work/candidate-acceptance-20261127` 的个人恢复与 etcd 审计器、`.work/candidate-proxy-20261127` 的代理审计器、`.work/arena-storage-durability-20261127` 的房间审计器、`docs/evidence/p11/candidate-services-20261127` 的生态/SDK 审计器和 `.work/design-storage-durability-20261127` 的审核/归档审计器。旧工具有旧构件 SHA 或首次失败批次的特殊断言，须按本次固定原始证据调整；不得降低校验或重跑已通过实服。代理 HMAC 审计可读取本机配置，归档不能包含密钥。
+后续遇到归档审计失败先保留失败数据，再修正工具并只复核已有字节；不得降低校验或重跑已完成实服。性能归档工具已经准备，首次实际执行后须核对结果。
 
 ## 本机环境与约束
 
@@ -76,6 +83,6 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 ## 后续工作与开放门槛
 
-本地存储持久化系列和结算后台执行已完成；继续既有冻结构件队列的独立审计与归档。当前后台执行构件的完整性能、默认堆门及目标硬件仍待验证。前一候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
+本地存储持久化系列、结算后台执行和旧构件整合回归已完成；继续旧构件性能队列的独立审计与归档。当前后台执行构件的完整性能、默认堆门及目标硬件仍待验证。更早的 `f1fc750` 候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
 P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 19:18:10 UTC（`docs/evidence/p9/upstream-release-recheck-20261127-1918.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。

@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "manifest_sha256": "0841302ed03a2e07cacaaed821d1f4af43ee6f69d48bb8097f1b05d749e19936",
+  "portable_audit": {
+    "passed": true,
+    "files": 1240,
+    "runs": 22,
+    "checks": 1428,
+    "matching_personal_checkpoint_pairs": 22,
+    "player_checkpoints": 50,
+    "etcd_snapshots": 8,
+    "proxy_snapshot_files": 260,
+    "locally_authenticated_packets": 56,
+    "observed_exited_pids": 167,
+    "scope": "Exact 517c602 artifacts; no claim for later async command artifact. HMACs were independently checked against local-only keys before archival; portable audit verifies packet structure, hashes and retained local verdicts without those keys. Synthetic clients/providers, no real settlement, human, target-hardware or physical power-loss acceptance."
+  },
+  "relocation_cwd": "/",
+  "negative_cases": [
+    {
+      "case": "invented-etcd-check",
+      "rejected": true
+    },
+    {
+      "case": "valid-old-player-checkpoint",
+      "rejected": true
+    },
+    {
+      "case": "quorum-guard-replaced-by-success",
+      "rejected": true
+    }
+  ],
+  "scope": "Complete relocated archive and three modified copies with recomputed outer hashes. Existing runtime checks were not rerun."
+}
