@@ -29,8 +29,8 @@ import java.util.UUID;
 
 final class ProgramEditorMenu implements Listener {
     private static final int SIZE = 54;
-    private static final int INPUTS_PER_NODE = 2;
-    private static final int NODE_SLOTS = 42;
+    private static final int NODE_SLOTS = ProgramEditorPage.SIZE;
+    private static final int PREVIOUS_PAGE = 42, PAGE_INFO = 43, NEXT_PAGE = 44;
     private static final int OPERATION = 45;
     private static final int FIRST_INPUT = 46;
     private static final int SECOND_INPUT = 47;
@@ -138,11 +138,21 @@ final class ProgramEditorMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
+        if (slot == CLOSE) { player.closeInventory(); return; }
+        if (slot == PREVIOUS_PAGE || slot == NEXT_PAGE || slot == PAGE_INFO) {
+            int change = slot == PREVIOUS_PAGE ? -1 : slot == NEXT_PAGE ? 1 : 0;
+            holder.page = ProgramEditorPage.clamp(holder.page + change, holder.session.draft().nodes().size());
+            inventory.setContents(render(holder));
+            return;
+        }
+        int nodeIndex = ProgramEditorPage.index(holder.page, slot, holder.session.draft().nodes().size());
+        if (slot < NODE_SLOTS && nodeIndex < 0) return;
         if (slot < NODE_SLOTS && event.isRightClick()) {
-            suggestNodeEdit(player, holder, slot);
+            suggestNodeEdit(player, holder, nodeIndex);
             return;
         }
         ProgramEditorSession committed = holder.session;
+        int originalPage = holder.page;
         try {
             holder.session = ProgramEditorSession.resume(player.getUniqueId(), committed.encodeCheckpoint(codec), codec);
             if (slot == SAVE) {
@@ -150,12 +160,15 @@ final class ProgramEditorMenu implements Listener {
                 stateStore.set(player, Map.of(savedProgramKey, encoded.getBytes(StandardCharsets.UTF_8),
                         editorKey, holder.session.encodeCheckpoint(codec)));
                 player.sendMessage(Component.text("行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。"));
-            } else if (slot < NODE_SLOTS) selectNode(player, holder, slot);
+            } else if (slot < NODE_SLOTS) selectNode(player, holder, nodeIndex);
             else activate(player, holder, slot);
             if (slot != SAVE) persistEditor(player, holder.session);
+            if (slot != UNDO && holder.session.draft().nodes().size() > committed.draft().nodes().size())
+                holder.page = ProgramEditorPage.pages(holder.session.draft().nodes().size()) - 1;
             inventory.setContents(render(holder));
         } catch (IllegalArgumentException | IllegalStateException failure) {
             holder.session = committed;
+            holder.page = originalPage;
             holder.firstInput = null;
             holder.secondInput = null;
             player.sendMessage(Component.text("行为图操作未应用：" + failure.getMessage()));
@@ -289,8 +302,6 @@ final class ProgramEditorMenu implements Listener {
                     + " | 每步上限 " + compiled.maxInstructionsPerStep()));
             compiled.instructions().stream().limit(8).forEach(instruction -> player.sendMessage(Component.text(
                     instruction.id() + " " + instruction.operation() + " " + instruction.inputType() + " → " + instruction.outputType())));
-        } else if (slot == CLOSE) {
-            player.closeInventory();
         }
     }
 
@@ -312,12 +323,14 @@ final class ProgramEditorMenu implements Listener {
     private ItemStack[] render(ProgramHolder holder) {
         ItemStack[] contents = new ItemStack[SIZE];
         List<Program.Node> nodes = holder.session.draft().nodes();
+        holder.page = ProgramEditorPage.clamp(holder.page, nodes.size());
         for (int slot = 0; slot < NODE_SLOTS; slot++) {
-            if (slot >= nodes.size()) {
+            int index = ProgramEditorPage.index(holder.page, slot, nodes.size());
+            if (index < 0) {
                 contents[slot] = item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "空节点槽", List.of("当前节点 " + nodes.size() + "/" + ProgramEditorSession.MAX_EDITOR_NODES));
                 continue;
             }
-            Program.Node node = nodes.get(slot);
+            Program.Node node = nodes.get(index);
             List<String> lore = new ArrayList<>(List.of("输入 " + node.inputType() + " | 输出 " + node.outputType(),
                     "参数 " + node.parameters(), "连线来自 " + holder.session.draft().edges().stream()
                             .filter(edge -> edge.to().equals(node.id())).map(Program.Edge::from).toList(),
@@ -327,7 +340,12 @@ final class ProgramEditorMenu implements Listener {
             if (holder.selectedForRemoval) lore.add("点击删除此节点及其下游");
             contents[slot] = item(material(node.operation()), node.id() + " · " + node.operation(), lore);
         }
-        for (int slot = NODE_SLOTS; slot < 45; slot++) contents[slot] = item(Material.GRAY_STAINED_GLASS_PANE, "", List.of());
+        List<String> pageInfo = List.of("节点页 " + (holder.page + 1) + "/" + ProgramEditorPage.pages(nodes.size()),
+                "当前节点 " + nodes.size() + "/" + ProgramEditorSession.MAX_EDITOR_NODES,
+                "翻页保留当前操作与输入选择");
+        contents[PREVIOUS_PAGE] = item(Material.ARROW, "上一页", pageInfo);
+        contents[PAGE_INFO] = item(Material.BOOK, "行为图节点", pageInfo);
+        contents[NEXT_PAGE] = item(Material.ARROW, "下一页", pageInfo);
         Program.Operation operation = holder.session.operations().get(holder.operationIndex);
         int needed = holder.session.inputCount(operation);
         contents[OPERATION] = item(Material.REDSTONE, "操作 " + operation,
@@ -374,6 +392,7 @@ final class ProgramEditorMenu implements Listener {
         private ProgramEditorSession session;
         private Inventory inventory;
         private int operationIndex;
+        private int page;
         private String firstInput;
         private String secondInput;
         private boolean selectedForRemoval;

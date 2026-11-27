@@ -24,7 +24,7 @@ import java.util.UUID;
 /** Player-owned graph editor that only creates programs accepted by the typed compiler. */
 public final class ProgramEditorSession {
     public static final int MAX_UNDO_STEPS = 32;
-    public static final int MAX_EDITOR_NODES = 42;
+    public static final int MAX_EDITOR_NODES = 256;
     public static final int MAX_CHECKPOINT_BYTES = 1_048_576;
     private static final int CHECKPOINT_MAGIC = 0x53475031;
     private static final int CHECKPOINT_VERSION = 1;
@@ -245,6 +245,7 @@ public final class ProgramEditorSession {
         requireEditPermission();
         TypedProgram compiled = compile(draft);
         previewedDocument = encodeSigned(draft, new DesignCodec());
+        trimUndoToByteBudget();
         return compiled;
     }
 
@@ -332,6 +333,25 @@ public final class ProgramEditorSession {
         undo.push(draft);
         draft = candidate;
         previewedDocument = null;
+        trimUndoToByteBudget();
+    }
+
+    /** Keep the newest contiguous undo history that fits the existing checkpoint format and byte limit. */
+    private void trimUndoToByteBudget() {
+        DesignCodec codec = new DesignCodec();
+        int remaining = MAX_CHECKPOINT_BYTES - 41
+                - encodeSigned(saved, codec).getBytes(StandardCharsets.UTF_8).length
+                - encodeSigned(draft, codec).getBytes(StandardCharsets.UTF_8).length;
+        if (previewedDocument != null) remaining -= 4 + previewedDocument.getBytes(StandardCharsets.UTF_8).length;
+        List<Program> retained = new ArrayList<>();
+        for (Program previous : undo) {
+            int cost = 4 + encodeSigned(previous, codec).getBytes(StandardCharsets.UTF_8).length;
+            if (cost > remaining) break;
+            retained.add(previous);
+            remaining -= cost;
+        }
+        undo.clear();
+        undo.addAll(retained);
     }
 
     private void requireEditPermission() { requireAuthorized(draft, actor); }

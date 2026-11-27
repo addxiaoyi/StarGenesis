@@ -118,9 +118,9 @@ class DesignCloneServiceTest {
 
     @Test void budgetsAndUnsupportedKindsFailBeforeProducingAnEditableDraft() throws Exception {
         Program source = (Program) example(DesignKind.PROGRAM);
-        String oversized = archive(seal(new Program(source.metadata(), IntStream.range(0, 43).mapToObj(i ->
+        String complete = archive(seal(new Program(source.metadata(), IntStream.range(0, 256).mapToObj(i ->
                 new Program.Node("n" + i, Program.Operation.WAIT, Program.ValueType.NONE, Program.ValueType.NONE, Map.of())).toList(), List.of(), 128)));
-        assertThrows(IllegalArgumentException.class, () -> service().prepare(PLAYER, oversized, DesignKind.PROGRAM));
+        assertEquals(256, ProgramEditorSession.resume(PLAYER, service().prepare(PLAYER, complete, DesignKind.PROGRAM).checkpoint(), codec).draft().nodes().size());
         String budget = archive(seal(new Program(source.metadata(), source.nodes(), source.edges(), 129)));
         assertThrows(IllegalArgumentException.class, () -> service().prepare(PLAYER, budget, DesignKind.PROGRAM));
         String blueprint = archive(example(DesignKind.BLUEPRINT));

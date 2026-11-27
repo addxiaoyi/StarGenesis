@@ -74,7 +74,7 @@ class DesignExportServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service().prepare(AUTHOR, saved, DesignKind.BLUEPRINT, request("private")));
     }
 
-    @Test void exportsCompiledSavedProgramBeyondEditorNodeLimit() throws Exception {
+    @Test void exportsCompiledSavedProgramBeyondOneEditorPage() throws Exception {
         Program source = (Program) example(DesignKind.PROGRAM);
         Program large = new Program(source.metadata(), IntStream.range(0, 43).mapToObj(i -> new Program.Node("n" + i,
                 Program.Operation.WAIT, Program.ValueType.NONE, Program.ValueType.NONE, Map.of())).toList(), List.of(), 128);

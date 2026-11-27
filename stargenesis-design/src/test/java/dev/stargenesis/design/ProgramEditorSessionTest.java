@@ -79,9 +79,53 @@ class ProgramEditorSessionTest {
         ProgramEditorSession resumed = ProgramEditorSession.resume(OWNER, editor.encodeCheckpoint(codec), codec);
         assertEquals(1, resumed.parameterChoice());
 
-        for (int index = resumed.draft().nodes().size(); index < ProgramEditorSession.MAX_EDITOR_NODES; index++)
+        int limit = Math.min(ProgramEditorSession.MAX_EDITOR_NODES, resumed.draft().maxInstructionsPerStep());
+        for (int index = resumed.draft().nodes().size(); index < limit; index++)
             resumed.append(Program.Operation.SENSE, List.of());
-        assertEquals(ProgramEditorSession.MAX_EDITOR_NODES, resumed.draft().nodes().size());
+        assertEquals(limit, resumed.draft().nodes().size());
         assertThrows(IllegalStateException.class, () -> resumed.append(Program.Operation.WAIT, List.of()));
     }
+
+    @Test void fullGraphKeepsBoundedRecentUndoAndPreviewAcrossCheckpointRecovery() {
+        Program template = ProgramEditorSession.create(OWNER).draft();
+        var nodes = java.util.stream.IntStream.range(0, 256).mapToObj(i -> new Program.Node(
+                "n_" + "x".repeat(55) + i, Program.Operation.CONSTANT, Program.ValueType.NONE, Program.ValueType.INTEGER,
+                java.util.Map.of("value", Long.toString(Long.MAX_VALUE - i)))).toList();
+        Program large = (Program) codec.load(codec.writeEdited(new Program(template.metadata(), nodes, List.of(), 128), OWNER));
+        var editor = ProgramEditorSession.edit(OWNER, large);
+        String id = nodes.getLast().id();
+        for (int i = 1; i <= 40; i++) {
+            editor.updateParameters(id, java.util.Map.of("value", Integer.toString(i)));
+            assertTrue(editor.encodeCheckpoint(codec).length <= ProgramEditorSession.MAX_CHECKPOINT_BYTES);
+        }
+        assertEquals(256, editor.preview().instructions().size());
+        byte[] checkpoint = editor.encodeCheckpoint(codec);
+        var recovered = ProgramEditorSession.resume(OWNER, checkpoint, codec);
+        assertArrayEquals(checkpoint, recovered.encodeCheckpoint(codec));
+        assertEquals(128, recovered.draft().maxInstructionsPerStep());
+        assertEquals("40", recovered.draft().nodes().getLast().parameters().get("value"));
+        int undos = 0;
+        while (recovered.undo()) {
+            undos++;
+            assertEquals(Integer.toString(40 - undos), recovered.draft().nodes().getLast().parameters().get("value"));
+        }
+        assertTrue(undos > 0 && undos < ProgramEditorSession.MAX_UNDO_STEPS, "long documents retain the newest history within 1 MiB");
+        var saveable = ProgramEditorSession.resume(OWNER, checkpoint, codec);
+        assertEquals("40", ((Program) codec.load(saveable.save(codec))).nodes().getLast().parameters().get("value"));
+        assertEquals(Long.toString(Long.MAX_VALUE - 255), large.nodes().getLast().parameters().get("value"));
+    }
+
+    @Test void editorCanReachFormatNodeLimitWithinItsInstructionBudgetAndResumeUndo() {
+        Program starter = ProgramEditorSession.create(OWNER).draft();
+        var editor = ProgramEditorSession.edit(OWNER, new Program(starter.metadata(), starter.nodes(), starter.edges(), 256));
+        for (int i = 2; i < 256; i++) editor.append(Program.Operation.SENSE, List.of());
+        var full = editor.draft();
+        assertThrows(IllegalStateException.class, () -> editor.append(Program.Operation.WAIT, List.of()));
+        assertEquals(full, editor.draft());
+        var restored = ProgramEditorSession.resume(OWNER, editor.encodeCheckpoint(codec), codec);
+        assertEquals(256, restored.draft().nodes().size());
+        assertTrue(restored.undo()); assertEquals(255, restored.draft().nodes().size());
+        assertEquals(256, restored.draft().maxInstructionsPerStep());
+    }
+
 }
