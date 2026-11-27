@@ -20,7 +20,11 @@ final class SettlementJournalCommands {
     private final long startupUnresolved;
 
     SettlementJournalCommands(Path dataDirectory) {
-        this(new SettlementSagaFileStore(dataDirectory), new SettlementRecoveryAuditStore(dataDirectory));
+        this(new SettlementStorage(dataDirectory));
+    }
+
+    private SettlementJournalCommands(SettlementStorage storage) {
+        this(new SettlementSagaFileStore(storage), new SettlementRecoveryAuditStore(storage));
     }
 
     SettlementJournalCommands(SettlementSagaStore store) {
@@ -58,6 +62,8 @@ final class SettlementJournalCommands {
             } else {
                 message(sender, "Usage: /genesis settlement list [page] | inspect <saga-uuid> | reviews <saga-uuid> [page]");
             }
+        } catch (SettlementStorage.CommitUncertainException failure) {
+            message(sender, failure.getMessage());
         } catch (IOException failure) {
             message(sender, "Settlement journal could not be read; no record state is available.");
         }

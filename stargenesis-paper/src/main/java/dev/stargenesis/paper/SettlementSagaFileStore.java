@@ -10,14 +10,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -36,15 +30,20 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
     private static final int FORMAT = 2;
     private static final int CHECKSUM_BYTES = 32;
     private final Path directory;
+    private final SettlementStorage storage;
 
     SettlementSagaFileStore(Path dataDirectory) {
-        directory = dataDirectory.resolve("settlement-sagas").toAbsolutePath().normalize();
+        this(new SettlementStorage(dataDirectory));
+    }
+
+    SettlementSagaFileStore(SettlementStorage storage) {
+        this.storage = storage;
+        directory = storage.dataDirectory().resolve("settlement-sagas");
     }
 
     @Override
     public synchronized Optional<SettlementCheckpoint> find(UUID id) throws IOException {
-        if (BoundedFileReader.isAbsent(directory)) return Optional.empty();
-        requireDirectory();
+        if (!storage.checkDirectory(directory, false)) return Optional.empty();
         Path target = path(id);
         Optional<byte[]> encoded = BoundedFileReader.readIfPresent(target, 64, MAX_FILE_BYTES,
                 "Settlement saga checkpoint");
@@ -56,8 +55,7 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
 
     @Override
     public synchronized List<SettlementCheckpoint> loadAll() throws IOException {
-        if (BoundedFileReader.isAbsent(directory)) return List.of();
-        requireDirectory();
+        if (!storage.checkDirectory(directory, false)) return List.of();
         List<Path> files;
         try (Stream<Path> entries = Files.list(directory)) {
             files = entries.filter(file -> file.getFileName().toString().endsWith(".saga"))
@@ -76,8 +74,7 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
 
     @Override
     public synchronized void save(SettlementCheckpoint checkpoint) throws IOException {
-        Files.createDirectories(directory);
-        requireDirectory();
+        storage.checkDirectory(directory, true);
         Path target = path(checkpoint.plan().id());
         Optional<byte[]> existing = BoundedFileReader.readIfPresent(target, 64, MAX_FILE_BYTES,
                 "Settlement saga checkpoint");
@@ -101,27 +98,7 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
         } catch (IllegalArgumentException failure) {
             throw new IOException("Settlement saga checkpoint failed validation before save", failure);
         }
-        Path temporary = Files.createTempFile(directory, "saga-", ".tmp");
-        try {
-            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE,
-                    StandardOpenOption.TRUNCATE_EXISTING)) {
-                ByteBuffer buffer = ByteBuffer.wrap(encoded);
-                while (buffer.hasRemaining()) channel.write(buffer);
-                channel.force(true);
-            }
-            try {
-                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException failure) {
-                throw new IOException("Settlement saga filesystem does not support atomic replacement", failure);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
-    }
-
-    private void requireDirectory() throws IOException {
-        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Settlement saga journal path is not a directory");
+        storage.write(target, encoded, true);
     }
 
     private Path path(UUID id) {

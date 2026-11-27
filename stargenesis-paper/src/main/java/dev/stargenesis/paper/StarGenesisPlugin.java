@@ -170,10 +170,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             }
             factoryOrganizationMenu = new FactoryOrganizationMenu(this, factoryService);
             getServer().getPluginManager().registerEvents(factoryOrganizationMenu, this);
-            settlementJournal = new SettlementJournalCommands(getDataFolder().toPath());
+            SettlementStorage settlementStorage = new SettlementStorage(getDataFolder().toPath());
+            SettlementSagaFileStore settlementSagas = new SettlementSagaFileStore(settlementStorage);
+            SettlementRecoveryAuditStore settlementAudit = new SettlementRecoveryAuditStore(settlementStorage);
+            settlementJournal = new SettlementJournalCommands(settlementSagas, settlementAudit);
             getLogger().info(settlementJournal.startupReport());
-            settlementRecovery = new SettlementRecoveryCommands(new SettlementSagaFileStore(getDataFolder().toPath()),
-                    new SettlementRecoveryAuditStore(getDataFolder().toPath()), this::settlementObserver);
+            settlementRecovery = new SettlementRecoveryCommands(settlementSagas, settlementAudit, this::settlementObserver);
             designTrust = new DesignSigningTrustFileStore(getDataFolder().toPath());
             arenaReviewTrust = new ArenaReviewTrustFileStore(getDataFolder().toPath());
             designExchange = new DesignExchange(new DesignCodec());

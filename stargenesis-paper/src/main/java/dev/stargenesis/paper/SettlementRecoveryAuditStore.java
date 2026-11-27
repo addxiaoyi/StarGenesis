@@ -8,15 +8,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -30,6 +24,7 @@ final class SettlementRecoveryAuditStore {
     static final int MAX_BYTES = 44 * 1_024;
     private static final int MAGIC = 0x53475231;
     private final Path directory;
+    private final SettlementStorage storage;
     static final int PAGE_SIZE = 20;
 
     record Page(int total, List<Decision> decisions) {
@@ -59,7 +54,12 @@ final class SettlementRecoveryAuditStore {
     }
 
     SettlementRecoveryAuditStore(Path dataDirectory) {
-        directory = dataDirectory.resolve("settlement-recovery").toAbsolutePath().normalize();
+        this(new SettlementStorage(dataDirectory));
+    }
+
+    SettlementRecoveryAuditStore(SettlementStorage storage) {
+        this.storage = storage;
+        directory = storage.dataDirectory().resolve("settlement-recovery");
     }
 
     /** Validate every record, retaining only one requested page of matching decisions. */
@@ -78,10 +78,7 @@ final class SettlementRecoveryAuditStore {
     }
 
     private int scan(java.util.function.Consumer<Decision> consumer) throws IOException {
-        try {
-            if (!Files.readAttributes(directory, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isDirectory())
-                throw new IOException("Settlement recovery audit is not a directory");
-        } catch (NoSuchFileException absent) { return 0; }
+        if (!storage.checkDirectory(directory, false)) return 0;
         List<Path> paths;
         try (var entries = Files.list(directory)) {
             paths = entries.filter(path -> path.getFileName().toString().endsWith(".review"))
@@ -112,24 +109,8 @@ final class SettlementRecoveryAuditStore {
         Decision decision = new Decision(UUID.randomUUID(), reviewer, grant.id(), grant.providerVersion(),
                 grant.artifactSha256(), before, after);
         byte[] bytes = encode(decision);
-        Files.createDirectories(directory);
-        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Settlement recovery audit is not a directory");
         Path target = directory.resolve(decision.id() + ".review");
-        Path temporary = Files.createTempFile(directory, "review-", ".tmp");
-        try {
-            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE)) {
-                ByteBuffer buffer = ByteBuffer.wrap(bytes);
-                while (buffer.hasRemaining()) channel.write(buffer);
-                channel.force(true);
-            }
-            if (!BoundedFileReader.isAbsent(target)) throw new IOException("Recovery decision already exists");
-            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
-            // Windows does not expose directory fsync through FileChannel. POSIX failures stop the cursor update.
-            if (directory.getFileSystem().supportedFileAttributeViews().contains("posix")) {
-                try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) { channel.force(true); }
-            }
-        } finally { Files.deleteIfExists(temporary); }
+        storage.write(target, bytes, false);
         return decision.id();
     }
 

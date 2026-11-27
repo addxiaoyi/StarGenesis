@@ -86,6 +86,8 @@ final class SettlementRecoveryCommands {
                     + " | external-transfers=0");
         } catch (IllegalArgumentException failure) {
             message(sender, failure instanceof NumberFormatException ? "Invalid settlement revision or UUID." : failure.getMessage());
+        } catch (SettlementStorage.CommitUncertainException failure) {
+            message(sender, failure.getMessage() + (receipt[0] == null ? "" : " Decision=" + receipt[0]));
         } catch (IOException | RuntimeException | LinkageError failure) {
             message(sender, "Settlement reconciliation could not complete; inspect the journal before retrying."
                     + (receipt[0] == null ? "" : " Decision=" + receipt[0]));
