@@ -69,6 +69,15 @@ class DesignExportStoreTest {
         assertThrows(IOException.class, () -> store().write(OWNER, json));
     }
 
+    @Test void rejectsSymlinkedPluginDirectoryBeforeCreatingAnExport() throws Exception {
+        String json = canonical(OWNER, 0);
+        Path outside = Files.createDirectory(directory.resolve("outside"));
+        Path link = directory.resolve("plugin-link");
+        Files.createSymbolicLink(link, outside);
+        assertThrows(IOException.class, () -> new DesignExportStore(link).write(OWNER, json));
+        assertFalse(Files.exists(outside.resolve("design-exports")));
+    }
+
     @Test void rejectsUnexpectedFilesAndSubdirectoriesBeforeWriting() throws Exception {
         String json = canonical(OWNER, 0); Files.createDirectory(exports()); Path unknown = exports().resolve("unexpected");
         Files.writeString(unknown, "keep"); assertThrows(IOException.class, () -> store().write(OWNER, json));

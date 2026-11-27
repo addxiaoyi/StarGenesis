@@ -12,20 +12,32 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /** Private, bounded canonical JSON exports; these files carry no author signature or publication grant. */
 final class DesignExportStore {
     static final int MAX_EXPORTS = 256, MAX_PER_OWNER = 16;
+    private final Path dataDirectory;
     private final Path directory;
+    private final FileOperations operations;
     private final DesignCodec codec = new DesignCodec();
+    private CommitUncertainException uncertainCommit;
 
-    DesignExportStore(Path dataDirectory) { directory = dataDirectory.resolve("design-exports").toAbsolutePath().normalize(); }
+    DesignExportStore(Path dataDirectory) { this(dataDirectory, new FileOperations()); }
+
+    DesignExportStore(Path dataDirectory, FileOperations operations) {
+        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
+        directory = this.dataDirectory.resolve("design-exports");
+        this.operations = Objects.requireNonNull(operations, "operations");
+    }
 
     synchronized Exported write(UUID actor, String canonical) throws IOException {
+        if (uncertainCommit != null) throw uncertainCommit;
         var document = codec.load(canonical);
         if (!document.metadata().author().equals(actor)) throw new SecurityException("只能导出自己创作的设计。");
         if (document.kind() != DesignKind.BLUEPRINT && document.kind() != DesignKind.PROGRAM && document.kind() != DesignKind.ARENA_RULESET)
@@ -34,10 +46,10 @@ final class DesignExportStore {
         byte[] bytes = canonical.getBytes(StandardCharsets.UTF_8);
         String fileName = actor + "-" + document.kind().name().toLowerCase(java.util.Locale.ROOT)
                 + "-" + document.metadata().hash() + ".json";
-        boolean posix = directory.getFileSystem().supportedFileAttributeViews().contains("posix");
-        if (posix) Files.createDirectories(directory, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
-        else Files.createDirectories(directory);
-        requireDirectory();
+        // Reconfirm visible entries before both new publication and exact-file reuse.
+        ensureDirectory(dataDirectory);
+        ensureDirectory(directory);
+        operations.forceDirectory(directory);
         Path target = directory.resolve(fileName);
         if (existing(target, bytes)) return new Exported(fileName, document.metadata().hash(), true);
         List<Path> files = files();
@@ -51,18 +63,28 @@ final class DesignExportStore {
                 while (buffer.hasRemaining()) channel.write(buffer);
                 channel.force(true);
             }
-            requireDirectory();
+            requireDirectory(dataDirectory);
+            requireDirectory(directory);
+            boolean reused = false;
             try {
                 // A hard link publishes the complete file exclusively: an existing target is never replaced.
-                Files.createLink(target, temporary);
+                operations.link(target, temporary);
             } catch (FileAlreadyExistsException raced) {
                 if (!existing(target, bytes)) throw raced;
+                reused = true;
             } catch (UnsupportedOperationException unsupported) {
                 throw new IOException("导出文件系统不支持原子创建，请联系管理员。", unsupported);
-            }
-            if (posix) try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) { channel.force(true); }
-            return new Exported(fileName, document.metadata().hash(), false);
-        } finally { Files.deleteIfExists(temporary); }
+            } catch (IOException | RuntimeException failure) { throw uncertain(failure); }
+            try {
+                operations.removeTemporary(temporary);
+                operations.forceDirectory(directory);
+            } catch (IOException | RuntimeException failure) { throw uncertain(failure); }
+            return new Exported(fileName, document.metadata().hash(), reused);
+        } catch (IOException | RuntimeException | Error failure) {
+            try { operations.removeTemporary(temporary); }
+            catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
     }
 
     private boolean existing(Path target, byte[] expected) throws IOException {
@@ -93,8 +115,46 @@ final class DesignExportStore {
         return files;
     }
 
-    private void requireDirectory() throws IOException {
-        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) throw new IOException("导出路径不是普通目录。");
+    private void ensureDirectory(Path path) throws IOException {
+        if (BoundedFileReader.isAbsent(path)) {
+            if (path.getParent() != null) ensureDirectory(path.getParent());
+            try {
+                if (path.getFileSystem().supportedFileAttributeViews().contains("posix"))
+                    Files.createDirectory(path, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
+                else Files.createDirectory(path);
+            } catch (FileAlreadyExistsException concurrentCreator) { /* Validate without following links below. */ }
+        }
+        requireDirectory(path);
+        if (path.getParent() != null) operations.forceDirectory(path.getParent());
+    }
+
+    private static void requireDirectory(Path path) throws IOException {
+        if (!Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isDirectory())
+            throw new IOException("导出路径不是普通目录。");
+    }
+
+    private CommitUncertainException uncertain(Throwable cause) {
+        if (uncertainCommit == null) uncertainCommit = new CommitUncertainException(cause);
+        return uncertainCommit;
+    }
+
+    static class FileOperations {
+        void forceDirectory(Path path) throws IOException {
+            if (!path.getFileSystem().supportedFileAttributeViews().contains("posix")) return;
+            try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
+                channel.force(true);
+            } catch (UnsupportedOperationException failure) {
+                throw new IOException("导出目录不支持持久化确认。", failure);
+            }
+        }
+        void link(Path target, Path temporary) throws IOException { Files.createLink(target, temporary); }
+        void removeTemporary(Path temporary) throws IOException { Files.deleteIfExists(temporary); }
+    }
+
+    static final class CommitUncertainException extends IOException {
+        CommitUncertainException(Throwable cause) {
+            super("导出存储已暂停，文件提交结果不确定。请管理员修复存储并重启，再核对原导出文件后重试。", cause);
+        }
     }
 
     record Exported(String fileName, String contentHash, boolean existing) { }
