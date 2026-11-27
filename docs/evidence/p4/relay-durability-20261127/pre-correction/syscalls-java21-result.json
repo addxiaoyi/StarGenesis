@@ -1,0 +1,635 @@
+{
+  "passed": false,
+  "started_at": 1795798910.2017746,
+  "commands": [
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-version"
+      ],
+      "stdout": "java-version.stdout",
+      "stderr": "java-version.stderr",
+      "pid": 3067273,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "--version"
+      ],
+      "stdout": "strace-version.stdout",
+      "stderr": "strace-version.stderr",
+      "pid": 3067291,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "-d",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes",
+        "/home/add/stargenesis/scripts/fixtures/RelayOutboxDurabilityProbe.java"
+      ],
+      "stdout": "compile.stdout",
+      "stderr": "compile.stderr",
+      "pid": 3067293,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "create",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-normal/plugin"
+      ],
+      "stdout": "protocol-normal.stdout",
+      "stderr": "protocol-normal.stderr",
+      "pid": 3067369,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "verify",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-normal/plugin",
+        "false",
+        "true"
+      ],
+      "stdout": "protocol-normal-restart.stdout",
+      "stderr": "protocol-normal-restart.stderr",
+      "pid": 3067421,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "seed-old",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-precommit-retry/plugin"
+      ],
+      "stdout": "protocol-precommit-retry-seed.stdout",
+      "stderr": "protocol-precommit-retry-seed.stderr",
+      "pid": 3067463,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-precommit-retry.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=4",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "retry-create",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-precommit-retry/plugin"
+      ],
+      "stdout": "protocol-precommit-retry.stdout",
+      "stderr": "protocol-precommit-retry.stderr",
+      "pid": 3067484,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-precommit-retry-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "verify",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-precommit-retry/plugin",
+        "true",
+        "true"
+      ],
+      "stdout": "protocol-precommit-retry-restart.stdout",
+      "stderr": "protocol-precommit-retry-restart.stderr",
+      "pid": 3067528,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "seed-old",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-file-sync-retry/plugin"
+      ],
+      "stdout": "protocol-file-sync-retry-seed.stdout",
+      "stderr": "protocol-file-sync-retry-seed.stderr",
+      "pid": 3067552,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-file-sync-retry.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=5",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "retry-create",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-file-sync-retry/plugin"
+      ],
+      "stdout": "protocol-file-sync-retry.stdout",
+      "stderr": "protocol-file-sync-retry.stderr",
+      "pid": 3067602,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-file-sync-retry-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "verify",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-file-sync-retry/plugin",
+        "true",
+        "true"
+      ],
+      "stdout": "protocol-file-sync-retry-restart.stdout",
+      "stderr": "protocol-file-sync-retry-restart.stderr",
+      "pid": 3067657,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "seed-old",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-rename-fence/plugin"
+      ],
+      "stdout": "protocol-rename-fence-seed.stdout",
+      "stderr": "protocol-rename-fence-seed.stderr",
+      "pid": 3067701,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-rename-fence.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "fence-create",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-rename-fence/plugin"
+      ],
+      "stdout": "protocol-rename-fence.stdout",
+      "stderr": "protocol-rename-fence.stderr",
+      "pid": 3067775,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-rename-fence-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "verify",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-rename-fence/plugin",
+        "true",
+        "false"
+      ],
+      "stdout": "protocol-rename-fence-restart.stdout",
+      "stderr": "protocol-rename-fence-restart.stderr",
+      "pid": 3067835,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "seed-old",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-post-rename-fence/plugin"
+      ],
+      "stdout": "protocol-post-rename-fence-seed.stdout",
+      "stderr": "protocol-post-rename-fence-seed.stderr",
+      "pid": 3067874,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-post-rename-fence.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=6",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "fence-create",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-post-rename-fence/plugin"
+      ],
+      "stdout": "protocol-post-rename-fence.stdout",
+      "stderr": "protocol-post-rename-fence.stderr",
+      "pid": 3067908,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-post-rename-fence-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "verify",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-post-rename-fence/plugin",
+        "true",
+        "true"
+      ],
+      "stdout": "protocol-post-rename-fence-restart.stdout",
+      "stderr": "protocol-post-rename-fence-restart.stderr",
+      "pid": 3067937,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "seed-both",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-unlink-fence/plugin"
+      ],
+      "stdout": "protocol-unlink-fence-seed.stdout",
+      "stderr": "protocol-unlink-fence-seed.stderr",
+      "pid": 3067982,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-unlink-fence.strace",
+        "-e",
+        "inject=unlink:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "fence-delete",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-unlink-fence/plugin"
+      ],
+      "stdout": "protocol-unlink-fence.stdout",
+      "stderr": "protocol-unlink-fence.stderr",
+      "pid": 3068027,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-unlink-fence-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "verify",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-unlink-fence/plugin",
+        "true",
+        "true"
+      ],
+      "stdout": "protocol-unlink-fence-restart.stdout",
+      "stderr": "protocol-unlink-fence-restart.stderr",
+      "pid": 3068053,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "seed-both",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-post-unlink-fence/plugin"
+      ],
+      "stdout": "protocol-post-unlink-fence-seed.stdout",
+      "stderr": "protocol-post-unlink-fence-seed.stderr",
+      "pid": 3068131,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-post-unlink-fence.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=5",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "fence-delete",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-post-unlink-fence/plugin"
+      ],
+      "stdout": "protocol-post-unlink-fence.stdout",
+      "stderr": "protocol-post-unlink-fence.stderr",
+      "pid": 3068170,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-post-unlink-fence-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "verify",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-post-unlink-fence/plugin",
+        "true",
+        "false"
+      ],
+      "stdout": "protocol-post-unlink-fence-restart.stdout",
+      "stderr": "protocol-post-unlink-fence-restart.stderr",
+      "pid": 3068193,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "seed-both",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-exact-retry/plugin"
+      ],
+      "stdout": "protocol-exact-retry-seed.stdout",
+      "stderr": "protocol-exact-retry-seed.stderr",
+      "pid": 3068238,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-exact-retry.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=4",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/relay-outbox-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.RelayOutboxDurabilityProbe",
+        "protocol",
+        "retry-exact",
+        "/home/add/stargenesis/.work/relay-outbox-durability-20261127/syscalls-java21/protocol-exact-retry/plugin"
+      ],
+      "stdout": "protocol-exact-retry.stdout",
+      "stderr": "protocol-exact-retry.stderr",
+      "pid": 3068266,
+      "returncode": 0
+    }
+  ],
+  "cases": [
+    {
+      "domain": "protocol",
+      "name": "normal",
+      "passed": true,
+      "injection": null,
+      "fsync_count": 6,
+      "trace": "protocol-normal.strace",
+      "restart_trace": "protocol-normal-restart.strace",
+      "outbox": "protocol-normal/plugin/protocol-relay/outbox",
+      "target_present": true,
+      "old_present": false,
+      "records": {
+        "00000000-0000-0000-0000-000000000002": "01401bbc89268fcbb6d57cce50191df39c7c672ea504e74ecd7319720d3e6496"
+      }
+    },
+    {
+      "domain": "protocol",
+      "name": "precommit-retry",
+      "passed": true,
+      "injection": "fsync:error=EIO:when=4",
+      "fsync_count": 10,
+      "trace": "protocol-precommit-retry.strace",
+      "restart_trace": "protocol-precommit-retry-restart.strace",
+      "outbox": "protocol-precommit-retry/plugin/protocol-relay/outbox",
+      "target_present": true,
+      "old_present": true,
+      "records": {
+        "00000000-0000-0000-0000-000000000001": "418a821b3633f695d2aaa7d0993661c7a3e932be373e8c73a3adf77dcfb25e40",
+        "00000000-0000-0000-0000-000000000002": "01401bbc89268fcbb6d57cce50191df39c7c672ea504e74ecd7319720d3e6496"
+      }
+    },
+    {
+      "domain": "protocol",
+      "name": "file-sync-retry",
+      "passed": true,
+      "injection": "fsync:error=EIO:when=5",
+      "fsync_count": 11,
+      "trace": "protocol-file-sync-retry.strace",
+      "restart_trace": "protocol-file-sync-retry-restart.strace",
+      "outbox": "protocol-file-sync-retry/plugin/protocol-relay/outbox",
+      "target_present": true,
+      "old_present": true,
+      "records": {
+        "00000000-0000-0000-0000-000000000001": "418a821b3633f695d2aaa7d0993661c7a3e932be373e8c73a3adf77dcfb25e40",
+        "00000000-0000-0000-0000-000000000002": "01401bbc89268fcbb6d57cce50191df39c7c672ea504e74ecd7319720d3e6496"
+      }
+    },
+    {
+      "domain": "protocol",
+      "name": "rename-fence",
+      "passed": true,
+      "injection": "rename:error=EIO:when=1",
+      "fsync_count": 5,
+      "trace": "protocol-rename-fence.strace",
+      "restart_trace": "protocol-rename-fence-restart.strace",
+      "outbox": "protocol-rename-fence/plugin/protocol-relay/outbox",
+      "target_present": false,
+      "old_present": true,
+      "records": {
+        "00000000-0000-0000-0000-000000000001": "418a821b3633f695d2aaa7d0993661c7a3e932be373e8c73a3adf77dcfb25e40"
+      }
+    },
+    {
+      "domain": "protocol",
+      "name": "post-rename-fence",
+      "passed": true,
+      "injection": "fsync:error=EIO:when=6",
+      "fsync_count": 6,
+      "trace": "protocol-post-rename-fence.strace",
+      "restart_trace": "protocol-post-rename-fence-restart.strace",
+      "outbox": "protocol-post-rename-fence/plugin/protocol-relay/outbox",
+      "target_present": true,
+      "old_present": true,
+      "records": {
+        "00000000-0000-0000-0000-000000000001": "418a821b3633f695d2aaa7d0993661c7a3e932be373e8c73a3adf77dcfb25e40",
+        "00000000-0000-0000-0000-000000000002": "01401bbc89268fcbb6d57cce50191df39c7c672ea504e74ecd7319720d3e6496"
+      }
+    },
+    {
+      "domain": "protocol",
+      "name": "unlink-fence",
+      "passed": true,
+      "injection": "unlink:error=EIO:when=1",
+      "fsync_count": 4,
+      "trace": "protocol-unlink-fence.strace",
+      "restart_trace": "protocol-unlink-fence-restart.strace",
+      "outbox": "protocol-unlink-fence/plugin/protocol-relay/outbox",
+      "target_present": true,
+      "old_present": true,
+      "records": {
+        "00000000-0000-0000-0000-000000000001": "418a821b3633f695d2aaa7d0993661c7a3e932be373e8c73a3adf77dcfb25e40",
+        "00000000-0000-0000-0000-000000000002": "01401bbc89268fcbb6d57cce50191df39c7c672ea504e74ecd7319720d3e6496"
+      }
+    },
+    {
+      "domain": "protocol",
+      "name": "post-unlink-fence",
+      "passed": true,
+      "injection": "fsync:error=EIO:when=5",
+      "fsync_count": 5,
+      "trace": "protocol-post-unlink-fence.strace",
+      "restart_trace": "protocol-post-unlink-fence-restart.strace",
+      "outbox": "protocol-post-unlink-fence/plugin/protocol-relay/outbox",
+      "target_present": false,
+      "old_present": true,
+      "records": {
+        "00000000-0000-0000-0000-000000000001": "418a821b3633f695d2aaa7d0993661c7a3e932be373e8c73a3adf77dcfb25e40"
+      }
+    }
+  ],
+  "plugin_sha256": "6d04c6dc2a1dbbbe0fe5b16414201a1de53e74f4eeb4a7a8cc030c5f36ea70d9",
+  "script_sha256": "dfd46f811ef2230fc430993fbb5cfec99eaaebc04c2292ebff319409a952a94a",
+  "fixture_sha256": "fb81f08ac1bf3270767147631cb81326a3fdf3fb7ce4e880bc86afbabccf99b7",
+  "scope": "Linux syscall injection into owned JVMs using actual packaged source outboxes. Raw bounded fixture bytes; no network delivery, Minecraft feedback, physical power loss or non-POSIX directory durability claim.",
+  "error": "AssertionError()",
+  "finished_at": 1795798913.0892017
+}

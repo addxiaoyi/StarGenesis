@@ -1,0 +1,148 @@
+{
+  "source_parent": "6c0f7875c5ec978374ce87fdb3fc6d1ceecfa9af",
+  "started_at": 1795798796.6394086,
+  "coordinator_pid": 3060418,
+  "commands": [
+    {
+      "label": "boundaries",
+      "command": [
+        "python3",
+        "scripts/check_boundaries.py"
+      ],
+      "started_at": 1795798796.6394143,
+      "pid": 3060420,
+      "returncode": 0,
+      "finished_at": 1795798796.6550117
+    },
+    {
+      "label": "python",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "started_at": 1795798796.6551034,
+      "pid": 3060421,
+      "returncode": 0,
+      "finished_at": 1795798796.902874
+    },
+    {
+      "label": "version-java21",
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-version"
+      ],
+      "started_at": 1795798796.920507,
+      "pid": 3060427,
+      "returncode": 0,
+      "finished_at": 1795798796.9338865
+    },
+    {
+      "label": "verify-java21",
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "clean",
+        "verify"
+      ],
+      "started_at": 1795798796.9340098,
+      "pid": 3060444,
+      "returncode": 0,
+      "finished_at": 1795798837.255863
+    },
+    {
+      "label": "node-java21",
+      "command": [
+        "node",
+        "--test",
+        "scripts/server_benchmark.test.mjs",
+        "scripts/protocol_proxy_smoke_helpers.test.mjs",
+        "scripts/arena_review_sign.test.mjs",
+        "scripts/design_exchange.test.mjs",
+        "scripts/design_exchange_interop.test.mjs",
+        "scripts/organization_signer.test.mjs"
+      ],
+      "started_at": 1795798837.2716358,
+      "pid": 3061879,
+      "returncode": 0,
+      "finished_at": 1795798979.6261094
+    },
+    {
+      "label": "version-java25",
+      "command": [
+        "/opt/java/zulu25/bin/java",
+        "-version"
+      ],
+      "started_at": 1795798979.626366,
+      "pid": 3072329,
+      "returncode": 0,
+      "finished_at": 1795798979.637418
+    },
+    {
+      "label": "verify-java25",
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "clean",
+        "verify"
+      ],
+      "started_at": 1795798979.6375563,
+      "pid": 3072351,
+      "returncode": 0,
+      "finished_at": 1795799019.6776893
+    },
+    {
+      "label": "node-java25",
+      "command": [
+        "node",
+        "--test",
+        "scripts/server_benchmark.test.mjs",
+        "scripts/protocol_proxy_smoke_helpers.test.mjs",
+        "scripts/arena_review_sign.test.mjs",
+        "scripts/design_exchange.test.mjs",
+        "scripts/design_exchange_interop.test.mjs",
+        "scripts/organization_signer.test.mjs"
+      ],
+      "started_at": 1795799019.693795,
+      "pid": 3075768,
+      "returncode": 0,
+      "finished_at": 1795799158.0063057
+    }
+  ],
+  "builds": {
+    "21": {
+      "java_home": "/usr/lib/jvm/java-21-openjdk-amd64",
+      "tests": {
+        "tests": 923,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "6d04c6dc2a1dbbbe0fe5b16414201a1de53e74f4eeb4a7a8cc030c5f36ea70d9",
+      "sdk_sha256": "de9dcb58d2f62f5f86a0f26a89751007c69844f7ae8388bd5c2e3ebe67475f35"
+    },
+    "25": {
+      "java_home": "/opt/java/zulu25",
+      "tests": {
+        "tests": 923,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "f1ab35c2d4de4a2ff317aece6be70dc879f9c74e7668ded2b2006ed23404d8b2",
+      "sdk_sha256": "bb3bbe6504c2aa2c15255fbf43e0f73d67365a987f3ef83a1b70a8250e096f90"
+    }
+  },
+  "passed": true,
+  "finished_at": 1795799158.0065293
+}

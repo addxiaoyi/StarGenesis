@@ -1,0 +1,402 @@
+{
+  "phase": "P8 arena paper and Velocity relay",
+  "kind": "paper",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "3e7519b5f9bf25e79c4601e331db0eb87ac16e48c6aefcc3d983ab9934cd4b37",
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": "3a73f0cc4020a5eb45629a67629b14263331c68de45552f8505df8060fa8ed43",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "6d04c6dc2a1dbbbe0fe5b16414201a1de53e74f4eeb4a7a8cc030c5f36ea70d9",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 3111098,
+        "jvm": "paper.jar nogui",
+        "first_observed_at": "2026-11-27T17:15:23.178Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 288481087488,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 3112718,
+        "description": "org.codehaus.plexus.classworlds.launcher.Launcher -B spotless:apply verify"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write/search denial and SIGKILL of the owned target JVM, not machine power loss. Console-only trusted diagnostics hold production admission permits; real signed requests still travel through Velocity and the source outbox. No admission or chat limit is disabled. The fixture also floods the production plugin-message callback with invalid HMAC frames and holds ingress slots to observe real wire retries. This is not a network-level denial-of-service test. Local submission diagnostics invoke the production shared queue, then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 3111186,
+      "version": "1.21.11-132-ver/1.21.11@c5eb079",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "a11243131844153a19b13a92f06fa37422709bfefa1312d2485b827aae87bdf5",
+      "log_file": "hub_a-1795799713707-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 3111555,
+      "version": "1.21.11-132-ver/1.21.11@c5eb079",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "38344809141b3f62b3eb12dabca27eaf5179df54e555b5646ed4beddab94ba24",
+      "log_file": "hub_b-1795799713707-1.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 3111850,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "6dda74152e3c5cfb358deb455b28065edc0ed14334c18d03649fa7507f27d358",
+      "log_file": "velocity-1795799713707-1.log"
+    }
+  },
+  "intentional_restarts": [],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "SgRelaySource joined the game",
+        "跨服请求过于频繁或队列繁忙，未进入发件箱；请稍后重试。",
+        "SgClusterBlue joined the game",
+        "SgClusterPeer joined the game",
+        "SgClusterWatch joined the game",
+        "竞技房间已创建 19e7767a-73f4-49fa-b246-7ee5cfb51a32，规则 genesis:arena_ruleset@1.1.0。使用 /genesis arena roster 19e7767a-73f4-49fa-b246-7ee5cfb51a32 查看空闲席位。",
+        "已加入竞技房间 19e7767a-73f4-49fa-b246-7ee5cfb51a32 的 red:1。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game",
+        "跨服竞技请求已持久排队，requestId=26c4a2bd-5cde-4212-8507-53c47815c150。有效期 30 秒。",
+        "远程竞技结果 | 竞技房间 1/1\n19e7767a-73f4-49fa-b246-7ee5cfb51a32 | genesis:arena_ruleset@1.1.0 | 0/4 座位 | revision 0 | 等待房主开始",
+        "跨服竞技请求已持久排队，requestId=fb670e6e-05b0-4864-8110-f0d7f1c14e3a。有效期 30 秒。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_b"
+    },
+    "SgClusterBlue": {
+      "username": "SgClusterBlue",
+      "host": "localhost",
+      "uuid": "5a66b2f8-1c69-30e8-9bbd-5da9f93a402e",
+      "messages": [
+        "SgClusterBlue joined the game",
+        "SgClusterPeer joined the game",
+        "SgClusterWatch joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgClusterPeer": {
+      "username": "SgClusterPeer",
+      "host": "localhost",
+      "uuid": "23953fba-abe4-322d-b89a-964345172f4c",
+      "messages": [
+        "SgClusterPeer joined the game",
+        "SgClusterWatch joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgClusterWatch": {
+      "username": "SgClusterWatch",
+      "host": "localhost",
+      "uuid": "6d337be2-b85d-349a-afd8-976c1d93280c",
+      "messages": [
+        "SgClusterWatch joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "arena_initial_owner_established_before_peer_start": true,
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "submission_flood_bounded_before_global_scheduling": true,
+    "submission_other_actor_admitted_and_all_permits_released": true,
+    "submission_real_command_rejected_before_persistence": true,
+    "submission_capacity_released_for_normal_relay": true,
+    "authenticated_cluster_bootstraps_one_owner": true,
+    "ingress_two_thousand_invalid_frames_bound_first_carrier": true,
+    "ingress_other_carrier_admitted_and_all_permits_released": true,
+    "ingress_rejection_warnings_bounded": true,
+    "ingress_invalid_hmac_flood_cannot_mutate_checkpoint": true
+  },
+  "passed": false,
+  "arena_authority": null,
+  "arena_scenario_sha256": "d909468260e25f322891ef280c6bb435a3af19c56fe3b57ac8540201d0c1365b",
+  "etcd_harness_sha256": "9324148050fe8ff1e949abd6f4756db4ca1d46502e84e48bb8c4ec30003e708e",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "admission_fixture": {
+    "jar_sha256": "15cb5e5e4cea5f9deecce928c7b47896c9d8507bc54fdf804ff77e0e5360a902",
+    "sources": {
+      "ArenaInputFixture.java": "93790403a660b060a2175d5e45a5958f2045db4e6d61f7b074765f2e23a36732",
+      "plugin.yml": "4529ec202a47138c6f2df1e767ee40366021a9c652349741294bb97c57c529a2"
+    }
+  },
+  "arena_bootstrap": {
+    "owner": "hub_a",
+    "observed_at": "2026-11-27T17:15:30.073Z",
+    "peer_started": false
+  },
+  "submission_admission": {
+    "actor_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "other_actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "executed_after_drain": 5,
+    "rejected_command": "/genesis arena remote hub_b rooms",
+    "outboxes_before": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    },
+    "outboxes_after": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    }
+  },
+  "arena_room_id": "19e7767a-73f4-49fa-b246-7ee5cfb51a32",
+  "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(BigInt(current.seen) > BigInt(observations.at(-1).seen))\n\n    at ingressChecks (file:///home/add/stargenesis/scripts/arena_cluster_runtime.mjs:229:16)\n    at async testArenaCluster (file:///home/add/stargenesis/scripts/arena_cluster_runtime.mjs:258:29)\n    at async main (file:///home/add/stargenesis/scripts/protocol_proxy_smoke.mjs:1365:7)\n    at async file:///home/add/stargenesis/scripts/protocol_proxy_smoke.mjs:1446:3",
+  "cluster_cleanup": {
+    "closed": [
+      {
+        "pid": 3110837,
+        "exit_code": -15,
+        "log": "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/m0.log",
+        "sha256": "5b46afbf484d5457330d01d88a4de313a396073992099d210b5c3720c05fb0b8"
+      },
+      {
+        "pid": 3110838,
+        "exit_code": -15,
+        "log": "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/m1.log",
+        "sha256": "60aa16120361f1874b4f275511ddb0b0791d2f43833ba7ffae87447c09a439fa"
+      },
+      {
+        "pid": 3110839,
+        "exit_code": -15,
+        "log": "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/m2.log",
+        "sha256": "5b8c274443f5e1496bfe20a067a9262d4601e823b031e433dee09a3122d3d5d8"
+      }
+    ],
+    "faults": [
+      {
+        "at": 1795799730.0706358,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/owner"
+      },
+      {
+        "at": 1795799763.463369,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/19e7767a-73f4-49fa-b246-7ee5cfb51a32"
+      },
+      {
+        "at": 1795799763.76801,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/19e7767a-73f4-49fa-b246-7ee5cfb51a32"
+      },
+      {
+        "at": 1795799766.6368358,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/19e7767a-73f4-49fa-b246-7ee5cfb51a32"
+      },
+      {
+        "at": 1795799767.9400697,
+        "action": "get",
+        "key": "/stargenesis/arena/runtime_test/rooms/19e7767a-73f4-49fa-b246-7ee5cfb51a32"
+      }
+    ],
+    "process_exit_code": 0,
+    "metadata": {
+      "cluster_id": "2770011608791795267",
+      "tls_directory": "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls",
+      "endpoints": {
+        "hub_a": "https://127.0.0.1:30701",
+        "hub_b": "https://127.0.0.1:16533"
+      },
+      "members": [
+        {
+          "pid": 3110837,
+          "command": [
+            "/home/add/stargenesis/.work/etcd-tools-validated/etcd",
+            "--name",
+            "m0",
+            "--data-dir",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/m0",
+            "--listen-client-urls",
+            "https://127.0.0.1:35765",
+            "--advertise-client-urls",
+            "https://127.0.0.1:35765",
+            "--listen-peer-urls",
+            "https://127.0.0.1:29583",
+            "--initial-advertise-peer-urls",
+            "https://127.0.0.1:29583",
+            "--initial-cluster",
+            "m0=https://127.0.0.1:29583,m1=https://127.0.0.1:18479,m2=https://127.0.0.1:17383",
+            "--initial-cluster-token",
+            "1d89a785-c5a0-47ed-ac4e-57100c4bc315",
+            "--log-level",
+            "warn",
+            "--cert-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.crt",
+            "--key-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.key",
+            "--trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/ca.crt",
+            "--client-cert-auth",
+            "--peer-cert-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.crt",
+            "--peer-key-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.key",
+            "--peer-trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/ca.crt",
+            "--peer-client-cert-auth"
+          ]
+        },
+        {
+          "pid": 3110838,
+          "command": [
+            "/home/add/stargenesis/.work/etcd-tools-validated/etcd",
+            "--name",
+            "m1",
+            "--data-dir",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/m1",
+            "--listen-client-urls",
+            "https://127.0.0.1:24571",
+            "--advertise-client-urls",
+            "https://127.0.0.1:24571",
+            "--listen-peer-urls",
+            "https://127.0.0.1:18479",
+            "--initial-advertise-peer-urls",
+            "https://127.0.0.1:18479",
+            "--initial-cluster",
+            "m0=https://127.0.0.1:29583,m1=https://127.0.0.1:18479,m2=https://127.0.0.1:17383",
+            "--initial-cluster-token",
+            "1d89a785-c5a0-47ed-ac4e-57100c4bc315",
+            "--log-level",
+            "warn",
+            "--cert-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.crt",
+            "--key-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.key",
+            "--trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/ca.crt",
+            "--client-cert-auth",
+            "--peer-cert-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.crt",
+            "--peer-key-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.key",
+            "--peer-trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/ca.crt",
+            "--peer-client-cert-auth"
+          ]
+        },
+        {
+          "pid": 3110839,
+          "command": [
+            "/home/add/stargenesis/.work/etcd-tools-validated/etcd",
+            "--name",
+            "m2",
+            "--data-dir",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/m2",
+            "--listen-client-urls",
+            "https://127.0.0.1:55359",
+            "--advertise-client-urls",
+            "https://127.0.0.1:55359",
+            "--listen-peer-urls",
+            "https://127.0.0.1:17383",
+            "--initial-advertise-peer-urls",
+            "https://127.0.0.1:17383",
+            "--initial-cluster",
+            "m0=https://127.0.0.1:29583,m1=https://127.0.0.1:18479,m2=https://127.0.0.1:17383",
+            "--initial-cluster-token",
+            "1d89a785-c5a0-47ed-ac4e-57100c4bc315",
+            "--log-level",
+            "warn",
+            "--cert-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.crt",
+            "--key-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.key",
+            "--trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/ca.crt",
+            "--client-cert-auth",
+            "--peer-cert-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.crt",
+            "--peer-key-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/server.key",
+            "--peer-trusted-ca-file",
+            "/home/add/stargenesis/.work/relay-outbox-durability-20261127/cluster-paper-01-etcd/tls/ca.crt",
+            "--peer-client-cert-auth"
+          ]
+        }
+      ],
+      "etcd_sha256": "6fcf4a133e477a2340c59a287461b4988f0ed5c7559ff4750a8695ac41ae5a2a"
+    }
+  },
+  "duration_seconds": 60.9
+}

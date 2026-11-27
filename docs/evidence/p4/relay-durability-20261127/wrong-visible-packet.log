@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/tmp/sg-relay-archive-review-i46qbof9/wrong-visible-packet/portable_audit.py", line 141, in <module>
+    print(json.dumps(audit(json.loads(path.read_text()), path.with_suffix('')), ensure_ascii=False))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sg-relay-archive-review-i46qbof9/wrong-visible-packet/portable_audit.py", line 72, in audit
+    natives[version] = native.review(root / f'syscalls-java{version}', builds['builds'][version]['plugin_sha256'],
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sg-relay-archive-review-i46qbof9/wrong-visible-packet/review_syscalls.py", line 115, in review
+    assert {identity: (disk / (identity + '.bin')).read_bytes() for identity in expected} == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

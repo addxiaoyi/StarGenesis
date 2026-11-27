@@ -1,0 +1,806 @@
+{
+  "phase": "P4 protocol folia and Velocity relay",
+  "kind": "folia",
+  "requested_proxy_build": "Velocity 3.5.1 build 615",
+  "benchmark_script_sha256": "3e7519b5f9bf25e79c4601e331db0eb87ac16e48c6aefcc3d983ab9934cd4b37",
+  "server_jar_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "backend_jar_sha256": "6bfd94ffd8649cf416d247e849214667ac91759699a4c3536eef2307277c4e33",
+  "velocity_jar_sha256": "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3",
+  "plugin_jar_sha256": "6d04c6dc2a1dbbbe0fe5b16414201a1de53e74f4eeb4a7a8cc030c5f36ea70d9",
+  "runtime_environment": {
+    "os": "linux",
+    "java_processes_at_start": [
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 3088235,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -q -o -f /home/add/helsteramob/tools/paper-integration/random-spawn-fixture/pom.xml package",
+        "first_observed_at": "2026-11-27T17:05:37.667Z"
+      },
+      {
+        "pid": 3088531,
+        "jvm": "paper.jar nogui",
+        "first_observed_at": "2026-11-27T17:05:42.675Z"
+      },
+      {
+        "pid": 3089639,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -q -o -DskipTests package",
+        "first_observed_at": "2026-11-27T17:06:22.734Z"
+      },
+      {
+        "pid": 3090907,
+        "jvm": "paper.jar nogui",
+        "first_observed_at": "2026-11-27T17:07:07.744Z"
+      },
+      {
+        "pid": 3091013,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -B -Dtest=DurablePlayerTreasuryTransfersTest,TreasuryPlayerDepositRecoveryTest,BookInputSupportTest test",
+        "first_observed_at": "2026-11-27T17:07:07.744Z"
+      },
+      {
+        "pid": 3091556,
+        "jvm": "/home/add/starcore-national-epic/target/surefire/surefirebooter-20261127170720513_3.jar /home/add/starcore-national-epic/target/surefire 2026-11-27T17-07-20_473-jvmRun1 surefire-20261127170720513_1tmp surefire_0-20261127170720513_2tmp",
+        "first_observed_at": "2026-11-27T17:07:22.725Z"
+      },
+      {
+        "pid": 3091657,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -q -o verify",
+        "first_observed_at": "2026-11-27T17:07:27.722Z"
+      },
+      {
+        "pid": 3091973,
+        "jvm": "edu.umd.cs.findbugs.FindBugs2 -xml:withMessages=/home/add/helsteramob/helstera-api/target/spotbugsTemp.xml -auxclasspathFromFile /home/add/helsteramob/helstera-api/target/spotbugsAuxClasspath13643615913247506638.tmp -projectName helstera-api -effort:max -high -nested:false -exclude /home/add/helsteramob/helstera-api/target/spotbugs-exclude.xml /home/add/helsteramob/helstera-api/target/classes",
+        "first_observed_at": "2026-11-27T17:07:27.722Z"
+      },
+      {
+        "pid": 3092156,
+        "jvm": "edu.umd.cs.findbugs.FindBugs2 -xml:withMessages=/home/add/helsteramob/helstera-core/target/spotbugsTemp.xml -auxclasspathFromFile /home/add/helsteramob/helstera-core/target/spotbugsAuxClasspath581811526279974643.tmp -projectName helstera-core -effort:max -high -nested:false -exclude /home/add/helsteramob/helstera-core/target/spotbugs-exclude.xml /home/add/helsteramob/helstera-core/target/classes",
+        "first_observed_at": "2026-11-27T17:07:32.726Z"
+      },
+      {
+        "pid": 3092936,
+        "jvm": "/home/add/helsteramob/helstera-ai/target/surefire/surefirebooter-20261127170744257_21.jar /home/add/helsteramob/helstera-ai/target/surefire 2026-11-27T17-07-25_528-jvmRun1 surefire-20261127170744257_19tmp surefire_5-20261127170744257_20tmp",
+        "first_observed_at": "2026-11-27T17:07:47.671Z"
+      },
+      {
+        "pid": 3093246,
+        "jvm": "org.codehaus.plexus.classworlds.launcher.Launcher -B -Dtest=DurablePlayerTreasuryTransfersTest test",
+        "first_observed_at": "2026-11-27T17:07:57.769Z"
+      },
+      {
+        "pid": 3093832,
+        "jvm": "/home/add/starcore-national-epic/target/surefire/surefirebooter-20261127170811708_3.jar /home/add/starcore-national-epic/target/surefire 2026-11-27T17-08-11_671-jvmRun1 surefire-20261127170811708_1tmp surefire_0-20261127170811708_2tmp",
+        "first_observed_at": "2026-11-27T17:08:12.677Z"
+      },
+      {
+        "pid": 3094104,
+        "jvm": "dev.starcore.starcore.module.treasury.DurablePlayerTreasuryTransfersTest$CrashProbe /tmp/junit-3603983941546349784 c780e02f-6069-4891-9b9a-bd4f8b9cc16d aa94cf43-de73-43e4-a61b-dc7d79d0b892 97e4ba10-77d1-4fad-b993-2109e2a8cae2 treasury-credit",
+        "first_observed_at": "2026-11-27T17:08:17.679Z"
+      }
+    ],
+    "java_process_probe_errors": [],
+    "available_bytes_before_start": 289650999296,
+    "minimum_free_bytes": 268435456,
+    "library_mode": "shared classpath",
+    "java_processes_at_end": [
+      {
+        "pid": 3093246,
+        "description": "org.codehaus.plexus.classworlds.launcher.Launcher -B -Dtest=DurablePlayerTreasuryTransfersTest test"
+      },
+      {
+        "pid": 3093832,
+        "description": "/home/add/starcore-national-epic/target/surefire/surefirebooter-20261127170811708_3.jar /home/add/starcore-national-epic/target/surefire 2026-11-27T17-08-11_671-jvmRun1 surefire-20261127170811708_1tmp surefire_0-20261127170811708_2tmp"
+      },
+      {
+        "pid": 3094456,
+        "description": "dev.starcore.starcore.module.treasury.DurablePlayerTreasuryTransfersTest$CrashProbe /tmp/junit-7031132134566339681 1f380e8b-0a11-4852-9b91-e7df0f49bdbf 3544c574-3a1c-4ae4-971e-f16185e89987 6203debd-8c03-46ee-b32b-fa9377c9fe01 after-admission-commit"
+      },
+      {
+        "pid": 3948563,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "server.jar nogui"
+      },
+      {
+        "pid": 3975849,
+        "description": "server.jar"
+      }
+    ]
+  },
+  "scope": "Functional cross-server relay test only; concurrent Java workloads are recorded and no performance result is inferred. Offline clients are not human acceptance. Optional storage faults use directory write/search denial and SIGKILL of the owned target JVM, not machine power loss. Console-only trusted diagnostics hold production admission permits; real signed requests still travel through Velocity and the source outbox. No admission or chat limit is disabled. Local submission diagnostics invoke the production shared queue, then hold one actor quota while a real client sends a command. Synthetic callbacks are not a network flood. Protocol queue diagnostics use held callbacks to measure sender, recipient, carrier and feedback bounds; real same-server messages and signed peer retries then verify retained packets and recovery. During source outbox access faults, a console-only fixture retransmits the captured signed packet through the production carrier and Velocity. Real target acknowledgements exercise unavailable source storage, followed by automatic retry, single delivery and cleared-inbox replay checks. Owned source data, relay and outbox directories and pending records are temporarily replaced with links or a record directory. The trusted fixture sends each captured original packet through the real carrier to test response rejection, packet retention, restoration and replay. This does not test concurrent path replacement attacks.",
+  "servers": {
+    "hub_a": {
+      "name": "hub_a",
+      "pid": 3087812,
+      "version": "1.21.11-14-ver/1.21.11@529aabc",
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "26fcdaf411a7baeaea5e99f67a27f7d879ed2f7d4c1a547a3b90c5db9dd60492",
+      "log_file": "hub_a-1795799121583-1.log"
+    },
+    "hub_b": {
+      "name": "hub_b",
+      "pid": 3093871,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "d10f0f44a01e318c21fa277e21ebc723472fed74843569aff8dcd82b51ab63ca",
+      "log_file": "hub_b-1795799121583-2.log"
+    },
+    "velocity": {
+      "name": "velocity",
+      "pid": 3088714,
+      "exit_code": 0,
+      "signal": null,
+      "log_sha256": "a721ab95eaac963d029bb9caa449495eded97c50c9037eed849838946d8379ff",
+      "log_file": "velocity-1795799121583-1.log"
+    }
+  },
+  "intentional_restarts": [
+    {
+      "name": "hub_b",
+      "pid": 3088138,
+      "reason": "intentional process crash",
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "log_file": "hub_b-1795799121583-1.log",
+      "log_sha256": "ac1918d8a83122452786c1ce18ddebb39524b31397b00ce4707423798d2576d3"
+    }
+  ],
+  "clients": {
+    "SgRelaySource": {
+      "username": "SgRelaySource",
+      "host": "localhost",
+      "uuid": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+      "messages": [
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已进入持久发件箱，等待目标服务器确认。",
+        "跨服协议消息已写入目标收件箱。",
+        "跨服协议消息已写入目标收件箱。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ],
+      "server_route": "hub_a"
+    },
+    "SgRelayTarget": {
+      "username": "SgRelayTarget",
+      "host": "127.0.0.1",
+      "uuid": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+      "messages": [
+        "SgRelayTarget joined the game"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol relay test complete"
+        }
+      ]
+    },
+    "SgProtocolLocal": {
+      "username": "SgProtocolLocal",
+      "host": "127.0.0.1",
+      "uuid": "c3ed634d-f8b8-3f60-8660-2b03b9862c01",
+      "messages": [
+        "SgProtocolLocal joined the game",
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol",
+        "协议请求过于频繁或队列繁忙，消息未发送；请稍后重试。",
+        "协议请求过于频繁或队列繁忙，消息未发送；请稍后重试。",
+        "消息已排队，等待收件箱保存。",
+        "协议收件箱已清空。"
+      ],
+      "events": [
+        {
+          "event": "end",
+          "reason": "protocol task diagnostics complete"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "velocity_started": true,
+    "both_backends_enabled_with_relay": true,
+    "clients_joined_distinct_backends_and_uuid_forwarding": true,
+    "both_clients_equipped_starter_protocol": true,
+    "submission_flood_bounded_before_global_scheduling": true,
+    "submission_other_actor_admitted_and_all_permits_released": true,
+    "submission_real_command_rejected_before_persistence": true,
+    "submission_capacity_released_for_normal_relay": true,
+    "source_received_authenticated_target_acknowledgement": true,
+    "target_inbox_contains_relayed_message": true,
+    "cross_server_payload_and_ack_via_proxy": true,
+    "outbox_retained_after_40_seconds": true,
+    "delayed_delivery_after_reconnect": true,
+    "acknowledged_outbox_removed": true,
+    "cleared_inbox_suppresses_same_signed_packet": true,
+    "replayed_outbox_removed": true,
+    "protocol_submissions_flood_bounded_and_other_player_admitted": true,
+    "protocol_recipients_flood_bounded_and_other_player_admitted": true,
+    "protocol_forwarding_flood_bounded_and_other_player_admitted": true,
+    "protocol_notifications_flood_bounded_and_other_player_admitted": true,
+    "protocol_task_floods_change_no_inbox_or_receipts": true,
+    "protocol_local_submissions_rejection_changes_no_inbox": true,
+    "protocol_local_recipients_rejection_changes_no_inbox": true,
+    "protocol_local_delivery_after_release_exactly_once": true,
+    "protocol_recipient_overload_retains_original_packet": true,
+    "protocol_recipient_overload_changes_no_inbox_or_receipts": true,
+    "protocol_recipient_overload_sends_no_terminal_ack": true,
+    "protocol_other_recipient_can_receive_during_overload": true,
+    "protocol_original_recipient_packet_delivered_once": true,
+    "protocol_cleared_inbox_stays_empty_after_admission_retry_replay": true,
+    "protocol_carrier_overload_retains_original_packet": true,
+    "protocol_carrier_overload_changes_no_target_inbox": true,
+    "protocol_carrier_release_delivers_original_packet_once": true,
+    "protocol_outbox-directory_reports_read_failure_without_terminal_reply": true,
+    "protocol_outbox-directory_preserves_exact_packet": true,
+    "protocol_packet-file_reports_read_failure_without_terminal_reply": true,
+    "protocol_packet-file_preserves_exact_packet": true,
+    "protocol_relay-directory_reports_read_failure_without_terminal_reply": true,
+    "protocol_relay-directory_preserves_exact_packet": true,
+    "protocol_outbox_access_repair_acknowledges_once": true,
+    "protocol_outbox_access_replay_preserves_cleared_inbox": true,
+    "protocol_outbox_path_data-link_rejects_response_and_dispatch": true,
+    "protocol_outbox_path_data-link_retains_original_packet": true,
+    "protocol_outbox_path_data-link_repair_and_replay_preserve_target": true,
+    "protocol_outbox_path_data-dangling_rejects_response_and_dispatch": true,
+    "protocol_outbox_path_data-dangling_retains_original_packet": true,
+    "protocol_outbox_path_data-dangling_repair_and_replay_preserve_target": true,
+    "protocol_outbox_path_relay-link_rejects_response_and_dispatch": true,
+    "protocol_outbox_path_relay-link_retains_original_packet": true,
+    "protocol_outbox_path_relay-link_repair_and_replay_preserve_target": true,
+    "protocol_outbox_path_relay-dangling_rejects_response_and_dispatch": true,
+    "protocol_outbox_path_relay-dangling_retains_original_packet": true,
+    "protocol_outbox_path_relay-dangling_repair_and_replay_preserve_target": true,
+    "protocol_outbox_path_outbox-link_rejects_response_and_dispatch": true,
+    "protocol_outbox_path_outbox-link_retains_original_packet": true,
+    "protocol_outbox_path_outbox-link_repair_and_replay_preserve_target": true,
+    "protocol_outbox_path_outbox-dangling_rejects_response_and_dispatch": true,
+    "protocol_outbox_path_outbox-dangling_retains_original_packet": true,
+    "protocol_outbox_path_outbox-dangling_repair_and_replay_preserve_target": true,
+    "protocol_outbox_path_packet-link_rejects_response_and_dispatch": true,
+    "protocol_outbox_path_packet-link_retains_original_packet": true,
+    "protocol_outbox_path_packet-link_repair_and_replay_preserve_target": true,
+    "protocol_outbox_path_packet-dangling_rejects_response_and_dispatch": true,
+    "protocol_outbox_path_packet-dangling_retains_original_packet": true,
+    "protocol_outbox_path_packet-dangling_repair_and_replay_preserve_target": true,
+    "protocol_outbox_path_packet-directory_rejects_response_and_dispatch": true,
+    "protocol_outbox_path_packet-directory_retains_original_packet": true,
+    "protocol_outbox_path_packet-directory_repair_and_replay_preserve_target": true,
+    "target_write_fault_keeps_source_outbox": true,
+    "target_write_fault_has_no_positive_or_negative_ack": true,
+    "target_write_fault_preserves_inbox_and_receipts": true,
+    "storage_repair_retries_once": true,
+    "clear_persists_receipts_before_crash": true,
+    "receipts_file_survives_target_process_crash": true,
+    "crash_replay_does_not_resurrect_cleared_message": true,
+    "crash_replay_removes_source_outbox": true,
+    "real_settlement_stays_disabled": true
+  },
+  "passed": true,
+  "arena_authority": null,
+  "relay_path_scenario_sha256": "27af6a678a6d559b16915c265435165d1ef0435c9cf3eb17a0d6df41351d7c29",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "admission_fixture": {
+    "jar_sha256": "9c2bb63be4ddb3fac1539e3116d03f3996f7a7b95c9d5aa44954baa3b932dabe",
+    "sources": {
+      "ArenaInputFixture.java": "93790403a660b060a2175d5e45a5958f2045db4e6d61f7b074765f2e23a36732",
+      "plugin.yml": "4529ec202a47138c6f2df1e767ee40366021a9c652349741294bb97c57c529a2"
+    }
+  },
+  "submission_admission": {
+    "actor_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "other_actor_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "executed_after_drain": 5,
+    "rejected_command": "/genesis protocol relay hub_b d0b5e70c-681a-3409-b706-b8dcb1ff5dce 41",
+    "outboxes_before": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    },
+    "outboxes_after": {
+      "protocol-relay": {},
+      "factory-relay": {},
+      "arena-relay": {}
+    }
+  },
+  "protocol_task_admission": {
+    "sender_id": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "recipient_id": "d0b5e70c-681a-3409-b706-b8dcb1ff5dce",
+    "local_sender_id": "c3ed634d-f8b8-3f60-8660-2b03b9862c01",
+    "floods": [
+      {
+        "gate": "submissions",
+        "attempts": 2000,
+        "first_pending": 4,
+        "total_pending": 5,
+        "rejected": 1996,
+        "executed": 5
+      },
+      {
+        "gate": "recipients",
+        "attempts": 2000,
+        "first_pending": 4,
+        "total_pending": 5,
+        "rejected": 1996,
+        "executed": 5
+      },
+      {
+        "gate": "forwarding",
+        "attempts": 2000,
+        "first_pending": 16,
+        "total_pending": 17,
+        "rejected": 1984,
+        "executed": 17
+      },
+      {
+        "gate": "notifications",
+        "attempts": 2000,
+        "first_pending": 16,
+        "total_pending": 17,
+        "rejected": 1984,
+        "executed": 17
+      }
+    ],
+    "packets": [
+      {
+        "sequence": 46,
+        "message_id": "43dc5415-36a4-493a-adf6-aced9a95a2f1",
+        "encoded": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYkPcVBU2pEk6rfas7ZqVovHtcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjQ2AAABoh35baUAAAGiHftCZWafb9K+njXnVlZHSaEs4JrWhEr5/kFzMkte03nyqrls",
+        "sha256": "2be404b34f5f7dbc1d00cb6c9077daa720b35fb750d5283b9f7869ea5ad88916"
+      },
+      {
+        "sequence": 47,
+        "message_id": "44299d45-7e6c-4658-8298-c0e2972a274d",
+        "encoded": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYkQpnUV+bEZYgpjA4pcqJ03tcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjQ3AAABoh35tSEAAAGiHfuJ4fnf2CUIwbv2jiuXX9F0RseI2V9MCCqFUGow4fDLnMiy",
+        "sha256": "cd048b861f2ecc9ffc149493b57434eab24a67bc527b3d28f5307049a61505c7"
+      },
+      {
+        "sequence": 49,
+        "message_id": "357a9d2f-ff58-4d43-a09c-cde39f9ca88b",
+        "encoded": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYjV6nS//WE1DoJzN45+cqIvtcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjQ5AAABoh350KsAAAGiHfula9bIYs8DQ7ICR22ll8jHmaAviDI+ue2QpltcoWdg/quU",
+        "sha256": "5e3618cdba80f3ee61170ceafa47579c018ec3362b75b62653d9cda96a7e9193"
+      }
+    ],
+    "checkpoints": {
+      "initial": "dd6a25fad3106fc1f918aecbeea8f7be4e4edd6d66c37aed35d7f430c1e708d4",
+      "after_floods": "dd6a25fad3106fc1f918aecbeea8f7be4e4edd6d66c37aed35d7f430c1e708d4",
+      "after_local_rejections": "dd6a25fad3106fc1f918aecbeea8f7be4e4edd6d66c37aed35d7f430c1e708d4",
+      "local_committed": "09e494324442ff789b8be5195789181d20035bd6500e66e61d05abf2a1401a0f",
+      "local_cleared": "dd6a25fad3106fc1f918aecbeea8f7be4e4edd6d66c37aed35d7f430c1e708d4",
+      "recipient_blocked": "dd6a25fad3106fc1f918aecbeea8f7be4e4edd6d66c37aed35d7f430c1e708d4",
+      "recipient_committed": "aa73db9ac70113222e2ee40bf15876f1348fa250dac130bda732efeaefeb959f",
+      "recipient_cleared": "f15d5cb71837d7002637674548fb51217eca1ead301c2fc646aabd7cbc3f5d72",
+      "recipient_replayed": "f15d5cb71837d7002637674548fb51217eca1ead301c2fc646aabd7cbc3f5d72",
+      "carrier_blocked": "f15d5cb71837d7002637674548fb51217eca1ead301c2fc646aabd7cbc3f5d72",
+      "carrier_committed": "2206d3f4b3862d8f9928e4e6310e15459e95d97ab1726a7fb8daeef0fa770544",
+      "final_cleared": "a16f924f2d652204f9b29dc369bd4f2f64f89aef90ff5648c114baad4b210dfb",
+      "storage_outbox-directory_blocked": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+      "storage_packet-file_blocked": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+      "storage_relay-directory_blocked": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+      "storage_repaired": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+      "storage_cleared": "fdac374b2a9cfc9e19e80f218322afc028eb1f486679cce51f85dccec2b759d2",
+      "storage_replayed": "fdac374b2a9cfc9e19e80f218322afc028eb1f486679cce51f85dccec2b759d2"
+    }
+  },
+  "protocol_storage_access": {
+    "faults": [
+      {
+        "name": "outbox-directory",
+        "mode": "600",
+        "target_before": "a16f924f2d652204f9b29dc369bd4f2f64f89aef90ff5648c114baad4b210dfb",
+        "target_after": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+        "target_messages": 1,
+        "no_terminal_reply": true,
+        "acknowledgement_read_rejected": true,
+        "dispatch_read_rejected": true
+      },
+      {
+        "name": "packet-file",
+        "mode": "0",
+        "target_before": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+        "target_after": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+        "target_messages": 1,
+        "no_terminal_reply": true,
+        "acknowledgement_read_rejected": true,
+        "dispatch_read_rejected": true
+      },
+      {
+        "name": "relay-directory",
+        "mode": "600",
+        "target_before": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+        "target_after": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+        "target_messages": 1,
+        "no_terminal_reply": true,
+        "acknowledgement_read_rejected": true,
+        "dispatch_read_rejected": true
+      }
+    ],
+    "snapshots": {
+      "outbox-directory": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+      "packet-file": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000",
+      "relay-directory": "c86ace524d9c856aec1837a20b48cc1e26f794718618c786e5f89447b5bfb000"
+    },
+    "message_id": "357a9d2f-ff58-4d43-a09c-cde39f9ca88b",
+    "packet": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYjV6nS//WE1DoJzN45+cqIvtcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjQ5AAABoh350KsAAAGiHfula9bIYs8DQ7ICR22ll8jHmaAviDI+ue2QpltcoWdg/quU",
+    "packet_sha256": "5e3618cdba80f3ee61170ceafa47579c018ec3362b75b62653d9cda96a7e9193",
+    "final_checkpoint": "fdac374b2a9cfc9e19e80f218322afc028eb1f486679cce51f85dccec2b759d2"
+  },
+  "relay_outbox_paths": {
+    "domain": "protocol",
+    "carrier": "ed72fb90-7439-3e52-94a4-639a0a05eff3",
+    "faults": [
+      {
+        "name": "data-link",
+        "replacement": "link",
+        "message_id": "c1d5882e-6421-4a8c-9608-2c3f683b13a7",
+        "packet": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYsHViC5kIUqMlggsP2g7E6ftcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjcwAAABoh356LEAAAGiHfu9cbK89b0hmIrVhLCNXeQDNL9SEu13DUPQbxW2NVJJBExl",
+        "packet_sha256": "295dc12ad972706a872dc59a15e41643469206c574129919d205b8584c7d267a",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/protocol-data-link-before.checkpoint",
+            "sha256": "fdac374b2a9cfc9e19e80f218322afc028eb1f486679cce51f85dccec2b759d2"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/protocol-data-link-blocked.checkpoint",
+            "sha256": "2710ba8d6a7a850cc1abefdb9f7225c7cb410be5c6681471463313a58f3f6d4a"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/protocol-data-link-repaired.checkpoint",
+            "sha256": "2710ba8d6a7a850cc1abefdb9f7225c7cb410be5c6681471463313a58f3f6d4a"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/protocol-data-link-before-replay.checkpoint",
+            "sha256": "511958da2536eb892d180112e93a5bd7cc701ab520c9b23058e5faa739afec5e"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/protocol-data-link-replayed.checkpoint",
+            "sha256": "511958da2536eb892d180112e93a5bd7cc701ab520c9b23058e5faa739afec5e"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-27T17:07:27.049Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "跨服协议消息已写入目标收件箱。",
+        "replayed_response": "跨服协议消息已写入目标收件箱。",
+        "finished_at": "2026-11-27T17:07:29.600Z"
+      },
+      {
+        "name": "data-dangling",
+        "replacement": "dangling",
+        "message_id": "3282c2e4-465f-46dc-8dd2-183d4dc2c1dd",
+        "packet": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYjKCwuRGX0bcjdIYPU3Cwd3tcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjcxAAABoh35+B8AAAGiHfvM37/yL7g1Qg2U/ctm9M33TK+nKrXqKGUO5OTY7FB130fR",
+        "packet_sha256": "5aee1003df4f67e3fa53fda5c0d51d99153ae5b6d101af0f74372bf2a1993c11",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/protocol-data-dangling-before.checkpoint",
+            "sha256": "511958da2536eb892d180112e93a5bd7cc701ab520c9b23058e5faa739afec5e"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/protocol-data-dangling-blocked.checkpoint",
+            "sha256": "348e803c0fd542dc90eabe7a6e697636c7532ef199a05a0247db5bb7e57a4ce0"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/protocol-data-dangling-repaired.checkpoint",
+            "sha256": "348e803c0fd542dc90eabe7a6e697636c7532ef199a05a0247db5bb7e57a4ce0"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/protocol-data-dangling-before-replay.checkpoint",
+            "sha256": "8f1c72fece69becdfd310cc23bd5ad9b22f294cb4d460bf5d371cd3e318f97c0"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/protocol-data-dangling-replayed.checkpoint",
+            "sha256": "8f1c72fece69becdfd310cc23bd5ad9b22f294cb4d460bf5d371cd3e318f97c0"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-27T17:07:30.999Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "跨服协议消息已写入目标收件箱。",
+        "replayed_response": "跨服协议消息已写入目标收件箱。",
+        "finished_at": "2026-11-27T17:07:33.600Z"
+      },
+      {
+        "name": "relay-link",
+        "replacement": "link",
+        "message_id": "c4582f27-da48-42da-87f2-30e2f30b2d9b",
+        "packet": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYsRYLyfaSELah/Iw4vMLLZvtcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjcyAAABoh36B78AAAGiHfvcf/FOOuRmKau18qimtarvvaKtDvGtQReiyB+3qahg+Yvb",
+        "packet_sha256": "f5d60f1e1ae7bfef65bcf68c686bfeaa5f9e00fca1fdafc12e4e5d83d6b6587b",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/protocol-relay-link-before.checkpoint",
+            "sha256": "8f1c72fece69becdfd310cc23bd5ad9b22f294cb4d460bf5d371cd3e318f97c0"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/protocol-relay-link-blocked.checkpoint",
+            "sha256": "6daf5a1816c0474f75a0948ca6446350195605b393fcbb59ed5018821872e29e"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/protocol-relay-link-repaired.checkpoint",
+            "sha256": "6daf5a1816c0474f75a0948ca6446350195605b393fcbb59ed5018821872e29e"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/protocol-relay-link-before-replay.checkpoint",
+            "sha256": "67ee790233b6d5e29820f686185f15f9dfec2ada80db5604e14e0fcf5b2de746"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/protocol-relay-link-replayed.checkpoint",
+            "sha256": "67ee790233b6d5e29820f686185f15f9dfec2ada80db5604e14e0fcf5b2de746"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-27T17:07:35.000Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "跨服协议消息已写入目标收件箱。",
+        "replayed_response": "跨服协议消息已写入目标收件箱。",
+        "finished_at": "2026-11-27T17:07:37.685Z"
+      },
+      {
+        "name": "relay-dangling",
+        "replacement": "dangling",
+        "message_id": "3db88452-1c8f-4ae4-931d-fa379fd41ced",
+        "packet": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYj24hFIcj0rkkx36N5/UHO3tcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjczAAABoh36F5EAAAGiHfvsUTlQ35aVUfA058bdaVlJZN49GXBpMhOSlNvbE5gZ0R+6",
+        "packet_sha256": "3083b60eb6ea65dc86e67cf7dbf1b1f783af2ef01234e67a4b12448e605fe5e4",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/protocol-relay-dangling-before.checkpoint",
+            "sha256": "67ee790233b6d5e29820f686185f15f9dfec2ada80db5604e14e0fcf5b2de746"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/protocol-relay-dangling-blocked.checkpoint",
+            "sha256": "e78597d4127f9e744bb6cc3758cfa6ac2ec44cbe6e0fd9004164a28da0d4ca40"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/protocol-relay-dangling-repaired.checkpoint",
+            "sha256": "e78597d4127f9e744bb6cc3758cfa6ac2ec44cbe6e0fd9004164a28da0d4ca40"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/protocol-relay-dangling-before-replay.checkpoint",
+            "sha256": "99cda690904e73bc40b10dbab405ed2748dab331ef600ba9f52ceebbaf8d857b"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/protocol-relay-dangling-replayed.checkpoint",
+            "sha256": "99cda690904e73bc40b10dbab405ed2748dab331ef600ba9f52ceebbaf8d857b"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-27T17:07:39.049Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "跨服协议消息已写入目标收件箱。",
+        "replayed_response": "跨服协议消息已写入目标收件箱。",
+        "finished_at": "2026-11-27T17:07:41.650Z"
+      },
+      {
+        "name": "outbox-link",
+        "replacement": "link",
+        "message_id": "4f16f5b5-5901-49d5-8497-3ff32f34bff8",
+        "packet": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYk8W9bVZAUnVhJc/8y80v/jtcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjc0AAABoh36JzEAAAGiHfv78UgH/Sz93HtL7SWupORTna+tN1sILarUdMicWnDOF3r1",
+        "packet_sha256": "08acaf1f973a0b757d1810c459c20501e34a27d3e8015fca393d4e09841c223c",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/protocol-outbox-link-before.checkpoint",
+            "sha256": "99cda690904e73bc40b10dbab405ed2748dab331ef600ba9f52ceebbaf8d857b"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/protocol-outbox-link-blocked.checkpoint",
+            "sha256": "3e66a0c74b636ab47404a63ca9c8b81b77dc27ebc3e52fd7f9179324da753762"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/protocol-outbox-link-repaired.checkpoint",
+            "sha256": "3e66a0c74b636ab47404a63ca9c8b81b77dc27ebc3e52fd7f9179324da753762"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/protocol-outbox-link-before-replay.checkpoint",
+            "sha256": "c95af95264f359e2f27dc21dcf3009484b7610ddb1c216e9a446c2782065cbd7"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/protocol-outbox-link-replayed.checkpoint",
+            "sha256": "c95af95264f359e2f27dc21dcf3009484b7610ddb1c216e9a446c2782065cbd7"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-27T17:07:43.050Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "跨服协议消息已写入目标收件箱。",
+        "replayed_response": "跨服协议消息已写入目标收件箱。",
+        "finished_at": "2026-11-27T17:07:45.599Z"
+      },
+      {
+        "name": "outbox-dangling",
+        "replacement": "dangling",
+        "message_id": "3d6675a4-d3d3-4954-9e15-e707a6f8d449",
+        "packet": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYj1mdaTT00lUnhXnB6b41EntcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjc1AAABoh36Np8AAAGiHfwLX3YdgQXhLnACzLlrclydfXt4zywsNWFt101j1ZLpmvXR",
+        "packet_sha256": "55cdff7797cc85398351b90506776792ae2d80a5f424edca7832fa79bf3cf59b",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/protocol-outbox-dangling-before.checkpoint",
+            "sha256": "c95af95264f359e2f27dc21dcf3009484b7610ddb1c216e9a446c2782065cbd7"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/protocol-outbox-dangling-blocked.checkpoint",
+            "sha256": "746227a6e50de8a4b47d94dbb796a778979ef7e9c9ccf9868218e2afdd90caea"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/protocol-outbox-dangling-repaired.checkpoint",
+            "sha256": "746227a6e50de8a4b47d94dbb796a778979ef7e9c9ccf9868218e2afdd90caea"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/protocol-outbox-dangling-before-replay.checkpoint",
+            "sha256": "8d7585329ad51186643cfb13b3ae7709639fbd80baf2ca01f8c69f92ee99ae7a"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/protocol-outbox-dangling-replayed.checkpoint",
+            "sha256": "8d7585329ad51186643cfb13b3ae7709639fbd80baf2ca01f8c69f92ee99ae7a"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-27T17:07:46.999Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "跨服协议消息已写入目标收件箱。",
+        "replayed_response": "跨服协议消息已写入目标收件箱。",
+        "finished_at": "2026-11-27T17:07:49.749Z"
+      },
+      {
+        "name": "packet-link",
+        "replacement": "link",
+        "message_id": "fcd09966-622a-496c-8cfb-ed6c84cdf243",
+        "packet": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYvzQmWZiKklsjPvtbITN8kPtcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjc2AAABoh36RtUAAAGiHfwblQG2mLdQNoFrXYJT+T3H/dxYDReNUSpZvEobLPbs9m2e",
+        "packet_sha256": "a0641894431697700667411f220e56a71bca6c99abfb856d265590caa9d0d78d",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/protocol-packet-link-before.checkpoint",
+            "sha256": "8d7585329ad51186643cfb13b3ae7709639fbd80baf2ca01f8c69f92ee99ae7a"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/protocol-packet-link-blocked.checkpoint",
+            "sha256": "f6f6ca0275005946249dcac8576261811452ae74f86b758f3af444d297e2033e"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/protocol-packet-link-repaired.checkpoint",
+            "sha256": "f6f6ca0275005946249dcac8576261811452ae74f86b758f3af444d297e2033e"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/protocol-packet-link-before-replay.checkpoint",
+            "sha256": "e9007031d818ac4e8e0b09328b1041acc3cb23177b71e2b3e3b23bb98e5af189"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/protocol-packet-link-replayed.checkpoint",
+            "sha256": "e9007031d818ac4e8e0b09328b1041acc3cb23177b71e2b3e3b23bb98e5af189"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-27T17:07:51.149Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "跨服协议消息已写入目标收件箱。",
+        "replayed_response": "跨服协议消息已写入目标收件箱。",
+        "finished_at": "2026-11-27T17:07:53.799Z"
+      },
+      {
+        "name": "packet-dangling",
+        "replacement": "dangling",
+        "message_id": "65c3caec-15f8-4dd7-8a56-da02878799ec",
+        "packet": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYmXDyuwV+E3XilbaAoeHmeztcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjc3AAABoh36VqcAAAGiHfwrZ8bsw9Bw41lbwaprRM1mfkHsgIzP26/kMWWAhhnAzVxP",
+        "packet_sha256": "3cef30a823dc5a7875dba8a136d37a461aec239b95eb07d3c43716094dd3dd5c",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/protocol-packet-dangling-before.checkpoint",
+            "sha256": "e9007031d818ac4e8e0b09328b1041acc3cb23177b71e2b3e3b23bb98e5af189"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/protocol-packet-dangling-blocked.checkpoint",
+            "sha256": "8069d45bc8b5a4c79398eb5c48c239371bfb89e2fcb08eaa4ba8fedc52995654"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/protocol-packet-dangling-repaired.checkpoint",
+            "sha256": "8069d45bc8b5a4c79398eb5c48c239371bfb89e2fcb08eaa4ba8fedc52995654"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/protocol-packet-dangling-before-replay.checkpoint",
+            "sha256": "8d98ec87a4ea6873154e51d7531f45156fe5d22d1777a3cd9582fa0b69296590"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/protocol-packet-dangling-replayed.checkpoint",
+            "sha256": "8d98ec87a4ea6873154e51d7531f45156fe5d22d1777a3cd9582fa0b69296590"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-27T17:07:55.199Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "跨服协议消息已写入目标收件箱。",
+        "replayed_response": "跨服协议消息已写入目标收件箱。",
+        "finished_at": "2026-11-27T17:07:58.000Z"
+      },
+      {
+        "name": "packet-directory",
+        "replacement": "directory",
+        "message_id": "a6394dd9-0fc3-41f0-b064-edf8963aae5c",
+        "packet": "U0dSUAAAAAEABWh1Yl9hAAVodWJfYqY5TdkPw0HwsGTt+JY6rlztcvuQdDk+UpSkY5oKBe/zAA1TZ1JlbGF5U291cmNl0LXnDGgaNAm3Brjcsf9dzgAQZ2VuZXNpczpwcm90b2NvbAAPODpzZXF1ZW5jZT0yOjc4AAABoh36Zw8AAAGiHfw7z1+0fohoEMNZaOAmrjqDm20HB7GeOUXYCT/wspLkb/Ny",
+        "packet_sha256": "ffbc08908930c7b0725042b85c1ec9ea17d603dab7e53dfd59984dd0a380e3a0",
+        "snapshots": {
+          "before": {
+            "file": "relay-path-snapshots/protocol-packet-directory-before.checkpoint",
+            "sha256": "8d98ec87a4ea6873154e51d7531f45156fe5d22d1777a3cd9582fa0b69296590"
+          },
+          "blocked": {
+            "file": "relay-path-snapshots/protocol-packet-directory-blocked.checkpoint",
+            "sha256": "1fdfaa21773785d4a0410e2dce40907b5f624079a533e8de63fc62c7b74b09fd"
+          },
+          "repaired": {
+            "file": "relay-path-snapshots/protocol-packet-directory-repaired.checkpoint",
+            "sha256": "1fdfaa21773785d4a0410e2dce40907b5f624079a533e8de63fc62c7b74b09fd"
+          },
+          "before_replay": {
+            "file": "relay-path-snapshots/protocol-packet-directory-before-replay.checkpoint",
+            "sha256": "c302027421379c2ab30caf74162dab7b72795b01259e7fe94f4b85ff2e44394d"
+          },
+          "replayed": {
+            "file": "relay-path-snapshots/protocol-packet-directory-replayed.checkpoint",
+            "sha256": "c302027421379c2ab30caf74162dab7b72795b01259e7fe94f4b85ff2e44394d"
+          }
+        },
+        "no_terminal_reply": true,
+        "started_at": "2026-11-27T17:07:59.399Z",
+        "response_read_rejected": true,
+        "dispatch_read_rejected": true,
+        "repaired_response": "跨服协议消息已写入目标收件箱。",
+        "replayed_response": "跨服协议消息已写入目标收件箱。",
+        "finished_at": "2026-11-27T17:08:01.949Z"
+      }
+    ]
+  },
+  "duration_seconds": 180.4
+}

@@ -1,0 +1,59 @@
+commit 61431aadb51564dc3c06cc887e18f17a8c4c899f
+Author:     Hermes Dev <dev@hermes.local>
+AuthorDate: Fri Nov 27 17:17:14 2026 +0000
+Commit:     Hermes Dev <dev@hermes.local>
+CommitDate: Fri Nov 27 17:17:14 2026 +0000
+
+    test: await observed arena relay retries within a bounded deadline
+
+diff --git a/scripts/arena_cluster_runtime.mjs b/scripts/arena_cluster_runtime.mjs
+index fa601ae..c756a41 100644
+--- a/scripts/arena_cluster_runtime.mjs
++++ b/scripts/arena_cluster_runtime.mjs
+@@ -126,14 +126,25 @@ export async function testArenaCluster(context) {
+   }
+   async function observeRetries(path, packet, key, frozen, observations) {
+     for (let attempt = 0; attempt < 3; attempt++) {
+-      await pause(1_200)
+-      const current = await quota('status')
+-      assert.equal(current.pending, 4, 'Only the four fixture permits remain held')
+-      assert.ok(BigInt(current.seen) > BigInt(observations.at(-1).seen), 'Authenticated retry reached admission')
++      observations.push(await observeRetry(() => quota('status'), observations.at(-1), 4, path, packet, key, frozen))
++    }
++  }
++  async function observeRetry(readStatus, previous, pending, path, packet, key, frozen) {
++    // Dispatch uses a 20-tick poll plus a 1,000 ms minimum interval. A slightly early
++    // poll may skip a tick window; wait for an observed retry within a bounded deadline.
++    const started = performance.now(), timeout = 6_000
++    let polls = 0
++    while (performance.now() - started < timeout) {
++      await pause(200)
++      const current = await readStatus()
++      assert.equal(current.pending, pending, 'Only the fixture permits remain held')
+       assert.ok(readFileSync(path).equals(packet), 'Retry preserves the original signed packet')
+       assert.ok((await bytes(key)).equals(frozen), 'Denied retry leaves the committed room unchanged')
+-      observations.push(current)
++      polls++
++      if (BigInt(current.seen) > BigInt(previous.seen))
++        return { ...current, polls, elapsed_millis: Math.round(performance.now() - started) }
+     }
++    assert.fail('No new relay retry observed within six seconds')
+   }
+   async function limitedJoin(room, key) {
+     await quota('hold')
+@@ -223,13 +234,8 @@ export async function testArenaCluster(context) {
+       const requestId = queued.match(/requestId=([0-9a-f-]{36})/)[1]
+       const path = join(gatewayOutbox, requestId + '.bin'), packet = readFileSync(path)
+       for (let i = 0; i < 3; i++) {
+-        await pause(1_200)
+-        const current = await ingressControl('status')
+-        assert.equal(current.pending, observations[0].pending)
+-        assert.ok(BigInt(current.seen) > BigInt(observations.at(-1).seen))
+-        assert.ok(readFileSync(path).equals(packet))
+-        assert.ok((await bytes(key)).equals(frozen))
+-        observations.push(current)
++        observations.push(await observeRetry(() => ingressControl('status'), observations.at(-1),
++          observations[0].pending, path, packet, key, frozen))
+       }
+       check('ingress_real_signed_retries_keep_original_outbox_and_room')
+       await command(source, `match ${room}`, '你的座位 red:1')
