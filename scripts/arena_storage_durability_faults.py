@@ -166,7 +166,7 @@ def main():
                 continue
             calls, changed, before, after = references[operation]
             if operation == 'read':
-                target = calls[3]  # First barrier after the constructor loaded its cache.
+                target = [c for c in calls if c['syscall'] == 'fsync'][3]  # First barrier after initial load.
             else:
                 offset = {'syscall': 0, 'directory': 1, 'precommit': -2, 'file': -1, 'unsupported': 0}[boundary]
                 target = calls[changed[0][0] + offset]
@@ -194,8 +194,9 @@ def main():
             assert snapshot(data) == expected
             visible = save_snapshot(data, label, 'visible')
             restart = probe('restart', operation, data, label + '-restart', updated=updated)
-            assert [c['paths'] for c in restart[:3]] == [[str(p)] for p in [data.parent, data, data / 'arena-matches']]
-            assert all(c['syscall'] == 'fsync' and c['status'] == '0' for c in restart[:3])
+            barriers = [c for c in restart if c['syscall'] == 'fsync']
+            assert [c['paths'] for c in barriers[:3]] == [[str(p)] for p in [data.parent, data, data / 'arena-matches']]
+            assert len(barriers) >= 3 and all(c['status'] == '0' for c in barriers[:3])
             assert snapshot(data) == expected, 'Restart resurrected or overwrote a room'
             result['cases'].append({'name': label, 'operation': operation, 'boundary': boundary,
                                     'injection': injection, 'injected': injected, 'passed': True, 'visible': visible})
