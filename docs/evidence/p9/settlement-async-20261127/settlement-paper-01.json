@@ -1,0 +1,639 @@
+{
+  "phase": "P9 read-only authenticated provider reconciliation",
+  "kind": "paper",
+  "lifecycle": "completed",
+  "passed": true,
+  "started_at": "2026-11-27T19:06:04.837Z",
+  "checks": {
+    "non_op_denied_before_receipt_query": true,
+    "unknown_preserves_journal": true,
+    "throw_preserves_journal": true,
+    "authorized_player_reconciles_once": true,
+    "player_identity_and_artifact_retained": true,
+    "stale_request_does_not_query": true,
+    "reconciled_cursor_is_not_automatically_advanced": true,
+    "known_missing_apply_starts_compensation_without_transfers": true,
+    "known_applied_compensation_finishes_abort": true,
+    "missing_compensation_remains_pending_without_execution": true,
+    "journal_search_fault_reports_unavailable": true,
+    "journal_search_fault_does_not_query_observer": true,
+    "journal_search_fault_preserves_journal_and_audit": true,
+    "data_search_fault_reports_unavailable": true,
+    "data_search_fault_does_not_query_observer": true,
+    "data_search_fault_preserves_journal_and_audit": true,
+    "cursor_write_failure_retains_old_cursor_and_audit": true,
+    "cursor_write_repair_rechecks_and_commits_once": true,
+    "audit_write_failure_does_not_advance": true,
+    "audit_repair_retries_successfully": true,
+    "concurrent_journal_command_is_rejected_without_backlog": true,
+    "late_applied_observation_cannot_commit_after_timeout": true,
+    "inactive_cannot_advance": true,
+    "drift_cannot_advance": true,
+    "replace-during-query_cannot_advance": true,
+    "withdraw_cannot_advance": true,
+    "withdrawn_service_is_not_reused": true,
+    "fresh_registration_can_reconcile": true,
+    "corrupt_prior_audit_blocks_reconciliation": true,
+    "no-grant_prevents_observer_invocation": true,
+    "wrong-hash_prevents_observer_invocation": true,
+    "restart_restores_reviews_and_can_reconcile": true,
+    "old_player_audit_is_unchanged_after_restarts": true,
+    "observer_callbacks_stay_on_global_scheduler": true
+  },
+  "lifecycles": [
+    {
+      "profile": "granted",
+      "pid": 3413655,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "profile": "no-grant",
+      "pid": 3417896,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "profile": "wrong-hash",
+      "pid": 3418252,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "profile": "restarted",
+      "pid": 3418698,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    }
+  ],
+  "plugin_sha256": "f25f9c4799b4ca2d055b8936f6b10592bc8db217b0e5ac969567e2b7cc9a68c0",
+  "sdk_sha256": "de9dcb58d2f62f5f86a0f26a89751007c69844f7ae8388bd5c2e3ebe67475f35",
+  "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "script_sha256": "db950112ad14c19af8eb88e7d379c2dad7c86bd0c1a8e52bfcd3467e74446f9d",
+  "fixture_sources": {
+    "SettlementFixture.java": "56e5bfc83b41e9d24dca53973dd55daae8c9626db765bf32e1e1d8fda83df62f",
+    "plugin.yml": "289d924fe720cfaae68279ea07cbd56022b5df09111c8bf8b83e02fa81c15a4b",
+    "MANIFEST.MF": "d05e74fefa839172bf1ace743da687d2a2a7ba0c862a4a5b349aa50ac77a6a0a"
+  },
+  "scope": "Shared local Linux host; synthetic receipt-only extension, offline client and seeded saga files. No real economic adapter, transfers, power loss, organizational identity or human acceptance.",
+  "provider_sha256": "e66740d5b9fb32c44cf1cff9d978df8c0507260fd058566d171db7d176c4d48a",
+  "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+  "client_uuid": "bacf6b54-e382-3d50-bf5e-a8148ddbbc7e",
+  "storage_read_faults": {
+    "journal_search_fault": {
+      "mode": "0600",
+      "saga_id": "00000000-0000-0000-0000-000000000005",
+      "queries_before": 6,
+      "queries_after": 6,
+      "sagas_before": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "sagas_after": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "audits_before": {
+        "41608a88-cc51-4e6c-8ac3-818ce62dd7a2.review": "163e0d94c9e4f40141ba355f6ba1fc2408ae314791e94c654c33aab9dfbbeb43",
+        "76853d6a-9df4-4d03-98bc-09f7ae0ccf24.review": "6dd671218d6457dce37596b29a552a15967668c592d0702d59855863e37d5bd3",
+        "7c50c96c-50f9-490f-b667-36f5880f004e.review": "e86fdaae42480d9051dd5bbd597ce6287b8c061756f45e6baccebabf5e7077b2",
+        "a6cd52ef-1bcd-4b9f-bbcd-aef4a7aa1d12.review": "ee95dc7f31752af6d4fcf00bb3c13ca4ea8451f91e4b30e45474bc4dd8b13e08"
+      },
+      "audits_after": {
+        "41608a88-cc51-4e6c-8ac3-818ce62dd7a2.review": "163e0d94c9e4f40141ba355f6ba1fc2408ae314791e94c654c33aab9dfbbeb43",
+        "76853d6a-9df4-4d03-98bc-09f7ae0ccf24.review": "6dd671218d6457dce37596b29a552a15967668c592d0702d59855863e37d5bd3",
+        "7c50c96c-50f9-490f-b667-36f5880f004e.review": "e86fdaae42480d9051dd5bbd597ce6287b8c061756f45e6baccebabf5e7077b2",
+        "a6cd52ef-1bcd-4b9f-bbcd-aef4a7aa1d12.review": "ee95dc7f31752af6d4fcf00bb3c13ca4ea8451f91e4b30e45474bc4dd8b13e08"
+      }
+    },
+    "data_search_fault": {
+      "mode": "0600",
+      "saga_id": "00000000-0000-0000-0000-000000000005",
+      "queries_before": 6,
+      "queries_after": 6,
+      "sagas_before": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "sagas_after": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "audits_before": {
+        "41608a88-cc51-4e6c-8ac3-818ce62dd7a2.review": "163e0d94c9e4f40141ba355f6ba1fc2408ae314791e94c654c33aab9dfbbeb43",
+        "76853d6a-9df4-4d03-98bc-09f7ae0ccf24.review": "6dd671218d6457dce37596b29a552a15967668c592d0702d59855863e37d5bd3",
+        "7c50c96c-50f9-490f-b667-36f5880f004e.review": "e86fdaae42480d9051dd5bbd597ce6287b8c061756f45e6baccebabf5e7077b2",
+        "a6cd52ef-1bcd-4b9f-bbcd-aef4a7aa1d12.review": "ee95dc7f31752af6d4fcf00bb3c13ca4ea8451f91e4b30e45474bc4dd8b13e08"
+      },
+      "audits_after": {
+        "41608a88-cc51-4e6c-8ac3-818ce62dd7a2.review": "163e0d94c9e4f40141ba355f6ba1fc2408ae314791e94c654c33aab9dfbbeb43",
+        "76853d6a-9df4-4d03-98bc-09f7ae0ccf24.review": "6dd671218d6457dce37596b29a552a15967668c592d0702d59855863e37d5bd3",
+        "7c50c96c-50f9-490f-b667-36f5880f004e.review": "e86fdaae42480d9051dd5bbd597ce6287b8c061756f45e6baccebabf5e7077b2",
+        "a6cd52ef-1bcd-4b9f-bbcd-aef4a7aa1d12.review": "ee95dc7f31752af6d4fcf00bb3c13ca4ea8451f91e4b30e45474bc4dd8b13e08"
+      }
+    }
+  },
+  "timed_out_observation": {
+    "saga_id": "00000000-0000-0000-0000-000000000007",
+    "before_sha256": "4213d30a64a51e3eef43a7df4de31dc0a0d2e52119057c23b5b27b68b7fb90a0",
+    "after_sha256": "4213d30a64a51e3eef43a7df4de31dc0a0d2e52119057c23b5b27b68b7fb90a0",
+    "audit_count_before": 7,
+    "audit_count_after": 7,
+    "provider_delay_ms": 5500,
+    "dispatch_timeout_ms": 5000,
+    "log": "[19:06:24 INFO]: Settlement journal is busy; retry after the pending request.\n[19:06:25 INFO]: [SgSettlementFixture] SGRECOVERY THREAD callback=selection global=true thread=Server thread\n[19:06:25 INFO]: [SgSettlementFixture] SGRECOVERY THREAD callback=identity global=true thread=Server thread\n[19:06:25 INFO]: [SgSettlementFixture] SGRECOVERY THREAD callback=identity global=true thread=Server thread\n[19:06:25 INFO]: [SgSettlementFixture] SGRECOVERY THREAD callback=observation global=true thread=Server thread\n[19:06:25 INFO]: [SgSettlementFixture] SGRECOVERY QUERY key=fixture-ledger:00000000-0000-0000-0000-000000000007:apply:0 operation=APPLY transfer=SettlementTransfer[sourceAccount=buyer, targetAccount=escrow, assetId=fixture:ore, amount=12]\n[19:06:30 INFO]: Settlement request could not complete; inspect the journal before retrying.\n"
+  },
+  "callback_threads": [
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "selection",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "observation",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    },
+    {
+      "callback": "identity",
+      "global": true,
+      "thread": "Server thread"
+    }
+  ],
+  "completed_at": "2026-11-27T19:06:58.710Z",
+  "server_log_sha256": "cc0785ce6f987a78d7b8cbe153536235ec676858c949f7b518127d288e4b4ae5",
+  "audit_files": [
+    {
+      "name": "260170cb-d864-4c1d-9d7c-fba67dd2dfd9.review",
+      "sha256": "05dc5c014e7cfd27a3840e3ebfc32ccd992843efe0ca44574ba5669108c6f947"
+    },
+    {
+      "name": "2d037280-a53c-4235-a2e8-503017afc0ae.review",
+      "sha256": "77f3138a3d91ef0f9c16c9229236639a78288155b00137c34102b46d446c0ceb"
+    },
+    {
+      "name": "41608a88-cc51-4e6c-8ac3-818ce62dd7a2.review",
+      "sha256": "163e0d94c9e4f40141ba355f6ba1fc2408ae314791e94c654c33aab9dfbbeb43"
+    },
+    {
+      "name": "5db35aee-63ff-4a5d-be42-ef7a64678c17.review",
+      "sha256": "3864368da54894b55eb04d7ac94d643dd6e3199e710b5032e26a3772fccefbb8"
+    },
+    {
+      "name": "76853d6a-9df4-4d03-98bc-09f7ae0ccf24.review",
+      "sha256": "6dd671218d6457dce37596b29a552a15967668c592d0702d59855863e37d5bd3"
+    },
+    {
+      "name": "7c50c96c-50f9-490f-b667-36f5880f004e.review",
+      "sha256": "e86fdaae42480d9051dd5bbd597ce6287b8c061756f45e6baccebabf5e7077b2"
+    },
+    {
+      "name": "9710dc7b-f2f8-48b8-a9c8-9de954cfbcff.review",
+      "sha256": "b22b0b5993b589b4e2b3c6e5cd82fac1553cac27e45971e69942f90614d94088"
+    },
+    {
+      "name": "a6cd52ef-1bcd-4b9f-bbcd-aef4a7aa1d12.review",
+      "sha256": "ee95dc7f31752af6d4fcf00bb3c13ca4ea8451f91e4b30e45474bc4dd8b13e08"
+    },
+    {
+      "name": "dfcb9167-181f-4b3f-a369-3d19ec9e0fde.review",
+      "sha256": "558a4f813cc86db48c6219bd2c44ad344cc49064663d935a22e74ab794d93297"
+    }
+  ]
+}
