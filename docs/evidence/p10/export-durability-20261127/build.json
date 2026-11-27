@@ -1,0 +1,127 @@
+{
+  "lifecycle": "completed",
+  "pid": 3499902,
+  "started_at": "2026-11-27T19:56:56.117239+00:00",
+  "commit": "bd88108bec3bee2c599f4661e2313b0a7b0d6c06",
+  "commands": [
+    {
+      "name": "boundaries",
+      "command": [
+        "python3",
+        "scripts/check_boundaries.py"
+      ],
+      "started_at": "2026-11-27T19:56:56.118188+00:00",
+      "pid": 3499904,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:56:56.133476+00:00"
+    },
+    {
+      "name": "python",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "started_at": "2026-11-27T19:56:56.133575+00:00",
+      "pid": 3499905,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:56:56.446834+00:00"
+    },
+    {
+      "name": "java21-verify",
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "-DargLine=-Xmx192m -XX:ActiveProcessorCount=2",
+        "clean",
+        "verify"
+      ],
+      "started_at": "2026-11-27T19:56:56.447120+00:00",
+      "pid": 3499915,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T19:57:58.607126+00:00"
+    },
+    {
+      "name": "java21-node",
+      "command": [
+        "node",
+        "--test",
+        "scripts/server_benchmark.test.mjs",
+        "scripts/protocol_proxy_smoke_helpers.test.mjs",
+        "scripts/arena_review_sign.test.mjs",
+        "scripts/design_exchange.test.mjs",
+        "scripts/design_exchange_interop.test.mjs",
+        "scripts/organization_signer.test.mjs"
+      ],
+      "started_at": "2026-11-27T19:57:58.624180+00:00",
+      "pid": 3501198,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:00:05.807571+00:00"
+    },
+    {
+      "name": "java25-verify",
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "-DargLine=-Xmx192m -XX:ActiveProcessorCount=2",
+        "clean",
+        "verify"
+      ],
+      "started_at": "2026-11-27T20:00:05.807886+00:00",
+      "pid": 3509951,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:01:10.351563+00:00"
+    },
+    {
+      "name": "java25-node",
+      "command": [
+        "node",
+        "--test",
+        "scripts/server_benchmark.test.mjs",
+        "scripts/protocol_proxy_smoke_helpers.test.mjs",
+        "scripts/arena_review_sign.test.mjs",
+        "scripts/design_exchange.test.mjs",
+        "scripts/design_exchange_interop.test.mjs",
+        "scripts/organization_signer.test.mjs"
+      ],
+      "started_at": "2026-11-27T20:01:10.369611+00:00",
+      "pid": 3511405,
+      "exit_code": 0,
+      "finished_at": "2026-11-27T20:03:32.684251+00:00"
+    }
+  ],
+  "builds": {
+    "21": {
+      "maven": {
+        "tests": 1171,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176",
+      "sdk_sha256": "de9dcb58d2f62f5f86a0f26a89751007c69844f7ae8388bd5c2e3ebe67475f35"
+    },
+    "25": {
+      "maven": {
+        "tests": 1171,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "65251890531e68f5e79dbf849632ef41fadd1a89e79408c7dcc8bbd000746ab0",
+      "sdk_sha256": "bb3bbe6504c2aa2c15255fbf43e0f73d67365a987f3ef83a1b70a8250e096f90"
+    }
+  },
+  "passed": true,
+  "finished_at": "2026-11-27T20:03:32.684559+00:00"
+}

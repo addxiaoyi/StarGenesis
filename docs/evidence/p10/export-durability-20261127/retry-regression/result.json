@@ -1,0 +1,119 @@
+{
+  "passed": true,
+  "before_reproduced_false_retry_success": true,
+  "after_rejects_retry": true,
+  "before_plugin_sha256": "f25f9c4799b4ca2d055b8936f6b10592bc8db217b0e5ac969567e2b7cc9a68c0",
+  "after_plugin_sha256": "e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176",
+  "commands": [
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-command-async-20261127/java21/plugin.jar",
+        "-d",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/classes",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/ExportRetryRegressionProbe.java"
+      ],
+      "label": "compile",
+      "pid": 3509589,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/before-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/classes:/home/add/stargenesis/.work/settlement-command-async-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportRetryRegressionProbe",
+        "normal",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/before-normal"
+      ],
+      "label": "before-normal",
+      "pid": 3509618,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/before-failure.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=2",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/classes:/home/add/stargenesis/.work/settlement-command-async-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportRetryRegressionProbe",
+        "fault",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/before-failure"
+      ],
+      "label": "before-failure",
+      "pid": 3509644,
+      "exit_code": 1
+    },
+    {
+      "command": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/after-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportRetryRegressionProbe",
+        "normal",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/after-normal"
+      ],
+      "label": "after-normal",
+      "pid": 3509667,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/after-failure.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=7",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportRetryRegressionProbe",
+        "fault",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/retry-regression/after-failure"
+      ],
+      "label": "after-failure",
+      "pid": 3509693,
+      "exit_code": 0
+    }
+  ],
+  "scope": "Same regression probe against old and new packaged production export stores. Actual fsync EIO at each final export-directory barrier. No physical power loss."
+}

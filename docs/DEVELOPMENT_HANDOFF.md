@@ -2,6 +2,16 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
+## 已完成的当前导出存储批次
+
+生产 `bd88108`，原生工具 `6b1e377`。导出数据目录拒绝符号链接，新建目录和复用文件均完成父目录刷盘；保持独占硬链接发布。链接、临时名清理或最终刷盘不确定时，三类导出共同暂停至重启。新增 18 项回归，定向 42 项；双 JDK 各 1,171 Maven、135 Node/签名/mTLS，Python 32。每 JDK 14 个 syscall 场景及恢复，共 28 份规范导出独立复核。保留旧 JAR 在最终刷盘失败后错误接受重试的直接对照，以及符号链接回归在旧源码上的失败。
+
+工作目录 `.work/export-storage-durability-20261127`；构建会话 `79941`、实服 `99242`、原生 `26584/23154` 和回归 `37433` 均已完成。Paper/Folia 蓝图/程序和竞技导出共 100 项通过，四次自有 JVM SIGKILL 和四次正常退出。独立复核 52 份玩家检查点、18 份作者签名包及 10 份审核决议。1,192 文件归档为 `docs/evidence/p10/export-durability-20261127.json`，229 个记录 PID 均退出。cwd `/` 迁移、三种重算哈希篡改和两种 autocrlf 实际 Git 检出审计均通过，见同名 `-audit.json` 和 `-checkout-audit.json`。
+
+首轮便携审计误把包含夹具文件名的 javac 编译命令当成运行命令；保留 `audit-failure01/`，改为精确 main-class 参数匹配，直接重审已有字节。成功迁移工作目录为 `relocation-02/`；不重跑构建、原生、实服、暂存、归档或迁移脚本。
+
+当前 JAR 在本目录 `java21|java25/plugin.jar`；Java 21 SHA `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`，Java 25 SHA `65251890531e68f5e79dbf849632ef41fadd1a89e79408c7dcc8bbd000746ab0`。与结算后台执行 JAR 各仅四个导出存储类条目不同，SDK 未变。下面两条性能队列仍使用原冻结 JAR；没有新导出构件的性能或发布演练结果。
+
 ## 已完成的共享生态批次
 
 源码 `8afbe49`：共享组保存/删除的目录持久化，不确定提交暂停所有共享组，缓存命令和菜单均受保护。双 JDK 各 982 Maven、135 Node/签名/mTLS，Python 32；Linux 各 17 场景、独立解码共 68 份记录与 34 次恢复。Java 21 Paper/Folia 各 76 项，三分钟持续拒写 227/215 次，每端六次启动拒绝、四次自有 JVM SIGKILL；独立解码 20 份实服检查点并复核状态哈希、成员和守恒。
@@ -79,13 +89,13 @@ Java 25 实服补充工作目录 `.work/settlement-async-java25-20261127` 已结
 
 后续遇到归档审计失败先保留失败数据，再修正工具并只复核已有字节；不得降低校验或重跑已完成实服。性能归档工具已经准备，首次实际执行后须核对结果。
 
-## 等待启动的当前构件性能队列
+## 等待启动的结算后台执行构件性能队列
 
 `.work/async-candidate-benchmarks-20261127` 冻结当前 `41534b0` 的 Java 21 `f25f9c47…` 插件、两份原性能工具及独立审计器。协调器会话 `69780` / PID `3452813`，状态 `queue.json`，当前为 `waiting-for-preceding-sequence`。只有前述旧构件四组测试、数值复核、归档及迁移审计完成，且原协调器和归档进程退出后，才运行本批四组默认/reserve20 各 1,800 秒；等待期间不启动新性能服务端。
 
 `run_after_previous.py` 依次执行 `run_sequence.py`、`archive_completed.py`、`relocate_archive.py`，每一步只执行一次。各阶段日志为脚本同名 `*-worker.log`；开始测量后出现 `sequence.json`。预定归档 `docs/evidence/p11/async-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。它测量同一空闲工厂负载，不包含最大结算日志或真实 provider 负载。尚无测量结果，不重复启动；任何失败先保留数据，再按实际失败阶段接续。
 
-## 已完成的当前源码发布演练
+## 已完成的前一结算源码发布演练
 
 `.work/async-release-rehearsal-20261127` 从 `bf985d1` 的两个隔离副本构建本地 `4.0.0`，仅替换六份 POM 的版本；生产源码仍为 `41534b0`，主工作区和性能候选不变。双 JDK 各 1,153 Maven、135 Node/签名/mTLS、32 Python 和 23 etcd 检查通过，421 个生产类逐字节匹配对应冻结候选；八份 etcd 快照独立解码并跨 JDK 核对。14 件资产通过发布资产门，XML/JSON SBOM 各含 61 组件。
 
@@ -109,6 +119,6 @@ Java 25 实服补充工作目录 `.work/settlement-async-java25-20261127` 已结
 
 ## 后续工作与开放门槛
 
-本地存储持久化系列、结算后台执行和旧构件整合回归已完成；继续旧构件性能队列的独立审计与归档。当前后台执行构件的完整性能、默认堆门及目标硬件仍待验证。更早的 `f1fc750` 候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
+本地存储持久化系列、结算后台执行、导出存储修复和旧构件整合回归已完成；继续两条既有性能队列的独立审计与归档。最新导出构件的性能、默认堆门及目标硬件仍待验证。更早的 `f1fc750` 候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
 P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 19:18:10 UTC（`docs/evidence/p9/upstream-release-recheck-20261127-1918.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。

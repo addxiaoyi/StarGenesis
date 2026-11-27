@@ -1,0 +1,2800 @@
+{
+  "passed": true,
+  "started_at": 1795809514.51517,
+  "coordinator_pid": 3504979,
+  "commands": [
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-version"
+      ],
+      "stdout": "java-version.stdout",
+      "stderr": "java-version.stderr",
+      "pid": 3504980,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "--version"
+      ],
+      "stdout": "strace-version.stdout",
+      "stderr": "strace-version.stderr",
+      "pid": 3504997,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "-d",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes",
+        "/home/add/stargenesis/scripts/fixtures/ExportStorageDurabilityProbe.java"
+      ],
+      "stdout": "compile.stdout",
+      "stderr": "compile.stderr",
+      "pid": 3504998,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin",
+        "false"
+      ],
+      "stdout": "write-normal.stdout",
+      "stderr": "write-normal.stderr",
+      "pid": 3505030,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin",
+        "true"
+      ],
+      "stdout": "write-normal-restart.stdout",
+      "stderr": "write-normal-restart.stderr",
+      "pid": 3505056,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin",
+        "false"
+      ],
+      "stdout": "reuse-normal-seed.stdout",
+      "stderr": "reuse-normal-seed.stderr",
+      "pid": 3505079,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin",
+        "true"
+      ],
+      "stdout": "reuse-normal.stdout",
+      "stderr": "reuse-normal.stderr",
+      "pid": 3505104,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin",
+        "true"
+      ],
+      "stdout": "reuse-normal-restart.stdout",
+      "stderr": "reuse-normal-restart.stderr",
+      "pid": 3505126,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "retry",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin",
+        "false"
+      ],
+      "stdout": "write-fsync-1.stdout",
+      "stderr": "write-fsync-1.stderr",
+      "pid": 3505152,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin",
+        "true"
+      ],
+      "stdout": "write-fsync-1-restart.stdout",
+      "stderr": "write-fsync-1-restart.stderr",
+      "pid": 3505174,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=2",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "retry",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin",
+        "false"
+      ],
+      "stdout": "write-fsync-2.stdout",
+      "stderr": "write-fsync-2.stderr",
+      "pid": 3505200,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin",
+        "true"
+      ],
+      "stdout": "write-fsync-2-restart.stdout",
+      "stderr": "write-fsync-2-restart.stderr",
+      "pid": 3505227,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=3",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "retry",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin",
+        "false"
+      ],
+      "stdout": "write-fsync-3.stdout",
+      "stderr": "write-fsync-3.stderr",
+      "pid": 3505253,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin",
+        "true"
+      ],
+      "stdout": "write-fsync-3-restart.stdout",
+      "stderr": "write-fsync-3-restart.stderr",
+      "pid": 3505275,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=4",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "retry",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin",
+        "false"
+      ],
+      "stdout": "write-fsync-4.stdout",
+      "stderr": "write-fsync-4.stderr",
+      "pid": 3505303,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin",
+        "true"
+      ],
+      "stdout": "write-fsync-4-restart.stdout",
+      "stderr": "write-fsync-4-restart.stderr",
+      "pid": 3505325,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=5",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "retry",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin",
+        "false"
+      ],
+      "stdout": "write-fsync-5.stdout",
+      "stderr": "write-fsync-5.stderr",
+      "pid": 3505351,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin",
+        "true"
+      ],
+      "stdout": "write-fsync-5-restart.stdout",
+      "stderr": "write-fsync-5-restart.stderr",
+      "pid": 3505377,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=6",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "retry",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin",
+        "false"
+      ],
+      "stdout": "write-fsync-6.stdout",
+      "stderr": "write-fsync-6.stderr",
+      "pid": 3505401,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin",
+        "true"
+      ],
+      "stdout": "write-fsync-6-restart.stdout",
+      "stderr": "write-fsync-6-restart.stderr",
+      "pid": 3505429,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1.strace",
+        "-e",
+        "inject=link:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "fence",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin",
+        "false"
+      ],
+      "stdout": "write-link-1.stdout",
+      "stderr": "write-link-1.stderr",
+      "pid": 3505451,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin",
+        "false"
+      ],
+      "stdout": "write-link-1-restart.stdout",
+      "stderr": "write-link-1-restart.stderr",
+      "pid": 3505477,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1.strace",
+        "-e",
+        "inject=unlink:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "fence",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin",
+        "false"
+      ],
+      "stdout": "write-unlink-1.stdout",
+      "stderr": "write-unlink-1.stderr",
+      "pid": 3505505,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin",
+        "true"
+      ],
+      "stdout": "write-unlink-1-restart.stdout",
+      "stderr": "write-unlink-1-restart.stderr",
+      "pid": 3505527,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=7",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "fence",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin",
+        "false"
+      ],
+      "stdout": "write-fsync-7.stdout",
+      "stderr": "write-fsync-7.stderr",
+      "pid": 3505553,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin",
+        "true"
+      ],
+      "stdout": "write-fsync-7-restart.stdout",
+      "stderr": "write-fsync-7-restart.stderr",
+      "pid": 3505581,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin",
+        "false"
+      ],
+      "stdout": "reuse-fsync-1-seed.stdout",
+      "stderr": "reuse-fsync-1-seed.stderr",
+      "pid": 3505605,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "retry",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin",
+        "true"
+      ],
+      "stdout": "reuse-fsync-1.stdout",
+      "stderr": "reuse-fsync-1.stderr",
+      "pid": 3505635,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin",
+        "true"
+      ],
+      "stdout": "reuse-fsync-1-restart.stdout",
+      "stderr": "reuse-fsync-1-restart.stderr",
+      "pid": 3505659,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin",
+        "false"
+      ],
+      "stdout": "reuse-fsync-2-seed.stdout",
+      "stderr": "reuse-fsync-2-seed.stderr",
+      "pid": 3505687,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=2",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "retry",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin",
+        "true"
+      ],
+      "stdout": "reuse-fsync-2.stdout",
+      "stderr": "reuse-fsync-2.stderr",
+      "pid": 3505711,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin",
+        "true"
+      ],
+      "stdout": "reuse-fsync-2-restart.stdout",
+      "stderr": "reuse-fsync-2-restart.stderr",
+      "pid": 3505733,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin",
+        "false"
+      ],
+      "stdout": "reuse-fsync-3-seed.stdout",
+      "stderr": "reuse-fsync-3-seed.stderr",
+      "pid": 3505761,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=3",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "retry",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin",
+        "true"
+      ],
+      "stdout": "reuse-fsync-3.stdout",
+      "stderr": "reuse-fsync-3.stderr",
+      "pid": 3505788,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,link,linkat,unlink,unlinkat,mkdir",
+        "-o",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx128m",
+        "-XX:ActiveProcessorCount=2",
+        "-cp",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/classes:/home/add/stargenesis/.work/export-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ExportStorageDurabilityProbe",
+        "recover",
+        "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin",
+        "true"
+      ],
+      "stdout": "reuse-fsync-3-restart.stdout",
+      "stderr": "reuse-fsync-3-restart.stderr",
+      "pid": 3505814,
+      "exit_code": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "write-normal",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505034 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505034 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505034 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505034 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505034 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports/.export-637822737857113839.tmp"
+          ],
+          "status": "0",
+          "ordinal": 6,
+          "line": "3505034 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports/.export-637822737857113839.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports/.export-637822737857113839.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505034 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports/.export-637822737857113839.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports/.export-637822737857113839.tmp"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505034 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports/.export-637822737857113839.tmp\") = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 7,
+          "line": "3505034 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505033"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505034 unlink(\"/tmp/hsperfdata_add/3505033\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505060 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505060 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505060 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-normal/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505059"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505060 unlink(\"/tmp/hsperfdata_add/3505059\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "reuse-normal",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505108 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505108 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505108 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505107"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505108 unlink(\"/tmp/hsperfdata_add/3505107\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505130 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505130 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505130 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-normal/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505129"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505130 unlink(\"/tmp/hsperfdata_add/3505129\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "write-fsync-1",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 1,
+          "line": "3505156 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505156 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505156 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505156 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505156 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 6,
+          "line": "3505156 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports/.export-2317506523944146739.tmp"
+          ],
+          "status": "0",
+          "ordinal": 7,
+          "line": "3505156 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports/.export-2317506523944146739.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports/.export-2317506523944146739.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505156 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports/.export-2317506523944146739.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports/.export-2317506523944146739.tmp"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505156 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports/.export-2317506523944146739.tmp\") = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 8,
+          "line": "3505156 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505155"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505156 unlink(\"/tmp/hsperfdata_add/3505155\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505178 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505178 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505178 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-1/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505177"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505178 unlink(\"/tmp/hsperfdata_add/3505177\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "write-fsync-2",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505204 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 2,
+          "line": "3505204 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2>) = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505204 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505204 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505204 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 6,
+          "line": "3505204 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports/.export-7056562014475961432.tmp"
+          ],
+          "status": "0",
+          "ordinal": 7,
+          "line": "3505204 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports/.export-7056562014475961432.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports/.export-7056562014475961432.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505204 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports/.export-7056562014475961432.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports/.export-7056562014475961432.tmp"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505204 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports/.export-7056562014475961432.tmp\") = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 8,
+          "line": "3505204 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505203"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505204 unlink(\"/tmp/hsperfdata_add/3505203\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505231 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505231 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505231 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-2/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505230"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505231 unlink(\"/tmp/hsperfdata_add/3505230\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "write-fsync-3",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505257 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505257 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 3,
+          "line": "3505257 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3>) = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505257 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505257 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin"
+          ],
+          "status": "0",
+          "ordinal": 6,
+          "line": "3505257 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 7,
+          "line": "3505257 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports/.export-15283731227576263869.tmp"
+          ],
+          "status": "0",
+          "ordinal": 8,
+          "line": "3505257 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports/.export-15283731227576263869.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports/.export-15283731227576263869.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505257 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports/.export-15283731227576263869.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports/.export-15283731227576263869.tmp"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505257 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports/.export-15283731227576263869.tmp\") = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 9,
+          "line": "3505257 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505256"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505257 unlink(\"/tmp/hsperfdata_add/3505256\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505279 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505279 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505279 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-3/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505278"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505279 unlink(\"/tmp/hsperfdata_add/3505278\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "write-fsync-4",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505307 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505307 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505307 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 4,
+          "line": "3505307 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin>) = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505307 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin"
+          ],
+          "status": "0",
+          "ordinal": 6,
+          "line": "3505307 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 7,
+          "line": "3505307 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports/.export-3671482520169345328.tmp"
+          ],
+          "status": "0",
+          "ordinal": 8,
+          "line": "3505307 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports/.export-3671482520169345328.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports/.export-3671482520169345328.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505307 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports/.export-3671482520169345328.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports/.export-3671482520169345328.tmp"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505307 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports/.export-3671482520169345328.tmp\") = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 9,
+          "line": "3505307 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505306"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505307 unlink(\"/tmp/hsperfdata_add/3505306\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505329 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505329 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505329 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-4/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505328"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505329 unlink(\"/tmp/hsperfdata_add/3505328\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "write-fsync-5",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505355 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505355 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505355 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505355 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 5,
+          "line": "3505355 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports>) = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5"
+          ],
+          "status": "0",
+          "ordinal": 6,
+          "line": "3505355 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin"
+          ],
+          "status": "0",
+          "ordinal": 7,
+          "line": "3505355 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 8,
+          "line": "3505355 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports/.export-505020202630872680.tmp"
+          ],
+          "status": "0",
+          "ordinal": 9,
+          "line": "3505355 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports/.export-505020202630872680.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports/.export-505020202630872680.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505355 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports/.export-505020202630872680.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports/.export-505020202630872680.tmp"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505355 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports/.export-505020202630872680.tmp\") = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 10,
+          "line": "3505355 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505354"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505355 unlink(\"/tmp/hsperfdata_add/3505354\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505381 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505381 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505381 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-5/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505380"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505381 unlink(\"/tmp/hsperfdata_add/3505380\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "write-fsync-6",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/.export-15327032500199111891.tmp"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 6,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/.export-15327032500199111891.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/.export-15327032500199111891.tmp"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505405 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/.export-15327032500199111891.tmp\") = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6"
+          ],
+          "status": "0",
+          "ordinal": 7,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin"
+          ],
+          "status": "0",
+          "ordinal": 8,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 9,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/.export-14067087520547271053.tmp"
+          ],
+          "status": "0",
+          "ordinal": 10,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/.export-14067087520547271053.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/.export-14067087520547271053.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505405 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/.export-14067087520547271053.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/.export-14067087520547271053.tmp"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505405 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports/.export-14067087520547271053.tmp\") = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 11,
+          "line": "3505405 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505404"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505405 unlink(\"/tmp/hsperfdata_add/3505404\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505433 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505433 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505433 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-6/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505432"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505433 unlink(\"/tmp/hsperfdata_add/3505432\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "write-link-1",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505455 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505455 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505455 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505455 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505455 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-1750130968738018056.tmp"
+          ],
+          "status": "0",
+          "ordinal": 6,
+          "line": "3505455 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-1750130968738018056.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-1750130968738018056.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 1,
+          "line": "3505455 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-1750130968738018056.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-1750130968738018056.tmp"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505455 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-1750130968738018056.tmp\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505454"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505455 unlink(\"/tmp/hsperfdata_add/3505454\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505481 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505481 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505481 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-7866699919546696514.tmp"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505481 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-7866699919546696514.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-7866699919546696514.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505481 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-7866699919546696514.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-7866699919546696514.tmp"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505481 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports/.export-7866699919546696514.tmp\") = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505481 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-link-1/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505480"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505481 unlink(\"/tmp/hsperfdata_add/3505480\") = 0"
+        }
+      ],
+      "visible_before_restart": {},
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "write-unlink-1",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505509 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505509 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505509 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505509 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505509 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports/.export-16843262359443163328.tmp"
+          ],
+          "status": "0",
+          "ordinal": 6,
+          "line": "3505509 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports/.export-16843262359443163328.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports/.export-16843262359443163328.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505509 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports/.export-16843262359443163328.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports/.export-16843262359443163328.tmp"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 1,
+          "line": "3505509 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports/.export-16843262359443163328.tmp\") = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports/.export-16843262359443163328.tmp"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505509 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports/.export-16843262359443163328.tmp\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505508"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505509 unlink(\"/tmp/hsperfdata_add/3505508\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505531 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505531 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505531 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-unlink-1/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505530"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505531 unlink(\"/tmp/hsperfdata_add/3505530\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "write-fsync-7",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505557 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505557 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505557 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505557 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505557 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports/.export-2382934730231148867.tmp"
+          ],
+          "status": "0",
+          "ordinal": 6,
+          "line": "3505557 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports/.export-2382934730231148867.tmp>) = 0"
+        },
+        {
+          "syscall": "link",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports/.export-2382934730231148867.tmp",
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505557 link(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports/.export-2382934730231148867.tmp\", \"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json\") = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports/.export-2382934730231148867.tmp"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505557 unlink(\"/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports/.export-2382934730231148867.tmp\") = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 7,
+          "line": "3505557 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports>) = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505556"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505557 unlink(\"/tmp/hsperfdata_add/3505556\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505585 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505585 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505585 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/write-fsync-7/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505584"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505585 unlink(\"/tmp/hsperfdata_add/3505584\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "reuse-fsync-1",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 1,
+          "line": "3505639 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1>) = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505639 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505639 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505639 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505638"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505639 unlink(\"/tmp/hsperfdata_add/3505638\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505663 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505663 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505663 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-1/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505662"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505663 unlink(\"/tmp/hsperfdata_add/3505662\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "reuse-fsync-2",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505715 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 2,
+          "line": "3505715 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin>) = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505715 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505715 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505715 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505714"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505715 unlink(\"/tmp/hsperfdata_add/3505714\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505737 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505737 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505737 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-2/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505736"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505737 unlink(\"/tmp/hsperfdata_add/3505736\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    },
+    {
+      "name": "reuse-fsync-3",
+      "passed": true,
+      "calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505792 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505792 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin/design-exports"
+          ],
+          "status": "-1 EIO (Input/output error) (INJECTED)",
+          "ordinal": 3,
+          "line": "3505792 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin/design-exports>) = -1 EIO (Input/output error) (INJECTED)"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3"
+          ],
+          "status": "0",
+          "ordinal": 4,
+          "line": "3505792 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin"
+          ],
+          "status": "0",
+          "ordinal": 5,
+          "line": "3505792 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 6,
+          "line": "3505792 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505791"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505792 unlink(\"/tmp/hsperfdata_add/3505791\") = 0"
+        }
+      ],
+      "restart_calls": [
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505818 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin"
+          ],
+          "status": "0",
+          "ordinal": 2,
+          "line": "3505818 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin>) = 0"
+        },
+        {
+          "syscall": "fsync",
+          "paths": [
+            "/home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin/design-exports"
+          ],
+          "status": "0",
+          "ordinal": 3,
+          "line": "3505818 fsync(7</home/add/stargenesis/.work/export-storage-durability-20261127/native21/reuse-fsync-3/plugin/design-exports>) = 0"
+        },
+        {
+          "syscall": "unlink",
+          "paths": [
+            "/tmp/hsperfdata_add/3505817"
+          ],
+          "status": "0",
+          "ordinal": 1,
+          "line": "3505818 unlink(\"/tmp/hsperfdata_add/3505817\") = 0"
+        }
+      ],
+      "visible_before_restart": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      },
+      "recovered": {
+        "design-exports/00000000-0000-0000-0000-000000000001-program-80f57974a08b4d80cc8694351ed6d6ea696b3bc9609fe37d1878277f5cf0fd6c.json": "5159d0757368bbdc7f45e47fa04ba3f622df7cca3dff2180f9c67baad6ce29e4"
+      }
+    }
+  ],
+  "plugin_sha256": "e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176",
+  "fixture_sha256": "23d4ac13a50cbd4b31d4768dfd9ffa4a7c1f78cf3df173efce7dd834c698d3fb",
+  "script_sha256": "ef4efb50afe9eb354e8b8caf8a10bea8936130a0e574ef4bba697fe60956f993",
+  "scope": "Packaged export store, exclusive hard-link publication, injected Linux syscall failures, pause and restart. No Minecraft UI, physical power loss or performance acceptance.",
+  "finished_at": 1795809525.1291556
+}
