@@ -1,0 +1,2883 @@
+{
+  "phase": "P2/P3/P10 player signed design library",
+  "checked_at": "2026-11-27T13:33:18.989247+00:00",
+  "base_commit": "0e464ed840d7bcb50d0448701debc433b50d71b6",
+  "new_java_tests": 10,
+  "targeted_tests": 10,
+  "builds": {
+    "21": {
+      "counts": {
+        "tests": 870,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "c5c6a02af6820af44e655241350907ba805bdcca1dc4990e18ab53f929682cc9",
+      "signing_and_interoperability": 85,
+      "changed_jar_entries": [
+        "dev/stargenesis/paper/DesignLibraryCatalog$Entry.class",
+        "dev/stargenesis/paper/DesignLibraryCatalog$Page.class",
+        "dev/stargenesis/paper/DesignLibraryCatalog$PageOutOfRangeException.class",
+        "dev/stargenesis/paper/DesignLibraryCatalog.class",
+        "dev/stargenesis/paper/DesignLibraryCommands.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$1.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$RegisteredExtensionProvider.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ]
+    },
+    "25": {
+      "counts": {
+        "tests": 870,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "b6f71f12621ae5f7ed91f18dc6f7d4b0fc4380dc490111e917ffd9366147ccf4",
+      "signing_and_interoperability": 85,
+      "changed_jar_entries": [
+        "dev/stargenesis/paper/DesignLibraryCatalog$Entry.class",
+        "dev/stargenesis/paper/DesignLibraryCatalog$Page.class",
+        "dev/stargenesis/paper/DesignLibraryCatalog$PageOutOfRangeException.class",
+        "dev/stargenesis/paper/DesignLibraryCatalog.class",
+        "dev/stargenesis/paper/DesignLibraryCommands.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$1.class",
+        "dev/stargenesis/paper/StarGenesisPlugin$RegisteredExtensionProvider.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ]
+    }
+  },
+  "node_tests": 50,
+  "python_auditor_tests": 18,
+  "module_boundaries": "passed",
+  "runtime": [
+    {
+      "kind": "folia",
+      "attempt": "folia-02",
+      "checks": 22,
+      "queries": 48,
+      "passed": true,
+      "command": [
+        "node",
+        "scripts/design_library_smoke.mjs",
+        "--kind",
+        "folia",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/design-library-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia",
+        "--directory",
+        "/home/add/stargenesis/.work/design-library-20261127/folia-02",
+        "--result",
+        "/home/add/stargenesis/.work/design-library-20261127/folia-02.json",
+        "--eula",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia/eula.txt",
+        "--fixture-classes",
+        "/home/add/stargenesis/.work/design-library-20261127/classes"
+      ],
+      "independent_review": {
+        "passed": true,
+        "signatures": 104,
+        "checkpoints": 6,
+        "queries": 48,
+        "catalog_pages": 32,
+        "visible_rows": 360,
+        "read_only_snapshot_pairs": 41
+      }
+    },
+    {
+      "kind": "paper",
+      "attempt": "paper-03",
+      "checks": 22,
+      "queries": 48,
+      "passed": true,
+      "command": [
+        "node",
+        "scripts/design_library_smoke.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/design-library-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/design-library-20261127/paper-03",
+        "--result",
+        "/home/add/stargenesis/.work/design-library-20261127/paper-03.json",
+        "--eula",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper/eula.txt",
+        "--fixture-classes",
+        "/home/add/stargenesis/.work/design-library-20261127/classes"
+      ],
+      "independent_review": {
+        "passed": true,
+        "signatures": 104,
+        "checkpoints": 6,
+        "queries": 48,
+        "catalog_pages": 32,
+        "visible_rows": 360,
+        "read_only_snapshot_pairs": 41
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": "folia-01",
+      "error": "AssertionError [ERR_ASSERTION]: static_completion_exposes_command_and_bounded_pages_without_artifact_lookup\n    at check (file:///home/add/stargenesis/scripts/design_library_smoke.mjs:41:91)\n    at file:///home/add/stargenesis/scripts/design_library_smoke.mjs:249:3\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+      "reason": "Harness expected five suggestions for prefix 1; Minecraft omits the exact matching 1 and correctly returns 10..13. Final script requests all thirteen page suggestions. Production code unchanged."
+    },
+    {
+      "attempt": "paper-01",
+      "error": "AssertionError [ERR_ASSERTION]: static_completion_exposes_command_and_bounded_pages_without_artifact_lookup\n    at check (file:///home/add/stargenesis/scripts/design_library_smoke.mjs:41:91)\n    at file:///home/add/stargenesis/scripts/design_library_smoke.mjs:249:3\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+      "reason": "Harness expected five suggestions for prefix 1; Minecraft omits the exact matching 1 and correctly returns 10..13. Final script requests all thirteen page suggestions. Production code unchanged."
+    },
+    {
+      "attempt": "paper-02",
+      "error": "AssertionError [ERR_ASSERTION]: static_completion_exposes_command_and_bounded_pages_without_artifact_lookup\n    at check (file:///home/add/stargenesis/scripts/design_library_smoke.mjs:41:91)\n    at file:///home/add/stargenesis/scripts/design_library_smoke.mjs:250:3\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+      "reason": "Harness expected five suggestions for prefix 1; Minecraft omits the exact matching 1 and correctly returns 10..13. Final script requests all thirteen page suggestions. Production code unchanged."
+    }
+  ],
+  "independent_review_correction": "Initial auditor incorrectly disallowed every click event on legacy admin permission errors. The server auto-links the permission name as an open_url. Final auditor allows exactly that observed URL on that exact denied-admin query; all library errors still require no clicks and every successful row/navigation command is verified. Initial reviewer retained; no production or runtime change.",
+  "changes": [
+    "Add blueprint/program library [page] under the existing editor permission, showing 20 entries per page and at most 13 pages for 256 artifacts.",
+    "Filter by exact artifact kind/read ACL and current author key before pagination. Read-only artifacts remain visible without clone suggestions; revoked or rotated signatures disappear.",
+    "Sort by ID, descending numeric version, author UUID and artifact hash; preserve distinct signed artifacts sharing ID/version.",
+    "Validate the whole archive before output. Relevant pin/read/corruption/link failures reject the query without partial rows. No player state writes or open-menu changes.",
+    "Offer precise clone suggestions and read-only pagination. Existing confirmation rechecks current trust, permissions and editable budgets."
+  ],
+  "compatibility": "No archive, player checkpoint, signature or permission format change. Historical admin inspection remains available. No new publication or automatic execution path.",
+  "cleanup": {
+    "observed_pids": [
+      2645054,
+      2645939,
+      2649129,
+      2649136,
+      2649168,
+      2649199,
+      2649226,
+      2649257,
+      2649264,
+      2649291,
+      2649321,
+      2649347,
+      2649404,
+      2649411,
+      2649447,
+      2649480,
+      2649511,
+      2649557,
+      2649591,
+      2649599,
+      2649626,
+      2649656,
+      2649683,
+      2649715,
+      2650408,
+      2650440,
+      2650470,
+      2650498,
+      2650524,
+      2650532,
+      2650561,
+      2650587,
+      2650617,
+      2650653,
+      2650660,
+      2650688,
+      2650718,
+      2650744,
+      2650821,
+      2650828,
+      2650858,
+      2650916,
+      2651106,
+      2651199,
+      2651316,
+      2652966,
+      2653155,
+      2653184,
+      2653275,
+      2654466,
+      2655372,
+      2656501,
+      2656549,
+      2656659,
+      2658672,
+      2658679,
+      2658706,
+      2658733,
+      2658765,
+      2658796,
+      2658803,
+      2658834,
+      2658861,
+      2658888,
+      2658919,
+      2658926,
+      2658954,
+      2658986,
+      2659013,
+      2659040,
+      2659072,
+      2659079,
+      2659106,
+      2659137,
+      2659186,
+      2659218,
+      2659492,
+      2659507,
+      2659529,
+      2659859,
+      2659886,
+      2659948,
+      2659991,
+      2660064,
+      2660076,
+      2660114,
+      2660141,
+      2660172,
+      2660201,
+      2660208,
+      2660235,
+      2660266,
+      2660294,
+      2660373,
+      2660384,
+      2660411,
+      2660441,
+      2660618,
+      2660876,
+      2661004,
+      2662773,
+      2663632,
+      2663633,
+      2663652,
+      2663659,
+      2663692,
+      2663693,
+      2664118,
+      2664317,
+      2664323,
+      2665945,
+      2666020
+    ],
+    "all_observed_processes_exited": true
+  },
+  "scope": [
+    "104 separately signed fixtures per server are actually imported via the production console. Three non-operator players query public/private/read-only entries, pages, revoked/rotated pins and same-ID/version distinct authors.",
+    "POSIX archive/pin read denial, hidden other-kind corrupt record and record/directory links, repairs, command/page completion and admin permission rejection.",
+    "Pending program clone fails after revocation, retries after restoring the pin, saves a private provenance-bound copy and runs. Authorized private blueprint is copied, saved and assembled. Normal restart preserves exact player records and library results.",
+    "Independent Ed25519 verification of all final fixture artifacts, content hashes, query ACL/trust/order/counts/clicks, read-only snapshots, editor provenance, laboratory replay and assembly state."
+  ],
+  "limitations": [
+    "Full 256-artifact/13-page capacity is a unit test; each real server has 104 artifacts including unsupported library kinds. Readable designs can still fail clone budget checks.",
+    "Each page is a fresh read; imports/trust changes can alter pagination. The archive does not assign globally unique identity/version ownership.",
+    "Shared-host offline clients and temporary signing fixtures do not constitute human, production identity/key custody, physical power-loss or target-hardware performance acceptance.",
+    "P9 published atomic production provider remains unavailable; real settlement stays disabled and all-phase completion remains unproven."
+  ],
+  "commands": {
+    "maven": "JAVA_HOME=<jdk> PATH=<jdk>/bin:$PATH MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2' sh mvnw -B -ntp '-DargLine=-Xmx192m -XX:ActiveProcessorCount=2' clean verify",
+    "signing": "SGDESIGN_JAVA=<jdk>/bin/java SGDESIGN_VALIDATOR_JAR=<frozen-jar> node --test scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs",
+    "node": "node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs",
+    "independent": "python3 docs/evidence/p10/library-20261127/review_library.py"
+  },
+  "files": [
+    {
+      "path": "docs/evidence/p10/library-20261127/archive.py",
+      "sha256": "86500cd64baa2b2d8f4b0ca5beb110398267b40fc1d134e4b32cb14f591798ff",
+      "bytes": 10356
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/folia-01/commands.log",
+      "sha256": "e46f8d3e68f8ba2bc524ab14ab307ed3c418bc27a642f4cf6bdff649700a8805",
+      "bytes": 67559
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/folia-01/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/folia-01/fixtures.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/folia-01/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/folia-01/result.json",
+      "sha256": "831ceb7b87ccf68e6d3b4ac67286b64f2cd5091563c6df5b9707080aab653cfc",
+      "bytes": 1272876
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/folia-01/runtime-script.mjs",
+      "sha256": "dc59fd82b81209fefbc574a3540143e87a81341ead0db40619e3b62a843e6d5d",
+      "bytes": 25433
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/folia-01/server.log",
+      "sha256": "b726418dd6bea10162bdb0691d50099b0681944b58bcc020736952cedb1bdd96",
+      "bytes": 30838
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/folia-01/worker.json",
+      "sha256": "65e3c3f389ea062f4f3b38d6f495c5a64a3cb4f0a0f4d33e6be4f944c68e7ccd",
+      "bytes": 943
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/folia-01/worker.log",
+      "sha256": "b5e8d6d1add84806ce4106636e8a790bc7826b1ee0f16c2c63d0af85bf6509e6",
+      "bytes": 684
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-01/commands.log",
+      "sha256": "913d9ea3fd503daa70de5d3c55cd9e24a0bfcdbf4c7e35fc2908adf013eb2d85",
+      "bytes": 67559
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-01/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-01/fixtures.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-01/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-01/result.json",
+      "sha256": "d9f5fa046e4dc28764579d167fe3ec167c388774b47491df17dfd5bc3be2f53f",
+      "bytes": 1272877
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-01/runtime-script.mjs",
+      "sha256": "dc59fd82b81209fefbc574a3540143e87a81341ead0db40619e3b62a843e6d5d",
+      "bytes": 25433
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-01/server.log",
+      "sha256": "99dce62937e4ad4be485b509e8d9dbd2140edd63066d1afd286b4f8cdb1b770c",
+      "bytes": 30536
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-01/worker.json",
+      "sha256": "deb4a3879d2a360137688f724f43bacb7278cc853848ab3fba87cbebb507b2ac",
+      "bytes": 944
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-01/worker.log",
+      "sha256": "69a968df17c78d4aba8f6cf552c20c69b9da7c661734a18433f0d72d3b548468",
+      "bytes": 684
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-02/commands.log",
+      "sha256": "68c9c8c4d87fb8449116761627d7ae0979bf1fe62f1cdae80e0d804c98838ee6",
+      "bytes": 67559
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-02/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-02/fixtures.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-02/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-02/result.json",
+      "sha256": "1b65965c2bdc71c7d6e0b89d6fef217638df0f5c652a9588d386afa28716f94c",
+      "bytes": 1273324
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-02/runtime-script.mjs",
+      "sha256": "3cd1f35701ee269b949f5ff97b6e0ddc6bc3485c5498f829f5e7e05de17f533b",
+      "bytes": 25487
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-02/server.log",
+      "sha256": "1fb89ef57014f900d655b50cc18b0852ab993e36ff96f3aca601e0ac093e2332",
+      "bytes": 30537
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-02/worker.json",
+      "sha256": "78ea2f0de4cb076a0c0993f4490e19c3103e367c3dc55268ada4c83df39cd0ab",
+      "bytes": 944
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/attempts/paper-02/worker.log",
+      "sha256": "6455cffc9eb7da6b21f5037758a28bf050a80d4d9e801050e5d9c5303f3c2101",
+      "bytes": 684
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/boundaries.log",
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+      "bytes": 89
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/checks-processes.json",
+      "sha256": "36ca302d33e370d383878d7aec99b426eb417a1794169e4c888e26c0d671c179",
+      "bytes": 1613
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/checkpoints/editor-blueprint-after-restart.state",
+      "sha256": "4360ff35175f6f6a1157d9c9ab3b602a5d33e400705b3c9de2b5c3140509b77e",
+      "bytes": 2021
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/checkpoints/editor-blueprint-assembled.state",
+      "sha256": "6d613da8f2ae1f492afb6c39f0fcfca7c64a73fa27d0aab161d65576ce262774",
+      "bytes": 783
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/checkpoints/editor-blueprint-cloned-saved.state",
+      "sha256": "4360ff35175f6f6a1157d9c9ab3b602a5d33e400705b3c9de2b5c3140509b77e",
+      "bytes": 2021
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/checkpoints/other-program-after-restart.state",
+      "sha256": "ffb28aaa4f1b99d35ff2e7ba36ecd579b3e94c2b14ae608e34ef1ea697b7ea34",
+      "bytes": 2089
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/checkpoints/other-program-cloned-saved.state",
+      "sha256": "ffb28aaa4f1b99d35ff2e7ba36ecd579b3e94c2b14ae608e34ef1ea697b7ea34",
+      "bytes": 2089
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/checkpoints/other-program-run.state",
+      "sha256": "98e6a96113a1f759467682b61f0b13ad18e7fe3c31c153355c14c9af5375f2ac",
+      "bytes": 2998
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/commands.log",
+      "sha256": "3f65af2ff7d34e4119a47d5c44ffc4d31d41d05e2ac5e089e88927d34a8c8234",
+      "bytes": 88439
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-000.json",
+      "sha256": "bbe81539a47a7ccfec636b0a674016df94f0fc189d97d0f25a3b147e2a4637a3",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-000.sgdesign",
+      "sha256": "72623c316cd4a986ee687dc643f25efb39aa8c4c62a4799364d2c443ce241308",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-001.json",
+      "sha256": "d81eaedf2078b8e7d1c5a029154141d8413b0afff654af60d1b4a94a09c604fe",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-001.sgdesign",
+      "sha256": "1cf5911918a34e9d08b6dc6d6d4da3200b088e1ef043df836011878da4addeea",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-002.json",
+      "sha256": "9779434615d72f135ae4e023473bf8c3ad806527442167b43284b9154b6ac392",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-002.sgdesign",
+      "sha256": "0404291e59005498e3f343e8faa7d153973572b1611d204cc578b556e39e31ec",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-003.json",
+      "sha256": "89dcd7603012000c7cf905a923cf1c723ea45ecb31483ce3678d38dbbcf8b1fa",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-003.sgdesign",
+      "sha256": "535595c5e91ad4bacaa81e22b723a823410051ea393cfef972b2875d6e30be12",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-004.json",
+      "sha256": "6425692698b89a038dd96a9e31c7e2efa93e8cd816e1193e3462942609345ca7",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-004.sgdesign",
+      "sha256": "b752a8f8f9a525687e01d3b72597b8e5d9771ca91afd9c61dffc6c40857bc8eb",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-005.json",
+      "sha256": "9790bb9397236811dad1478be7332f12bd2782c19f4d535283c41f48e03046d4",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-005.sgdesign",
+      "sha256": "ad83f03a319fa7abc4f26fe511fd3d4105d7863e43a2e94075fb7d3b4a3a4912",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-006.json",
+      "sha256": "9a793b653ea8acf7d9673a347f2c94b72f4cb38b58d86f72a9291636a2cdf465",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-006.sgdesign",
+      "sha256": "176b6ef8fddba58cefeff3b50d91f4dea64289ef1b1d39fa024a3724f6e41e7a",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-007.json",
+      "sha256": "b6207a8f79f3fa349d29fc19e2af736a3746ed59de9259ba9e425c3191443aab",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-007.sgdesign",
+      "sha256": "b7e01a6f703715124c1e91c00dba51a2b6565e48f5fb2140a8d4b876b3d95981",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-008.json",
+      "sha256": "1ee45a70d03e223b95f816cb8dcb6108a3fd00fcb4e9c5ded2e5e6a4aaea625b",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-008.sgdesign",
+      "sha256": "b4aefbde6324cfa916646d7eb4ccbe260eef0cf148f09c0b065dbc8a8f082b32",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-009.json",
+      "sha256": "70d9ccad2cbe27dfc38f670d33a7cc4dbc40bb5e41d9495a8906e3efe796c291",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-009.sgdesign",
+      "sha256": "4066d9defd7115e3f8718c1d9e146054b4fcff01babdae0db092ddeae7ed07f6",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-010.json",
+      "sha256": "38b0602285fe83c2ee56a52af335f4d9f84ed3f86d18d8f109cd09f9f3ae14e9",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-010.sgdesign",
+      "sha256": "427c982e0221f70b38caf36bb283d0e92879c47b4006455b506563fab8f92ebc",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-011.json",
+      "sha256": "7e1e357754eb15aa5298292f360314a922ef55c481ab3d9c969d00bb9d6c2d37",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-011.sgdesign",
+      "sha256": "ce0a50d6d66dc494d162f1db334bf5130e7a8500f33e8fc7d07bc83ea071e039",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-012.json",
+      "sha256": "d2c7217ffedfbc236d5443c6595ad6b7eeb44134eadf12794d17673ebffe201a",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-012.sgdesign",
+      "sha256": "b95fe541c0b7f7bb957679d6dbee960fc1203e725b3ee93cd1c079f8fa1c5c89",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-013.json",
+      "sha256": "f38c72e8cfcec4faabadce01f2fec5ab22097185186b27e343150d38cd623ebf",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-013.sgdesign",
+      "sha256": "56530a30a61d5c5df98cb60cbaf42a6cced82cd427fc376d10cba922d8ebd973",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-014.json",
+      "sha256": "7f0211b3348d5d300f3fd840b7ab0babe9f3dbcb60ea02545d4e30487dc2af1c",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-014.sgdesign",
+      "sha256": "69f47ae6dd69869b2feb4a01df20539256053b2665914f9d5959ea74f817d5ba",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-015.json",
+      "sha256": "a4ef7f20ac34673130c53ce93c19e31392f9cec685e26f680329a8a90495be82",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-015.sgdesign",
+      "sha256": "939b6fe83e6aa7d562d074c4822c8d6df217a2ddbf75e93cdea9ebf812fd9c9c",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-016.json",
+      "sha256": "15cece8d22f1e0c5fde5ebbb10e1327fba9c2f1bf614416da326fecba44bd4ba",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-016.sgdesign",
+      "sha256": "966870fd41b27f4fc78904d499f2bfafd4b8c526d26c0bee7e30ee5721a97378",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-017.json",
+      "sha256": "7ac458f3661029bb2b13619b6c4bd824c0801da8a9694ae7f74e897044a3ae88",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-017.sgdesign",
+      "sha256": "ae7fc929edd5d666f4d2fb02befef115b30905bde8c16e82aefdd5f78699c8da",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-018.json",
+      "sha256": "76c451735cee597b854796341106aa55f78edf6df423ea0240eafa9e1b5859af",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-018.sgdesign",
+      "sha256": "17c84ab980bdee9921d8da1a0ded70e4020f1110863f6f5ddfbc6c85dc377519",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-019.json",
+      "sha256": "14d86671ffb7f0dbf469adeb28a0bdf0b55480cd85439ec0a7f9e76f65647af9",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-019.sgdesign",
+      "sha256": "b408e582cf4f8af569399cc438414af592ba8eded108712062bead6901357dca",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-020.json",
+      "sha256": "1bc445e1eccb39ba36cd147bf6a0c14f4dc6ece743f7fe74bfd5377f103ae21f",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-020.sgdesign",
+      "sha256": "be5a87936cedb00153eee122d4f743ef14cea230d301b42c0a2036a525f5a8ef",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-021.json",
+      "sha256": "28b953f8e83019f7e44f3d4729eb967ae6f0b1a0529e7a8a73ddf4264787fde4",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-021.sgdesign",
+      "sha256": "555a9f334e3f18538e3bbea18eca9bb26dc81c080a2a44dafa7f251d0a3903e6",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-022.json",
+      "sha256": "970101d1eec6c7ec574d357ff38b83dce4032c029da85b1cf69585f6ed35c808",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-022.sgdesign",
+      "sha256": "e7791cb52c967dd9810132e10cb487a6afe1c439db9a28c3f36b760df855d88f",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-023.json",
+      "sha256": "4d155066a31e7438019db54536a8d2f924958257471a3c8bffb650e94ad34463",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-023.sgdesign",
+      "sha256": "7a2f6e16769b3ead0f07a3817ad1bd7ae3817fa3a969aad0fd21ed61bae88e34",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-024.json",
+      "sha256": "51a9ce20e20fa2949f061653d9f391b0356c298afe590edb99ad2d409b7c6656",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-024.sgdesign",
+      "sha256": "c25f14c6c2fa55bd49cffc71c1110052707e3e303d70e03a49f3e49a1d90653a",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-025.json",
+      "sha256": "6d84e0559cb3ca6af43c497bb0ad1a782f8d5224577a34a87ff52da5642018e5",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-025.sgdesign",
+      "sha256": "b680d3c6476ea85b2284e443e8be2c66f837fb047d3df1202c509785c898edb5",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-026.json",
+      "sha256": "6b1d6197f98c686c9e261cea053fc5404ae5a47b005199e0e3d7f6e9df827408",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-026.sgdesign",
+      "sha256": "fc16fa919add265ebe669c516888002d3a1668f262b71c7d15bda30dae6981cf",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-027.json",
+      "sha256": "cc87ed2c40d0092ef53ea29d686deae76771df0ff2d79afc7f620a3929fa306f",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-027.sgdesign",
+      "sha256": "5f2cffbc57caf26dff9e00e35f4644b74c605ce00d0993932018744807c5fbdd",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-028.json",
+      "sha256": "46820a12f173ca74f75fa80934a681ffe4b5aac5f8f4666ca11bc5538760cab5",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-028.sgdesign",
+      "sha256": "c965600f181d79564a8c168e6cc32bd56aa2dbff94c09f01df1d178a3798ea2e",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-029.json",
+      "sha256": "80bfbb190dc06e0f3e76183aea31fd63b36cd3f1ec20f485c0414f1d3201b3c5",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-029.sgdesign",
+      "sha256": "27ce3cc98891e255bce274e361e732787c338d6b2382a899b1c8a1866a376969",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-030.json",
+      "sha256": "cab863f0f7b55a8566c5a350d1fdaed747adc243654e8995ecae872d1e5d0a1e",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-030.sgdesign",
+      "sha256": "3389c8be8b39adc211a128bc37d3a450b8f1edf52d35a2f189410ff3404f56a5",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-031.json",
+      "sha256": "c4bab271be39b9524a81afaa75e4f4158b8170ddc7b43db470fcabac3641c8f3",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-031.sgdesign",
+      "sha256": "9f7400d6ccb2f25fa6ddbf30afbef017991f73ce1627ab55d677629df05f9ec7",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-032.json",
+      "sha256": "492e950c387873b304c9adcfa89d08a927dacaed66dba24e243839e244ad2cd2",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-032.sgdesign",
+      "sha256": "ef5876025c743aaff5004e83e5641b85e53c8e4500e75f5c86200c7cb09e2207",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-033.json",
+      "sha256": "88c882e3247278e8544828af1a6b41d0013203f5970d4586d5ddd7bf040eef5b",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-033.sgdesign",
+      "sha256": "4214c6a8cd5bd5a6edd9ef72e5d0c3d41a69a712c52471728b143ce0c6257057",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-034.json",
+      "sha256": "d687250b215f5ca22231db56288ac1e8d889fb45fe396da5451e35d29fbe6f80",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-034.sgdesign",
+      "sha256": "5bcd41ae3d9f911ca6b546bea498d60b116b37f68d3f5dec95c900ebcd8fe922",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-035.json",
+      "sha256": "693ebc6b0b48041c4c1ddc6d85e71c76635b72f7f3c059a9787d081f0512f683",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-035.sgdesign",
+      "sha256": "bef159d848658d7bdcf0d6fee38c9bca7412d7cb34dd2c26d2fe9e91a4f7fd43",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-036.json",
+      "sha256": "be2e46b2cd951b4f83e25a73694b04b6cffa1325dfa06cd34824150e7cd9ccfb",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-036.sgdesign",
+      "sha256": "27fba958738de1434d47e68e8242cb4f373e08acf0662ccad906ab6278750e92",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-037.json",
+      "sha256": "3116fc5d1cfee6efcdb0f4010f51c1b303e762c046e22da81fb97326a4638c93",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-037.sgdesign",
+      "sha256": "fb78ef4c5d92fe8213fe7aa0f666e1e01edd11ec804c27889e7313ed2182f82c",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-038.json",
+      "sha256": "01ed8eeb4c9010b9a436adf6be5ca3d20bdebbae0b0621b09e2eb9648a8c9db0",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-038.sgdesign",
+      "sha256": "402505b3860ae3f9bcb62cf2b66f0e24ae27daaab19618850666b722e9c541fc",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-039.json",
+      "sha256": "deecb414214f6041ef8e1d669e1c38e6a1af5f12c47019d474b0d6f04db7f7d3",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-039.sgdesign",
+      "sha256": "68afc7268024c26c583a05f25f337139952345d8c0dce501b09eca6a5b3c6c9d",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-040.json",
+      "sha256": "a95780155d8fc9f5235c66754c1861ffb70f474e01beb73851ed5e8fa4dd2b5c",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-040.sgdesign",
+      "sha256": "b86f1108f26f7e185be16c0d836f808e1be1e7cbf9d4d075be60c1d256f8f187",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-041.json",
+      "sha256": "7a5e1d958e32fe2f0bc885c50f34c862b76b3c7ea2af155ae3500131ed8a837b",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-041.sgdesign",
+      "sha256": "9c071dce7549a68500782a58fd33d32ecd13669dd622187aba733d03e4e3852e",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-042.json",
+      "sha256": "02054ddb7268a6f1662cdfa33de757bc8b0b2cd30b7d81b22361a079d5952a02",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-042.sgdesign",
+      "sha256": "cb738df4c81e9c2ec9316aaf25d7047314eafcb47c96ae2f37d17e0cd1aabb84",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-author.json",
+      "sha256": "bca6e00ae35a70267a05b37036d678e64c4b4bd8e0a79ee92e63e4081cb0e1d9",
+      "bytes": 442
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-author.sgdesign",
+      "sha256": "c2a2445d27bdecc257c1b4c99c9e81a223db8745d1a7ff5748413d0fd323d3fe",
+      "bytes": 641
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-duplicate-author.json",
+      "sha256": "a3c1f3f7343ede1fd1f86087d12b9f32fe4b8f293c2adfdd4c3d976240316c09",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-duplicate-author.sgdesign",
+      "sha256": "0bc421a7f6f2e77e3b169328c0bc6ea39cd56a1fd4e0f7c2c80fb8a72f01b89c",
+      "bytes": 644
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-editor.json",
+      "sha256": "a07d845f5dce1eeb07aad3f0a3572de5da0373962a5db93fa4b524f4336ccda4",
+      "bytes": 480
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-editor.sgdesign",
+      "sha256": "478a0aaddb62e338f2ba606e51db95e99c334e95c4f6b9f0df3bac0b4aa32dce",
+      "bytes": 679
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-readonly.json",
+      "sha256": "8306f80fbc529f31e582ca6b11a95ac22d14b590b700fc4092142506b7068c55",
+      "bytes": 439
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-readonly.sgdesign",
+      "sha256": "29968f776f8e8bfa3d314ced7db235d48d9490c7af4ab1347a2f979b13ba5b4f",
+      "bytes": 638
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-revoked.json",
+      "sha256": "e2f24535f6f841875808aeb309fe04abd29f668bc7a6e849f0eaa325e32a4903",
+      "bytes": 435
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-revoked.sgdesign",
+      "sha256": "ddc13d116c46b360b4e692703ac29bc9f9c8be0e562b8c06d8979704ffb5b1d6",
+      "bytes": 634
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-rotated.json",
+      "sha256": "b94f9ed0bf8a43f78e3bea05d9e227a3f85ced8be4a8fa32ef0da8183eafe84b",
+      "bytes": 435
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-rotated.sgdesign",
+      "sha256": "4fe8b07d5b13fc2f325b26461198480848a1af7917ba58499c9596ac66ecc8ca",
+      "bytes": 634
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-version10.json",
+      "sha256": "f6730bf566b750b62ae7f37770b0bbbc7ba07bca9dbb69e102e3d3c09b37585a",
+      "bytes": 439
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-version10.sgdesign",
+      "sha256": "791dfe80e78c1f300ea1cedc3f08f00a451826809c8af6ccafa9134dd2e20661",
+      "bytes": 638
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-version2.json",
+      "sha256": "c10a3e7235a3d6c280e028bc32e43294345f3a294e37c1eedec0fe3d9bdb770e",
+      "bytes": 437
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/blueprint-version2.sgdesign",
+      "sha256": "360683cf0a0fa38c369990ee0e5748a464b41a70147ed7932176e1b5147ce075",
+      "bytes": 636
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/contract.json",
+      "sha256": "d843a5d4ff55ca9315930d07e55e792817741519c5ea4385f5571563b3af6b6c",
+      "bytes": 735
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/contract.sgdesign",
+      "sha256": "7c393fb7f05c9f42406d422bde7ee531c2285edbd28e220f4c79324765bff6a8",
+      "bytes": 740
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-000.json",
+      "sha256": "1ef804e060c30561b6c407dddfb3b36c3aaef2da670718d598e0768a8888c0c8",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-000.sgdesign",
+      "sha256": "09fd58b5eadfebd71b94abd955bd9e61994d7d806a0d5b9adafe6ebf28e9aaca",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-001.json",
+      "sha256": "fdedbe4263ac2225cc473207b97dbc9ac4300a5e0e3abd9404806fca4c00bcdc",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-001.sgdesign",
+      "sha256": "7f43e2869cafce7ff76e01eff2d429111d3d9e055373c290fd31ad544f74f35e",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-002.json",
+      "sha256": "4af17d76bbf077a6e885ee2b3c997143e0e836029100acc46b7011b7c6a82e49",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-002.sgdesign",
+      "sha256": "83ce13efe3acacdcac50067dabce403bb823574704e4287013e9c2e63640c2fe",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-003.json",
+      "sha256": "ca0e2c915f1ed3e43df3817601626f0f297b3fa39b2f0eedbb5680bcdb1c4cb5",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-003.sgdesign",
+      "sha256": "857553f6fc3bd8a44a131a171433628139a782ea5336d0e069723a696cf32a70",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-004.json",
+      "sha256": "703171916b6ce9ba52b4c3b93136f07521788e3ba259517991c51ceb4ea4eedb",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-004.sgdesign",
+      "sha256": "a5a5e716feff2e23fc7407e4dfe7ae867214faae6a8c3f01cc78d3169c6283d1",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-005.json",
+      "sha256": "3ba8545eabb7b36f1ad84dc3abe3fda87d34a6894bdb0afd2e5ccac79ed988f1",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-005.sgdesign",
+      "sha256": "b7b637ac3bfbf1a6ddc5995b583396d524686969ebdd9b44c4c475b1a71fe3fc",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-006.json",
+      "sha256": "77946697e55fd7edd47401dacd1e817729dfc2e511b3793532a346163c2decb5",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-006.sgdesign",
+      "sha256": "c59129056e82297bf4c48ea33f5fa6022405bf4eba0f48acfad3dc64e0c09509",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-007.json",
+      "sha256": "5e4dce74c4896b10ba31c1916b89858d6be0c02a4257616d7d00d64d17728100",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-007.sgdesign",
+      "sha256": "085874c808d382207c44ef6a4ba2b02a79a1119b00f47c5d1df297a1629354c4",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-008.json",
+      "sha256": "2417529ba99a36f9dfe167860b735c398e7184f8acaa74ec26076c2e28c571d0",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-008.sgdesign",
+      "sha256": "7be0a91e65a7dbec3accfba3c839ab3387a9b88f21a8f6cdb4fffece933f2e4f",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-009.json",
+      "sha256": "f3ed911189c486a1309650a4ee4b1fff53166cf7d6009bd810dba7a3896b21e5",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-009.sgdesign",
+      "sha256": "49a36362a8036a12cae43f8dcdd00b5f767cbb551b15b8f09a6ed0e9bec648e1",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-010.json",
+      "sha256": "9ba549859e947c0fef4dd2d9125728a2e0be4e5b207cccb1e33bb1c47f4149ef",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-010.sgdesign",
+      "sha256": "eebc12568e3a83d50237021caaae6c7c22c8f302f6497d22676c2eee775ac33c",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-011.json",
+      "sha256": "bb0300b4808110d290a6102b5ae4ab93510ec3b7caf3f20c3dbc95c9b92dbccd",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-011.sgdesign",
+      "sha256": "e23576bc3079adbdf7f2774a9b6eb5ed327c18df303182b0776d469e048ce3ce",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-012.json",
+      "sha256": "03be21aae927b2840889313a3b184911375c12f95354c880445a089da6a0c1ea",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-012.sgdesign",
+      "sha256": "b2b20b34f91f186e40bbc46a362fe0b7df50bd731d5bb34f566204fa42c1ebfe",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-013.json",
+      "sha256": "652072586aeed12df66ed9af73e9e066c57a7027b1fef8126b70afe9b673aaee",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-013.sgdesign",
+      "sha256": "10ce677ccbf729d870ae7fd78c6c5d555f681fd7f1374dbfa2e4c6653e35d3e7",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-014.json",
+      "sha256": "5f3f4fa212aa57bd07078751415f10e533f0f6182be7eed1147bae257acbf0f4",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-014.sgdesign",
+      "sha256": "4d304da7641b36d5a409edbdb3d56dac0ac387e72e0381a16470fc3d2fa77968",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-015.json",
+      "sha256": "4386daee873a02951d6e60e3f64f0331c342cb74ca31f67dff906cb7989388e9",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-015.sgdesign",
+      "sha256": "a8b13222f7a2597550056938a60a2e8ec63aeb0f42e906a256cbc1d4f775015b",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-016.json",
+      "sha256": "81da081c9f1a29d53f04c7f43d9e5af0d50c84ad940855c01601ef7ee5166b02",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-016.sgdesign",
+      "sha256": "90134c71366a4bd667690430df24aa4ec42bd7c9792fd4b7f46e2f9e455543ae",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-017.json",
+      "sha256": "e878b897a3b192b47517b7ef7a84ed978316819a25b986f3ecc10cedd32c7cdd",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-017.sgdesign",
+      "sha256": "d6a9cc3a24b701e33e10094027ff9a738a1bba7d76ee51f74c10c786d64b3cc4",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-018.json",
+      "sha256": "ca67024880ba6f0ddd6243a1cd2011d803c9061444e34b462513b94e32a430fa",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-018.sgdesign",
+      "sha256": "ef758b1f108797f04db504c6e9e98cac497c98daab4e33a85de8053fa73ab778",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-019.json",
+      "sha256": "9bdd580187ec36aae35f406609f29f4f66febf4cc8a15f75816ffc00c211e7f0",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-019.sgdesign",
+      "sha256": "9976f6bc008b492c8203029f342ac001381371a7c282fd9e8fc982b9055b9365",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-020.json",
+      "sha256": "31af486d107172f756d51f098641ad49388cadfc522253d296e04aff2ba39a44",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-020.sgdesign",
+      "sha256": "78838a2b55f327231203cdb8ccbdbc90597690e9235753b9b42545f314c3b2be",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-021.json",
+      "sha256": "ae45945e11b812caa53cdbd0fe742f72c64ce9fa85dffc27b5b48d14a9381c8a",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-021.sgdesign",
+      "sha256": "f4eef2f5be8019a4424ef1ee52e8cd60ecd77a8517364f877952ee8488c6e5fd",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-022.json",
+      "sha256": "99d32207a97b6bab074d1579b062b04c3183b7d7927eca5a65b48dc5d5ffa313",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-022.sgdesign",
+      "sha256": "44e742a0d7f2b8beebac0d55a652ee0cc19a464aa064b764a325af5557fb37d0",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-023.json",
+      "sha256": "6b9d9d6525b870605ffcbc579770df2be71619830e1ade831df51af9b739e8bb",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-023.sgdesign",
+      "sha256": "93e55e3c514c63141800a2d5d1d40389b179d63f4d6a715dabfadb26f452e360",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-024.json",
+      "sha256": "0a3a23ba624cf4254b527c0187132c8e1df8caabae4ba04cee35dc9914f208ac",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-024.sgdesign",
+      "sha256": "6b9b2c494e327803fab28af6dc3a037690d04cc5419186ad192d6bed0facc50e",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-025.json",
+      "sha256": "d79cecc5279ed5695a11769a17552efa9abca9f17f83fc2aeeab3cc1d8a7fe09",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-025.sgdesign",
+      "sha256": "7a12630e5d30f01abeed39d7b5b155ebcd088e093c82b5f5194e4348d7a98112",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-026.json",
+      "sha256": "a19a709be27de3cfac93dad181352952eb5ed3fe81e55a414408c13479674bc0",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-026.sgdesign",
+      "sha256": "a9616ff77e5e1762d5ce8f72cfa382bb918dd1a7b080ee70599e145d953a8d35",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-027.json",
+      "sha256": "3ea7ab09526f34a955e9c3258b943349b82677cb8a894cca26174956553d16ef",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-027.sgdesign",
+      "sha256": "e9642d4eaec0e78b77f72f8c5f838de27e093bdb48daaa770a5be9beba14e2dd",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-028.json",
+      "sha256": "20859b0ca9acc310015e1290c23fce2c47829b6be20b29396867d71b36995be4",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-028.sgdesign",
+      "sha256": "e877af45be3ad6cb0cdfd1aca8bea13dd5755abdc316423780f0a6fe83d06b8e",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-029.json",
+      "sha256": "ca2fd0e8d68e0a6caf6e9c5768b1cbd8258e8717779a8ac8acd03b7b97a4a3f0",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-029.sgdesign",
+      "sha256": "b3e65169839feb47c86c9d2e2ffb3c7ea3eebc3ed4bddf613c530bc04a59ceca",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-030.json",
+      "sha256": "99ac6296e0d145731aa145d77afd10a482d945b7053437a00ce9857bd2a04619",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-030.sgdesign",
+      "sha256": "90212c30b8533dd7da113730640be669d3a7852133e5ad76e8cd4b4f8ac70ad2",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-031.json",
+      "sha256": "d849821f92e86c583bc0f681df5ef95e1e7f1b76868d7420bf955ae1a6099110",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-031.sgdesign",
+      "sha256": "895764d9fcd2483c1b57376dd18eb7edda5a8b3e687ec9fee017b76c720f459f",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-032.json",
+      "sha256": "cbd368143120daddb79306b73f4fa7b4ccaa68197fe7f665d83858b3b779f7df",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-032.sgdesign",
+      "sha256": "828ee506308238903eedb1456ffe4fd088cfda098e18c4c5b56e0d6990fa1ec8",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-033.json",
+      "sha256": "71ead7d533b398bd11f46e1b003431675198b95af376c7b2947ed8fd830c669b",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-033.sgdesign",
+      "sha256": "dc70c635e61b57268ebc0a5a4e4e651e60e8753f0c3de9191cdb2d03f9921aac",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-034.json",
+      "sha256": "cb7e89b6b1775d290c258eb5341a92d226bbc55873380e68ef0ca89c8c93c020",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-034.sgdesign",
+      "sha256": "f2e19efb63f44c05001118f39ee3b31c8fc147294dfc7fbbfb42a43b38704987",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-035.json",
+      "sha256": "7d669f00935dac883c3f6cdb4f0d0a7356008c27553e95083232fc9b004131ff",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-035.sgdesign",
+      "sha256": "50f9c3d3a592d3e52e36d71217c692bda46b7cfb05fb0c80421c4ac6becdf456",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-036.json",
+      "sha256": "25202ad6580e4c7b51d9ffa2a23aaf86dd651374599c7e864adf9c222dbb05b4",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-036.sgdesign",
+      "sha256": "e99f2ccbb98e3104f5936f71f00bb4109c7c5f998dc6b7d6da78ce6c268d61f9",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-037.json",
+      "sha256": "fbe8f8f3aed9eb281ca89dc6e3b37492c7e28c2e57b79554cd32f1973bac8160",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-037.sgdesign",
+      "sha256": "3738f0dadc9db4ce0fd326d8d1fe39a5fd964e879d01541f300aaef825a93692",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-038.json",
+      "sha256": "9d0156b5ab0568b1664b9da84f02dd38f24de5b5f1f465144e633454e1eb9e74",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-038.sgdesign",
+      "sha256": "6deffc7d278d8083d37a189fecc538ea8560ade6328b12c8dbbcb62eac8f94bd",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-039.json",
+      "sha256": "a95966d09be830d3b202f6dcfe53a775029acd12e5b6d6bdb291fe38b2d1ba57",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-039.sgdesign",
+      "sha256": "20db608d4e7ed07087066122574808e6a19b6299278af50accf901d50b610a4f",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-040.json",
+      "sha256": "29561a363ac342064a7f4471de7b5f08921215a157ab2e3ca44b79754e3058d4",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-040.sgdesign",
+      "sha256": "5f77967c7605d5e5264b688e5924549a958876f93d343023da1a3a451d4f9a80",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-041.json",
+      "sha256": "3289d98eac07824b2e80bdc0574f20e246a15908b4e4b155b5bea8c061005f9a",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-041.sgdesign",
+      "sha256": "f034b5f5f74f2e5adfbe99284b0f1e3cda6c37c475b302e38406e9c3d4bb228e",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-042.json",
+      "sha256": "90f43ddf4371296fc850ddb12c4a7c4bff4b4f3780f9ca2733a548731409212a",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-042.sgdesign",
+      "sha256": "969b3cf60afa12ce362eb670b5cd5b757ee06e408f14520f435fbed7f2fc42dd",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-author.json",
+      "sha256": "bc1d0dde36e06262c7ac6fe23e9dbbe29c9b731c06e12e1423bfde45a03228f3",
+      "bytes": 477
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-author.sgdesign",
+      "sha256": "958f63b0d6db094b8d941f3067c2be1a0ab77d38a71f94f558953e9227ae7a5d",
+      "bytes": 676
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-duplicate-author.json",
+      "sha256": "2ab212411f9a1285cb2923d0e3e00106a756e9b89c78a843cb03034aa76a4c62",
+      "bytes": 480
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-duplicate-author.sgdesign",
+      "sha256": "1da6028e7d8adaef67e0728451451bbb7014eb84a722f297710c1c31ad3631e4",
+      "bytes": 679
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-editor.json",
+      "sha256": "f40cf0bae305f73b2c1d1ef8b13c00049ea2ba99c4fb758a021cf0f328ef7d26",
+      "bytes": 515
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-editor.sgdesign",
+      "sha256": "2d047aeaace37b8fef52cc4a5501e99e57696bef579c0d5df2519640ecf02272",
+      "bytes": 714
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-readonly.json",
+      "sha256": "da4bb8d82283b6e2b02921c0ebaf334a5e5db230aaf8ad56dcef456e030928ac",
+      "bytes": 474
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-readonly.sgdesign",
+      "sha256": "ef51575f4a49396305d11993d48afef4673719885d1f068eae87ec071aea7399",
+      "bytes": 673
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-revoked.json",
+      "sha256": "b2d4ee9ca398574d7f92460f72a9a276111f77f35874c90e80189e9b0a632cac",
+      "bytes": 470
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-revoked.sgdesign",
+      "sha256": "9e499f30fa15114037c3ebc9f50b450ea3cfdec11ca8e9ca703aa17d2f4184c4",
+      "bytes": 669
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-rotated.json",
+      "sha256": "c21a56576556873daeed297c67e2ba94ac568566edfd64600f4136f3de487701",
+      "bytes": 470
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-rotated.sgdesign",
+      "sha256": "5b2b59e374f816160bb1d937a5c080b30c630acd38d68f28e3986087d2536442",
+      "bytes": 669
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-version10.json",
+      "sha256": "060f6136f3e80e2deafb9acee3a914e0754d4de15baa1f86494f8cbac4c04b6d",
+      "bytes": 474
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-version10.sgdesign",
+      "sha256": "aace8739358f30e436b9dedfd5dfbc218e4933ca3dae390b1dbf51cfdb315e27",
+      "bytes": 673
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-version2.json",
+      "sha256": "1c335efbb0fff959e80fe50968400a3837f7154f880431c9782f57149564afa0",
+      "bytes": 472
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/program-version2.sgdesign",
+      "sha256": "47388305bae5610278bbbe7f910a40de753d862afa45ff6c1d552b58910965c0",
+      "bytes": 671
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/protocol.json",
+      "sha256": "49010da73b5f3162a812bf72dc1d91268502783235d6281c27fb2b3b1fdbd979",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/protocol.sgdesign",
+      "sha256": "6b8a6aa1a42dc3f02a1ef4f88007378a65dffab239319043c359db0528b881e0",
+      "bytes": 626
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures/publishers.json",
+      "sha256": "bc089018a95d5969d9654cde6e94f3237b65073c46ab5803d708e65df09f854f",
+      "bytes": 263
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/fixtures.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/independent-review.json",
+      "sha256": "da8010d8494325e8363b3e30fda6388adfd63241bf83dd8e3648b8962399ea50",
+      "bytes": 159
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/result.json",
+      "sha256": "ce3fc59e7152da6e3a6f6eb7ca4db7f92c72253d006d7182b910069a8fa8c1df",
+      "bytes": 2492973
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/runtime-script.mjs",
+      "sha256": "7fbfb18dce592dd485d0056232d256c6d83424a88de98efb7f7bba7dc79dc708",
+      "bytes": 25529
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/server.log",
+      "sha256": "9edb1e42003690309156c0e5e378802361105e170456eeef78bf771a691181ea",
+      "bytes": 46521
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/worker.json",
+      "sha256": "b39025b01615e44e625c10fe12966fff635a33dc77154518a2eaf4cc27a22af0",
+      "bytes": 943
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/folia/worker.log",
+      "sha256": "3b74a6fbfc47c2a2bf156cb74134460a3a1b224d80f4351c33c573ba9b57403a",
+      "bytes": 318
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/independent-review-initial.log",
+      "sha256": "545088c176eb4710c08da30a748d07226cd1fa5ffaf263f4d643583459ed8762",
+      "bytes": 598
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/java21-signing.log",
+      "sha256": "311812ca013dea73784e2e2f2f7539f1d097356cf3747ddba4af24f7a97874de",
+      "bytes": 32889
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/java21-verify.log",
+      "sha256": "a22a14e439348e1661e335b57f111bab38acbff32bdd1e76014f96b13bee97c9",
+      "bytes": 35088
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/java25-signing.log",
+      "sha256": "5fd7cb3dbda270eeae38bc9a5714ee74ba81b238294603fe98ff0309707f7588",
+      "bytes": 32896
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/java25-verify.log",
+      "sha256": "12f97be63ea4e9998c68fcc7183ee1baab09e39852ea5eb1e52c7a993a4d2d07",
+      "bytes": 34600
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/node.log",
+      "sha256": "e91a39d6af8be2ec059ae4cc9a3e5ec7ba88122fcb1f5324515902ea75323ad8",
+      "bytes": 10641
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/checkpoints/editor-blueprint-after-restart.state",
+      "sha256": "4360ff35175f6f6a1157d9c9ab3b602a5d33e400705b3c9de2b5c3140509b77e",
+      "bytes": 2021
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/checkpoints/editor-blueprint-assembled.state",
+      "sha256": "6d613da8f2ae1f492afb6c39f0fcfca7c64a73fa27d0aab161d65576ce262774",
+      "bytes": 783
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/checkpoints/editor-blueprint-cloned-saved.state",
+      "sha256": "4360ff35175f6f6a1157d9c9ab3b602a5d33e400705b3c9de2b5c3140509b77e",
+      "bytes": 2021
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/checkpoints/other-program-after-restart.state",
+      "sha256": "ffb28aaa4f1b99d35ff2e7ba36ecd579b3e94c2b14ae608e34ef1ea697b7ea34",
+      "bytes": 2089
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/checkpoints/other-program-cloned-saved.state",
+      "sha256": "ffb28aaa4f1b99d35ff2e7ba36ecd579b3e94c2b14ae608e34ef1ea697b7ea34",
+      "bytes": 2089
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/checkpoints/other-program-run.state",
+      "sha256": "98e6a96113a1f759467682b61f0b13ad18e7fe3c31c153355c14c9af5375f2ac",
+      "bytes": 2998
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/commands.log",
+      "sha256": "897488b8a8c8cd99f14e29625873dd4381fd5e15c7098c90cd57a6062171c7bc",
+      "bytes": 88439
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-000.json",
+      "sha256": "bbe81539a47a7ccfec636b0a674016df94f0fc189d97d0f25a3b147e2a4637a3",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-000.sgdesign",
+      "sha256": "ec8e371d36b32feb6b2e4f4b0e1366eb5571ce874746f489c02ef66ec4dd1a83",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-001.json",
+      "sha256": "d81eaedf2078b8e7d1c5a029154141d8413b0afff654af60d1b4a94a09c604fe",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-001.sgdesign",
+      "sha256": "36102ecfef3060d31efe5046c9715f45a92c86bd8f2f7fb47b64b292d91d4c73",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-002.json",
+      "sha256": "9779434615d72f135ae4e023473bf8c3ad806527442167b43284b9154b6ac392",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-002.sgdesign",
+      "sha256": "221c3ea3786d2cbc5b59c651ff067f32480eb18e6560d8b0caac2ecf83867f0d",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-003.json",
+      "sha256": "89dcd7603012000c7cf905a923cf1c723ea45ecb31483ce3678d38dbbcf8b1fa",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-003.sgdesign",
+      "sha256": "6834c00e4938c3f3f1b4b3e29a9d7d1542b84c4ec4ab7ba82b863424451e9b3d",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-004.json",
+      "sha256": "6425692698b89a038dd96a9e31c7e2efa93e8cd816e1193e3462942609345ca7",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-004.sgdesign",
+      "sha256": "af59ea03cf0697861a475da8cab4bb91f840fc3ce6beada2958246fbbddff314",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-005.json",
+      "sha256": "9790bb9397236811dad1478be7332f12bd2782c19f4d535283c41f48e03046d4",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-005.sgdesign",
+      "sha256": "31122e6eb11c37d6a3a371fa37432629692d0707e88dcc5fc443c3262c3944c6",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-006.json",
+      "sha256": "9a793b653ea8acf7d9673a347f2c94b72f4cb38b58d86f72a9291636a2cdf465",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-006.sgdesign",
+      "sha256": "073f7495a07b20822258fed7706332e745d8b9167e6f24d72d626c9ebe12be9b",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-007.json",
+      "sha256": "b6207a8f79f3fa349d29fc19e2af736a3746ed59de9259ba9e425c3191443aab",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-007.sgdesign",
+      "sha256": "639431b029177f2257037fc18321b1c2aabad82ac7c9612f1c25bb52b17d63c3",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-008.json",
+      "sha256": "1ee45a70d03e223b95f816cb8dcb6108a3fd00fcb4e9c5ded2e5e6a4aaea625b",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-008.sgdesign",
+      "sha256": "480b89f9792c88b0bd395389aa2489c4506d286e64d1bf817d96ce1c5a3ef7d7",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-009.json",
+      "sha256": "70d9ccad2cbe27dfc38f670d33a7cc4dbc40bb5e41d9495a8906e3efe796c291",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-009.sgdesign",
+      "sha256": "b032531773dadc52d39dabdc1d5f98aa379f90ed18c9d35371183a904424c7ed",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-010.json",
+      "sha256": "38b0602285fe83c2ee56a52af335f4d9f84ed3f86d18d8f109cd09f9f3ae14e9",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-010.sgdesign",
+      "sha256": "f46b3c79ab44a6f8b5ad330043b58078ca77779c65c71f9e6be409866aeefd94",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-011.json",
+      "sha256": "7e1e357754eb15aa5298292f360314a922ef55c481ab3d9c969d00bb9d6c2d37",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-011.sgdesign",
+      "sha256": "c63677e2f29975a4e75ab7688eec5968dcf381d90f4c5260c55112622d178fe4",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-012.json",
+      "sha256": "d2c7217ffedfbc236d5443c6595ad6b7eeb44134eadf12794d17673ebffe201a",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-012.sgdesign",
+      "sha256": "2fac527b3445dc9c4d2636355e1a41195693006d2575bc06f3c32703a06a269d",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-013.json",
+      "sha256": "f38c72e8cfcec4faabadce01f2fec5ab22097185186b27e343150d38cd623ebf",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-013.sgdesign",
+      "sha256": "cae44b861c232a0313ae77969796b6e1897c65e70874f68758dab8074e87c317",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-014.json",
+      "sha256": "7f0211b3348d5d300f3fd840b7ab0babe9f3dbcb60ea02545d4e30487dc2af1c",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-014.sgdesign",
+      "sha256": "f350b93a3eb867da2c9ef13f7df3e6e1b3bb3ab9adbdac4c8f22b4ad1d2646d9",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-015.json",
+      "sha256": "a4ef7f20ac34673130c53ce93c19e31392f9cec685e26f680329a8a90495be82",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-015.sgdesign",
+      "sha256": "1121b0998b5a91f0b870acf140dee3262900e4a1b8d7c3f9560345fe22ac2899",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-016.json",
+      "sha256": "15cece8d22f1e0c5fde5ebbb10e1327fba9c2f1bf614416da326fecba44bd4ba",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-016.sgdesign",
+      "sha256": "730ea35b1e43f1f0e1f617779aed358b92ba2c1d5fd46c99f3e361fc1c51b1fa",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-017.json",
+      "sha256": "7ac458f3661029bb2b13619b6c4bd824c0801da8a9694ae7f74e897044a3ae88",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-017.sgdesign",
+      "sha256": "d487879aaa495363fe5299f00e15cb6a8f80d2da558e3c9bc95cbbe8a03d49c9",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-018.json",
+      "sha256": "76c451735cee597b854796341106aa55f78edf6df423ea0240eafa9e1b5859af",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-018.sgdesign",
+      "sha256": "1ef8590fd4e58d1bd439700ab8a9140a7559f6ba642c6fc98f1b5ecbde988080",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-019.json",
+      "sha256": "14d86671ffb7f0dbf469adeb28a0bdf0b55480cd85439ec0a7f9e76f65647af9",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-019.sgdesign",
+      "sha256": "db139ca7a3f63dbbc61508e389cb9cdcdd80e60f8d5d4f714b3d6e8f2df24c74",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-020.json",
+      "sha256": "1bc445e1eccb39ba36cd147bf6a0c14f4dc6ece743f7fe74bfd5377f103ae21f",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-020.sgdesign",
+      "sha256": "0703c8b848ce40622a82d031ed3e39d95b2b2b0d6e2ab70ef2e1b8824613e614",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-021.json",
+      "sha256": "28b953f8e83019f7e44f3d4729eb967ae6f0b1a0529e7a8a73ddf4264787fde4",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-021.sgdesign",
+      "sha256": "f9a5ac8d3ac86da2858bb423247b6564bb4a181e06f835244f0c4e0e8ad04c19",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-022.json",
+      "sha256": "970101d1eec6c7ec574d357ff38b83dce4032c029da85b1cf69585f6ed35c808",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-022.sgdesign",
+      "sha256": "5b2b4c837e29e13e150a899d595f71d9f8f29d6ed0dc68929d4273606d90fb6b",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-023.json",
+      "sha256": "4d155066a31e7438019db54536a8d2f924958257471a3c8bffb650e94ad34463",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-023.sgdesign",
+      "sha256": "206520b321aa9cde37d38edd4ab661429e4f9959d9e38847778043032e322756",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-024.json",
+      "sha256": "51a9ce20e20fa2949f061653d9f391b0356c298afe590edb99ad2d409b7c6656",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-024.sgdesign",
+      "sha256": "e4649c13ce8553911bf5bc9cd0d8e3530d04d2cfdcb0941e5a57ca72b47f7b8b",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-025.json",
+      "sha256": "6d84e0559cb3ca6af43c497bb0ad1a782f8d5224577a34a87ff52da5642018e5",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-025.sgdesign",
+      "sha256": "cbecd080291c64f7007b5540bb43a260faaec1b6903f99368206b5af71c6e868",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-026.json",
+      "sha256": "6b1d6197f98c686c9e261cea053fc5404ae5a47b005199e0e3d7f6e9df827408",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-026.sgdesign",
+      "sha256": "51ad7af5c49ca265e3408609ff9c0fbb14900cdfc04f2c1b843f3b7355701c6c",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-027.json",
+      "sha256": "cc87ed2c40d0092ef53ea29d686deae76771df0ff2d79afc7f620a3929fa306f",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-027.sgdesign",
+      "sha256": "03dc54f66bc42d8c32ddcab9da404122b27524570d1f4207433f11e67adb271c",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-028.json",
+      "sha256": "46820a12f173ca74f75fa80934a681ffe4b5aac5f8f4666ca11bc5538760cab5",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-028.sgdesign",
+      "sha256": "122cfa1fefda412bc9c0bfd4653ae27c0781ed5f7cf6cc0cc4de0a0b4d9d1b65",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-029.json",
+      "sha256": "80bfbb190dc06e0f3e76183aea31fd63b36cd3f1ec20f485c0414f1d3201b3c5",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-029.sgdesign",
+      "sha256": "9df9165147ee5ffe1b7cb8394bb9c43bee9d6aa3c9ac99870c0ede85dea4106f",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-030.json",
+      "sha256": "cab863f0f7b55a8566c5a350d1fdaed747adc243654e8995ecae872d1e5d0a1e",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-030.sgdesign",
+      "sha256": "4922f898bd9a7e804818ea486075ae973047927451bbc2a014596cce19789bec",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-031.json",
+      "sha256": "c4bab271be39b9524a81afaa75e4f4158b8170ddc7b43db470fcabac3641c8f3",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-031.sgdesign",
+      "sha256": "5292e81ca0a0baa7287ea23caffd54d11d5548058acc394f82059cac215f1b15",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-032.json",
+      "sha256": "492e950c387873b304c9adcfa89d08a927dacaed66dba24e243839e244ad2cd2",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-032.sgdesign",
+      "sha256": "cd2b3fcef2e69952cae4d1736eab6ed18f90705418e5e588b53a82949f84123d",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-033.json",
+      "sha256": "88c882e3247278e8544828af1a6b41d0013203f5970d4586d5ddd7bf040eef5b",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-033.sgdesign",
+      "sha256": "ebdca5ec617aa5f8dbeef49b3e174b8c7bf812c5b4afed9f1bd65aa6505dab5a",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-034.json",
+      "sha256": "d687250b215f5ca22231db56288ac1e8d889fb45fe396da5451e35d29fbe6f80",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-034.sgdesign",
+      "sha256": "371dbf7246ffac03027258bf07c3b6bf7c71d474dadcb7690e73f0d76cbaa18c",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-035.json",
+      "sha256": "693ebc6b0b48041c4c1ddc6d85e71c76635b72f7f3c059a9787d081f0512f683",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-035.sgdesign",
+      "sha256": "dd6f2c9d844f576d91ec94d4a86fb2e9690800abd1ef043e33cb33db93b24f92",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-036.json",
+      "sha256": "be2e46b2cd951b4f83e25a73694b04b6cffa1325dfa06cd34824150e7cd9ccfb",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-036.sgdesign",
+      "sha256": "c3779409494cccc8bbf48ee2c114a4f428a9b925be2f5a04591b27a301a04502",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-037.json",
+      "sha256": "3116fc5d1cfee6efcdb0f4010f51c1b303e762c046e22da81fb97326a4638c93",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-037.sgdesign",
+      "sha256": "f922ef57de79a5f9a07d6fc41e2d534843fe92d1d47cd259861ec2d20a14644c",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-038.json",
+      "sha256": "01ed8eeb4c9010b9a436adf6be5ca3d20bdebbae0b0621b09e2eb9648a8c9db0",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-038.sgdesign",
+      "sha256": "d94e8fd7fef2f8f4b609344221bca22dba68bb23bbfcac26a369adb50c48cf89",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-039.json",
+      "sha256": "deecb414214f6041ef8e1d669e1c38e6a1af5f12c47019d474b0d6f04db7f7d3",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-039.sgdesign",
+      "sha256": "51c72bd4b54294b503d5ef812b3ba81be78d0dc5a0e1b52a87903b61b520af54",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-040.json",
+      "sha256": "a95780155d8fc9f5235c66754c1861ffb70f474e01beb73851ed5e8fa4dd2b5c",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-040.sgdesign",
+      "sha256": "d138017b93c4883fca86d44cfafbe49cdc163d790a861f7117f6152c5097be17",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-041.json",
+      "sha256": "7a5e1d958e32fe2f0bc885c50f34c862b76b3c7ea2af155ae3500131ed8a837b",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-041.sgdesign",
+      "sha256": "3764c4217a403c71ec5ab892c12a8b284592fbf33cb7834442893db20fa1fa50",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-042.json",
+      "sha256": "02054ddb7268a6f1662cdfa33de757bc8b0b2cd30b7d81b22361a079d5952a02",
+      "bytes": 430
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-042.sgdesign",
+      "sha256": "f350d3453d7db90fcc30aba2e553ee88ffb4af094d73577ae4747d6294039bd7",
+      "bytes": 629
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-author.json",
+      "sha256": "bca6e00ae35a70267a05b37036d678e64c4b4bd8e0a79ee92e63e4081cb0e1d9",
+      "bytes": 442
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-author.sgdesign",
+      "sha256": "5587a6fb9cfe7c63f6bd2c0fd550bbe88911f2e2ba9a6c55dc24f76b4af1f319",
+      "bytes": 641
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-duplicate-author.json",
+      "sha256": "a3c1f3f7343ede1fd1f86087d12b9f32fe4b8f293c2adfdd4c3d976240316c09",
+      "bytes": 445
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-duplicate-author.sgdesign",
+      "sha256": "c8081a6e3f9a29dfe56de58d4525de7ea2838d36a1abcd7e4e3aef4cbe9f1eff",
+      "bytes": 644
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-editor.json",
+      "sha256": "a07d845f5dce1eeb07aad3f0a3572de5da0373962a5db93fa4b524f4336ccda4",
+      "bytes": 480
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-editor.sgdesign",
+      "sha256": "06f67424d0d25f9bcd6090df5865200743b1b9904ed370737bed4593c84b06ee",
+      "bytes": 679
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-readonly.json",
+      "sha256": "8306f80fbc529f31e582ca6b11a95ac22d14b590b700fc4092142506b7068c55",
+      "bytes": 439
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-readonly.sgdesign",
+      "sha256": "068a58639d421b4100b5bbff6bf35a6a560e6e184130c6136fa44ee2dec0caaa",
+      "bytes": 638
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-revoked.json",
+      "sha256": "e2f24535f6f841875808aeb309fe04abd29f668bc7a6e849f0eaa325e32a4903",
+      "bytes": 435
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-revoked.sgdesign",
+      "sha256": "7b027684e213cc25bef1b98dffe37c433c17ee6161a68ded91cc0443b77bd708",
+      "bytes": 634
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-rotated.json",
+      "sha256": "b94f9ed0bf8a43f78e3bea05d9e227a3f85ced8be4a8fa32ef0da8183eafe84b",
+      "bytes": 435
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-rotated.sgdesign",
+      "sha256": "527d9f90e0e212954fc6e71ac4d465a94b2d0b039286fb154d69e79032c284e1",
+      "bytes": 634
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-version10.json",
+      "sha256": "f6730bf566b750b62ae7f37770b0bbbc7ba07bca9dbb69e102e3d3c09b37585a",
+      "bytes": 439
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-version10.sgdesign",
+      "sha256": "dbc17e8aec9ae6fe7b6b3f24e59e6b6b4909c6120677bc85c3e600ef3d44b153",
+      "bytes": 638
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-version2.json",
+      "sha256": "c10a3e7235a3d6c280e028bc32e43294345f3a294e37c1eedec0fe3d9bdb770e",
+      "bytes": 437
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/blueprint-version2.sgdesign",
+      "sha256": "7f79de4e2715b0f178b87ded58ff6d601ec8966f3aa2cd3b347b33c40517ca59",
+      "bytes": 636
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/contract.json",
+      "sha256": "d843a5d4ff55ca9315930d07e55e792817741519c5ea4385f5571563b3af6b6c",
+      "bytes": 735
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/contract.sgdesign",
+      "sha256": "1f3c39bad3f9e9a8f934c12aee7451695f3ae9a137a513a750719dc283aa71db",
+      "bytes": 740
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-000.json",
+      "sha256": "1ef804e060c30561b6c407dddfb3b36c3aaef2da670718d598e0768a8888c0c8",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-000.sgdesign",
+      "sha256": "f88d6dbd35c1387369fa628c084c90b1bfd4e31b9887871af3c4631872e12d25",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-001.json",
+      "sha256": "fdedbe4263ac2225cc473207b97dbc9ac4300a5e0e3abd9404806fca4c00bcdc",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-001.sgdesign",
+      "sha256": "94c643a12879b356bb11e1f04c23f7ccdf61713d63cad4c28d482d5d01933b3a",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-002.json",
+      "sha256": "4af17d76bbf077a6e885ee2b3c997143e0e836029100acc46b7011b7c6a82e49",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-002.sgdesign",
+      "sha256": "3600acddeb3099a5c188caae83b36d1a7733c594006aba7fb9ce5311e5c1a7b4",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-003.json",
+      "sha256": "ca0e2c915f1ed3e43df3817601626f0f297b3fa39b2f0eedbb5680bcdb1c4cb5",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-003.sgdesign",
+      "sha256": "ba2ab612f9f7ece71727d23e9f03c132dca88efa420aef2c4c9b1c683ebf7172",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-004.json",
+      "sha256": "703171916b6ce9ba52b4c3b93136f07521788e3ba259517991c51ceb4ea4eedb",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-004.sgdesign",
+      "sha256": "0e05fcecfa8335d2d08b27318d2e89f6e6e330bf375bbca12af753c8df79eacc",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-005.json",
+      "sha256": "3ba8545eabb7b36f1ad84dc3abe3fda87d34a6894bdb0afd2e5ccac79ed988f1",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-005.sgdesign",
+      "sha256": "bb89a8d3ba90bc8d37dccb2f58e63d6118224c265a10cc5fef4040fc1adf69d3",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-006.json",
+      "sha256": "77946697e55fd7edd47401dacd1e817729dfc2e511b3793532a346163c2decb5",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-006.sgdesign",
+      "sha256": "2f470f29aa91935008ac3a0df35cc180997deb808f7ee4f29a8bfc9cb0463395",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-007.json",
+      "sha256": "5e4dce74c4896b10ba31c1916b89858d6be0c02a4257616d7d00d64d17728100",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-007.sgdesign",
+      "sha256": "e4fc64f5c183fc99b22591632b3be6a605e971bce36bc99abb9842ecb4400391",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-008.json",
+      "sha256": "2417529ba99a36f9dfe167860b735c398e7184f8acaa74ec26076c2e28c571d0",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-008.sgdesign",
+      "sha256": "9bb6949910be6c363d14918abd7683573a1c88e4192bac7baa84be0cd8808a45",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-009.json",
+      "sha256": "f3ed911189c486a1309650a4ee4b1fff53166cf7d6009bd810dba7a3896b21e5",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-009.sgdesign",
+      "sha256": "1ddc01215f126640847826823f30f0c94f19dd55e2a40d2b24fc2cadd0da79c0",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-010.json",
+      "sha256": "9ba549859e947c0fef4dd2d9125728a2e0be4e5b207cccb1e33bb1c47f4149ef",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-010.sgdesign",
+      "sha256": "0853c4cc805549b7c68a049e6421a5fdbc127c8435014876c9c375b9da76fecf",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-011.json",
+      "sha256": "bb0300b4808110d290a6102b5ae4ab93510ec3b7caf3f20c3dbc95c9b92dbccd",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-011.sgdesign",
+      "sha256": "9ca40fc1ddd581333b0c65928ddb4df8a30b08d82781cd9685c06699379e7ce0",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-012.json",
+      "sha256": "03be21aae927b2840889313a3b184911375c12f95354c880445a089da6a0c1ea",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-012.sgdesign",
+      "sha256": "75cbd2ad62b8c7a9187efe92f2e6fee44ffc662770f7e499c33a1fd8e399ec58",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-013.json",
+      "sha256": "652072586aeed12df66ed9af73e9e066c57a7027b1fef8126b70afe9b673aaee",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-013.sgdesign",
+      "sha256": "d19e0b9a35fae7da07b0d1bfeadb8d50b441e6b58c9be742cca6d2a66fe37dc3",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-014.json",
+      "sha256": "5f3f4fa212aa57bd07078751415f10e533f0f6182be7eed1147bae257acbf0f4",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-014.sgdesign",
+      "sha256": "9430051da294d1c7360814dc2bfe4dfecc65d5d5549660bcea4060624843ee03",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-015.json",
+      "sha256": "4386daee873a02951d6e60e3f64f0331c342cb74ca31f67dff906cb7989388e9",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-015.sgdesign",
+      "sha256": "16ae6c8a5df852f58c002fbca99652b4b7edef0248c0380e235358bf0408f215",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-016.json",
+      "sha256": "81da081c9f1a29d53f04c7f43d9e5af0d50c84ad940855c01601ef7ee5166b02",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-016.sgdesign",
+      "sha256": "f046a646a11a8ed219b77588b2c41e4bfd3e375e242649ff370c881a7ebfbde1",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-017.json",
+      "sha256": "e878b897a3b192b47517b7ef7a84ed978316819a25b986f3ecc10cedd32c7cdd",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-017.sgdesign",
+      "sha256": "d0708b717f97267a97651ef0eaf910baa530d52cfe4dca1bf011e9c53dfccb45",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-018.json",
+      "sha256": "ca67024880ba6f0ddd6243a1cd2011d803c9061444e34b462513b94e32a430fa",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-018.sgdesign",
+      "sha256": "7a3e75d1754e3d2eea8c372b3500a9b8e165050ac851b9c6489ec45df5865f36",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-019.json",
+      "sha256": "9bdd580187ec36aae35f406609f29f4f66febf4cc8a15f75816ffc00c211e7f0",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-019.sgdesign",
+      "sha256": "13fae5d5b8b25effb263fdf96d2a23ced535ebb7233c711b1371c1bd0b987ece",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-020.json",
+      "sha256": "31af486d107172f756d51f098641ad49388cadfc522253d296e04aff2ba39a44",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-020.sgdesign",
+      "sha256": "b496e3df8bee66b8491108ec162dc4a678d46ff159c9462899611638aaf849db",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-021.json",
+      "sha256": "ae45945e11b812caa53cdbd0fe742f72c64ce9fa85dffc27b5b48d14a9381c8a",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-021.sgdesign",
+      "sha256": "0cecc534b2172f0ece24789dba25dcd5499aeac759f2231b717a5f4602784f5b",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-022.json",
+      "sha256": "99d32207a97b6bab074d1579b062b04c3183b7d7927eca5a65b48dc5d5ffa313",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-022.sgdesign",
+      "sha256": "80b170b73509a63f49db612594c1d87055fce6a911c2f2c6771f3edf205b029e",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-023.json",
+      "sha256": "6b9d9d6525b870605ffcbc579770df2be71619830e1ade831df51af9b739e8bb",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-023.sgdesign",
+      "sha256": "accba24f6488ac908071b55938a3cff486a9b81819ae2361c11529c860753548",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-024.json",
+      "sha256": "0a3a23ba624cf4254b527c0187132c8e1df8caabae4ba04cee35dc9914f208ac",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-024.sgdesign",
+      "sha256": "8373697a96353a25f85d4dd1a13e232d2d08a4f78ed9172cf4144f702f9c719b",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-025.json",
+      "sha256": "d79cecc5279ed5695a11769a17552efa9abca9f17f83fc2aeeab3cc1d8a7fe09",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-025.sgdesign",
+      "sha256": "ee4f7b526a05d6717c2dad47122227ec466b09c3203935015dfb51d429bb2153",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-026.json",
+      "sha256": "a19a709be27de3cfac93dad181352952eb5ed3fe81e55a414408c13479674bc0",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-026.sgdesign",
+      "sha256": "7761d6d96e7d1c529463078cf81c8156994136ab2d56f5610b8bc882ec603eb1",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-027.json",
+      "sha256": "3ea7ab09526f34a955e9c3258b943349b82677cb8a894cca26174956553d16ef",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-027.sgdesign",
+      "sha256": "3eb9e30384d8eb1ad7c23b62e8e442975fd4a7a275d4c620ede4e351bb5e3c68",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-028.json",
+      "sha256": "20859b0ca9acc310015e1290c23fce2c47829b6be20b29396867d71b36995be4",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-028.sgdesign",
+      "sha256": "cfd9e0c682dfb81c6c04f21ff2a9b8c4d6947d326dff2b07b914e38640a78567",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-029.json",
+      "sha256": "ca2fd0e8d68e0a6caf6e9c5768b1cbd8258e8717779a8ac8acd03b7b97a4a3f0",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-029.sgdesign",
+      "sha256": "f40f9ed3e0c7c775f8867d65f0dfb6e54400d7f60745c2d5661962cfc7d956f8",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-030.json",
+      "sha256": "99ac6296e0d145731aa145d77afd10a482d945b7053437a00ce9857bd2a04619",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-030.sgdesign",
+      "sha256": "055fc2473b60b9f2b553b1727a8acfe3f0c61f2c13b0b658e2c0aa745f8bc0d0",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-031.json",
+      "sha256": "d849821f92e86c583bc0f681df5ef95e1e7f1b76868d7420bf955ae1a6099110",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-031.sgdesign",
+      "sha256": "b3af252f1b1d5975f53fdc09473eaa8b5b06fd05b5d9eff56d0d9f63b35563b6",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-032.json",
+      "sha256": "cbd368143120daddb79306b73f4fa7b4ccaa68197fe7f665d83858b3b779f7df",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-032.sgdesign",
+      "sha256": "51b52d9f987a076d7a2567b28592c9d27acaa16b2797a5475502fa3c70565de5",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-033.json",
+      "sha256": "71ead7d533b398bd11f46e1b003431675198b95af376c7b2947ed8fd830c669b",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-033.sgdesign",
+      "sha256": "95e6f2680977e1aef892581ade138ee6db23a985bbd3488221116e16a29234e0",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-034.json",
+      "sha256": "cb7e89b6b1775d290c258eb5341a92d226bbc55873380e68ef0ca89c8c93c020",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-034.sgdesign",
+      "sha256": "9a33dd037f2fbb5acb8cf7c1868cf34798a9cc9b8eef55857da2c7b6f34bc372",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-035.json",
+      "sha256": "7d669f00935dac883c3f6cdb4f0d0a7356008c27553e95083232fc9b004131ff",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-035.sgdesign",
+      "sha256": "5e5adad4ceffb75fa3f8cb78b0064496c34970b0a5d2939455af410118bff20e",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-036.json",
+      "sha256": "25202ad6580e4c7b51d9ffa2a23aaf86dd651374599c7e864adf9c222dbb05b4",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-036.sgdesign",
+      "sha256": "0f52891a943984586bf0a5c585d13e7435fa504ec6d8b82709b82bac03ab2a5b",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-037.json",
+      "sha256": "fbe8f8f3aed9eb281ca89dc6e3b37492c7e28c2e57b79554cd32f1973bac8160",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-037.sgdesign",
+      "sha256": "d939c8957aaacf90ed71b4c93ccdd48ae5d4f9332fa15579ec29a4e524d959d0",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-038.json",
+      "sha256": "9d0156b5ab0568b1664b9da84f02dd38f24de5b5f1f465144e633454e1eb9e74",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-038.sgdesign",
+      "sha256": "d3b5fdccc5daf3b69bf41dbe3017564a488fed98bf01c75fbfa934b61dc759cf",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-039.json",
+      "sha256": "a95966d09be830d3b202f6dcfe53a775029acd12e5b6d6bdb291fe38b2d1ba57",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-039.sgdesign",
+      "sha256": "356673fe2982728b911dc60cbd17e757fe3f01407919f1b475948e671d89c679",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-040.json",
+      "sha256": "29561a363ac342064a7f4471de7b5f08921215a157ab2e3ca44b79754e3058d4",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-040.sgdesign",
+      "sha256": "d938dfed177e3a123c510aefe0a8ec3ca9844bfda7afa86d90cb6d3d61f4374b",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-041.json",
+      "sha256": "3289d98eac07824b2e80bdc0574f20e246a15908b4e4b155b5bea8c061005f9a",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-041.sgdesign",
+      "sha256": "8885ca4ebe81f85ef23a28baa33fb1258ee77db18d0d8e7dfd6e3149c7d9fcb3",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-042.json",
+      "sha256": "90f43ddf4371296fc850ddb12c4a7c4bff4b4f3780f9ca2733a548731409212a",
+      "bytes": 465
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-042.sgdesign",
+      "sha256": "c9ff633e5eef98d12fb36120ccd2bf24dc93d7a84eecfd0cce4040a2e6088092",
+      "bytes": 664
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-author.json",
+      "sha256": "bc1d0dde36e06262c7ac6fe23e9dbbe29c9b731c06e12e1423bfde45a03228f3",
+      "bytes": 477
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-author.sgdesign",
+      "sha256": "41e1e32e4b3b2244f80bb2c9d386d0b2f9f4f4bb60862041d0e3fe57b102e495",
+      "bytes": 676
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-duplicate-author.json",
+      "sha256": "2ab212411f9a1285cb2923d0e3e00106a756e9b89c78a843cb03034aa76a4c62",
+      "bytes": 480
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-duplicate-author.sgdesign",
+      "sha256": "919aef0d4abb69943e95456f07b5552d52d2b9f73597081cbf5915348e8385a4",
+      "bytes": 679
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-editor.json",
+      "sha256": "f40cf0bae305f73b2c1d1ef8b13c00049ea2ba99c4fb758a021cf0f328ef7d26",
+      "bytes": 515
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-editor.sgdesign",
+      "sha256": "3ad08dc97e70ba245960c509dcee72f595ea0610bd2d5f8c84bd1cca3d5fbab4",
+      "bytes": 714
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-readonly.json",
+      "sha256": "da4bb8d82283b6e2b02921c0ebaf334a5e5db230aaf8ad56dcef456e030928ac",
+      "bytes": 474
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-readonly.sgdesign",
+      "sha256": "88d85597fc9e716a726ad12b1005a7ff6a39829ab573e2d5abd1f4bb0d595317",
+      "bytes": 673
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-revoked.json",
+      "sha256": "b2d4ee9ca398574d7f92460f72a9a276111f77f35874c90e80189e9b0a632cac",
+      "bytes": 470
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-revoked.sgdesign",
+      "sha256": "1750810cafdcea161e3f06d931c7390f544f6c4ed1b8b7f3b420183c9239da92",
+      "bytes": 669
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-rotated.json",
+      "sha256": "c21a56576556873daeed297c67e2ba94ac568566edfd64600f4136f3de487701",
+      "bytes": 470
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-rotated.sgdesign",
+      "sha256": "6200ce698e71cc515afa8a3d8987b4f9c348391f2cbdb063a184a438b7514a39",
+      "bytes": 669
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-version10.json",
+      "sha256": "060f6136f3e80e2deafb9acee3a914e0754d4de15baa1f86494f8cbac4c04b6d",
+      "bytes": 474
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-version10.sgdesign",
+      "sha256": "8f6350f74aef79bae657afbc13bfac12359a09a6e78cc3fde32c1ba436d3b3a1",
+      "bytes": 673
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-version2.json",
+      "sha256": "1c335efbb0fff959e80fe50968400a3837f7154f880431c9782f57149564afa0",
+      "bytes": 472
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/program-version2.sgdesign",
+      "sha256": "864062a6319a477a376746da135321468bd5c7048e02cfcc13ef6564474ac46d",
+      "bytes": 671
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/protocol.json",
+      "sha256": "49010da73b5f3162a812bf72dc1d91268502783235d6281c27fb2b3b1fdbd979",
+      "bytes": 575
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/protocol.sgdesign",
+      "sha256": "19480019d63ec782a8049cb2c1e73fc9536a820b0067c8ca4c77a62fa47a4d72",
+      "bytes": 626
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures/publishers.json",
+      "sha256": "3a7e16ef95bd78494ac53608ad2ce43b97cd7f6d2aef7e51cb9134bf44d8751f",
+      "bytes": 263
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/fixtures.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/independent-review.json",
+      "sha256": "da8010d8494325e8363b3e30fda6388adfd63241bf83dd8e3648b8962399ea50",
+      "bytes": 159
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/result.json",
+      "sha256": "62a2a1e78d7bf153311bd6906276fc5b4e637e18cbe01b6fcfc4a53f0fbd58a0",
+      "bytes": 2492974
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/runtime-script.mjs",
+      "sha256": "7fbfb18dce592dd485d0056232d256c6d83424a88de98efb7f7bba7dc79dc708",
+      "bytes": 25529
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/server.log",
+      "sha256": "de97ec509a65f15e9a7da119b80dde5b15152325943d925af0124be36c81a06f",
+      "bytes": 45876
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/worker.json",
+      "sha256": "28d8325bad039aac90fa1946e53d1a3160b2fff0769d03fa64871b07418c14f0",
+      "bytes": 944
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/paper/worker.log",
+      "sha256": "b061ead6ab44ac3bd81adee922fd831edaf7f523feebe68528383fe33f8ba33a",
+      "bytes": 318
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/python.log",
+      "sha256": "87bbd46904eb1613ceb226fd29ca30f0e5253bee3b9d190b44943065f8ab7a5c",
+      "bytes": 117
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/review_clones.py",
+      "sha256": "bfe66b1ea8c5dac5d8c1763d869e7e2d74f1544057e8e71142e31101da38e192",
+      "bytes": 8210
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/review_grid.py",
+      "sha256": "8dd4fd787a0d76c947bfbde97397fdce52934d8e3dd705c250ac4d0aff297b1a",
+      "bytes": 2925
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/review_library-initial.py",
+      "sha256": "02439ef4610e79016489184080ce49a939d500ad7b8c0507accdbff50da5a5ee",
+      "bytes": 6237
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/review_library.py",
+      "sha256": "23cc0d164f2f314707e5d8736c9ceb60fd87001df88a1aca04aa670f5ae60ef3",
+      "bytes": 6717
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/run_checks.py",
+      "sha256": "d2c915a6388cff02e8a0f20b3e24b7272eeeb4ea99bb2eadb7f307ce19bf3109",
+      "bytes": 1614
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/run_runtime.py",
+      "sha256": "ed63e52d5898b803e8c2df5a1dc070da0ad68d5641d37e353bbd06a928eac41b",
+      "bytes": 1534
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/.github/workflows/verify.yml",
+      "sha256": "c0dac951f87c1e43715844811da4d370e8f57ffe007f4e83c36856db9fcb1d25",
+      "bytes": 4579
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/README.md",
+      "sha256": "0b4b6cb5fbff9ac9ebf05189ff49fe4798cf53924986b72c26bf00218fc0cb09",
+      "bytes": 29049
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/docs/DESIGN_EXCHANGE.md",
+      "sha256": "e4bffb3bed1ee36c453df19503841b981126fc003753412d049d6d2be007f48f",
+      "bytes": 28098
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/docs/DEVELOPMENT_HANDOFF.md",
+      "sha256": "e389ae2e132d36b0cfe7c0a09077a8da74c25d0d9c5207fc27949bd6ed032a97",
+      "bytes": 121333
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/docs/PHASE_STATUS.md",
+      "sha256": "2923360fb9ff664fa2277155ffc25564e87fbdadd8d696e04981c5aca0189294",
+      "bytes": 84190
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/docs/PRODUCT_CONTRACT.md",
+      "sha256": "05b206b9be9460957f8bfd7875096f575aec0ac4a27b496c1a4853df88374cbe",
+      "bytes": 21116
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/scripts/check_boundaries.py",
+      "sha256": "35e6a7c15528c99433047031391011678fac14b3a2fc76019092054cf230a04f",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/scripts/design_library_smoke.mjs",
+      "sha256": "7fbfb18dce592dd485d0056232d256c6d83424a88de98efb7f7bba7dc79dc708",
+      "bytes": 25529
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/scripts/fixtures/DesignLibraryFixtures.java",
+      "sha256": "aedf8528f1c661e5a9aaa1a0f3ae73e49f80f109be5fc453842b5fb4e9614eab",
+      "bytes": 4536
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/scripts/protocol_proxy_smoke_helpers.mjs",
+      "sha256": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+      "bytes": 1488
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/scripts/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java",
+      "sha256": "955618c8870a565c33981463edfbe5ab5596d838b2fb7b4be0d2786913438c5c",
+      "bytes": 15744
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/DesignExchange.java",
+      "sha256": "dc201f83add69e2cd553436f7b3b7b97f8dc94b79081766d384c32b156213f9d",
+      "bytes": 6849
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-design/src/main/java/dev/stargenesis/design/SignedDesignArtifact.java",
+      "sha256": "00f600bad7a0492359bc1fef37e05d2894fadae95c9cf17876978d11ad51b5b0",
+      "bytes": 5385
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/DesignCloneMenu.java",
+      "sha256": "2d45be25bf1ebbd7cdd4083f8f532f6a8a093a219b1a844d024c9b9074a65e93",
+      "bytes": 6609
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/DesignCloneService.java",
+      "sha256": "98cb73f5e21ba94c511922b58885c1c002513ca9f6a7169a390b75379f41bf6a",
+      "bytes": 4468
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/DesignLibraryCatalog.java",
+      "sha256": "f2f4f5e2854ea7a5abee8d1a220a57e55edc79077ddb31f566f9c03b13cebc26",
+      "bytes": 4515
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/DesignLibraryCommands.java",
+      "sha256": "45dcac01e5e6f960f07882c802f5ce266bac53630be7ddf5778ebb7875d4d528",
+      "bytes": 2775
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/DesignSigningTrustFileStore.java",
+      "sha256": "9526d9115fe2530d4646db5ad61f11fe21708f35856256c3c8da51cc0fc19c95",
+      "bytes": 9494
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java",
+      "sha256": "9d18346874562212f5fd09ff6c1346e6ac617a3a70aec54560ff2b01ad5513c9",
+      "bytes": 8937
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java",
+      "sha256": "6f34295625eef0fbc1f07fb0b370f080d0724890ec2eaa37b23a3d42faa3e882",
+      "bytes": 3254
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/SignedDesignArchiveStore.java",
+      "sha256": "acc49a9831e3bf8388c2c9b97fbd6e9e158a85311ca04049f3f8838f843bb276",
+      "bytes": 7669
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java",
+      "sha256": "89fe40bec19a9b92027f7c8c05931dedb8a6e1eb60ea6cd89f0f96fcc6139fc7",
+      "bytes": 76251
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/source/stargenesis-paper/src/test/java/dev/stargenesis/paper/DesignLibraryCatalogTest.java",
+      "sha256": "22d257ca9311576e1d8e56084af0bb80fe3e44ff5a895d035e8eba6fcb9997e4",
+      "bytes": 15548
+    },
+    {
+      "path": "docs/evidence/p10/library-20261127/targeted.log",
+      "sha256": "81b41ca482ecdee3769be873e92f483124e54d5efee697df522ee09f262ee927",
+      "bytes": 9086
+    }
+  ]
+}

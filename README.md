@@ -34,9 +34,11 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 | `/genesis blueprint reset` | stargenesis.blueprint | 所有人 |
 | `/genesis blueprint view <x> <y> <z>` | stargenesis.blueprint | 所有人 |
 | `/genesis blueprint clone <artifact-sha256>` | stargenesis.blueprint | 所有人 |
+| `/genesis blueprint library [page]` | stargenesis.blueprint | 本人可读且作者签名仍受信的归档蓝图 |
 | `/genesis program` | stargenesis.program | 所有人 |
 | `/genesis program reset` | stargenesis.program | 所有人 |
 | `/genesis program clone <artifact-sha256>` | stargenesis.program | 所有人 |
+| `/genesis program library [page]` | stargenesis.program | 本人可读且作者签名仍受信的归档行为图 |
 | `/genesis blueprint export <id> <version> [private\|cloneable]` | stargenesis.blueprint | 所有人 |
 | `/genesis program export <id> <version> [private\|cloneable]` | stargenesis.program | 所有人 |
 | `/genesis arena export <id> <version> [private\|cloneable]` | stargenesis.arena | 所有人 |
@@ -113,6 +115,8 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 `/genesis blueprint export <id> <version> [private|cloneable]` 与对应的 `program export` / `arena export` 经确认导出作者本人的已保存设计，默认私有。`cloneable` 明确允许公开读取和复制。导出保持草稿、保存内容和来源依赖；管理员从 `plugins/StarGenesis/design-exports/` 取出 JSON，交作者在服务器外签名后再导入。协作编辑者不能代原作者导出；竞技导入仍须签名审核，旧格式不会自动升级。编辑器保存和 JSON 导出都不生成作者签名，也不发布版本。详见 [导出与离线签名](docs/DESIGN_EXCHANGE.md)。
 
 `/genesis blueprint clone <artifact-sha256>` 与 `/genesis program clone <artifact-sha256>` 从管理员已导入的签名归档复制设计。打开和确认时都检查当前作者密钥、读取权限和 `allowClone`；确认后替换个人草稿及撤销历史，保留已保存设计，须重新预览和保存。复制品为私有设计，并记录准确来源 ID、版本和内容哈希。详见 [设计交换](docs/DESIGN_EXCHANGE.md)。
+
+用 `/genesis blueprint library [page]` 或 `/genesis program library [page]` 查找可读来源，每页 20 项，最多 13 页。目录显示设计 ID、数字版本、作者和完整归档哈希，只显示仍匹配当前作者密钥的签名设计；私有设计仅作者和所列编辑者可见。允许复制的条目提供确认命令，只读条目不提供复制入口。目录查询与翻页不改动草稿，复制确认仍会复核权限、签名和编辑预算。
 
 蓝图模式按钮右键打开组件与视图菜单，可按组件定位、逐轴移动或返回核心；`blueprint view <x> <y> <z>` 可直接定位各轴 −16..16 内的坐标。导航保留当前工具、选中组件和预览，不改动草稿；超出设计范围的格子不可编辑。预算内的签名蓝图可使用完整坐标空间。详见 [蓝图编辑与装配](docs/BLUEPRINT_EDITOR.md)。
 
