@@ -33,9 +33,17 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 保留首轮 Paper 的 86 项通过和旧列表标题超时、原生解码器误把拒绝理由当 Base64、便携审计器误用旧中文队列文案。脚本已修正，前两类独立审计只重审既有字节；Paper 新一轮使用同一构件通过。审计器修正保留原检查强度。
 
+## 已完成的结算存储批次
+
+生产 `517c602` 为 saga 和恢复决议共用提交保护，命令共享存储实例；决议和目录持久化先于游标。不确定 move 或最终目录刷盘使两种存储共同暂停到重启，所有查询及新的 provider 调用受保护。新增 32 项回归、定向 80；双 JDK 各 1,132 Maven、135 Node，Python 32。每 JDK 32 syscall，独立解码共 406 saga、186 决议、176 合成回执及 64 恢复。Paper/Folia 各 31 项、共八次正常生命周期；独立复核 16 最终 saga、18 决议，两个服务端最终状态相同。
+
+工作目录 `.work/settlement-storage-durability-20261127`；构建 `51201`、原生 Java 21 `38580`（失败后 `3679` 接续）、Java 25 `51272`、Node `87448/27572`、实服协调器 `43302` 均结束。1,906 文件归档在 `docs/evidence/p9/settlement-durability-20261127.json`，211 个记录 PID 均退出。cwd `/` 迁移和三种篡改负例通过，结果见同名 `-audit.json`。不要重跑已通过批次、归档、暂存或迁移脚本。
+
+首个原生启动早于冻结 JAR，未创建场景。Java 21 正式原生运行完成 11 项后，工具误比较随机决议 UUID；保留原脚本和结果，改为验证准确目录与规范 UUID，再复用已完成场景和已成功注入的命令接续。实服证据暂存最初缺父目录，修正 `mkdir(parents=True)` 后直接处理已完成数据。
+
 ## 下一批
 
-继续补齐 `SettlementSagaFileStore` 和 `SettlementRecoveryAuditStore` 的父目录、读盘恢复屏障和不确定提交暂停，并检查复核决议先于 saga 游标的顺序、provider 调用及命令共享实例。当前已验证发布/审核候选在上述工作目录 `java21|java25/plugin.jar`，SHA 见阶段状态。全部已验证批次结束，不沿用其结果认证后续构件。
+当前候选在 `.work/settlement-storage-durability-20261127/java21|java25/plugin.jar`，SHA 见阶段状态。评估新增同步 I/O 性能并核对完整候选回归；已结束的旧构件长测不重复、不转授。全部已验证存储批次结束。真实结算保持关闭。
 
 ## 本机环境与约束
 
@@ -49,6 +57,6 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 ## 后续工作与开放门槛
 
-继续实现结算存储的目录持久化、多记录顺序与恢复。新增同步 I/O 的延迟、当前候选性能、默认堆门及目标硬件仍待验证。前一候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
+本地存储持久化系列已完成；继续完整候选回归与同步 I/O 性能评估。新增同步 I/O 的延迟、当前候选性能、默认堆门及目标硬件仍待验证。前一候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
 P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 15:58:07 UTC，main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。

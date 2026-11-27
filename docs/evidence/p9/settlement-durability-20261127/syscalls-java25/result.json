@@ -1,0 +1,3468 @@
+{
+  "passed": true,
+  "started_at": 1795805262.603042,
+  "commands": [
+    {
+      "command": [
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-version"
+      ],
+      "stdout": "java-version.stdout",
+      "stderr": "java-version.stderr",
+      "pid": 3372554,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "--version"
+      ],
+      "stdout": "strace-version.stdout",
+      "stderr": "strace-version.stderr",
+      "pid": 3372617,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/javac",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "-d",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes",
+        "/home/add/stargenesis/scripts/fixtures/SettlementStorageDurabilityProbe.java"
+      ],
+      "stdout": "compile.stdout",
+      "stderr": "compile.stderr",
+      "pid": 3372619,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/seed.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "seed",
+        "read",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/baseline",
+        "complete"
+      ],
+      "stdout": "seed.stdout",
+      "stderr": "seed.stderr",
+      "pid": 3372793,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-normal.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "run",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-normal/plugin",
+        "complete"
+      ],
+      "stdout": "begin-normal.stdout",
+      "stderr": "begin-normal.stderr",
+      "pid": 3372971,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-normal-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-normal/plugin",
+        "complete"
+      ],
+      "stdout": "begin-normal-inspect.stdout",
+      "stderr": "begin-normal-inspect.stderr",
+      "pid": 3373045,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-normal-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-normal/plugin",
+        "complete"
+      ],
+      "stdout": "begin-normal-recover.stdout",
+      "stderr": "begin-normal-recover.stderr",
+      "pid": 3373117,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-normal.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "run",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-normal/plugin",
+        "complete"
+      ],
+      "stdout": "apply-normal.stdout",
+      "stderr": "apply-normal.stderr",
+      "pid": 3373204,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-normal-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-normal/plugin",
+        "complete"
+      ],
+      "stdout": "apply-normal-inspect.stdout",
+      "stderr": "apply-normal-inspect.stderr",
+      "pid": 3373252,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-normal-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-normal/plugin",
+        "complete"
+      ],
+      "stdout": "apply-normal-recover.stdout",
+      "stderr": "apply-normal-recover.stderr",
+      "pid": 3373306,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-normal.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "run",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-normal/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-normal.stdout",
+      "stderr": "compensate-normal.stderr",
+      "pid": 3373374,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-normal-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-normal/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-normal-inspect.stdout",
+      "stderr": "compensate-normal-inspect.stderr",
+      "pid": 3373440,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-normal-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-normal/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-normal-recover.stdout",
+      "stderr": "compensate-normal-recover.stderr",
+      "pid": 3373522,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-normal.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "run",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-normal/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-normal.stdout",
+      "stderr": "reconcile-normal.stderr",
+      "pid": 3373589,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-normal-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-normal/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-normal-inspect.stdout",
+      "stderr": "reconcile-normal-inspect.stderr",
+      "pid": 3373646,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-normal-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-normal/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-normal-recover.stdout",
+      "stderr": "reconcile-normal-recover.stderr",
+      "pid": 3373709,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-normal.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "run",
+        "read",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-normal/plugin",
+        "complete"
+      ],
+      "stdout": "read-normal.stdout",
+      "stderr": "read-normal.stderr",
+      "pid": 3373781,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-normal-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "read",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-normal/plugin",
+        "complete"
+      ],
+      "stdout": "read-normal-inspect.stdout",
+      "stderr": "read-normal-inspect.stderr",
+      "pid": 3373866,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-normal-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "read",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-normal/plugin",
+        "complete"
+      ],
+      "stdout": "read-normal-recover.stdout",
+      "stderr": "read-normal-recover.stderr",
+      "pid": 3373916,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "fence",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-syscall/plugin",
+        "cursor"
+      ],
+      "stdout": "begin-cursor-syscall.stdout",
+      "stderr": "begin-cursor-syscall.stderr",
+      "pid": 3374007,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-syscall-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-syscall/plugin",
+        "cursor:absent"
+      ],
+      "stdout": "begin-cursor-syscall-inspect.stdout",
+      "stderr": "begin-cursor-syscall-inspect.stderr",
+      "pid": 3374056,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-syscall-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "begin-cursor-syscall-recover.stdout",
+      "stderr": "begin-cursor-syscall-recover.stderr",
+      "pid": 3374124,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=11",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "fence",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-directory/plugin",
+        "cursor"
+      ],
+      "stdout": "begin-cursor-directory.stdout",
+      "stderr": "begin-cursor-directory.stderr",
+      "pid": 3374216,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-directory-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-directory/plugin",
+        "cursor:applied"
+      ],
+      "stdout": "begin-cursor-directory-inspect.stdout",
+      "stderr": "begin-cursor-directory-inspect.stderr",
+      "pid": 3374246,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-directory-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-directory/plugin",
+        "complete"
+      ],
+      "stdout": "begin-cursor-directory-recover.stdout",
+      "stderr": "begin-cursor-directory-recover.stderr",
+      "pid": 3374324,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "fence",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-syscall/plugin",
+        "cursor"
+      ],
+      "stdout": "apply-cursor-syscall.stdout",
+      "stderr": "apply-cursor-syscall.stderr",
+      "pid": 3374397,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-syscall-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-syscall/plugin",
+        "cursor:absent"
+      ],
+      "stdout": "apply-cursor-syscall-inspect.stdout",
+      "stderr": "apply-cursor-syscall-inspect.stderr",
+      "pid": 3374466,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-syscall-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "apply-cursor-syscall-recover.stdout",
+      "stderr": "apply-cursor-syscall-recover.stderr",
+      "pid": 3374540,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=11",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "fence",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-directory/plugin",
+        "cursor"
+      ],
+      "stdout": "apply-cursor-directory.stdout",
+      "stderr": "apply-cursor-directory.stderr",
+      "pid": 3374629,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-directory-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-directory/plugin",
+        "cursor:applied"
+      ],
+      "stdout": "apply-cursor-directory-inspect.stdout",
+      "stderr": "apply-cursor-directory-inspect.stderr",
+      "pid": 3374696,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-directory-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-directory/plugin",
+        "complete"
+      ],
+      "stdout": "apply-cursor-directory-recover.stdout",
+      "stderr": "apply-cursor-directory-recover.stderr",
+      "pid": 3374771,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "fence",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-syscall/plugin",
+        "cursor"
+      ],
+      "stdout": "compensate-cursor-syscall.stdout",
+      "stderr": "compensate-cursor-syscall.stderr",
+      "pid": 3374839,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-syscall-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-syscall/plugin",
+        "cursor:absent"
+      ],
+      "stdout": "compensate-cursor-syscall-inspect.stdout",
+      "stderr": "compensate-cursor-syscall-inspect.stderr",
+      "pid": 3374907,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-syscall-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-cursor-syscall-recover.stdout",
+      "stderr": "compensate-cursor-syscall-recover.stderr",
+      "pid": 3375005,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=11",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "fence",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-directory/plugin",
+        "cursor"
+      ],
+      "stdout": "compensate-cursor-directory.stdout",
+      "stderr": "compensate-cursor-directory.stderr",
+      "pid": 3375058,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-directory-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-directory/plugin",
+        "cursor:applied"
+      ],
+      "stdout": "compensate-cursor-directory-inspect.stdout",
+      "stderr": "compensate-cursor-directory-inspect.stderr",
+      "pid": 3375110,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-directory-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-directory/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-cursor-directory-recover.stdout",
+      "stderr": "compensate-cursor-directory-recover.stderr",
+      "pid": 3375161,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "fence",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-syscall/plugin",
+        "decision"
+      ],
+      "stdout": "reconcile-decision-syscall.stdout",
+      "stderr": "reconcile-decision-syscall.stderr",
+      "pid": 3375208,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-syscall-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-syscall/plugin",
+        "decision:absent"
+      ],
+      "stdout": "reconcile-decision-syscall-inspect.stdout",
+      "stderr": "reconcile-decision-syscall-inspect.stderr",
+      "pid": 3375260,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-syscall-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-decision-syscall-recover.stdout",
+      "stderr": "reconcile-decision-syscall-recover.stderr",
+      "pid": 3375308,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=20",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "fence",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-directory/plugin",
+        "decision"
+      ],
+      "stdout": "reconcile-decision-directory.stdout",
+      "stderr": "reconcile-decision-directory.stderr",
+      "pid": 3375380,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-directory-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-directory/plugin",
+        "decision:applied"
+      ],
+      "stdout": "reconcile-decision-directory-inspect.stdout",
+      "stderr": "reconcile-decision-directory-inspect.stderr",
+      "pid": 3375428,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-directory-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-directory/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-decision-directory-recover.stdout",
+      "stderr": "reconcile-decision-directory-recover.stderr",
+      "pid": 3375477,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=2",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "fence",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-syscall/plugin",
+        "cursor"
+      ],
+      "stdout": "reconcile-cursor-syscall.stdout",
+      "stderr": "reconcile-cursor-syscall.stderr",
+      "pid": 3375549,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-syscall-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-syscall/plugin",
+        "cursor:absent"
+      ],
+      "stdout": "reconcile-cursor-syscall-inspect.stdout",
+      "stderr": "reconcile-cursor-syscall-inspect.stderr",
+      "pid": 3375607,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-syscall-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-syscall/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-cursor-syscall-recover.stdout",
+      "stderr": "reconcile-cursor-syscall-recover.stderr",
+      "pid": 3375655,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=28",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "fence",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-directory/plugin",
+        "cursor"
+      ],
+      "stdout": "reconcile-cursor-directory.stdout",
+      "stderr": "reconcile-cursor-directory.stderr",
+      "pid": 3375717,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-directory-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-directory/plugin",
+        "cursor:applied"
+      ],
+      "stdout": "reconcile-cursor-directory-inspect.stdout",
+      "stderr": "reconcile-cursor-directory-inspect.stderr",
+      "pid": 3375770,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-directory-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-directory/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-cursor-directory-recover.stdout",
+      "stderr": "reconcile-cursor-directory-recover.stderr",
+      "pid": 3375834,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-precommit.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=9",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-precommit/plugin",
+        "cursor"
+      ],
+      "stdout": "begin-cursor-precommit.stdout",
+      "stderr": "begin-cursor-precommit.stderr",
+      "pid": 3375915,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-precommit-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "begin-cursor-precommit-inspect.stdout",
+      "stderr": "begin-cursor-precommit-inspect.stderr",
+      "pid": 3375970,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-precommit-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "begin-cursor-precommit-recover.stdout",
+      "stderr": "begin-cursor-precommit-recover.stderr",
+      "pid": 3376022,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-file.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=10",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-file/plugin",
+        "cursor"
+      ],
+      "stdout": "begin-cursor-file.stdout",
+      "stderr": "begin-cursor-file.stderr",
+      "pid": 3376071,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-file-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-file/plugin",
+        "complete"
+      ],
+      "stdout": "begin-cursor-file-inspect.stdout",
+      "stderr": "begin-cursor-file-inspect.stderr",
+      "pid": 3376120,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-file-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-file/plugin",
+        "complete"
+      ],
+      "stdout": "begin-cursor-file-recover.stdout",
+      "stderr": "begin-cursor-file-recover.stderr",
+      "pid": 3376188,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-unsupported.strace",
+        "-e",
+        "inject=rename:error=EXDEV:when=1",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-unsupported/plugin",
+        "cursor"
+      ],
+      "stdout": "begin-cursor-unsupported.stdout",
+      "stderr": "begin-cursor-unsupported.stderr",
+      "pid": 3376237,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-unsupported-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "begin-cursor-unsupported-inspect.stdout",
+      "stderr": "begin-cursor-unsupported-inspect.stderr",
+      "pid": 3376284,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-unsupported-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "begin",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "begin-cursor-unsupported-recover.stdout",
+      "stderr": "begin-cursor-unsupported-recover.stderr",
+      "pid": 3376337,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-precommit.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=9",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-precommit/plugin",
+        "cursor"
+      ],
+      "stdout": "apply-cursor-precommit.stdout",
+      "stderr": "apply-cursor-precommit.stderr",
+      "pid": 3376385,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-precommit-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "apply-cursor-precommit-inspect.stdout",
+      "stderr": "apply-cursor-precommit-inspect.stderr",
+      "pid": 3376437,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-precommit-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "apply-cursor-precommit-recover.stdout",
+      "stderr": "apply-cursor-precommit-recover.stderr",
+      "pid": 3376502,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-file.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=10",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-file/plugin",
+        "cursor"
+      ],
+      "stdout": "apply-cursor-file.stdout",
+      "stderr": "apply-cursor-file.stderr",
+      "pid": 3376551,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-file-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-file/plugin",
+        "complete"
+      ],
+      "stdout": "apply-cursor-file-inspect.stdout",
+      "stderr": "apply-cursor-file-inspect.stderr",
+      "pid": 3376604,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-file-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-file/plugin",
+        "complete"
+      ],
+      "stdout": "apply-cursor-file-recover.stdout",
+      "stderr": "apply-cursor-file-recover.stderr",
+      "pid": 3376656,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-unsupported.strace",
+        "-e",
+        "inject=rename:error=EXDEV:when=1",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-unsupported/plugin",
+        "cursor"
+      ],
+      "stdout": "apply-cursor-unsupported.stdout",
+      "stderr": "apply-cursor-unsupported.stderr",
+      "pid": 3376707,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-unsupported-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "apply-cursor-unsupported-inspect.stdout",
+      "stderr": "apply-cursor-unsupported-inspect.stderr",
+      "pid": 3376759,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-unsupported-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "apply",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "apply-cursor-unsupported-recover.stdout",
+      "stderr": "apply-cursor-unsupported-recover.stderr",
+      "pid": 3376821,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-precommit.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=9",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-precommit/plugin",
+        "cursor"
+      ],
+      "stdout": "compensate-cursor-precommit.stdout",
+      "stderr": "compensate-cursor-precommit.stderr",
+      "pid": 3376872,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-precommit-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-cursor-precommit-inspect.stdout",
+      "stderr": "compensate-cursor-precommit-inspect.stderr",
+      "pid": 3376922,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-precommit-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-cursor-precommit-recover.stdout",
+      "stderr": "compensate-cursor-precommit-recover.stderr",
+      "pid": 3376970,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-file.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=10",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-file/plugin",
+        "cursor"
+      ],
+      "stdout": "compensate-cursor-file.stdout",
+      "stderr": "compensate-cursor-file.stderr",
+      "pid": 3377030,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-file-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-file/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-cursor-file-inspect.stdout",
+      "stderr": "compensate-cursor-file-inspect.stderr",
+      "pid": 3377079,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-file-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-file/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-cursor-file-recover.stdout",
+      "stderr": "compensate-cursor-file-recover.stderr",
+      "pid": 3377117,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-unsupported.strace",
+        "-e",
+        "inject=rename:error=EXDEV:when=1",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-unsupported/plugin",
+        "cursor"
+      ],
+      "stdout": "compensate-cursor-unsupported.stdout",
+      "stderr": "compensate-cursor-unsupported.stderr",
+      "pid": 3377177,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-unsupported-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-cursor-unsupported-inspect.stdout",
+      "stderr": "compensate-cursor-unsupported-inspect.stderr",
+      "pid": 3377225,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-unsupported-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "compensate",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "compensate-cursor-unsupported-recover.stdout",
+      "stderr": "compensate-cursor-unsupported-recover.stderr",
+      "pid": 3377273,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-precommit.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=18",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-precommit/plugin",
+        "decision"
+      ],
+      "stdout": "reconcile-decision-precommit.stdout",
+      "stderr": "reconcile-decision-precommit.stderr",
+      "pid": 3377325,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-precommit-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-decision-precommit-inspect.stdout",
+      "stderr": "reconcile-decision-precommit-inspect.stderr",
+      "pid": 3377394,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-precommit-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-decision-precommit-recover.stdout",
+      "stderr": "reconcile-decision-precommit-recover.stderr",
+      "pid": 3377449,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-file.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=19",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-file/plugin",
+        "decision"
+      ],
+      "stdout": "reconcile-decision-file.stdout",
+      "stderr": "reconcile-decision-file.stderr",
+      "pid": 3377497,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-file-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-file/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-decision-file-inspect.stdout",
+      "stderr": "reconcile-decision-file-inspect.stderr",
+      "pid": 3377569,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-file-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-file/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-decision-file-recover.stdout",
+      "stderr": "reconcile-decision-file-recover.stderr",
+      "pid": 3377618,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-unsupported.strace",
+        "-e",
+        "inject=rename:error=EXDEV:when=1",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-unsupported/plugin",
+        "decision"
+      ],
+      "stdout": "reconcile-decision-unsupported.stdout",
+      "stderr": "reconcile-decision-unsupported.stderr",
+      "pid": 3377670,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-unsupported-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-decision-unsupported-inspect.stdout",
+      "stderr": "reconcile-decision-unsupported-inspect.stderr",
+      "pid": 3377738,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-unsupported-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-decision-unsupported-recover.stdout",
+      "stderr": "reconcile-decision-unsupported-recover.stderr",
+      "pid": 3377790,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-precommit.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=26",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-precommit/plugin",
+        "cursor"
+      ],
+      "stdout": "reconcile-cursor-precommit.stdout",
+      "stderr": "reconcile-cursor-precommit.stderr",
+      "pid": 3377840,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-precommit-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-cursor-precommit-inspect.stdout",
+      "stderr": "reconcile-cursor-precommit-inspect.stderr",
+      "pid": 3377911,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-precommit-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-precommit/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-cursor-precommit-recover.stdout",
+      "stderr": "reconcile-cursor-precommit-recover.stderr",
+      "pid": 3377952,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-file.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=27",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-file/plugin",
+        "cursor"
+      ],
+      "stdout": "reconcile-cursor-file.stdout",
+      "stderr": "reconcile-cursor-file.stderr",
+      "pid": 3378011,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-file-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-file/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-cursor-file-inspect.stdout",
+      "stderr": "reconcile-cursor-file-inspect.stderr",
+      "pid": 3378083,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-file-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-file/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-cursor-file-recover.stdout",
+      "stderr": "reconcile-cursor-file-recover.stderr",
+      "pid": 3378132,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-unsupported.strace",
+        "-e",
+        "inject=rename:error=EXDEV:when=2",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-unsupported/plugin",
+        "cursor"
+      ],
+      "stdout": "reconcile-cursor-unsupported.stdout",
+      "stderr": "reconcile-cursor-unsupported.stderr",
+      "pid": 3378186,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-unsupported-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-cursor-unsupported-inspect.stdout",
+      "stderr": "reconcile-cursor-unsupported-inspect.stderr",
+      "pid": 3378289,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-unsupported-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "reconcile",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-unsupported/plugin",
+        "complete"
+      ],
+      "stdout": "reconcile-cursor-unsupported-recover.stdout",
+      "stderr": "reconcile-cursor-unsupported-recover.stderr",
+      "pid": 3378342,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-sagas-recovery.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=3",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "read",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-sagas-recovery/plugin",
+        "sagas"
+      ],
+      "stdout": "read-sagas-recovery.stdout",
+      "stderr": "read-sagas-recovery.stderr",
+      "pid": 3378391,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-sagas-recovery-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "read",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-sagas-recovery/plugin",
+        "complete"
+      ],
+      "stdout": "read-sagas-recovery-inspect.stdout",
+      "stderr": "read-sagas-recovery-inspect.stderr",
+      "pid": 3378439,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-sagas-recovery-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "read",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-sagas-recovery/plugin",
+        "complete"
+      ],
+      "stdout": "read-sagas-recovery-recover.stdout",
+      "stderr": "read-sagas-recovery-recover.stderr",
+      "pid": 3378498,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-audit-recovery.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=6",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "retry",
+        "read",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-audit-recovery/plugin",
+        "audit"
+      ],
+      "stdout": "read-audit-recovery.stdout",
+      "stderr": "read-audit-recovery.stderr",
+      "pid": 3378546,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-audit-recovery-inspect.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "inspect",
+        "read",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-audit-recovery/plugin",
+        "complete"
+      ],
+      "stdout": "read-audit-recovery-inspect.stdout",
+      "stderr": "read-audit-recovery-inspect.stderr",
+      "pid": 3378597,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-audit-recovery-recover.strace",
+        "/opt/java/zulu25.32.21-ca-jdk25.0.2-linux_x64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/classes:/home/add/stargenesis/.work/settlement-storage-durability-20261127/java25/plugin.jar",
+        "dev.stargenesis.paper.SettlementStorageDurabilityProbe",
+        "recover",
+        "read",
+        "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-audit-recovery/plugin",
+        "complete"
+      ],
+      "stdout": "read-audit-recovery-recover.stdout",
+      "stderr": "read-audit-recovery-recover.stderr",
+      "pid": 3378660,
+      "returncode": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "begin-normal",
+      "operation": "begin",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "apply-normal",
+      "operation": "apply",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      }
+    },
+    {
+      "name": "compensate-normal",
+      "operation": "compensate",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-normal",
+      "operation": "reconcile",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/8a1d0282-dd6d-40a2-98f4-9d8950b666c6.review": "d166033167669e0a26de7e09b054ae387ad35af3c50f75bee74e293b272cafc1",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/8a1d0282-dd6d-40a2-98f4-9d8950b666c6.review": "d166033167669e0a26de7e09b054ae387ad35af3c50f75bee74e293b272cafc1",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "read-normal",
+      "operation": "read",
+      "passed": true,
+      "stage": "complete",
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "begin-cursor-syscall",
+      "operation": "begin",
+      "boundary": "cursor",
+      "fault": "syscall",
+      "stage": "cursor:absent",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-syscall/plugin/settlement-sagas/settlement-16949547070902284189.tmp",
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-syscall/plugin/settlement-sagas/00000000-0000-0000-0000-000000000068.saga"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3374011 rename(\"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-syscall/plugin/settlement-sagas/settlement-16949547070902284189.tmp\", \"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-syscall/plugin/settlement-sagas/00000000-0000-0000-0000-000000000068.saga\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "begin-cursor-directory",
+      "operation": "begin",
+      "boundary": "cursor",
+      "fault": "directory",
+      "stage": "cursor:applied",
+      "injection": "fsync:error=EIO:when=11",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-directory/plugin/settlement-sagas"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 11,
+        "line": "3374220 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-directory/plugin/settlement-sagas>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "apply-cursor-syscall",
+      "operation": "apply",
+      "boundary": "cursor",
+      "fault": "syscall",
+      "stage": "cursor:absent",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-syscall/plugin/settlement-sagas/settlement-5351744529336377574.tmp",
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-syscall/plugin/settlement-sagas/00000000-0000-0000-0000-000000000065.saga"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3374403 rename(\"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-syscall/plugin/settlement-sagas/settlement-5351744529336377574.tmp\", \"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-syscall/plugin/settlement-sagas/00000000-0000-0000-0000-000000000065.saga\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      }
+    },
+    {
+      "name": "apply-cursor-directory",
+      "operation": "apply",
+      "boundary": "cursor",
+      "fault": "directory",
+      "stage": "cursor:applied",
+      "injection": "fsync:error=EIO:when=11",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-directory/plugin/settlement-sagas"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 11,
+        "line": "3374633 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-directory/plugin/settlement-sagas>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      }
+    },
+    {
+      "name": "compensate-cursor-syscall",
+      "operation": "compensate",
+      "boundary": "cursor",
+      "fault": "syscall",
+      "stage": "cursor:absent",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-syscall/plugin/settlement-sagas/settlement-10259672391504484813.tmp",
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-syscall/plugin/settlement-sagas/00000000-0000-0000-0000-000000000066.saga"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3374843 rename(\"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-syscall/plugin/settlement-sagas/settlement-10259672391504484813.tmp\", \"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-syscall/plugin/settlement-sagas/00000000-0000-0000-0000-000000000066.saga\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "compensate-cursor-directory",
+      "operation": "compensate",
+      "boundary": "cursor",
+      "fault": "directory",
+      "stage": "cursor:applied",
+      "injection": "fsync:error=EIO:when=11",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-directory/plugin/settlement-sagas"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 11,
+        "line": "3375062 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-directory/plugin/settlement-sagas>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-decision-syscall",
+      "operation": "reconcile",
+      "boundary": "decision",
+      "fault": "syscall",
+      "stage": "decision:absent",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-syscall/plugin/settlement-recovery/settlement-6010185840316726744.tmp",
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-syscall/plugin/settlement-recovery/5ef7a4f7-48b0-4856-8d36-659803453093.review"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3375212 rename(\"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-syscall/plugin/settlement-recovery/settlement-6010185840316726744.tmp\", \"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-syscall/plugin/settlement-recovery/5ef7a4f7-48b0-4856-8d36-659803453093.review\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/61f3f2dc-fc1c-47a8-aca0-92c0153b1314.review": "b9356d71fcd02c969a258fae7463dc54ffee93882e1883f92a8fd0a53e5d04e0",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-decision-directory",
+      "operation": "reconcile",
+      "boundary": "decision",
+      "fault": "directory",
+      "stage": "decision:applied",
+      "injection": "fsync:error=EIO:when=20",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-directory/plugin/settlement-recovery"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 20,
+        "line": "3375384 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-directory/plugin/settlement-recovery>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/e2b9f9fe-1722-4f38-9b8f-4e1ac9a6b888.review": "06d1e1fff230182564bd7ac50a5be28ef2f3635efd257806930474c426023d8d",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/e2b9f9fe-1722-4f38-9b8f-4e1ac9a6b888.review": "06d1e1fff230182564bd7ac50a5be28ef2f3635efd257806930474c426023d8d",
+        "settlement-recovery/116b5348-a26c-4751-a47d-db27e973c15e.review": "b1f51ab4cd714a05d0842ecf13b9c7266435b75f6e75dd3ca599829924dc5ea1",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-cursor-syscall",
+      "operation": "reconcile",
+      "boundary": "cursor",
+      "fault": "syscall",
+      "stage": "cursor:absent",
+      "injection": "rename:error=EIO:when=2",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-syscall/plugin/settlement-sagas/settlement-5234599828164723015.tmp",
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-syscall/plugin/settlement-sagas/00000000-0000-0000-0000-000000000067.saga"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 2,
+        "line": "3375553 rename(\"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-syscall/plugin/settlement-sagas/settlement-5234599828164723015.tmp\", \"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-syscall/plugin/settlement-sagas/00000000-0000-0000-0000-000000000067.saga\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/15773ad3-61bd-45fd-8160-a681720659a8.review": "0d68ad7471c292cb1fabdaf78329b9887dd0bc35ab4caae794e0f9d62e7eb99d",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/15773ad3-61bd-45fd-8160-a681720659a8.review": "0d68ad7471c292cb1fabdaf78329b9887dd0bc35ab4caae794e0f9d62e7eb99d",
+        "settlement-recovery/ca65d2ad-0421-4b7f-9dfa-a3ba02720ed6.review": "f78e158792921f3a85042686b2b7fe33ae89a25da34c7b25b3a5fda2c153ab6b",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-cursor-directory",
+      "operation": "reconcile",
+      "boundary": "cursor",
+      "fault": "directory",
+      "stage": "cursor:applied",
+      "injection": "fsync:error=EIO:when=28",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-directory/plugin/settlement-sagas"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 28,
+        "line": "3375723 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-directory/plugin/settlement-sagas>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/9526d8c6-df35-4d41-a417-48d14aaac993.review": "92b9ab49b16bd262be228c76d1ecb12cb25c1e0f40f28c8961c42bb01d20075f",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/9526d8c6-df35-4d41-a417-48d14aaac993.review": "92b9ab49b16bd262be228c76d1ecb12cb25c1e0f40f28c8961c42bb01d20075f",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "begin-cursor-precommit",
+      "operation": "begin",
+      "boundary": "cursor",
+      "fault": "precommit",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=9",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-precommit/plugin/settlement-sagas"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 9,
+        "line": "3375919 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-precommit/plugin/settlement-sagas>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "begin-cursor-file",
+      "operation": "begin",
+      "boundary": "cursor",
+      "fault": "file",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=10",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-file/plugin/settlement-sagas/settlement-1939509255832719120.tmp"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 10,
+        "line": "3376075 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-file/plugin/settlement-sagas/settlement-1939509255832719120.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "begin-cursor-unsupported",
+      "operation": "begin",
+      "boundary": "cursor",
+      "fault": "unsupported",
+      "stage": "complete",
+      "injection": "rename:error=EXDEV:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-unsupported/plugin/settlement-sagas/settlement-14920470934592727446.tmp",
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-unsupported/plugin/settlement-sagas/00000000-0000-0000-0000-000000000068.saga"
+        ],
+        "status": "-1 EXDEV (Invalid cross-device link) (INJECTED)",
+        "ordinal": 1,
+        "line": "3376241 rename(\"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-unsupported/plugin/settlement-sagas/settlement-14920470934592727446.tmp\", \"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/begin-cursor-unsupported/plugin/settlement-sagas/00000000-0000-0000-0000-000000000068.saga\") = -1 EXDEV (Invalid cross-device link) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000068.saga": "ea2c8a9a239297f5055bf552d5bca2883ea70a3a7cba661b3fafa1c519328c80",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "apply-cursor-precommit",
+      "operation": "apply",
+      "boundary": "cursor",
+      "fault": "precommit",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=9",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-precommit/plugin/settlement-sagas"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 9,
+        "line": "3376389 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-precommit/plugin/settlement-sagas>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      }
+    },
+    {
+      "name": "apply-cursor-file",
+      "operation": "apply",
+      "boundary": "cursor",
+      "fault": "file",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=10",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-file/plugin/settlement-sagas/settlement-6453924415305924111.tmp"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 10,
+        "line": "3376555 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-file/plugin/settlement-sagas/settlement-6453924415305924111.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      }
+    },
+    {
+      "name": "apply-cursor-unsupported",
+      "operation": "apply",
+      "boundary": "cursor",
+      "fault": "unsupported",
+      "stage": "complete",
+      "injection": "rename:error=EXDEV:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-unsupported/plugin/settlement-sagas/settlement-13404110106493059073.tmp",
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-unsupported/plugin/settlement-sagas/00000000-0000-0000-0000-000000000065.saga"
+        ],
+        "status": "-1 EXDEV (Invalid cross-device link) (INJECTED)",
+        "ordinal": 1,
+        "line": "3376711 rename(\"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-unsupported/plugin/settlement-sagas/settlement-13404110106493059073.tmp\", \"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/apply-cursor-unsupported/plugin/settlement-sagas/00000000-0000-0000-0000-000000000065.saga\") = -1 EXDEV (Invalid cross-device link) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "79a44d9442caf3dd1222b72888fe9a372ad794736c927ebcd39503cfdc3b9022",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652",
+        "provider/fixture_00000000-0000-0000-0000-000000000065_apply_0.receipt": "c87fe9869319dd0d930c7d7547b1a8207743179b6061e911e30c694d83c8f1a8"
+      }
+    },
+    {
+      "name": "compensate-cursor-precommit",
+      "operation": "compensate",
+      "boundary": "cursor",
+      "fault": "precommit",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=9",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-precommit/plugin/settlement-sagas"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 9,
+        "line": "3376876 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-precommit/plugin/settlement-sagas>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "compensate-cursor-file",
+      "operation": "compensate",
+      "boundary": "cursor",
+      "fault": "file",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=10",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-file/plugin/settlement-sagas/settlement-8181098531931921877.tmp"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 10,
+        "line": "3377034 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-file/plugin/settlement-sagas/settlement-8181098531931921877.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "compensate-cursor-unsupported",
+      "operation": "compensate",
+      "boundary": "cursor",
+      "fault": "unsupported",
+      "stage": "complete",
+      "injection": "rename:error=EXDEV:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-unsupported/plugin/settlement-sagas/settlement-598345414562074799.tmp",
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-unsupported/plugin/settlement-sagas/00000000-0000-0000-0000-000000000066.saga"
+        ],
+        "status": "-1 EXDEV (Invalid cross-device link) (INJECTED)",
+        "ordinal": 1,
+        "line": "3377186 rename(\"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-unsupported/plugin/settlement-sagas/settlement-598345414562074799.tmp\", \"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/compensate-cursor-unsupported/plugin/settlement-sagas/00000000-0000-0000-0000-000000000066.saga\") = -1 EXDEV (Invalid cross-device link) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "f6280eee550bbe6c5de011fd34edb4aee466b304f0ea778aaeb56a3bd6c14d8c",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000066_compensate_0.receipt": "b687ad2762ac7cefd74ecef5ff78906c21bc3128595affee9a939839af1bb112",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-decision-precommit",
+      "operation": "reconcile",
+      "boundary": "decision",
+      "fault": "precommit",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=18",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-precommit/plugin/settlement-recovery"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 18,
+        "line": "3377329 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-precommit/plugin/settlement-recovery>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/2e5310eb-f74c-4282-9845-633ab4344ad2.review": "9028ade374b7bcd2f28c7dfa96d01f76dc6c09d64ed066f6ced7725ff3a88587",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/2e5310eb-f74c-4282-9845-633ab4344ad2.review": "9028ade374b7bcd2f28c7dfa96d01f76dc6c09d64ed066f6ced7725ff3a88587",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-decision-file",
+      "operation": "reconcile",
+      "boundary": "decision",
+      "fault": "file",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=19",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-file/plugin/settlement-recovery/settlement-12037123795393987345.tmp"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 19,
+        "line": "3377501 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-file/plugin/settlement-recovery/settlement-12037123795393987345.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/d44994dd-592e-400f-a864-5a1ece1b294f.review": "b8790a8d1cf6751948fa9c2866a4e694d0e44f941817ceaf1f1035b0e40d05bc",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/d44994dd-592e-400f-a864-5a1ece1b294f.review": "b8790a8d1cf6751948fa9c2866a4e694d0e44f941817ceaf1f1035b0e40d05bc",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-decision-unsupported",
+      "operation": "reconcile",
+      "boundary": "decision",
+      "fault": "unsupported",
+      "stage": "complete",
+      "injection": "rename:error=EXDEV:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-unsupported/plugin/settlement-recovery/settlement-885805656498796728.tmp",
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-unsupported/plugin/settlement-recovery/8932ecf7-a457-4d15-84c3-675e668ac642.review"
+        ],
+        "status": "-1 EXDEV (Invalid cross-device link) (INJECTED)",
+        "ordinal": 1,
+        "line": "3377674 rename(\"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-unsupported/plugin/settlement-recovery/settlement-885805656498796728.tmp\", \"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-decision-unsupported/plugin/settlement-recovery/8932ecf7-a457-4d15-84c3-675e668ac642.review\") = -1 EXDEV (Invalid cross-device link) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/cc3d88f5-5008-439c-aed5-69bd7dbb7a25.review": "0e885407f682629aa604098b49cd94d2f97912403edb66dcad4959b5a064505a",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/cc3d88f5-5008-439c-aed5-69bd7dbb7a25.review": "0e885407f682629aa604098b49cd94d2f97912403edb66dcad4959b5a064505a",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-cursor-precommit",
+      "operation": "reconcile",
+      "boundary": "cursor",
+      "fault": "precommit",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=26",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-precommit/plugin/settlement-sagas"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 26,
+        "line": "3377844 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-precommit/plugin/settlement-sagas>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/84ee5eac-0a21-42e1-8492-921f1eb51398.review": "c31c3df99cd336fa60edbf35eb4907efde88708d902510e63d2326febb181f12",
+        "settlement-recovery/6190ed8b-4b3e-46e9-a885-09efec03fdd0.review": "8bcbf54468c1464821b8b8db5ab675518c043a9c2d8ed735324fb0d040780a82",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/84ee5eac-0a21-42e1-8492-921f1eb51398.review": "c31c3df99cd336fa60edbf35eb4907efde88708d902510e63d2326febb181f12",
+        "settlement-recovery/6190ed8b-4b3e-46e9-a885-09efec03fdd0.review": "8bcbf54468c1464821b8b8db5ab675518c043a9c2d8ed735324fb0d040780a82",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-cursor-file",
+      "operation": "reconcile",
+      "boundary": "cursor",
+      "fault": "file",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=27",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-file/plugin/settlement-sagas/settlement-14264455070022363759.tmp"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 27,
+        "line": "3378015 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-file/plugin/settlement-sagas/settlement-14264455070022363759.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/ea0826c6-0b30-4da5-808c-221cc03afbac.review": "5bb4511289e7be93adf9940b125767f2f0ca9e9920e58ee020cadae27f688d6b",
+        "settlement-recovery/bbf70291-170f-4237-bd76-a61226d90843.review": "831e020f21265dbf85a4b82b3b7bf3124e7aeb639f7a39f7df766d75f78f9a67",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/ea0826c6-0b30-4da5-808c-221cc03afbac.review": "5bb4511289e7be93adf9940b125767f2f0ca9e9920e58ee020cadae27f688d6b",
+        "settlement-recovery/bbf70291-170f-4237-bd76-a61226d90843.review": "831e020f21265dbf85a4b82b3b7bf3124e7aeb639f7a39f7df766d75f78f9a67",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "reconcile-cursor-unsupported",
+      "operation": "reconcile",
+      "boundary": "cursor",
+      "fault": "unsupported",
+      "stage": "complete",
+      "injection": "rename:error=EXDEV:when=2",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-unsupported/plugin/settlement-sagas/settlement-13721843523806247607.tmp",
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-unsupported/plugin/settlement-sagas/00000000-0000-0000-0000-000000000067.saga"
+        ],
+        "status": "-1 EXDEV (Invalid cross-device link) (INJECTED)",
+        "ordinal": 2,
+        "line": "3378191 rename(\"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-unsupported/plugin/settlement-sagas/settlement-13721843523806247607.tmp\", \"/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/reconcile-cursor-unsupported/plugin/settlement-sagas/00000000-0000-0000-0000-000000000067.saga\") = -1 EXDEV (Invalid cross-device link) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/e3b5f303-265e-48ce-a569-1846cd20cb8b.review": "f17ccf765cdc7a43b713fb7b42392a657fc82228a5057b57c821c67bb4c2b113",
+        "settlement-recovery/40834efc-a4a3-4fa2-bb06-4e305714b5b6.review": "a2f5b326ee9493f78b77d7959130452ce5fb626b551d7588fc5a4699d08fee80",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b7334c19e31a2211feacdc1453af21ad08e62f36a6764c78b1c00792920bb42a",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "settlement-recovery/e3b5f303-265e-48ce-a569-1846cd20cb8b.review": "f17ccf765cdc7a43b713fb7b42392a657fc82228a5057b57c821c67bb4c2b113",
+        "settlement-recovery/40834efc-a4a3-4fa2-bb06-4e305714b5b6.review": "a2f5b326ee9493f78b77d7959130452ce5fb626b551d7588fc5a4699d08fee80",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "read-sagas-recovery",
+      "operation": "read",
+      "boundary": "sagas",
+      "fault": "recovery",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=3",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-sagas-recovery/plugin/settlement-sagas"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 3,
+        "line": "3378395 fsync(5</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-sagas-recovery/plugin/settlement-sagas>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    },
+    {
+      "name": "read-audit-recovery",
+      "operation": "read",
+      "boundary": "audit",
+      "fault": "recovery",
+      "stage": "complete",
+      "injection": "fsync:error=EIO:when=6",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-audit-recovery/plugin/settlement-recovery"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 6,
+        "line": "3378550 fsync(7</home/add/stargenesis/.work/settlement-storage-durability-20261127/syscalls-java25/read-audit-recovery/plugin/settlement-recovery>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      },
+      "recovered": {
+        "settlement-sagas/00000000-0000-0000-0000-000000000065.saga": "571316e52d8055dc86a86ffa421f0baa111ab207dc865127e513726695e8d694",
+        "settlement-sagas/00000000-0000-0000-0000-000000000067.saga": "b9389a7f5f79a85b94f88464eb75b222718266a65f588c9a87b8f16b0245ef78",
+        "settlement-sagas/00000000-0000-0000-0000-000000000066.saga": "1083a8f3fce3b1dfb15f4e5946f2442b1a5f152c142d4568146fafc3b2a4ee6a",
+        "settlement-recovery/2e72fc66-edc7-4c64-9024-3e5ab0b14c1e.review": "f9e619f72302d336cc38988b66eaaeddca2965ca1c5b686454e8c9e13bd90e92",
+        "provider/fixture_00000000-0000-0000-0000-000000000067_apply_0.receipt": "1bdf5df6e111f2578e46e6d01ed78d9f8c1ed4990c74b90237d59f4785b59652"
+      }
+    }
+  ],
+  "plugin_sha256": "175c84f31d6c71bee281459c3ab6451cc410f526eb586c5160cf255b3d6906f6",
+  "script_sha256": "0889f5c33116fa0909f138384e00367ad6c3690754c8ebe6c686703ac1dfa7fa",
+  "fixture_sha256": "b303dced67dfa0f16ca41655d8684b8c55fe755e342d8da341751ef9977d1c1b",
+  "trace_parser_sha256": "dee91f8030a3dcd85bf2aff65046f7bae34528d9d3b236245ff1e918b4f77569",
+  "scope": "Owned Linux JVMs using packaged settlement stores, coordinator and reconciler. The fixture supplies an audit-before-cursor wrapper matching the separately unit-tested command. Synthetic provider receipt files only; no economic provider, provider durability, Minecraft UI, physical power loss, non-POSIX or performance claim.",
+  "finished_at": 1795805283.1465273
+}

@@ -1,0 +1,189 @@
+{
+  "phase": "P9 read-only authenticated provider reconciliation",
+  "kind": "folia",
+  "lifecycle": "completed",
+  "passed": true,
+  "started_at": "2026-11-27T18:47:01.308Z",
+  "checks": {
+    "non_op_denied_before_receipt_query": true,
+    "unknown_preserves_journal": true,
+    "throw_preserves_journal": true,
+    "authorized_player_reconciles_once": true,
+    "player_identity_and_artifact_retained": true,
+    "stale_request_does_not_query": true,
+    "reconciled_cursor_is_not_automatically_advanced": true,
+    "known_missing_apply_starts_compensation_without_transfers": true,
+    "known_applied_compensation_finishes_abort": true,
+    "missing_compensation_remains_pending_without_execution": true,
+    "journal_search_fault_reports_unavailable": true,
+    "journal_search_fault_does_not_query_observer": true,
+    "journal_search_fault_preserves_journal_and_audit": true,
+    "data_search_fault_reports_unavailable": true,
+    "data_search_fault_does_not_query_observer": true,
+    "data_search_fault_preserves_journal_and_audit": true,
+    "cursor_write_failure_retains_old_cursor_and_audit": true,
+    "cursor_write_repair_rechecks_and_commits_once": true,
+    "audit_write_failure_does_not_advance": true,
+    "audit_repair_retries_successfully": true,
+    "inactive_cannot_advance": true,
+    "drift_cannot_advance": true,
+    "replace-during-query_cannot_advance": true,
+    "withdraw_cannot_advance": true,
+    "withdrawn_service_is_not_reused": true,
+    "fresh_registration_can_reconcile": true,
+    "corrupt_prior_audit_blocks_reconciliation": true,
+    "no-grant_prevents_observer_invocation": true,
+    "wrong-hash_prevents_observer_invocation": true,
+    "restart_restores_reviews_and_can_reconcile": true,
+    "old_player_audit_is_unchanged_after_restarts": true
+  },
+  "lifecycles": [
+    {
+      "profile": "granted",
+      "pid": 3367015,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "profile": "no-grant",
+      "pid": 3368971,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "profile": "wrong-hash",
+      "pid": 3370258,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    },
+    {
+      "profile": "restarted",
+      "pid": 3371181,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    }
+  ],
+  "plugin_sha256": "35b7d40222afbdc1b651bbd97e84dcaac0f5e1c00e077282b0a55364a5402512",
+  "sdk_sha256": "de9dcb58d2f62f5f86a0f26a89751007c69844f7ae8388bd5c2e3ebe67475f35",
+  "server_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39",
+  "script_sha256": "f15a3b8ce1984d9645eed571091c3b89334335fc4fcee559de58bd162bf0f926",
+  "fixture_sources": {
+    "SettlementFixture.java": "3fa445fd45a09e0f22ed28c281a9ca47d34e38069f6c8e36219539bcb10bb6b9",
+    "plugin.yml": "289d924fe720cfaae68279ea07cbd56022b5df09111c8bf8b83e02fa81c15a4b",
+    "MANIFEST.MF": "d05e74fefa839172bf1ace743da687d2a2a7ba0c862a4a5b349aa50ac77a6a0a"
+  },
+  "scope": "Shared local Linux host; synthetic receipt-only extension, offline client and seeded saga files. No real economic adapter, transfers, power loss, organizational identity or human acceptance.",
+  "provider_sha256": "ebdc765a6f0036a2c4f1442a6ace2b05959df4b84a2e4a72731b0105feff3586",
+  "server_version": "1.21.11-14-ver/1.21.11@529aabc",
+  "client_uuid": "bacf6b54-e382-3d50-bf5e-a8148ddbbc7e",
+  "storage_read_faults": {
+    "journal_search_fault": {
+      "mode": "0600",
+      "saga_id": "00000000-0000-0000-0000-000000000005",
+      "queries_before": 6,
+      "queries_after": 6,
+      "sagas_before": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "sagas_after": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "audits_before": {
+        "67514638-51ea-463f-a5b1-99bc2b80a353.review": "0608497f3396d13b5b2513d4e25190469fecef245eb9e6a0b44a2390d67aa813",
+        "bb00857a-12df-4836-8572-aaa325d155fc.review": "7d73c568823d50a9ee2b875d02ac1d021644bd0906f35287f8b1cd7eda6027c4",
+        "c61dfc87-91e3-4ef4-b638-c0c3786bed9c.review": "f11f50383d6a8fcea9b95051c536106563c2d99bc7ac89e85aee140ca081c7e3",
+        "d0666e71-77be-4213-b87a-2cacfd30dcf9.review": "09cca2cc293412d594aae54844d7e09b3cfb30cf3a59830d53e9f46169eb9bcb"
+      },
+      "audits_after": {
+        "67514638-51ea-463f-a5b1-99bc2b80a353.review": "0608497f3396d13b5b2513d4e25190469fecef245eb9e6a0b44a2390d67aa813",
+        "bb00857a-12df-4836-8572-aaa325d155fc.review": "7d73c568823d50a9ee2b875d02ac1d021644bd0906f35287f8b1cd7eda6027c4",
+        "c61dfc87-91e3-4ef4-b638-c0c3786bed9c.review": "f11f50383d6a8fcea9b95051c536106563c2d99bc7ac89e85aee140ca081c7e3",
+        "d0666e71-77be-4213-b87a-2cacfd30dcf9.review": "09cca2cc293412d594aae54844d7e09b3cfb30cf3a59830d53e9f46169eb9bcb"
+      }
+    },
+    "data_search_fault": {
+      "mode": "0600",
+      "saga_id": "00000000-0000-0000-0000-000000000005",
+      "queries_before": 6,
+      "queries_after": 6,
+      "sagas_before": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "sagas_after": {
+        "00000000-0000-0000-0000-000000000001.saga": "153b606e087b0bc439bebbd9913449cfc59d89c147a065f488b5d688f6068c37",
+        "00000000-0000-0000-0000-000000000002.saga": "24ac6424d98458fe756ff7b16e12d3352d86b1db7e0e741a8839472c87a38d37",
+        "00000000-0000-0000-0000-000000000003.saga": "85e4164fde24b5f39991582c34e36933ef742658919f4cb5ef3ffc8cf6f89844",
+        "00000000-0000-0000-0000-000000000004.saga": "7dbce9e796e8b6579dcb84b94310afaa002eb7b5e3179443c68f1fc725bbfab9",
+        "00000000-0000-0000-0000-000000000005.saga": "7cab77ff7acb3f4b5325f8d8d6f034d71ac9b5bffb04d576c872c4ed5cfff07c"
+      },
+      "audits_before": {
+        "67514638-51ea-463f-a5b1-99bc2b80a353.review": "0608497f3396d13b5b2513d4e25190469fecef245eb9e6a0b44a2390d67aa813",
+        "bb00857a-12df-4836-8572-aaa325d155fc.review": "7d73c568823d50a9ee2b875d02ac1d021644bd0906f35287f8b1cd7eda6027c4",
+        "c61dfc87-91e3-4ef4-b638-c0c3786bed9c.review": "f11f50383d6a8fcea9b95051c536106563c2d99bc7ac89e85aee140ca081c7e3",
+        "d0666e71-77be-4213-b87a-2cacfd30dcf9.review": "09cca2cc293412d594aae54844d7e09b3cfb30cf3a59830d53e9f46169eb9bcb"
+      },
+      "audits_after": {
+        "67514638-51ea-463f-a5b1-99bc2b80a353.review": "0608497f3396d13b5b2513d4e25190469fecef245eb9e6a0b44a2390d67aa813",
+        "bb00857a-12df-4836-8572-aaa325d155fc.review": "7d73c568823d50a9ee2b875d02ac1d021644bd0906f35287f8b1cd7eda6027c4",
+        "c61dfc87-91e3-4ef4-b638-c0c3786bed9c.review": "f11f50383d6a8fcea9b95051c536106563c2d99bc7ac89e85aee140ca081c7e3",
+        "d0666e71-77be-4213-b87a-2cacfd30dcf9.review": "09cca2cc293412d594aae54844d7e09b3cfb30cf3a59830d53e9f46169eb9bcb"
+      }
+    }
+  },
+  "completed_at": "2026-11-27T18:47:38.511Z",
+  "server_log_sha256": "394566c8f25119f2fdf8cb494d90a46e392c286b7978e8008f567257a346fef9",
+  "audit_files": [
+    {
+      "name": "0ea51366-21a3-41d7-8791-9b3e3db51b70.review",
+      "sha256": "5f4f121ca96522c2c6abfa99e76acfde7d6db502678194031a6416211f646137"
+    },
+    {
+      "name": "1bfcc9fc-c164-45a2-b6c5-1c8cfa8fd785.review",
+      "sha256": "3e67c9df79c2831251f40aa096e10562a3dee1dcfaec3124ba3c0b57fb49d82b"
+    },
+    {
+      "name": "21e296c5-9b03-4b42-b74b-da29bab8c302.review",
+      "sha256": "9e2fba68de78385a55d9bebe2b398f2a232a480c5b453822f0e5f25647083f7a"
+    },
+    {
+      "name": "28d26a61-1e49-44b1-8bdf-8642380744dd.review",
+      "sha256": "f55ea2135d00cf4c1219cf0ee3dabb3ab2d6a5d636cd0596a2b82706254b335b"
+    },
+    {
+      "name": "67514638-51ea-463f-a5b1-99bc2b80a353.review",
+      "sha256": "0608497f3396d13b5b2513d4e25190469fecef245eb9e6a0b44a2390d67aa813"
+    },
+    {
+      "name": "bb00857a-12df-4836-8572-aaa325d155fc.review",
+      "sha256": "7d73c568823d50a9ee2b875d02ac1d021644bd0906f35287f8b1cd7eda6027c4"
+    },
+    {
+      "name": "c61dfc87-91e3-4ef4-b638-c0c3786bed9c.review",
+      "sha256": "f11f50383d6a8fcea9b95051c536106563c2d99bc7ac89e85aee140ca081c7e3"
+    },
+    {
+      "name": "cbd0975b-1c6c-45b3-866b-c679a62d5f90.review",
+      "sha256": "e240ad0e6bdf24406721df75920f037fc825f62bdb72e447ae3b9c94e47fb7ad"
+    },
+    {
+      "name": "d0666e71-77be-4213-b87a-2cacfd30dcf9.review",
+      "sha256": "09cca2cc293412d594aae54844d7e09b3cfb30cf3a59830d53e9f46169eb9bcb"
+    }
+  ]
+}
