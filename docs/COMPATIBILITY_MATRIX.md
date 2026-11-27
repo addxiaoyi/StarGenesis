@@ -4,7 +4,7 @@
 
 | 对象 | 审计基线 | 源码/API事实 | StarGenesis真实功能激活 | 实际联调 |
 |---|---|---|---|---|
-| StarGenesis | Java 21/25、固定 Paper API 1.21.11 时间戳构件，生产源码 `f1fc750` | P1–P10 当前模拟/设计/通信/扩展契约；P9 生产 adapter 尚缺 | 自身模拟、设计及显式启用的 peer/集群/SDK；真实结算关闭 | Java 21 两端当前恢复/代理/服务矩阵；Java 25.0.2 两端首次建厂/正常重启各 31 项检查标志。证据见 [阶段状态](PHASE_STATUS.md) 与 [Java 25 实服](evidence/p11/candidate-java25-runtime-20261127.json)，不含真人或完整 Java 25 玩家矩阵 |
+| StarGenesis | Java 21/25、固定 Paper API 1.21.11 时间戳构件，生产源码 `9af3dd3` | P1–P10 模拟/设计/通信/扩展契约；个人状态新增 POSIX 目录刷盘及不确定提交保护；P9 生产 adapter 尚缺 | 自身模拟、设计及显式启用的 peer/集群/SDK；真实结算关闭 | 新构件双 JDK 各 881 Maven、135 Node/签名、8 syscall 场景；Java 21 Paper/Folia 个人恢复各 59 项。完整代理/服务、Java 25 实服和长测仍只对应此前 `f1fc750`。见 [阶段状态](PHASE_STATUS.md) 与 [个人存储证据](evidence/player-state/durability-20261127.json) |
 | StarCore | 1.0.0 / Java21 / Paper1.21.11，f769e627 | ServicesManager入口、可选服务；经济无外部幂等参数 | 否 | 未执行；Folia支持未证明 |
 | helsteraMobs | 1.0.0 / Paper1.21.1，bb6d662c | API1.0.0、实例/行为求值主线程；Bukkit任务调度 | 否 | 1.21.11与模型客户端未执行；Folia阻断待解决 |
 | CraftEngine | SenLuo声明26.9.1 | API消费证据来自SenLuo源码，非CE运行证明 | 否 | 未安装/未验证ID |

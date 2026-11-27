@@ -1,0 +1,129 @@
+{
+  "source_parent": "9469c28c1f9c67f45f7823eecc605569d8f2104d",
+  "started_at": 1795797048.6913006,
+  "commands": [
+    {
+      "command": [
+        "python3",
+        "scripts/check_boundaries.py"
+      ],
+      "label": "boundaries",
+      "pid": 3004647,
+      "started_at": 1795797048.8604007,
+      "returncode": 0,
+      "finished_at": 1795797048.8792088
+    },
+    {
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "label": "python",
+      "pid": 3004652,
+      "started_at": 1795797048.8800087,
+      "returncode": 0,
+      "finished_at": 1795797049.483389
+    },
+    {
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "clean",
+        "verify"
+      ],
+      "label": "verify-java21",
+      "pid": 3004671,
+      "started_at": 1795797049.4842792,
+      "returncode": 0,
+      "finished_at": 1795797093.1460478
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        "scripts/server_benchmark.test.mjs",
+        "scripts/protocol_proxy_smoke_helpers.test.mjs",
+        "scripts/arena_review_sign.test.mjs",
+        "scripts/design_exchange.test.mjs",
+        "scripts/design_exchange_interop.test.mjs",
+        "scripts/organization_signer.test.mjs"
+      ],
+      "label": "node-java21",
+      "pid": 3008405,
+      "started_at": 1795797128.8371136,
+      "returncode": 0,
+      "finished_at": 1795797261.5650744
+    },
+    {
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "clean",
+        "verify"
+      ],
+      "label": "verify-java25",
+      "pid": 3017571,
+      "started_at": 1795797261.5659149,
+      "returncode": 0,
+      "finished_at": 1795797298.973956
+    },
+    {
+      "command": [
+        "node",
+        "--test",
+        "scripts/server_benchmark.test.mjs",
+        "scripts/protocol_proxy_smoke_helpers.test.mjs",
+        "scripts/arena_review_sign.test.mjs",
+        "scripts/design_exchange.test.mjs",
+        "scripts/design_exchange_interop.test.mjs",
+        "scripts/organization_signer.test.mjs"
+      ],
+      "label": "node-java25",
+      "pid": 3019091,
+      "started_at": 1795797299.0107296,
+      "returncode": 0,
+      "finished_at": 1795797421.4642704
+    }
+  ],
+  "builds": {
+    "21": {
+      "java_home": "/usr/lib/jvm/java-21-openjdk-amd64",
+      "tests": {
+        "tests": 881,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "e57a7a8bc70317a180ccb5976975a24d7b3b668e2f7fdd5ac44e669c28314b0e",
+      "sdk_sha256": "de9dcb58d2f62f5f86a0f26a89751007c69844f7ae8388bd5c2e3ebe67475f35"
+    },
+    "25": {
+      "java_home": "/opt/java/zulu25",
+      "tests": {
+        "tests": 881,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "a65ff49cbc58b4363ea1be1fdd4c05669f22719fcab3ef7783469c1d5f3fa6f8",
+      "sdk_sha256": "bb3bbe6504c2aa2c15255fbf43e0f73d67365a987f3ef83a1b70a8250e096f90"
+    }
+  },
+  "coordinator_correction": {
+    "after": "verify-java21 passed",
+    "cause": "Attempted to copy a nonexistent separate design validator JAR. project_artifacts.py identifies the shaded plugin itself as the validator.",
+    "resumed": "Archive completed Java 21 reports, then run remaining checks; do not repeat the passed build."
+  },
+  "finished_at": 1795797421.464551
+}

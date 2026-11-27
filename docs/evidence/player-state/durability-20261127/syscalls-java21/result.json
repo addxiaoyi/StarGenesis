@@ -1,0 +1,576 @@
+{
+  "passed": true,
+  "started_at": 1795797103.572897,
+  "commands": [
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-version"
+      ],
+      "stdout": "java-version.stdout",
+      "stderr": "java-version.stderr",
+      "pid": 3006917,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "--version"
+      ],
+      "stdout": "strace-version.stdout",
+      "stderr": "strace-version.stderr",
+      "pid": 3006949,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "-d",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes",
+        "/home/add/stargenesis/scripts/fixtures/PlayerStateDurabilityProbe.java"
+      ],
+      "stdout": "compile.stdout",
+      "stderr": "compile.stderr",
+      "pid": 3006950,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/normal/plugin",
+        "2"
+      ],
+      "stdout": "normal.stdout",
+      "stderr": "normal.stderr",
+      "pid": 3006989,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "read",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/normal/plugin",
+        "2"
+      ],
+      "stdout": "normal-restart.stdout",
+      "stderr": "normal-restart.stderr",
+      "pid": 3007013,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/new-parent-retry.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "retry-write",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/new-parent-retry/plugin",
+        "2"
+      ],
+      "stdout": "new-parent-retry.stdout",
+      "stderr": "new-parent-retry.stderr",
+      "pid": 3007035,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "read",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/new-parent-retry/plugin",
+        "2"
+      ],
+      "stdout": "new-parent-retry-restart.stdout",
+      "stderr": "new-parent-retry-restart.stderr",
+      "pid": 3007061,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/pre-rename-retry/plugin",
+        "1"
+      ],
+      "stdout": "pre-rename-retry-seed.stdout",
+      "stderr": "pre-rename-retry-seed.stderr",
+      "pid": 3007081,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/pre-rename-retry.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=4",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "retry-write",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/pre-rename-retry/plugin",
+        "2"
+      ],
+      "stdout": "pre-rename-retry.stdout",
+      "stderr": "pre-rename-retry.stderr",
+      "pid": 3007101,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "read",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/pre-rename-retry/plugin",
+        "2"
+      ],
+      "stdout": "pre-rename-retry-restart.stdout",
+      "stderr": "pre-rename-retry-restart.stderr",
+      "pid": 3007124,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/file-sync-retry/plugin",
+        "1"
+      ],
+      "stdout": "file-sync-retry-seed.stdout",
+      "stderr": "file-sync-retry-seed.stderr",
+      "pid": 3007144,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/file-sync-retry.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=5",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "retry-write",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/file-sync-retry/plugin",
+        "2"
+      ],
+      "stdout": "file-sync-retry.stdout",
+      "stderr": "file-sync-retry.stderr",
+      "pid": 3007164,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "read",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/file-sync-retry/plugin",
+        "2"
+      ],
+      "stdout": "file-sync-retry-restart.stdout",
+      "stderr": "file-sync-retry-restart.stderr",
+      "pid": 3007191,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/rename-fence/plugin",
+        "1"
+      ],
+      "stdout": "rename-fence-seed.stdout",
+      "stderr": "rename-fence-seed.stderr",
+      "pid": 3007212,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/rename-fence.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "fence",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/rename-fence/plugin",
+        "2"
+      ],
+      "stdout": "rename-fence.stdout",
+      "stderr": "rename-fence.stderr",
+      "pid": 3007232,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "read",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/rename-fence/plugin",
+        "1"
+      ],
+      "stdout": "rename-fence-restart.stdout",
+      "stderr": "rename-fence-restart.stderr",
+      "pid": 3007256,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/post-rename-fence/plugin",
+        "1"
+      ],
+      "stdout": "post-rename-fence-seed.stdout",
+      "stderr": "post-rename-fence-seed.stderr",
+      "pid": 3007276,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/post-rename-fence.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=6",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "fence",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/post-rename-fence/plugin",
+        "2"
+      ],
+      "stdout": "post-rename-fence.stdout",
+      "stderr": "post-rename-fence.stderr",
+      "pid": 3007296,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "read",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/post-rename-fence/plugin",
+        "2"
+      ],
+      "stdout": "post-rename-fence-restart.stdout",
+      "stderr": "post-rename-fence-restart.stderr",
+      "pid": 3007327,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/first-commit-fence.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=6",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "fence",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/first-commit-fence/plugin",
+        "2"
+      ],
+      "stdout": "first-commit-fence.stdout",
+      "stderr": "first-commit-fence.stderr",
+      "pid": 3007348,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "read",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/first-commit-fence/plugin",
+        "2"
+      ],
+      "stdout": "first-commit-fence-restart.stdout",
+      "stderr": "first-commit-fence-restart.stderr",
+      "pid": 3007377,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "write",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/recovery-read-retry/plugin",
+        "2"
+      ],
+      "stdout": "recovery-read-retry-seed.stdout",
+      "stderr": "recovery-read-retry-seed.stderr",
+      "pid": 3007397,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/recovery-read-retry.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=4",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "retry-read",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/recovery-read-retry/plugin",
+        "2"
+      ],
+      "stdout": "recovery-read-retry.stdout",
+      "stderr": "recovery-read-retry.stderr",
+      "pid": 3007418,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/player-state-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.PlayerStateDurabilityProbe",
+        "read",
+        "/home/add/stargenesis/.work/player-state-durability-20261127/syscalls-java21/recovery-read-retry/plugin",
+        "2"
+      ],
+      "stdout": "recovery-read-retry-restart.stdout",
+      "stderr": "recovery-read-retry-restart.stderr",
+      "pid": 3007441,
+      "returncode": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "normal",
+      "passed": true,
+      "injection": null,
+      "fsync_count": 6,
+      "trace": "normal.strace",
+      "record": "normal/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "record_sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "fields": {
+        "draft": [
+          2
+        ],
+        "saved": [
+          12
+        ]
+      }
+    },
+    {
+      "name": "new-parent-retry",
+      "passed": true,
+      "injection": "fsync:error=EIO:when=1",
+      "fsync_count": 7,
+      "trace": "new-parent-retry.strace",
+      "record": "new-parent-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "record_sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "fields": {
+        "draft": [
+          2
+        ],
+        "saved": [
+          12
+        ]
+      }
+    },
+    {
+      "name": "pre-rename-retry",
+      "passed": true,
+      "injection": "fsync:error=EIO:when=4",
+      "fsync_count": 10,
+      "trace": "pre-rename-retry.strace",
+      "record": "pre-rename-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "record_sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "fields": {
+        "draft": [
+          2
+        ],
+        "saved": [
+          12
+        ]
+      }
+    },
+    {
+      "name": "file-sync-retry",
+      "passed": true,
+      "injection": "fsync:error=EIO:when=5",
+      "fsync_count": 11,
+      "trace": "file-sync-retry.strace",
+      "record": "file-sync-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "record_sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "fields": {
+        "draft": [
+          2
+        ],
+        "saved": [
+          12
+        ]
+      }
+    },
+    {
+      "name": "rename-fence",
+      "passed": true,
+      "injection": "rename:error=EIO:when=1",
+      "fsync_count": 5,
+      "trace": "rename-fence.strace",
+      "record": "rename-fence/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "record_sha256": "63269f5276941ad8be0308ab5d4ee6097535c2db8d2eaca3e45d7bb78c7ae3c6",
+      "fields": {
+        "draft": [
+          1
+        ],
+        "saved": [
+          11
+        ]
+      }
+    },
+    {
+      "name": "post-rename-fence",
+      "passed": true,
+      "injection": "fsync:error=EIO:when=6",
+      "fsync_count": 6,
+      "trace": "post-rename-fence.strace",
+      "record": "post-rename-fence/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "record_sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "fields": {
+        "draft": [
+          2
+        ],
+        "saved": [
+          12
+        ]
+      }
+    },
+    {
+      "name": "first-commit-fence",
+      "passed": true,
+      "injection": "fsync:error=EIO:when=6",
+      "fsync_count": 6,
+      "trace": "first-commit-fence.strace",
+      "record": "first-commit-fence/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "record_sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "fields": {
+        "draft": [
+          2
+        ],
+        "saved": [
+          12
+        ]
+      }
+    },
+    {
+      "name": "recovery-read-retry",
+      "passed": true,
+      "injection": "fsync:error=EIO:when=4",
+      "fsync_count": 8,
+      "trace": "recovery-read-retry.strace",
+      "record": "recovery-read-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "record_sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "fields": {
+        "draft": [
+          2
+        ],
+        "saved": [
+          12
+        ]
+      }
+    }
+  ],
+  "plugin_sha256": "e57a7a8bc70317a180ccb5976975a24d7b3b668e2f7fdd5ac44e669c28314b0e",
+  "script_sha256": "96cc78d2204261c9004b477aa09a8437b3753d41b47be1a8e64835c92dd01844",
+  "fixture_sha256": "3fdc3c349d6672b8b677dc4891601139ff5e2d54f71c6ee3d6a250d96f042442",
+  "scope": "Real Linux syscall errors in owned JVMs using the packaged store; no Minecraft players, machine crash, physical power loss or non-POSIX durability claim.",
+  "finished_at": 1795797106.3307412
+}

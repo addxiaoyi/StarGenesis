@@ -1,0 +1,1350 @@
+{
+  "source_commit": "9af3dd35ec89b616d762de4c1242d956739c2b81",
+  "source_parent": "9469c28c1f9c67f45f7823eecc605569d8f2104d",
+  "archived_at": "2026-11-27T16:42:22.020137+00:00",
+  "builds": {
+    "21": {
+      "java_home": "/usr/lib/jvm/java-21-openjdk-amd64",
+      "tests": {
+        "tests": 881,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "e57a7a8bc70317a180ccb5976975a24d7b3b668e2f7fdd5ac44e669c28314b0e",
+      "sdk_sha256": "de9dcb58d2f62f5f86a0f26a89751007c69844f7ae8388bd5c2e3ebe67475f35"
+    },
+    "25": {
+      "java_home": "/opt/java/zulu25",
+      "tests": {
+        "tests": 881,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "a65ff49cbc58b4363ea1be1fdd4c05669f22719fcab3ef7783469c1d5f3fa6f8",
+      "sdk_sha256": "bb3bbe6504c2aa2c15255fbf43e0f73d67365a987f3ef83a1b70a8250e096f90"
+    }
+  },
+  "syscall_cases_per_jdk": 8,
+  "node_tests_per_jdk": 135,
+  "python_tests": 32,
+  "personal_recovery": {
+    "passed": true,
+    "reviews": {
+      "paper": {
+        "passed": true,
+        "checkpoints": 25,
+        "migrated_fields_compared_to_real_legacy_nbt": 12,
+        "domain_restart_byte_pairs": 8,
+        "grid_replays": 4,
+        "ecology_state_hashes": 3,
+        "checks": 59
+      },
+      "folia": {
+        "passed": true,
+        "checkpoints": 25,
+        "migrated_fields_compared_to_real_legacy_nbt": 12,
+        "domain_restart_byte_pairs": 8,
+        "grid_replays": 4,
+        "ecology_state_hashes": 3,
+        "checks": 59
+      }
+    },
+    "matching_checkpoint_pairs": 22,
+    "limitations": [
+      "Independent verification covers the recorded eight personal domains and exact PDC bytes.",
+      "Ecology state hashes/conservation are recomputed, but ecology steps are not independently simulated.",
+      "No human, physical power-loss or performance acceptance."
+    ]
+  },
+  "cleanup": {
+    "recorded_pids": [
+      3004647,
+      3004652,
+      3004671,
+      3006917,
+      3006949,
+      3006950,
+      3006989,
+      3007013,
+      3007035,
+      3007061,
+      3007081,
+      3007101,
+      3007124,
+      3007144,
+      3007164,
+      3007191,
+      3007212,
+      3007232,
+      3007256,
+      3007276,
+      3007296,
+      3007327,
+      3007348,
+      3007377,
+      3007397,
+      3007418,
+      3007441,
+      3008405,
+      3010431,
+      3010432,
+      3010509,
+      3010510,
+      3012875,
+      3012939,
+      3016563,
+      3016742,
+      3017571,
+      3019091,
+      3022772,
+      3022794,
+      3022807,
+      3022907,
+      3022967,
+      3022993,
+      3023047,
+      3023079,
+      3023111,
+      3023159,
+      3023184,
+      3023218,
+      3023266,
+      3023298,
+      3023355,
+      3023384,
+      3023436,
+      3023465,
+      3023493,
+      3023544,
+      3023573,
+      3023601,
+      3023655,
+      3023685
+    ],
+    "all_recorded_pids_exited": true
+  },
+  "scope": [
+    "POSIX parent-directory durability and uncertain-commit fencing for personal state only.",
+    "Two JDKs, eight actual syscall-fault scenarios each; independent decoding checks complete old/new records.",
+    "Java 21 Paper/Folia eight-domain PDC migration and recovery: two offline clients, three lifecycles per flavor.",
+    "Independent checks cover 50 personal snapshots, exact PDC fields, grid replay, design/ecology hashes and conservation.",
+    "No real players, physical power loss, non-POSIX directory durability, full proxy matrix or new performance acceptance.",
+    "No change to other persistent stores, real settlement, SDK contracts, provider authorization or formal release.",
+    "Original 20261127 benchmark/release/Java25-runtime evidence remains bound to f1fc750, not this candidate.",
+    "Build coordinator corrected a nonexistent validator artifact path after a successful Java 21 build; passed build was not rerun."
+  ],
+  "files": [
+    {
+      "path": "archive_completed.py",
+      "sha256": "e7eae94cd71e22b24792e8586aa53e23a5aa737b2083e55cdb11e57404e9576d",
+      "bytes": 6531
+    },
+    {
+      "path": "boundaries.log",
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+      "bytes": 89
+    },
+    {
+      "path": "builds.json",
+      "sha256": "85b1bca64eb4076fc2feb08021d13c89aad05f9eae958b4bb57a00ff9431c228",
+      "bytes": 3450
+    },
+    {
+      "path": "change.patch",
+      "sha256": "98508ebb36a6fa893436eadc31ea6e182967afac65ef81496ab91d949ab034a1",
+      "bytes": 59769
+    },
+    {
+      "path": "class-diff.json",
+      "sha256": "f528586e8a9133873e7081d9f0b2fa87992d6edec808bb535e05c118dda40252",
+      "bytes": 1813
+    },
+    {
+      "path": "folia/checkpoints/committed-0-arena.state",
+      "sha256": "88dd649a09f5b517e8ffef42c6da0ff2229290952f60943adeb815ed23ae1389",
+      "bytes": 2951
+    },
+    {
+      "path": "folia/checkpoints/committed-0-assembly.state",
+      "sha256": "e55bbfaa63a09dac6ae0db818b777f7e11fbe3753f94d9f7a769c9e66fd616ae",
+      "bytes": 776
+    },
+    {
+      "path": "folia/checkpoints/committed-0-blueprint.state",
+      "sha256": "c88ad56c3eeae7728a0ba4b7aefb632c93499ef69b09e9d48da2a31656bb8c4e",
+      "bytes": 2000
+    },
+    {
+      "path": "folia/checkpoints/committed-0-ecology.state",
+      "sha256": "86494936c1c80f1c2f11f2a7b38b8213ae4ae1a45b0360f8c07839a85bfb1c52",
+      "bytes": 2188
+    },
+    {
+      "path": "folia/checkpoints/committed-0-laboratory.state",
+      "sha256": "48fb7befca866c32f6f863d724c17940e3c57d0b974c42a808f2999532315bd3",
+      "bytes": 3046
+    },
+    {
+      "path": "folia/checkpoints/committed-0-program.state",
+      "sha256": "ca615d68da585acb1cc96be13e075cd0d5a8f72801fabfcbddd9227a4858a248",
+      "bytes": 2224
+    },
+    {
+      "path": "folia/checkpoints/committed-0-protocol-chips.state",
+      "sha256": "70471818048c742ff260167869324f2cda5a968fdec15e894519de8e72cddf0a",
+      "bytes": 151
+    },
+    {
+      "path": "folia/checkpoints/committed-0-protocol-inbox.state",
+      "sha256": "5d83c731837f4b5d637ee7e1e87b1e341b398250710c9a0eaccb75613ac40f44",
+      "bytes": 257
+    },
+    {
+      "path": "folia/checkpoints/migrated-0-arena.state",
+      "sha256": "aabb1d2a54d5e310f66ab541c1b71521a8132b7bc46f926bcb4c1d64136559ce",
+      "bytes": 2951
+    },
+    {
+      "path": "folia/checkpoints/migrated-0-assembly.state",
+      "sha256": "9e3da47e3f296ab1b40737e79ed9f057b3ca3842346ce6f50c5e42dd68c6e5bd",
+      "bytes": 776
+    },
+    {
+      "path": "folia/checkpoints/migrated-0-blueprint.state",
+      "sha256": "c8f15c830aaa47ab9634f9bd366602384528012ff6ba9e237578c48292e6e4ff",
+      "bytes": 2000
+    },
+    {
+      "path": "folia/checkpoints/migrated-0-ecology.state",
+      "sha256": "d38d254014f748803ad66e75d52b9ff688759aefe96a65e25d07b408dda3aae8",
+      "bytes": 2188
+    },
+    {
+      "path": "folia/checkpoints/migrated-0-laboratory.state",
+      "sha256": "8796b86ae8acae6e7cba565cba215fc9ee4d069e31c7109410e478f0205e5796",
+      "bytes": 2998
+    },
+    {
+      "path": "folia/checkpoints/migrated-0-program.state",
+      "sha256": "de982938c9101f0245677e80c2876c3c20d2376997472fb4b810ce93c56407bf",
+      "bytes": 2224
+    },
+    {
+      "path": "folia/checkpoints/migrated-0-protocol-chips.state",
+      "sha256": "1960b3ac51272fc30acc2ca4468776bd5ec5c45aa1c4ec6846c189e3115a9d7c",
+      "bytes": 167
+    },
+    {
+      "path": "folia/checkpoints/migrated-0-protocol-inbox.state",
+      "sha256": "d124e78ec5db1cda4655438d02857ac624d8f44259232d974881877ccf2e8977",
+      "bytes": 257
+    },
+    {
+      "path": "folia/checkpoints/migrated-1-laboratory.state",
+      "sha256": "0d56e33a98c8610aec8dad335552b72436204479473d6a5c09fb117b2a3aef00",
+      "bytes": 2950
+    },
+    {
+      "path": "folia/checkpoints/recovered-0-arena.state",
+      "sha256": "88dd649a09f5b517e8ffef42c6da0ff2229290952f60943adeb815ed23ae1389",
+      "bytes": 2951
+    },
+    {
+      "path": "folia/checkpoints/recovered-0-assembly.state",
+      "sha256": "e55bbfaa63a09dac6ae0db818b777f7e11fbe3753f94d9f7a769c9e66fd616ae",
+      "bytes": 776
+    },
+    {
+      "path": "folia/checkpoints/recovered-0-blueprint.state",
+      "sha256": "c88ad56c3eeae7728a0ba4b7aefb632c93499ef69b09e9d48da2a31656bb8c4e",
+      "bytes": 2000
+    },
+    {
+      "path": "folia/checkpoints/recovered-0-ecology.state",
+      "sha256": "86494936c1c80f1c2f11f2a7b38b8213ae4ae1a45b0360f8c07839a85bfb1c52",
+      "bytes": 2188
+    },
+    {
+      "path": "folia/checkpoints/recovered-0-laboratory.state",
+      "sha256": "48fb7befca866c32f6f863d724c17940e3c57d0b974c42a808f2999532315bd3",
+      "bytes": 3046
+    },
+    {
+      "path": "folia/checkpoints/recovered-0-program.state",
+      "sha256": "ca615d68da585acb1cc96be13e075cd0d5a8f72801fabfcbddd9227a4858a248",
+      "bytes": 2224
+    },
+    {
+      "path": "folia/checkpoints/recovered-0-protocol-chips.state",
+      "sha256": "70471818048c742ff260167869324f2cda5a968fdec15e894519de8e72cddf0a",
+      "bytes": 151
+    },
+    {
+      "path": "folia/checkpoints/recovered-0-protocol-inbox.state",
+      "sha256": "5d83c731837f4b5d637ee7e1e87b1e341b398250710c9a0eaccb75613ac40f44",
+      "bytes": 257
+    },
+    {
+      "path": "folia/commands.log",
+      "sha256": "0b38b6954864c51df9315f59ecb2f1cb42e4f538b83d969afffa8804249753cb",
+      "bytes": 5554
+    },
+    {
+      "path": "folia/config.yml",
+      "sha256": "df6220671c75f6276f3d9b790257884fe193de05f543746b64e818814127100f",
+      "bytes": 533
+    },
+    {
+      "path": "folia/legacy-playerdata/0ffa507d-7c2a-3abc-b4da-605534673972.dat",
+      "sha256": "1fa72cfca43034b2912b3c0e185ae172f1f8022b1c3973089ffec164df54eaa5",
+      "bytes": 3162
+    },
+    {
+      "path": "folia/legacy-playerdata/b7e1cd19-d171-3e53-82af-959ce8065f08.dat",
+      "sha256": "b7a3319201d422be588384023a70edc0444591acb21ae48ede676ece56f01cd7",
+      "bytes": 1363
+    },
+    {
+      "path": "folia/ops.json",
+      "sha256": "2ff4dd9a7d5745f29cbd25d3e6a294ad428f06c9d49c471988cdc928186e24bb",
+      "bytes": 277
+    },
+    {
+      "path": "folia/result.json",
+      "sha256": "cac35c20b15653cb98241b5201d2545a85f0e99a38b458041c435c2c7ceed0a8",
+      "bytes": 101283
+    },
+    {
+      "path": "folia/server.log",
+      "sha256": "2a839a12440b2d3115ad99269fda4f379066926f9a81c2c07c1712b93f95d0b4",
+      "bytes": 36711
+    },
+    {
+      "path": "folia/server.properties",
+      "sha256": "0253c56c2bf18d8a562a7b3d997910e487309e24baec023e389f77a3e24cec3e",
+      "bytes": 1777
+    },
+    {
+      "path": "independent-review.json",
+      "sha256": "f868b271baea7a296472e6f7310c63e30fc943a07e25e0b1dd6f64d1bed710c4",
+      "bytes": 848
+    },
+    {
+      "path": "java21/reports/TEST-dev.stargenesis.paper.PlayerStateDurabilityTest.xml",
+      "sha256": "4c9a826a27849fa5861ea7db907b3bd4a8ffcd55b5c85cc91c58d59c84e2423d",
+      "bytes": 18800
+    },
+    {
+      "path": "java21/reports/TEST-dev.stargenesis.paper.PlayerStateFileStoreTest.xml",
+      "sha256": "c0099aeefb3704b0308ec99305c0e6e6dab7db9bb45fb6fa100ea9d759c91043",
+      "bytes": 18146
+    },
+    {
+      "path": "java21/reports/TEST-dev.stargenesis.paper.PlayerStateStoreTest.xml",
+      "sha256": "eb5a7e2dbff7e78e41ec6adc0745c2c63a7f73c81590e977d4e418a9c3028530",
+      "bytes": 18253
+    },
+    {
+      "path": "java25/reports/TEST-dev.stargenesis.paper.PlayerStateDurabilityTest.xml",
+      "sha256": "a96c84d7547722b61fcff37ac8884236c6b9ff8ba16640572cf8dcbb866eebe8",
+      "bytes": 18848
+    },
+    {
+      "path": "java25/reports/TEST-dev.stargenesis.paper.PlayerStateFileStoreTest.xml",
+      "sha256": "9f7258d477740d878c565d4d3b9514ee0c9272c1c742e977505d09c29a28b45d",
+      "bytes": 18193
+    },
+    {
+      "path": "java25/reports/TEST-dev.stargenesis.paper.PlayerStateStoreTest.xml",
+      "sha256": "4ae40d94e9c51fa95db32a9768fd628fb2894fd395413e66d42d317b59a03f8d",
+      "bytes": 18301
+    },
+    {
+      "path": "node-java21.log",
+      "sha256": "bf11533da2629a1765880330cb082b1f1a38790aa7110465f057e811ca01e56f",
+      "bytes": 43467
+    },
+    {
+      "path": "node-java25.log",
+      "sha256": "ef9b21f1ce7806249c737ff5c07c408783fe474d894fd3cc14bcc2e701f0e697",
+      "bytes": 43455
+    },
+    {
+      "path": "paper/checkpoints/committed-0-arena.state",
+      "sha256": "88dd649a09f5b517e8ffef42c6da0ff2229290952f60943adeb815ed23ae1389",
+      "bytes": 2951
+    },
+    {
+      "path": "paper/checkpoints/committed-0-assembly.state",
+      "sha256": "e55bbfaa63a09dac6ae0db818b777f7e11fbe3753f94d9f7a769c9e66fd616ae",
+      "bytes": 776
+    },
+    {
+      "path": "paper/checkpoints/committed-0-blueprint.state",
+      "sha256": "c88ad56c3eeae7728a0ba4b7aefb632c93499ef69b09e9d48da2a31656bb8c4e",
+      "bytes": 2000
+    },
+    {
+      "path": "paper/checkpoints/committed-0-ecology.state",
+      "sha256": "86494936c1c80f1c2f11f2a7b38b8213ae4ae1a45b0360f8c07839a85bfb1c52",
+      "bytes": 2188
+    },
+    {
+      "path": "paper/checkpoints/committed-0-laboratory.state",
+      "sha256": "48fb7befca866c32f6f863d724c17940e3c57d0b974c42a808f2999532315bd3",
+      "bytes": 3046
+    },
+    {
+      "path": "paper/checkpoints/committed-0-program.state",
+      "sha256": "ca615d68da585acb1cc96be13e075cd0d5a8f72801fabfcbddd9227a4858a248",
+      "bytes": 2224
+    },
+    {
+      "path": "paper/checkpoints/committed-0-protocol-chips.state",
+      "sha256": "70471818048c742ff260167869324f2cda5a968fdec15e894519de8e72cddf0a",
+      "bytes": 151
+    },
+    {
+      "path": "paper/checkpoints/committed-0-protocol-inbox.state",
+      "sha256": "82b347fd72321fa2f38e6619b7f2cf7222cef6d9ffff9fff335d6fd162e2aa2a",
+      "bytes": 257
+    },
+    {
+      "path": "paper/checkpoints/migrated-0-arena.state",
+      "sha256": "aabb1d2a54d5e310f66ab541c1b71521a8132b7bc46f926bcb4c1d64136559ce",
+      "bytes": 2951
+    },
+    {
+      "path": "paper/checkpoints/migrated-0-assembly.state",
+      "sha256": "9e3da47e3f296ab1b40737e79ed9f057b3ca3842346ce6f50c5e42dd68c6e5bd",
+      "bytes": 776
+    },
+    {
+      "path": "paper/checkpoints/migrated-0-blueprint.state",
+      "sha256": "c8f15c830aaa47ab9634f9bd366602384528012ff6ba9e237578c48292e6e4ff",
+      "bytes": 2000
+    },
+    {
+      "path": "paper/checkpoints/migrated-0-ecology.state",
+      "sha256": "d38d254014f748803ad66e75d52b9ff688759aefe96a65e25d07b408dda3aae8",
+      "bytes": 2188
+    },
+    {
+      "path": "paper/checkpoints/migrated-0-laboratory.state",
+      "sha256": "8796b86ae8acae6e7cba565cba215fc9ee4d069e31c7109410e478f0205e5796",
+      "bytes": 2998
+    },
+    {
+      "path": "paper/checkpoints/migrated-0-program.state",
+      "sha256": "de982938c9101f0245677e80c2876c3c20d2376997472fb4b810ce93c56407bf",
+      "bytes": 2224
+    },
+    {
+      "path": "paper/checkpoints/migrated-0-protocol-chips.state",
+      "sha256": "1960b3ac51272fc30acc2ca4468776bd5ec5c45aa1c4ec6846c189e3115a9d7c",
+      "bytes": 167
+    },
+    {
+      "path": "paper/checkpoints/migrated-0-protocol-inbox.state",
+      "sha256": "cff11ccf7394aeebb3035d61bce6895dfb874be024caa74972341e4c7ceb6213",
+      "bytes": 257
+    },
+    {
+      "path": "paper/checkpoints/migrated-1-laboratory.state",
+      "sha256": "0d56e33a98c8610aec8dad335552b72436204479473d6a5c09fb117b2a3aef00",
+      "bytes": 2950
+    },
+    {
+      "path": "paper/checkpoints/recovered-0-arena.state",
+      "sha256": "88dd649a09f5b517e8ffef42c6da0ff2229290952f60943adeb815ed23ae1389",
+      "bytes": 2951
+    },
+    {
+      "path": "paper/checkpoints/recovered-0-assembly.state",
+      "sha256": "e55bbfaa63a09dac6ae0db818b777f7e11fbe3753f94d9f7a769c9e66fd616ae",
+      "bytes": 776
+    },
+    {
+      "path": "paper/checkpoints/recovered-0-blueprint.state",
+      "sha256": "c88ad56c3eeae7728a0ba4b7aefb632c93499ef69b09e9d48da2a31656bb8c4e",
+      "bytes": 2000
+    },
+    {
+      "path": "paper/checkpoints/recovered-0-ecology.state",
+      "sha256": "86494936c1c80f1c2f11f2a7b38b8213ae4ae1a45b0360f8c07839a85bfb1c52",
+      "bytes": 2188
+    },
+    {
+      "path": "paper/checkpoints/recovered-0-laboratory.state",
+      "sha256": "48fb7befca866c32f6f863d724c17940e3c57d0b974c42a808f2999532315bd3",
+      "bytes": 3046
+    },
+    {
+      "path": "paper/checkpoints/recovered-0-program.state",
+      "sha256": "ca615d68da585acb1cc96be13e075cd0d5a8f72801fabfcbddd9227a4858a248",
+      "bytes": 2224
+    },
+    {
+      "path": "paper/checkpoints/recovered-0-protocol-chips.state",
+      "sha256": "70471818048c742ff260167869324f2cda5a968fdec15e894519de8e72cddf0a",
+      "bytes": 151
+    },
+    {
+      "path": "paper/checkpoints/recovered-0-protocol-inbox.state",
+      "sha256": "82b347fd72321fa2f38e6619b7f2cf7222cef6d9ffff9fff335d6fd162e2aa2a",
+      "bytes": 257
+    },
+    {
+      "path": "paper/commands.log",
+      "sha256": "630c52261b1ae3725f11305db82c93a0507664963a9a0c92215a5fc902041441",
+      "bytes": 5554
+    },
+    {
+      "path": "paper/config.yml",
+      "sha256": "df6220671c75f6276f3d9b790257884fe193de05f543746b64e818814127100f",
+      "bytes": 533
+    },
+    {
+      "path": "paper/legacy-playerdata/0ffa507d-7c2a-3abc-b4da-605534673972.dat",
+      "sha256": "2f020f278e648404370e814c1a510e312f9336f791a2494c25f94fa88e235418",
+      "bytes": 3165
+    },
+    {
+      "path": "paper/legacy-playerdata/b7e1cd19-d171-3e53-82af-959ce8065f08.dat",
+      "sha256": "6ca65f3e1d6f4f9f754a7cb2871c099d5cc4ddac5458e00419c257a45e5f2c85",
+      "bytes": 1364
+    },
+    {
+      "path": "paper/ops.json",
+      "sha256": "2ff4dd9a7d5745f29cbd25d3e6a294ad428f06c9d49c471988cdc928186e24bb",
+      "bytes": 277
+    },
+    {
+      "path": "paper/result.json",
+      "sha256": "b32821d42b541dc9af169097bf040936f060d28c2faa9bfb61158460b6ef6a57",
+      "bytes": 101284
+    },
+    {
+      "path": "paper/server.log",
+      "sha256": "ba347a2128c6e168290069bdc68004e305bcb52317e61f6cac974715ab273bc4",
+      "bytes": 35646
+    },
+    {
+      "path": "paper/server.properties",
+      "sha256": "a3660443ef36db6a3ec8c1faba93ec9fc2262c4a21e212b7acd947aec7ad887b",
+      "bytes": 1777
+    },
+    {
+      "path": "portable_audit.py",
+      "sha256": "9cdf40ace898893017a200e4e812fcf38a8763af87b2bb6e7ad1048b139dd69a",
+      "bytes": 8593
+    },
+    {
+      "path": "python.log",
+      "sha256": "0381070f8fbac44b596f25294537f49bd87df2182b3638a0b9804a9095f4f96a",
+      "bytes": 5627
+    },
+    {
+      "path": "review_candidate.py",
+      "sha256": "4748092f358b5a97ae41da3444a73afdea32332735a3cbaaeed4510b0d1ff654",
+      "bytes": 8463
+    },
+    {
+      "path": "review_clones.py",
+      "sha256": "bfe66b1ea8c5dac5d8c1763d869e7e2d74f1544057e8e71142e31101da38e192",
+      "bytes": 8210
+    },
+    {
+      "path": "review_ecology.py",
+      "sha256": "01afe38db48fd88156eea57d7eb3fc7db7c2f2a6164cd43576665d6c5905605b",
+      "bytes": 7031
+    },
+    {
+      "path": "review_grid.py",
+      "sha256": "8dd4fd787a0d76c947bfbde97397fdce52934d8e3dd705c250ac4d0aff297b1a",
+      "bytes": 2925
+    },
+    {
+      "path": "source/docs/PLAYER_STATE_STORAGE.md",
+      "sha256": "438bdd74cd8f80699e8adefc9f17f68d85ab5a8be3c367c98fc744499676cea7",
+      "bytes": 9811
+    },
+    {
+      "path": "source/docs/PRODUCT_CONTRACT.md",
+      "sha256": "1a32c1cb460187b71923ed782ccdb80abc1c7b02848843b76655402b03d5faed",
+      "bytes": 21558
+    },
+    {
+      "path": "source/docs/PROTOCOL_ENGINE.md",
+      "sha256": "82e2a553bdccfb51ab726f2567a27c4f386ca5934f04210b6cf1cf109369a669",
+      "bytes": 15206
+    },
+    {
+      "path": "source/scripts/fixtures/PlayerStateDurabilityProbe.java",
+      "sha256": "3fdc3c349d6672b8b677dc4891601139ff5e2d54f71c6ee3d6a250d96f042442",
+      "bytes": 3191
+    },
+    {
+      "path": "source/scripts/player_state_durability_faults.py",
+      "sha256": "96cc78d2204261c9004b477aa09a8437b3753d41b47be1a8e64835c92dd01844",
+      "bytes": 8978
+    },
+    {
+      "path": "source/scripts/player_state_recovery_smoke.mjs",
+      "sha256": "c27242318e621a541998d3c15a3c8af2cb639d97237fd99a22bac6b9155a9798",
+      "bytes": 24840
+    },
+    {
+      "path": "source/scripts/protocol_proxy_smoke_helpers.mjs",
+      "sha256": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+      "bytes": 1488
+    },
+    {
+      "path": "source/scripts/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRulesetMenu.java",
+      "sha256": "bd463c6eaea6796956d654842936e0a30f9256370e992005082dd60f7e6e1231",
+      "bytes": 54281
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/BlueprintAssemblyMenu.java",
+      "sha256": "d68b3635cdf595337238e60cda02ffb249c333c0d3c9049e264ef1b1fed73f3c",
+      "bytes": 12627
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/BlueprintEditorMenu.java",
+      "sha256": "90489e08462d555fec4217e6a77d9a20424d27372d923017e304b8f6eb12e03d",
+      "bytes": 25296
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/DesignCloneMenu.java",
+      "sha256": "2995ce76820d68ce19fdb9ad4d01f2169241100c62af6c594fc95423dee3df56",
+      "bytes": 6628
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcosystemMenu.java",
+      "sha256": "6a35d57c1b1fe45408aef4891b3ae25b42cce1d12937c0f35c57ea9a80bd50ad",
+      "bytes": 16679
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/LaboratoryMenu.java",
+      "sha256": "f2bb5ef2514f50d3d14d3f1a75fe66391f674d2933938f9509b8947e2937bb4a",
+      "bytes": 13041
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java",
+      "sha256": "e43e4f83c58db6ab401591049c013d5dff5d1f83b67e95cc32be48025632e64f",
+      "bytes": 12552
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java",
+      "sha256": "212ef0c180ee0ecd951d091e0c1748d1a64b44bbe8884aad30ca6789fe01c4a3",
+      "bytes": 3861
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProgramEditorMenu.java",
+      "sha256": "8f8ca9f1255dcae707415d78582dc083fb5cfb0a57f1ce7a1b90095a1a45408e",
+      "bytes": 22001
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolMenu.java",
+      "sha256": "d87612118620cfe97ed72be98c8cdb819904137ff7a00b241686b316236930e0",
+      "bytes": 16431
+    },
+    {
+      "path": "source/stargenesis-paper/src/main/resources/config.yml",
+      "sha256": "d21a9623c8f2e71e7b940deee2863f33de858634b105ccf8f50d6879186abe0c",
+      "bytes": 1347
+    },
+    {
+      "path": "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateDurabilityTest.java",
+      "sha256": "cf51f3738b16a51b4769b3666fcbfdb5bcf2f0e3279e43897b72a0da27ffd37b",
+      "bytes": 11056
+    },
+    {
+      "path": "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateFileStoreTest.java",
+      "sha256": "3b883ce48d6e8793c9ae6aa510ff6821cc47a3de4b90309135e47e19c4d1fc37",
+      "bytes": 4846
+    },
+    {
+      "path": "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateStoreTest.java",
+      "sha256": "ec324cf11664be0d5a25c5d792a63fd9dca72f3d886955f32290c2a0b0e7795c",
+      "bytes": 7401
+    },
+    {
+      "path": "source-files.json",
+      "sha256": "9db62ea00a84ef7b4ed160465b3436dd67ffb6ccfc86029c8cc7863ab0fb8f8e",
+      "bytes": 48892
+    },
+    {
+      "path": "source-reference.json",
+      "sha256": "9b46ae3ecc11f2304e8e51c281ed618610f651eddcb5958fb55f75d327297e84",
+      "bytes": 49319
+    },
+    {
+      "path": "syscalls-java21/compile.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/compile.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/file-sync-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java21/file-sync-retry-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/file-sync-retry-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java21/file-sync-retry-seed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/file-sync-retry-seed.stdout",
+      "sha256": "326422cde2efc35383376a261d8669b26cedc09a024ce33daeccb679ef650793",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java21/file-sync-retry.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/file-sync-retry.stdout",
+      "sha256": "8c84cc01fe1f059b98f0c724b81e105891397a912c9b8e0cb9d8cf45354ac29c",
+      "bytes": 19
+    },
+    {
+      "path": "syscalls-java21/file-sync-retry.strace",
+      "sha256": "baf496d9f326fcd334ceb1dc37a9cea153b3435a9709ebb7ce92d4c63f763c5d",
+      "bytes": 2479
+    },
+    {
+      "path": "syscalls-java21/first-commit-fence/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java21/first-commit-fence-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/first-commit-fence-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java21/first-commit-fence.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/first-commit-fence.stdout",
+      "sha256": "12b884e80dd19857302a52cbdabe13e7af3ea2171fd3737849ec48e1dc53e7a6",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java21/first-commit-fence.strace",
+      "sha256": "3e61a681e4afb50e3d5d6b28501a37fbde537f83e2d37e684a19ec2205c72be5",
+      "bytes": 2004
+    },
+    {
+      "path": "syscalls-java21/java-version.stderr",
+      "sha256": "06976c4713006f062fefb19084ddfd28fb20e931f015217bd61b0b47e59f4c1d",
+      "bytes": 175
+    },
+    {
+      "path": "syscalls-java21/java-version.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/new-parent-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java21/new-parent-retry-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/new-parent-retry-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java21/new-parent-retry.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/new-parent-retry.stdout",
+      "sha256": "8c84cc01fe1f059b98f0c724b81e105891397a912c9b8e0cb9d8cf45354ac29c",
+      "bytes": 19
+    },
+    {
+      "path": "syscalls-java21/new-parent-retry.strace",
+      "sha256": "bcae6a328804633376de8cf8643f90ab22d0fae20e7e96e72a71778151834ea5",
+      "bytes": 2096
+    },
+    {
+      "path": "syscalls-java21/normal/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java21/normal-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/normal-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java21/normal.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/normal.stdout",
+      "sha256": "91cdd7bf484fa800c731eddfb496589ac6f94e299aa3090cc301505b14ada2ca",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java21/normal.strace",
+      "sha256": "b26d94755d22edacdb3edd53bcfcaeed57f07fccf77ad61125de803b6c467bb4",
+      "bytes": 1835
+    },
+    {
+      "path": "syscalls-java21/post-rename-fence/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java21/post-rename-fence-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/post-rename-fence-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java21/post-rename-fence-seed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/post-rename-fence-seed.stdout",
+      "sha256": "326422cde2efc35383376a261d8669b26cedc09a024ce33daeccb679ef650793",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java21/post-rename-fence.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/post-rename-fence.stdout",
+      "sha256": "12b884e80dd19857302a52cbdabe13e7af3ea2171fd3737849ec48e1dc53e7a6",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java21/post-rename-fence.strace",
+      "sha256": "9cb329acd0de3ccb4a906b2be988b21d0c3b3ed359467a8bc225c77bc9175c72",
+      "bytes": 1543
+    },
+    {
+      "path": "syscalls-java21/pre-rename-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java21/pre-rename-retry-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/pre-rename-retry-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java21/pre-rename-retry-seed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/pre-rename-retry-seed.stdout",
+      "sha256": "326422cde2efc35383376a261d8669b26cedc09a024ce33daeccb679ef650793",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java21/pre-rename-retry.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/pre-rename-retry.stdout",
+      "sha256": "8c84cc01fe1f059b98f0c724b81e105891397a912c9b8e0cb9d8cf45354ac29c",
+      "bytes": 19
+    },
+    {
+      "path": "syscalls-java21/pre-rename-retry.strace",
+      "sha256": "71cb0dd9172861fd4055c0223f195ccf86199ed5f42e861e0e9cd132496cc2c5",
+      "bytes": 2083
+    },
+    {
+      "path": "syscalls-java21/recovery-read-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java21/recovery-read-retry-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/recovery-read-retry-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java21/recovery-read-retry-seed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/recovery-read-retry-seed.stdout",
+      "sha256": "91cdd7bf484fa800c731eddfb496589ac6f94e299aa3090cc301505b14ada2ca",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java21/recovery-read-retry.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/recovery-read-retry.stdout",
+      "sha256": "e1eee93f0d8e7b9f324ed1e3491e5fc226ccd0cda7435eb4eb28998cfbf0662a",
+      "bytes": 18
+    },
+    {
+      "path": "syscalls-java21/recovery-read-retry.strace",
+      "sha256": "ee5d892f502b8bcd2f522c00cf4fed4a28b52b630e8ddf99ab8e58ac11921dde",
+      "bytes": 1354
+    },
+    {
+      "path": "syscalls-java21/rename-fence/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "63269f5276941ad8be0308ab5d4ee6097535c2db8d2eaca3e45d7bb78c7ae3c6",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java21/rename-fence-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/rename-fence-restart.stdout",
+      "sha256": "d37ded4b5e755e0291cdb73f35002fc88ca5f69967e24d5a65ef50be43bf9a61",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java21/rename-fence-seed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/rename-fence-seed.stdout",
+      "sha256": "326422cde2efc35383376a261d8669b26cedc09a024ce33daeccb679ef650793",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java21/rename-fence.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/rename-fence.stdout",
+      "sha256": "12b884e80dd19857302a52cbdabe13e7af3ea2171fd3737849ec48e1dc53e7a6",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java21/rename-fence.strace",
+      "sha256": "c3ef5b528eca9f7a9a782a8cfacb660beb1ff3217a0f9e2d82e6ee6ce3a142ea",
+      "bytes": 1530
+    },
+    {
+      "path": "syscalls-java21/result.json",
+      "sha256": "e760730a2d3da7ec7bd8e46bffb2230737f90332eb857aa4a45113c4c85a3e18",
+      "bytes": 21030
+    },
+    {
+      "path": "syscalls-java21/strace-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java21/strace-version.stdout",
+      "sha256": "9cbcd41c9492f2188db6a3fae935c7211b826b655fed03b41259cfdd22725da4",
+      "bytes": 326
+    },
+    {
+      "path": "syscalls-java25/compile.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/compile.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/file-sync-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java25/file-sync-retry-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/file-sync-retry-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java25/file-sync-retry-seed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/file-sync-retry-seed.stdout",
+      "sha256": "326422cde2efc35383376a261d8669b26cedc09a024ce33daeccb679ef650793",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java25/file-sync-retry.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/file-sync-retry.stdout",
+      "sha256": "8c84cc01fe1f059b98f0c724b81e105891397a912c9b8e0cb9d8cf45354ac29c",
+      "bytes": 19
+    },
+    {
+      "path": "syscalls-java25/file-sync-retry.strace",
+      "sha256": "41ead62274656ffd122381616a195400f7f7bee7fcb5a7ecb6e84350042334ea",
+      "bytes": 2477
+    },
+    {
+      "path": "syscalls-java25/first-commit-fence/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java25/first-commit-fence-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/first-commit-fence-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java25/first-commit-fence.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/first-commit-fence.stdout",
+      "sha256": "12b884e80dd19857302a52cbdabe13e7af3ea2171fd3737849ec48e1dc53e7a6",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java25/first-commit-fence.strace",
+      "sha256": "ebdfadbac2a1a9375475f9dabe44468d69bf3a52f3c839f2931d86134f15f7a3",
+      "bytes": 2002
+    },
+    {
+      "path": "syscalls-java25/java-version.stderr",
+      "sha256": "9f462a7eee1bd6f4ca0234636be4a084d9d365c28fe653c9b26ee931f134dd01",
+      "bytes": 190
+    },
+    {
+      "path": "syscalls-java25/java-version.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/new-parent-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java25/new-parent-retry-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/new-parent-retry-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java25/new-parent-retry.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/new-parent-retry.stdout",
+      "sha256": "8c84cc01fe1f059b98f0c724b81e105891397a912c9b8e0cb9d8cf45354ac29c",
+      "bytes": 19
+    },
+    {
+      "path": "syscalls-java25/new-parent-retry.strace",
+      "sha256": "2d7f98e029ed3420dd890948d8b3dee1906f95720a6461d337291cc183d43046",
+      "bytes": 2098
+    },
+    {
+      "path": "syscalls-java25/normal/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java25/normal-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/normal-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java25/normal.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/normal.stdout",
+      "sha256": "91cdd7bf484fa800c731eddfb496589ac6f94e299aa3090cc301505b14ada2ca",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java25/normal.strace",
+      "sha256": "c7b1c466056f40f9e7df8ba1261e3807b5cec6e6d31e6795f03128ff0f198035",
+      "bytes": 1835
+    },
+    {
+      "path": "syscalls-java25/post-rename-fence/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java25/post-rename-fence-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/post-rename-fence-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java25/post-rename-fence-seed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/post-rename-fence-seed.stdout",
+      "sha256": "326422cde2efc35383376a261d8669b26cedc09a024ce33daeccb679ef650793",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java25/post-rename-fence.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/post-rename-fence.stdout",
+      "sha256": "12b884e80dd19857302a52cbdabe13e7af3ea2171fd3737849ec48e1dc53e7a6",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java25/post-rename-fence.strace",
+      "sha256": "221730f0c773fbe328828e50b8092912e60c023ce91c6e692e54de8b85c1c38b",
+      "bytes": 1541
+    },
+    {
+      "path": "syscalls-java25/pre-rename-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java25/pre-rename-retry-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/pre-rename-retry-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java25/pre-rename-retry-seed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/pre-rename-retry-seed.stdout",
+      "sha256": "326422cde2efc35383376a261d8669b26cedc09a024ce33daeccb679ef650793",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java25/pre-rename-retry.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/pre-rename-retry.stdout",
+      "sha256": "8c84cc01fe1f059b98f0c724b81e105891397a912c9b8e0cb9d8cf45354ac29c",
+      "bytes": 19
+    },
+    {
+      "path": "syscalls-java25/pre-rename-retry.strace",
+      "sha256": "1897aa86060d434f8276413a365a66b6debe7fc8372345d9506ee528058ed089",
+      "bytes": 2081
+    },
+    {
+      "path": "syscalls-java25/recovery-read-retry/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "3485e47144be50f39d37b7147f56cf08ef55ed5a3d968bd418fd829165504bad",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java25/recovery-read-retry-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/recovery-read-retry-restart.stdout",
+      "sha256": "ad40f9d5d00b0524392918994d915cd8eba7ff017cc8c262a9deef31245c3cfe",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java25/recovery-read-retry-seed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/recovery-read-retry-seed.stdout",
+      "sha256": "91cdd7bf484fa800c731eddfb496589ac6f94e299aa3090cc301505b14ada2ca",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java25/recovery-read-retry.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/recovery-read-retry.stdout",
+      "sha256": "e1eee93f0d8e7b9f324ed1e3491e5fc226ccd0cda7435eb4eb28998cfbf0662a",
+      "bytes": 18
+    },
+    {
+      "path": "syscalls-java25/recovery-read-retry.strace",
+      "sha256": "71682c5362af12c0439bf667004381f6ca9063770fb92b821eab097dc0959d32",
+      "bytes": 1354
+    },
+    {
+      "path": "syscalls-java25/rename-fence/plugin/player-state/00000000-0000-0000-0000-000000000001/program.state",
+      "sha256": "63269f5276941ad8be0308ab5d4ee6097535c2db8d2eaca3e45d7bb78c7ae3c6",
+      "bytes": 93
+    },
+    {
+      "path": "syscalls-java25/rename-fence-restart.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/rename-fence-restart.stdout",
+      "sha256": "d37ded4b5e755e0291cdb73f35002fc88ca5f69967e24d5a65ef50be43bf9a61",
+      "bytes": 12
+    },
+    {
+      "path": "syscalls-java25/rename-fence-seed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/rename-fence-seed.stdout",
+      "sha256": "326422cde2efc35383376a261d8669b26cedc09a024ce33daeccb679ef650793",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java25/rename-fence.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/rename-fence.stdout",
+      "sha256": "12b884e80dd19857302a52cbdabe13e7af3ea2171fd3737849ec48e1dc53e7a6",
+      "bytes": 13
+    },
+    {
+      "path": "syscalls-java25/rename-fence.strace",
+      "sha256": "18ecf46446df0aa58593ef33797b97208abe70a0a779495f5a5cd818f322e5d0",
+      "bytes": 1536
+    },
+    {
+      "path": "syscalls-java25/result.json",
+      "sha256": "928a12f84ff0bb7edab8775647d12822fda8a375a4d2a538ecb0b5d625178eee",
+      "bytes": 21282
+    },
+    {
+      "path": "syscalls-java25/strace-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "syscalls-java25/strace-version.stdout",
+      "sha256": "9cbcd41c9492f2188db6a3fae935c7211b826b655fed03b41259cfdd22725da4",
+      "bytes": 326
+    },
+    {
+      "path": "verify-java21.log",
+      "sha256": "64ad28633d53e11810a612b53352740563174a2adbe7d4e2975cb32afd0168bf",
+      "bytes": 35288
+    },
+    {
+      "path": "verify-java25.log",
+      "sha256": "a8aca221e790166cf4be295261048021e4fc27fb61c58c5a7defb35e8c1c8712",
+      "bytes": 34804
+    }
+  ]
+}

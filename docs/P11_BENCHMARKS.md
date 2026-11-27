@@ -36,9 +36,9 @@ The initial release gate assumes the supplied four-core, 8 GiB host, four offlin
 
 If a run stops after collecting samples, the result still includes summary statistics and individual gate outcomes. `passed` remains false unless the requested duration, workload, sample coverage, performance and memory gates, and normal server exit all complete.
 
-## Current candidate: 2026-11-27
+## Previous frozen candidate: 2026-11-27
 
-The current production candidate `f1fc750`, Java 21 plugin SHA-256 `c5c6a02af6820af44e655241350907ba805bdcca1dc4990e18ab53f929682cc9`, completed all four sequential 1,800-second profiles at **16:18:34 UTC**. Each recorded **119** regular samples and **30** heap samples, with four offline clients completing **720** advances, **72,000** ticks and **3,600** status queries. Every server exited normally; the coordinator, four workers and four servers have exited. No profile recorded a full GC.
+The previous frozen production candidate `f1fc750`, Java 21 plugin SHA-256 `c5c6a02af6820af44e655241350907ba805bdcca1dc4990e18ab53f929682cc9`, completed all four sequential 1,800-second profiles at **16:18:34 UTC**. Each recorded **119** regular samples and **30** heap samples, with four offline clients completing **720** advances, **72,000** ticks and **3,600** status queries. Every server exited normally; the coordinator, four workers and four servers have exited. No profile recorded a full GC. The later `9af3dd3` personal-state durability change has no performance result; these factory runs do not measure its additional synchronous directory flushes.
 
 | Profile | TPS P50 | Sampled tick metric P95 | RSS peak MiB | Periodic heap peak MiB | GC peak MiB (rounded) | Outcome |
 |---|---:|---:|---:|---:|---:|---|
