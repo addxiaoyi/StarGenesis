@@ -91,7 +91,9 @@ Java 25 实服补充工作目录 `.work/settlement-async-java25-20261127` 已结
 
 实际 `java21/dist` 的六类设计签名/验签及审核篡改拒绝已完成，共 18 条命令，结果为 `distribution-exercise.json`；会话 `26481` 已退出，不重复运行 `exercise_distribution.py`。
 
-19:46:44 UTC 完成 [812 文件归档](evidence/p11/async-release-rehearsal-20261127.json)及[迁移审计](evidence/p11/async-release-rehearsal-20261127-audit.json)。128 个记录 PID 均退出，构建协调器 `3464051` 与归档会话 `37041` / PID `3479966` 已结束；状态为 `state.json`、`finalization.json`。cwd `/` 迁移通过；伪造生产类匹配、将多数派拒绝改为成功、修改设计签名三个重算哈希副本均被拒绝。首次准备与启动的工具修正保留在相邻 `async-release-rehearsal-20261127-preparation01/failure.json`、`state-launch01.json` 和 `launch-correction.json`。不重跑构建、分发工具验证、暂存或归档。
+19:46:44 UTC 完成首次归档及迁移审计；随后完成下述 Git 换行修正，当前为 [818 文件归档](evidence/p11/async-release-rehearsal-20261127.json)及[迁移审计](evidence/p11/async-release-rehearsal-20261127-audit.json)。128 个记录 PID 均退出，构建协调器 `3464051` 与归档会话 `37041` / PID `3479966` 已结束；状态为 `state.json`、`finalization.json`。cwd `/` 迁移通过；伪造生产类匹配、将多数派拒绝改为成功、修改设计签名三个重算哈希副本均被拒绝。首次准备与启动的工具修正保留在相邻 `async-release-rehearsal-20261127-preparation01/failure.json`、`state-launch01.json` 和 `launch-correction.json`。不重跑构建、分发工具验证、暂存或归档。
+
+提交后的真实 Git 检出发现归档源码 `.gitattributes` 将 `mvnw.cmd` 转为 CRLF；只保护 `.cmd` 后，`core.autocrlf=true` 又暴露七份无固定换行文本。原文件字节和失败记录保留，源码属性改存 `source/recorded-gitattributes.txt`，根属性对整个 `docs/evidence/**` 禁用文本转换。更新清单及便携审计的精确路径映射，两种 autocrlf 的完整 [Git 检出审计](evidence/p11/async-release-rehearsal-20261127-checkout-audit.json)与迁移/三种篡改复核通过。仅重审证据，没有重跑构建或实服；Windows 行尾转换在 Linux 上模拟，不计 Windows 程序运行验收。
 
 本地发布演练 Java 21 插件 SHA 为 `338c06b2583aefa502863fdd8d18f21aaa6733b5ca5bb53c62f87c848eb932ee`，Java 25 为 `fb7fb8af16e565658d92187d578913f07647d2ab18deec1579bbbf33ea0d9a9b`；原 SDK、冻结候选与演练 SDK/插件不得混用哈希结论。JAR 保留在本目录各 JDK 的 `target/` 和 Java 21 `dist/`，证据归档保留哈希/类清单而不含二进制或测试私钥。未创建远端 tag、Release、上传或来源证明，主版本仍为 `4.0.0-SNAPSHOT`。
 

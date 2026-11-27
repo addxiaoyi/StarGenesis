@@ -112,7 +112,9 @@ for path in (WORK / 'java21/dist').iterdir():
     if path.suffix != '.jar':
         copy(path, 'dist/' + path.name)
 for name in [row['path'] for row in plan['files']]:
-    copy(WORK / 'java21' / name, 'source/' + name)
+    # Keep source attributes inert so Git cannot rewrite archived wrapper bytes.
+    target = 'recorded-gitattributes.txt' if name == '.gitattributes' else name
+    copy(WORK / 'java21' / name, 'source/' + target)
 for row in plan['mutations']:
     name = row['path']
     copy(WORK / 'java21' / name, 'rehearsal-source/' + name)

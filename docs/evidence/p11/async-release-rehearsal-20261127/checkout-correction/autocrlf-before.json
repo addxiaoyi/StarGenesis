@@ -1,0 +1,95 @@
+{
+  "passed": false,
+  "manifest_sha256": "6002f5017adc7d19ba097a90da6e594cee0338dbcd1ab46958e33ae07352c0b2",
+  "root_attributes_sha256": "8b5ecc9a7df4bd66698ce608481edfb08e2e1fbaa448705293c2b1adaaee4f25",
+  "files_per_checkout": 817,
+  "checks": [
+    {
+      "core_autocrlf": "false",
+      "byte_exact": true,
+      "mismatches": [],
+      "cwd": "/",
+      "audit_exit_code": 0,
+      "portable_audit": {
+        "passed": true,
+        "files": 817,
+        "source_files": 479,
+        "java_tests_each": 1153,
+        "node_tests_each": 135,
+        "python_tests_each": 32,
+        "etcd_checks_each": 23,
+        "production_classes_each": 421,
+        "distribution_assets": 14,
+        "sbom_components": 61,
+        "independent_signatures": {
+          "design_signatures": 6,
+          "review_signatures": 1,
+          "altered_review_rejected": true
+        },
+        "observed_exited_pids": 128,
+        "scope": "Portable source, XML, transcript, checksum, signature and etcd snapshot review. JAR class inventories and process exits are recorded local observations; binaries are retained in the local candidate directory. No publication or performance transfer."
+      },
+      "stderr": ""
+    },
+    {
+      "core_autocrlf": "true",
+      "byte_exact": false,
+      "mismatches": [
+        {
+          "path": "docs/evidence/p11/async-release-rehearsal-20261127/dist/SHA256SUMS.txt",
+          "expected_bytes": 1120,
+          "actual_bytes": 1133,
+          "expected_sha256": "f26b0a0bee80e23ffe4342c190ac4437f63d01757b9736b9e8ff96afdfcf8a78",
+          "actual_sha256": "980ad24afa2ede67ed7b3e282bb56cadf5ecd2f9136d831ff2d55b3871a92442"
+        },
+        {
+          "path": "docs/evidence/p11/async-release-rehearsal-20261127/java21/github.env",
+          "expected_bytes": 261,
+          "actual_bytes": 265,
+          "expected_sha256": "f6a829a341eaa02d2969d9a5c381efc72c54ccfbf94878489b8156ddabf57ff3",
+          "actual_sha256": "6d6b56aef30ced9b1ac5c0b35c1afe3b845b5ccb4a968cc26b9234c7378a5706"
+        },
+        {
+          "path": "docs/evidence/p11/async-release-rehearsal-20261127/java25/github.env",
+          "expected_bytes": 261,
+          "actual_bytes": 265,
+          "expected_sha256": "f6a829a341eaa02d2969d9a5c381efc72c54ccfbf94878489b8156ddabf57ff3",
+          "actual_sha256": "6d6b56aef30ced9b1ac5c0b35c1afe3b845b5ccb4a968cc26b9234c7378a5706"
+        },
+        {
+          "path": "docs/evidence/p11/async-release-rehearsal-20261127/source/.gitignore",
+          "expected_bytes": 133,
+          "actual_bytes": 145,
+          "expected_sha256": "32c94b9794ca5bd04e13d4fe15c09f21423fbc6c44b9b5012548d8a174d3d106",
+          "actual_sha256": "83feca5c32bbb310afebe2ec499c7d1eba94bb9ddb75b3526451697e20239b5b"
+        },
+        {
+          "path": "docs/evidence/p11/async-release-rehearsal-20261127/source/.mvn/wrapper/maven-wrapper.properties",
+          "expected_bytes": 255,
+          "actual_bytes": 259,
+          "expected_sha256": "bb0b8f16b2661c3676ed5a6a15f5b11d864460c4e77cfb50c583f54708f944e7",
+          "actual_sha256": "0ca928f6a95dee6b3e24deb3e664f39290229c9e3d16f37b5b7ed35376076baf"
+        },
+        {
+          "path": "docs/evidence/p11/async-release-rehearsal-20261127/source/LICENSE",
+          "expected_bytes": 1070,
+          "actual_bytes": 1091,
+          "expected_sha256": "8eaccf6fbb48ba2061859b3a2040873fc9e0258a026be3ae6526dbcdfb6c1fe6",
+          "actual_sha256": "794eb4a46440a248a22fca3bd0d580bac11c651bf27f4b8940f0c5cbc908ecba"
+        },
+        {
+          "path": "docs/evidence/p11/async-release-rehearsal-20261127/source/recorded-gitattributes.txt",
+          "expected_bytes": 1121,
+          "actual_bytes": 1148,
+          "expected_sha256": "52232143027e04a67b79d960ffabd17b453be300b48b961806c838960968b50c",
+          "actual_sha256": "f04486b4f9527db589f48b8522c26eaeafdb8ac0c2ecd3b023d644fe42a381b7"
+        }
+      ],
+      "cwd": "/",
+      "audit_exit_code": 1,
+      "portable_audit": null,
+      "stderr": "Traceback (most recent call last):\n  File \"/tmp/sg-release-checkout-za21igzx/true/docs/evidence/p11/async-release-rehearsal-20261127/portable_audit.py\", line 157, in <module>\n    print(json.dumps(audit(sys.argv[1]), indent=2))\n                     ^^^^^^^^^^^^^^^^^^\n  File \"/tmp/sg-release-checkout-za21igzx/true/docs/evidence/p11/async-release-rehearsal-20261127/portable_audit.py\", line 64, in audit\n    assert sha(file) == row['sha256'] and file.stat().st_size == row['bytes'], name\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: dist/SHA256SUMS.txt\n"
+    }
+  ],
+  "scope": "Actual Git index checkout on Linux with core.autocrlf=false and true; checks all archive bytes and runs the relocated semantic audit. This does not execute Windows binaries or repeat runtime workloads."
+}

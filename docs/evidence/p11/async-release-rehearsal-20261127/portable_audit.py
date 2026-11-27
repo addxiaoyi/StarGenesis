@@ -74,8 +74,11 @@ def audit(path):
     assert summary['frozen_candidates'] == plan['frozen_candidates']
     assert len(plan['mutations']) == summary['changed_poms_in_temporary_copies'] == 6
     assert len(plan['files']) == summary['source_files_verified'] == 479
+    assert summary['source_path_overrides'] == {'.gitattributes': 'source/recorded-gitattributes.txt'}
     for row in plan['files']:
-        assert sha(root / 'source' / row['path']) == row['rehearsal_sha256']
+        name = 'recorded-gitattributes.txt' if row['path'] == '.gitattributes' else row['path']
+        assert sha(root / 'source' / name) == row['rehearsal_sha256']
+    assert not any(root.rglob('.gitattributes')), 'Archived source attributes must remain inert'
     for row in plan['mutations']:
         before = (root / 'original-source' / row['path']).read_bytes()
         after = (root / 'rehearsal-source' / row['path']).read_bytes()

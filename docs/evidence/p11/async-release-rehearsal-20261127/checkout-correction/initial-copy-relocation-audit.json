@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "manifest_sha256": "e15c1cd920df24d757341353364d33dd37c3deb4e96b5c313c6ddd8a9cfcd0cd",
+  "portable_audit": {
+    "passed": true,
+    "files": 812,
+    "source_files": 479,
+    "java_tests_each": 1153,
+    "node_tests_each": 135,
+    "python_tests_each": 32,
+    "etcd_checks_each": 23,
+    "production_classes_each": 421,
+    "distribution_assets": 14,
+    "sbom_components": 61,
+    "independent_signatures": {
+      "design_signatures": 6,
+      "review_signatures": 1,
+      "altered_review_rejected": true
+    },
+    "observed_exited_pids": 128,
+    "scope": "Portable source, XML, transcript, checksum, signature and etcd snapshot review. JAR class inventories and process exits are recorded local observations; binaries are retained in the local candidate directory. No publication or performance transfer."
+  },
+  "cwd": "/",
+  "negative_cases": [
+    {
+      "case": "fabricated-class-match",
+      "rejected": true
+    },
+    {
+      "case": "quorum-guard-accepted",
+      "rejected": true
+    },
+    {
+      "case": "altered-design-signature",
+      "rejected": true
+    }
+  ],
+  "scope": "Relocated full archive and rehashed modified copies; no build, signature operation or etcd scenario was repeated."
+}

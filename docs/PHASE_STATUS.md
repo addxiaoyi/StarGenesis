@@ -27,7 +27,7 @@
 
 前一 `517c602` 构件的 **22** 组完整回归已通过，共 **1,428** 项检查；[1,240 文件归档](evidence/p11/durable-candidate-regression-20261127.json)及[迁移审计](evidence/p11/durable-candidate-regression-20261127-audit.json)通过，**167** 个记录 PID 均退出。独立复核 50 份个人检查点、22 对跨服务端相同字节、8 份 etcd 快照、260 份代理状态和 56 个本机验签包。归档不含 HMAC 密钥，迁移时复核包结构、哈希及保留的本机验签记录。三种重算哈希篡改副本均被拒绝。
 
-当前 `41534b0` 生产源码的本地 **4.0.0 发布演练**已完成：从 `bf985d1` 两个隔离副本仅修改六份 POM 版本，双 JDK 各 **1,153** Maven、**135** Node/签名/mTLS、**32** Python 和 **23** etcd 检查通过，各 **421** 个生产类与对应冻结候选字节一致。14 件资产、61 组件 SBOM、六类设计签名和审核篡改拒绝通过。[812 文件归档](evidence/p11/async-release-rehearsal-20261127.json)及[迁移审计](evidence/p11/async-release-rehearsal-20261127-audit.json)通过，128 个记录 PID 退出。演练构件具有独立哈希，主版本仍为 SNAPSHOT；没有正式发布或远端来源证明。
+当前 `41534b0` 生产源码的本地 **4.0.0 发布演练**已完成：从 `bf985d1` 两个隔离副本仅修改六份 POM 版本，双 JDK 各 **1,153** Maven、**135** Node/签名/mTLS、**32** Python 和 **23** etcd 检查通过，各 **421** 个生产类与对应冻结候选字节一致。14 件资产、61 组件 SBOM、六类设计签名和审核篡改拒绝通过。[818 文件归档](evidence/p11/async-release-rehearsal-20261127.json)及[迁移审计](evidence/p11/async-release-rehearsal-20261127-audit.json)通过，128 个记录 PID 退出。修正归档源码属性触发的换行转换后，两种 autocrlf 设置的[实际 Git 检出审计](evidence/p11/async-release-rehearsal-20261127-checkout-audit.json)均通过，首次失败保留。演练构件具有独立哈希，主版本仍为 SNAPSHOT；没有正式发布或远端来源证明。
 
 该旧构件的四组 30 分钟性能队列仍在进行，Paper 默认组定期采样门通过，但 GC 日志的堆峰值为 485 MiB，超过 480 MiB；两种观测分别保留。当前后台执行构件的四组队列已冻结并等待前一队列及其归档结束后串行执行，尚无性能结果。没有真实 provider、物理断电、目标硬件或真人验收；生产 adapter 与正式发布门槛仍开放。
 
