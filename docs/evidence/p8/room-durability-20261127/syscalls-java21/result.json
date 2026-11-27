@@ -1,0 +1,1449 @@
+{
+  "passed": true,
+  "started_at": 1795802830.0566738,
+  "commands": [
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-version"
+      ],
+      "stdout": "java-version.stdout",
+      "stderr": "java-version.stderr",
+      "pid": 3236895,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "--version"
+      ],
+      "stdout": "strace-version.stdout",
+      "stderr": "strace-version.stderr",
+      "pid": 3236912,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "-d",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes",
+        "/home/add/stargenesis/scripts/fixtures/ArenaStorageDurabilityProbe.java"
+      ],
+      "stdout": "compile.stdout",
+      "stderr": "compile.stderr",
+      "pid": 3236913,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-normal/plugin",
+        "false"
+      ],
+      "stdout": "save-normal-seed.stdout",
+      "stderr": "save-normal-seed.stderr",
+      "pid": 3236944,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "run",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-normal/plugin",
+        "true"
+      ],
+      "stdout": "save-normal.stdout",
+      "stderr": "save-normal.stderr",
+      "pid": 3236970,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-normal/plugin",
+        "true"
+      ],
+      "stdout": "save-normal-restart.stdout",
+      "stderr": "save-normal-restart.stderr",
+      "pid": 3237000,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-normal/plugin",
+        "false"
+      ],
+      "stdout": "create-normal-seed.stdout",
+      "stderr": "create-normal-seed.stderr",
+      "pid": 3237084,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "run",
+        "create",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-normal/plugin",
+        "true"
+      ],
+      "stdout": "create-normal.stdout",
+      "stderr": "create-normal.stderr",
+      "pid": 3237118,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "create",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-normal/plugin",
+        "true"
+      ],
+      "stdout": "create-normal-restart.stdout",
+      "stderr": "create-normal-restart.stderr",
+      "pid": 3237150,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-normal/plugin",
+        "false"
+      ],
+      "stdout": "roster-normal-seed.stdout",
+      "stderr": "roster-normal-seed.stderr",
+      "pid": 3237382,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "run",
+        "roster",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-normal/plugin",
+        "true"
+      ],
+      "stdout": "roster-normal.stdout",
+      "stderr": "roster-normal.stderr",
+      "pid": 3237465,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "roster",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-normal/plugin",
+        "true"
+      ],
+      "stdout": "roster-normal-restart.stdout",
+      "stderr": "roster-normal-restart.stderr",
+      "pid": 3237577,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-normal/plugin",
+        "false"
+      ],
+      "stdout": "delete-normal-seed.stdout",
+      "stderr": "delete-normal-seed.stderr",
+      "pid": 3237741,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "run",
+        "delete",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-normal/plugin",
+        "true"
+      ],
+      "stdout": "delete-normal.stdout",
+      "stderr": "delete-normal.stderr",
+      "pid": 3237804,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "delete",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-normal/plugin",
+        "true"
+      ],
+      "stdout": "delete-normal-restart.stdout",
+      "stderr": "delete-normal-restart.stderr",
+      "pid": 3237914,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-normal/plugin",
+        "false"
+      ],
+      "stdout": "read-normal-seed.stdout",
+      "stderr": "read-normal-seed.stderr",
+      "pid": 3238016,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "run",
+        "read",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-normal/plugin",
+        "true"
+      ],
+      "stdout": "read-normal.stdout",
+      "stderr": "read-normal.stderr",
+      "pid": 3238078,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "read",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-normal/plugin",
+        "true"
+      ],
+      "stdout": "read-normal-restart.stdout",
+      "stderr": "read-normal-restart.stderr",
+      "pid": 3238185,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-syscall/plugin",
+        "false"
+      ],
+      "stdout": "save-syscall-seed.stdout",
+      "stderr": "save-syscall-seed.stderr",
+      "pid": 3238288,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "fence",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-syscall/plugin",
+        "true"
+      ],
+      "stdout": "save-syscall.stdout",
+      "stderr": "save-syscall.stderr",
+      "pid": 3238357,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-syscall/plugin",
+        "false"
+      ],
+      "stdout": "save-syscall-restart.stdout",
+      "stderr": "save-syscall-restart.stderr",
+      "pid": 3238441,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-directory/plugin",
+        "false"
+      ],
+      "stdout": "save-directory-seed.stdout",
+      "stderr": "save-directory-seed.stderr",
+      "pid": 3238566,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=8",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "fence",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-directory/plugin",
+        "true"
+      ],
+      "stdout": "save-directory.stdout",
+      "stderr": "save-directory.stderr",
+      "pid": 3238638,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-directory/plugin",
+        "true"
+      ],
+      "stdout": "save-directory-restart.stdout",
+      "stderr": "save-directory-restart.stderr",
+      "pid": 3238746,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-syscall/plugin",
+        "false"
+      ],
+      "stdout": "create-syscall-seed.stdout",
+      "stderr": "create-syscall-seed.stderr",
+      "pid": 3238835,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "fence",
+        "create",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-syscall/plugin",
+        "true"
+      ],
+      "stdout": "create-syscall.stdout",
+      "stderr": "create-syscall.stderr",
+      "pid": 3238919,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "create",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-syscall/plugin",
+        "false"
+      ],
+      "stdout": "create-syscall-restart.stdout",
+      "stderr": "create-syscall-restart.stderr",
+      "pid": 3239035,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-directory/plugin",
+        "false"
+      ],
+      "stdout": "create-directory-seed.stdout",
+      "stderr": "create-directory-seed.stderr",
+      "pid": 3239141,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=8",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "fence",
+        "create",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-directory/plugin",
+        "true"
+      ],
+      "stdout": "create-directory.stdout",
+      "stderr": "create-directory.stderr",
+      "pid": 3239227,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "create",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-directory/plugin",
+        "true"
+      ],
+      "stdout": "create-directory-restart.stdout",
+      "stderr": "create-directory-restart.stderr",
+      "pid": 3239326,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-syscall/plugin",
+        "false"
+      ],
+      "stdout": "roster-syscall-seed.stdout",
+      "stderr": "roster-syscall-seed.stderr",
+      "pid": 3239376,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "fence",
+        "roster",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-syscall/plugin",
+        "true"
+      ],
+      "stdout": "roster-syscall.stdout",
+      "stderr": "roster-syscall.stderr",
+      "pid": 3239425,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "roster",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-syscall/plugin",
+        "false"
+      ],
+      "stdout": "roster-syscall-restart.stdout",
+      "stderr": "roster-syscall-restart.stderr",
+      "pid": 3239499,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-directory/plugin",
+        "false"
+      ],
+      "stdout": "roster-directory-seed.stdout",
+      "stderr": "roster-directory-seed.stderr",
+      "pid": 3239572,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=8",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "fence",
+        "roster",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-directory/plugin",
+        "true"
+      ],
+      "stdout": "roster-directory.stdout",
+      "stderr": "roster-directory.stderr",
+      "pid": 3239635,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "roster",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-directory/plugin",
+        "true"
+      ],
+      "stdout": "roster-directory-restart.stdout",
+      "stderr": "roster-directory-restart.stderr",
+      "pid": 3239691,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-syscall/plugin",
+        "false"
+      ],
+      "stdout": "delete-syscall-seed.stdout",
+      "stderr": "delete-syscall-seed.stderr",
+      "pid": 3239756,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-syscall.strace",
+        "-e",
+        "inject=unlink:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "fence",
+        "delete",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-syscall/plugin",
+        "true"
+      ],
+      "stdout": "delete-syscall.stdout",
+      "stderr": "delete-syscall.stderr",
+      "pid": 3239821,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "delete",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-syscall/plugin",
+        "false"
+      ],
+      "stdout": "delete-syscall-restart.stdout",
+      "stderr": "delete-syscall-restart.stderr",
+      "pid": 3239873,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-directory/plugin",
+        "false"
+      ],
+      "stdout": "delete-directory-seed.stdout",
+      "stderr": "delete-directory-seed.stderr",
+      "pid": 3239948,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=7",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "fence",
+        "delete",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-directory/plugin",
+        "true"
+      ],
+      "stdout": "delete-directory.stdout",
+      "stderr": "delete-directory.stderr",
+      "pid": 3240000,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "delete",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-directory/plugin",
+        "true"
+      ],
+      "stdout": "delete-directory-restart.stdout",
+      "stderr": "delete-directory-restart.stderr",
+      "pid": 3240085,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-precommit/plugin",
+        "false"
+      ],
+      "stdout": "save-precommit-seed.stdout",
+      "stderr": "save-precommit-seed.stderr",
+      "pid": 3240151,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-precommit.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=6",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "retry",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-precommit/plugin",
+        "true"
+      ],
+      "stdout": "save-precommit.stdout",
+      "stderr": "save-precommit.stderr",
+      "pid": 3240213,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-precommit-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-precommit/plugin",
+        "true"
+      ],
+      "stdout": "save-precommit-restart.stdout",
+      "stderr": "save-precommit-restart.stderr",
+      "pid": 3240264,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-file/plugin",
+        "false"
+      ],
+      "stdout": "save-file-seed.stdout",
+      "stderr": "save-file-seed.stderr",
+      "pid": 3240349,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-file.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=7",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "retry",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-file/plugin",
+        "true"
+      ],
+      "stdout": "save-file.stdout",
+      "stderr": "save-file.stderr",
+      "pid": 3240394,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-file-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-file/plugin",
+        "true"
+      ],
+      "stdout": "save-file-restart.stdout",
+      "stderr": "save-file-restart.stderr",
+      "pid": 3240494,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-unsupported/plugin",
+        "false"
+      ],
+      "stdout": "save-unsupported-seed.stdout",
+      "stderr": "save-unsupported-seed.stderr",
+      "pid": 3240629,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-unsupported.strace",
+        "-e",
+        "inject=rename:error=EXDEV:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "retry",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-unsupported/plugin",
+        "true"
+      ],
+      "stdout": "save-unsupported.stdout",
+      "stderr": "save-unsupported.stderr",
+      "pid": 3240717,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-unsupported-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-unsupported/plugin",
+        "true"
+      ],
+      "stdout": "save-unsupported-restart.stdout",
+      "stderr": "save-unsupported-restart.stderr",
+      "pid": 3240784,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-recovery/plugin",
+        "false"
+      ],
+      "stdout": "read-recovery-seed.stdout",
+      "stderr": "read-recovery-seed.stderr",
+      "pid": 3240837,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-recovery.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=4",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "read-retry",
+        "read",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-recovery/plugin",
+        "true"
+      ],
+      "stdout": "read-recovery.stdout",
+      "stderr": "read-recovery.stderr",
+      "pid": 3240898,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-recovery-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/arena-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.ArenaStorageDurabilityProbe",
+        "restart",
+        "read",
+        "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-recovery/plugin",
+        "true"
+      ],
+      "stdout": "read-recovery-restart.stdout",
+      "stderr": "read-recovery-restart.stderr",
+      "pid": 3240966,
+      "returncode": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "save-normal",
+      "operation": "save",
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "5ca70967ba63d11a87cdfa8c6931f5bab8b913dcd8de4a5567ac868727d4fc3a",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "create-normal",
+      "operation": "create",
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "24396c9995c5bca05adea56ff86aef5a3b711ad98efe5e116050671565d3c091",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db",
+        "arena-matches/00000000-0000-0000-0000-000000000066.match": "1576cf8471089170223c3bafda41b309ad0db3508839428707e2b238f8878542"
+      }
+    },
+    {
+      "name": "roster-normal",
+      "operation": "roster",
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "0a3edbc4e689ffbf846cfebcbc647b262a6b1c5d0e02677b4f795c9eab16b247",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "delete-normal",
+      "operation": "delete",
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "read-normal",
+      "operation": "read",
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "24396c9995c5bca05adea56ff86aef5a3b711ad98efe5e116050671565d3c091",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "save-syscall",
+      "operation": "save",
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-syscall/plugin/arena-matches/arena-v1-2546734794317024831.tmp",
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-syscall/plugin/arena-matches/00000000-0000-0000-0000-000000000064.match"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3238361 rename(\"/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-syscall/plugin/arena-matches/arena-v1-2546734794317024831.tmp\", \"/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-syscall/plugin/arena-matches/00000000-0000-0000-0000-000000000064.match\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "24396c9995c5bca05adea56ff86aef5a3b711ad98efe5e116050671565d3c091",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "save-directory",
+      "operation": "save",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=8",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-directory/plugin/arena-matches"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 8,
+        "line": "3238642 fsync(7</home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-directory/plugin/arena-matches>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "5ca70967ba63d11a87cdfa8c6931f5bab8b913dcd8de4a5567ac868727d4fc3a",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "create-syscall",
+      "operation": "create",
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-syscall/plugin/arena-matches/arena-v1-11378187005303663589.tmp",
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-syscall/plugin/arena-matches/00000000-0000-0000-0000-000000000066.match"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3238923 rename(\"/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-syscall/plugin/arena-matches/arena-v1-11378187005303663589.tmp\", \"/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-syscall/plugin/arena-matches/00000000-0000-0000-0000-000000000066.match\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "24396c9995c5bca05adea56ff86aef5a3b711ad98efe5e116050671565d3c091",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "create-directory",
+      "operation": "create",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=8",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-directory/plugin/arena-matches"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 8,
+        "line": "3239231 fsync(7</home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/create-directory/plugin/arena-matches>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "24396c9995c5bca05adea56ff86aef5a3b711ad98efe5e116050671565d3c091",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db",
+        "arena-matches/00000000-0000-0000-0000-000000000066.match": "1576cf8471089170223c3bafda41b309ad0db3508839428707e2b238f8878542"
+      }
+    },
+    {
+      "name": "roster-syscall",
+      "operation": "roster",
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-syscall/plugin/arena-matches/arena-v1-4717968094872155896.tmp",
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-syscall/plugin/arena-matches/00000000-0000-0000-0000-000000000064.match"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3239429 rename(\"/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-syscall/plugin/arena-matches/arena-v1-4717968094872155896.tmp\", \"/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-syscall/plugin/arena-matches/00000000-0000-0000-0000-000000000064.match\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "24396c9995c5bca05adea56ff86aef5a3b711ad98efe5e116050671565d3c091",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "roster-directory",
+      "operation": "roster",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=8",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-directory/plugin/arena-matches"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 8,
+        "line": "3239639 fsync(7</home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/roster-directory/plugin/arena-matches>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "0a3edbc4e689ffbf846cfebcbc647b262a6b1c5d0e02677b4f795c9eab16b247",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "delete-syscall",
+      "operation": "delete",
+      "boundary": "syscall",
+      "injection": "unlink:error=EIO:when=1",
+      "injected": {
+        "syscall": "unlink",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-syscall/plugin/arena-matches/00000000-0000-0000-0000-000000000064.match"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3239825 unlink(\"/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-syscall/plugin/arena-matches/00000000-0000-0000-0000-000000000064.match\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "24396c9995c5bca05adea56ff86aef5a3b711ad98efe5e116050671565d3c091",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "delete-directory",
+      "operation": "delete",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=7",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-directory/plugin/arena-matches"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 7,
+        "line": "3240004 fsync(7</home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/delete-directory/plugin/arena-matches>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "save-precommit",
+      "operation": "save",
+      "boundary": "precommit",
+      "injection": "fsync:error=EIO:when=6",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-precommit/plugin/arena-matches"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 6,
+        "line": "3240217 fsync(7</home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-precommit/plugin/arena-matches>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "5ca70967ba63d11a87cdfa8c6931f5bab8b913dcd8de4a5567ac868727d4fc3a",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "save-file",
+      "operation": "save",
+      "boundary": "file",
+      "injection": "fsync:error=EIO:when=7",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-file/plugin/arena-matches/arena-v1-8613393784830608444.tmp"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 7,
+        "line": "3240398 fsync(7</home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-file/plugin/arena-matches/arena-v1-8613393784830608444.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "5ca70967ba63d11a87cdfa8c6931f5bab8b913dcd8de4a5567ac868727d4fc3a",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "save-unsupported",
+      "operation": "save",
+      "boundary": "unsupported",
+      "injection": "rename:error=EXDEV:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-unsupported/plugin/arena-matches/arena-v1-7782897042528697234.tmp",
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-unsupported/plugin/arena-matches/00000000-0000-0000-0000-000000000064.match"
+        ],
+        "status": "-1 EXDEV (Invalid cross-device link) (INJECTED)",
+        "ordinal": 1,
+        "line": "3240721 rename(\"/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-unsupported/plugin/arena-matches/arena-v1-7782897042528697234.tmp\", \"/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/save-unsupported/plugin/arena-matches/00000000-0000-0000-0000-000000000064.match\") = -1 EXDEV (Invalid cross-device link) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "5ca70967ba63d11a87cdfa8c6931f5bab8b913dcd8de4a5567ac868727d4fc3a",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    },
+    {
+      "name": "read-recovery",
+      "operation": "read",
+      "boundary": "recovery",
+      "injection": "fsync:error=EIO:when=4",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-recovery"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 4,
+        "line": "3240902 fsync(7</home/add/stargenesis/.work/arena-storage-durability-20261127/syscalls-java21/read-recovery>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "arena-matches/00000000-0000-0000-0000-000000000064.match": "24396c9995c5bca05adea56ff86aef5a3b711ad98efe5e116050671565d3c091",
+        "arena-matches/00000000-0000-0000-0000-000000000065.match": "ff73fd7cd54d6dbebb8eae33129ade48e503add663c6b5049037b51c610ca8db"
+      }
+    }
+  ],
+  "plugin_sha256": "c261739e5a9228a34d649d12120f2047585dda8f636e155c19c9bfa7af9f903f",
+  "script_sha256": "2a9347432679c33b76092ffa97c4548347743f1c94ee8921582f78df3a72d0a8",
+  "fixture_sha256": "f0f886cf5e66ca83a4ddcfe2e35d64aeebb47982c49216aba81bc08924e0baff",
+  "trace_parser_sha256": "dee91f8030a3dcd85bf2aff65046f7bae34528d9d3b236245ff1e918b4f77569",
+  "scope": "Packaged local arena room store and storage in owned Linux JVMs. Native syscall failures, exact records and restart recovery; no Minecraft UI, physical power loss, performance or non-POSIX guarantee.",
+  "finished_at": 1795802849.7874148
+}

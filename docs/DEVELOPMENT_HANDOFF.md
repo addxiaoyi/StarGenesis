@@ -13,11 +13,17 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
   docs/evidence/p5/ecology-durability-20261127.json
 ```
 
-## 正在接续的竞技房间批次
+## 已完成的竞技房间批次
 
-工作目录 `.work/arena-storage-durability-20261127`。`ArenaRoomStore` 已加入目录刷盘、父目录提交、数据目录链接拒绝及不确定提交暂停；`ArenaMatchService` 对缓存查询、所有本地命令、peer 请求和自动超时统一检查暂停。调度、时钟和通知通过可注入环境保持原 Paper/Folia 线程路由。新增 38 项故障回归，定向 73 项通过。首轮测试夹具动作时间超过回合期限且旧 tick 异常类型断言错误，修正夹具后通过，原日志保留。
+生产 `abba5b1`，原生审计工具修正 `7806ad3`。双 JDK 各 1,020 Maven、135 Node，Python 32；各 17 syscall，独立解码共 68 份记录、34 次恢复。Paper/Folia 本地房间各 68 项、集群各 41 项，共 218 项；独立解码 40 份实服快照、8 个签名包。735 文件归档和 cwd `/` 迁移审计均通过，146 个记录 PID 均退出，两种重算哈希的篡改副本被拒绝。
 
-双 JDK 整仓构建会话 `61037`，Java 21 原生 syscall 会话 `14573`，Node 会话 `50388`。实服协调器会话 `62929` 按 `plan.json` 串行运行 `room-paper-01`、`room-folia-01`、`cluster-paper-01`、`cluster-folia-01`，勿重复启动。每个 worker JSON、日志和结果文件持续落盘，最终结果必须等待退出及独立复核后才能记通过。当前生产改动和完整回归仍待本批收尾。
+工作目录 `.work/arena-storage-durability-20261127`；协调器会话 `62929` 已结束，四个 worker 均已通过独立审计。不要重启批次或归档脚本。初始定向测试夹具和 Java 25 syscall 审计失败及接续均保留；Java 21 结果仍绑定修正前脚本。证据见 `docs/evidence/p8/room-durability-20261127.json` 及其 `-audit.json`。
+
+## 正在接续的信任存储批次
+
+生产 `e3d64b1`：作者与审核人注册表共用目录持久化实现，各自独立暂停；轮换/撤销结果不确定时，所有查询和新授权停用至重启。新的导入、复制确认、目录查询和审核决议都不能使用暂停注册表；已有签名决议的历史恢复契约保留。新增 48 项回归，定向共 110 项通过。初始测试引用了错误的归档 API，修正夹具后通过，日志保留。
+
+工作目录 `.work/trust-storage-durability-20261127`。双 JDK 各 1,068 Maven 已通过，构件冻结在 `java21|java25/plugin.jar`；每 JDK 作者/审核人各 14 个 syscall 已通过。Node、实服及独立证据审计仍待收尾。实服协调器会话 `50588`，串行 `trust-paper-01`、`trust-folia-01`（63 项预期）；不可重复启动。新工具 `scripts/trust_storage_durability_faults.py`、`scripts/fixtures/TrustStorageDurabilityProbe.java` 尚待提交。后续收尾须以实际结果和独立解码为准，不能将此前竞技证据转授此构件。
 
 ## 本机环境与约束
 
@@ -31,6 +37,6 @@ python3 -B docs/evidence/p5/ecology-durability-20261127/portable_audit.py \
 
 ## 后续工作与开放门槛
 
-先完成竞技房间当前批次，再评估发布、审核/作者信任和结算存储的目录持久化、多记录顺序与缓存恢复。新增同步 I/O 的延迟、当前候选性能、默认堆门及目标硬件仍待验证。前一候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
+先完成信任存储当前批次，再评估发布、审核队列和结算存储的目录持久化、多记录顺序与缓存恢复。新增同步 I/O 的延迟、当前候选性能、默认堆门及目标硬件仍待验证。前一候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
 P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 15:58:07 UTC，main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。
