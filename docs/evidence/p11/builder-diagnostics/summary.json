@@ -1,0 +1,38 @@
+{
+  "recordedAt": "2026-11-27T23:19:12.967196+00:00",
+  "baseCommit": "3238a8a0e60842ed783b416d9ba201005a688b81",
+  "change": "Exclude strictly named regular JVM diagnostics at selected module roots from source copies; reject newly observed diagnostics at isolated build root/module roots before publication.",
+  "newTests": 5,
+  "before": {
+    "methods": 2,
+    "failureAssertions": 17,
+    "exitCode": 1,
+    "meaning": "One historical-input pollution failure; eight root-level new diagnostic cases previously accepted; eight module-root cases were already rejected as added inputs but lacked the diagnostic-specific error."
+  },
+  "validation": {
+    "builderTests": 18,
+    "allPythonTests": 90,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "inputSelectionConfigurations": 5,
+    "baseInputCount": 313,
+    "allProfileInputCount": 343,
+    "removedOnly": [
+      "stargenesis-paper/hs_err_pid23208.log",
+      "stargenesis-sim/hs_err_pid18784.log"
+    ],
+    "originalDiagnosticBytesUnchanged": true
+  },
+  "limits": [
+    "Python unit tests and actual checkout copy/hash probes only; Maven/dependency operations in builder tests are mocked.",
+    "No new Java test run, actual dependency preparation, release candidate, server run or acceptance.",
+    "Historical source snapshots and candidate identity remain unchanged; new snapshots use the narrower selection.",
+    "New diagnostic checks cover the isolated root and selected module roots, not custom error-file locations or separate dependency workspaces.",
+    "Input checks are observations at preparation/build boundaries, not a filesystem write lock; reverted intermediate edits remain outside the claim."
+  ],
+  "sourceSha256": {
+    "scripts/build_release_candidate.py": "612294acff12bff93b811ec07220bb17627240bda69a773756e285782c870b3b",
+    "scripts/test_release_candidate_builder.py": "0219f21f7dd88e5194c6b3a7254c2afff1887473b1637aed2d90920a3d8fc429"
+  }
+}

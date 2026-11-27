@@ -14,6 +14,8 @@ import build_release_candidate as builder
 
 
 class ReleaseCandidateBuilderTest(unittest.TestCase):
+    DIAGNOSTIC_NAMES = ('hs_err_pid24680.log', 'hs_err_pid24680.mdmp', 'replay_pid24680.log', 'java_pid24680.hprof')
+
     def candidate_fixture(self, directory):
         root = directory / 'source'
         root.mkdir()
@@ -275,6 +277,150 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
             self.assertIn('Release evidence already exists', result.stderr)
             self.assertEqual(before, evidence.read_bytes())
             self.assertFalse(output.exists())
+
+    def test_prior_module_root_jvm_diagnostics_do_not_change_source_identity_or_get_copied(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            root, _, _, _ = self.candidate_fixture(directory)
+            expected = builder.build_input_hashes(root)
+            baseline = directory / 'baseline'
+            builder.copy_build_inputs(root, baseline)
+            source_identity = builder.tree_sha256(baseline)
+            originals = {}
+            for module in builder.MODULES:
+                for name in self.DIAGNOSTIC_NAMES:
+                    path = root / module / name
+                    data = ('old diagnostic: ' + module + '/' + name).encode()
+                    path.write_bytes(data)
+                    originals[path] = data
+            self.assertEqual(expected, builder.build_input_hashes(root))
+            destination = directory / 'isolated'
+            builder.copy_build_inputs(root, destination)
+            self.assertEqual(expected, builder.build_input_hashes(destination))
+            self.assertEqual(source_identity, builder.tree_sha256(destination))
+            builder.verify_build_inputs(destination, (), expected)
+            for path, data in originals.items():
+                self.assertEqual(data, path.read_bytes())
+                self.assertFalse((destination / path.relative_to(root)).exists())
+                path.write_bytes(data + b' another host run')
+            self.assertEqual(expected, builder.build_input_hashes(root))
+            changed_diagnostics = directory / 'changed-diagnostics'
+            builder.copy_build_inputs(root, changed_diagnostics)
+            self.assertEqual(source_identity, builder.tree_sha256(changed_diagnostics))
+
+    def test_diagnostic_named_resources_directories_and_other_logs_remain_verified_inputs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            root, _, _, _ = self.candidate_fixture(directory)
+            module = root / 'stargenesis-paper'
+            names = [f'src/test/resources/{name}' for name in self.DIAGNOSTIC_NAMES]
+            names += ['src/main/resources/hs_err_pid24680.log', 'hs_err_pid24680.log/fixture.txt',
+                      'notes.log', 'hs_err_pidexample.log', 'hs_err_pid24680.log.bak', 'java_pid24680.hprof.json']
+            for name in names:
+                path = module / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('legitimate fixture: ' + name)
+            wrapper = root / '.mvn/hs_err_pid24680.log'
+            wrapper.write_text('wrapper resource fixture')
+            destination = directory / 'isolated'
+            builder.copy_build_inputs(root, destination)
+            expected = builder.build_input_hashes(destination)
+            for original in [*(module / name for name in names), wrapper]:
+                relative = original.relative_to(root)
+                self.assertIn(relative.as_posix(), expected)
+                copied = destination / relative
+                self.assertEqual(original.read_bytes(), copied.read_bytes())
+                before = copied.read_bytes()
+                copied.write_bytes(b'changed fixture')
+                with self.assertRaisesRegex(RuntimeError, 'Build inputs changed'):
+                    builder.verify_build_inputs(destination, (), expected)
+                copied.write_bytes(before)
+            builder.verify_build_inputs(destination, (), expected)
+
+    def test_selected_optional_module_diagnostics_are_excluded_but_its_resources_remain(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            root, _, _, _ = self.candidate_fixture(directory)
+            for module, _ in builder.PROFILES.values():
+                folder = root / module
+                (folder / 'src/main/resources').mkdir(parents=True)
+                (folder / 'pom.xml').write_text('<project/>')
+                for name in self.DIAGNOSTIC_NAMES:
+                    (folder / name).write_bytes(b'old optional diagnostic')
+                    (folder / 'src/main/resources' / name).write_bytes(b'legitimate optional resource')
+            for profile in builder.PROFILES:
+                for dependency in builder.dependencies_for((profile,)):
+                    for name in builder.DEPENDENCY_INPUTS[dependency]:
+                        path = root / 'scripts' / name
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_text('locked dependency fixture')
+                destination = directory / profile
+                builder.copy_build_inputs(root, destination, (profile,))
+                selected = builder.PROFILES[profile][0]
+                hashes = builder.build_input_hashes(destination, (profile,))
+                for name in self.DIAGNOSTIC_NAMES:
+                    self.assertFalse((destination / selected / name).exists())
+                    self.assertIn(selected + '/src/main/resources/' + name, hashes)
+                for module, _ in builder.PROFILES.values():
+                    self.assertEqual(module == selected, (destination / module).exists())
+                builder.verify_build_inputs(destination, (profile,), hashes)
+                (destination / selected / self.DIAGNOSTIC_NAMES[0]).write_bytes(b'new optional diagnostic')
+                with self.assertRaisesRegex(RuntimeError, 'JVM diagnostic artifacts appeared'):
+                    builder.verify_build_inputs(destination, (profile,), hashes)
+
+    def test_diagnostic_named_symbolic_link_is_not_silently_excluded_from_inputs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            root, _, _, _ = self.candidate_fixture(directory)
+            module = root / 'stargenesis-paper'
+            resource = module / 'src/main/java/Fixture.java'
+            link = module / self.DIAGNOSTIC_NAMES[0]
+            try:
+                link.symlink_to(resource)
+            except (OSError, NotImplementedError) as failure:
+                self.skipTest('File symlinks unavailable: ' + str(failure))
+            hashes = builder.build_input_hashes(root)
+            self.assertEqual(builder.sha256(resource), hashes[link.relative_to(root).as_posix()])
+            destination = directory / 'isolated'
+            builder.copy_build_inputs(root, destination)
+            self.assertEqual(resource.read_bytes(), (destination / link.relative_to(root)).read_bytes())
+            # copytree follows links; the resulting isolated diagnostic must fail
+            # closed, rather than disappearing from later source verification.
+            with self.assertRaisesRegex(RuntimeError, 'JVM diagnostic artifacts appeared'):
+                builder.verify_build_inputs(destination, (), hashes)
+
+    def test_fresh_jvm_diagnostics_abort_preparation_or_build_before_any_publication(self):
+        for stage in ('preparation', 'build'):
+            for location in ('', 'stargenesis-paper'):
+                for name in self.DIAGNOSTIC_NAMES:
+                    with self.subTest(stage=stage, location=location, name=name), tempfile.TemporaryDirectory() as temporary:
+                        root, output, evidence, arguments = self.candidate_fixture(Path(temporary))
+                        created = []
+                        def crash(build):
+                            path = build / location / name
+                            path.write_bytes(b'new crash diagnostic must be retained')
+                            created.append(path)
+                        def prepare(build, *args):
+                            if stage == 'preparation': crash(build)
+                            return {}
+                        def run(build, *args):
+                            self.successful_fixture_build(build, *args)
+                            if stage == 'build': crash(build)
+                            return ['mvnw', 'clean', 'verify']
+                        with patch.object(builder, '__file__', str(root / 'scripts/build_release_candidate.py')), \
+                             patch.object(builder.sys, 'argv', arguments), \
+                             patch.object(builder, 'git_provenance', return_value={'available': False}), \
+                             patch.object(builder, 'prepare_dependencies', side_effect=prepare), \
+                             patch.object(builder, 'run_build', side_effect=run) as building, \
+                             patch.object(builder.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '', 'fixture Java')), \
+                             contextlib.redirect_stdout(io.StringIO()):
+                            with self.assertRaisesRegex(RuntimeError, 'JVM diagnostic artifacts appeared'):
+                                builder.main()
+                            if stage == 'preparation': building.assert_not_called()
+                        self.assertFalse(output.exists())
+                        self.assertFalse(evidence.exists())
+                        self.assertEqual(1, len(created))
+                        self.assertEqual(b'new crash diagnostic must be retained', created[0].read_bytes())
 
 
 if __name__ == '__main__':

@@ -34,6 +34,7 @@ DEPENDENCY_INPUTS = {
     "craftengine": ("prepare_craftengine_api.py", "craftengine-api-lock.json"),
     "cookery": ("prepare_cookery_api.py", "cookery-api-lock.json", "cookery-api.init.gradle"),
 }
+JVM_DIAGNOSTIC_NAME = re.compile(r"(?:hs_err_pid[0-9]+\.(?:log|mdmp)|replay_pid[0-9]+\.log|java_pid[0-9]+\.hprof)")
 
 
 def normalized_profiles(profiles: tuple[str, ...] | list[str]) -> tuple[str, ...]:
@@ -176,7 +177,16 @@ def copy_build_inputs(root: Path, destination: Path, profiles=()) -> None:
         source = root / name
         if not source.is_dir():
             raise RuntimeError(f"Release source directory is missing: {source}")
-        shutil.copytree(source, destination / name, ignore=shutil.ignore_patterns("target", "__pycache__"))
+        def ignored(directory, names):
+            excluded = {name for name in names if name in ("target", "__pycache__")}
+            # Only incidental, regular diagnostics at a selected module root are
+            # excluded. Resource fixtures, directories and links remain inputs.
+            if source.name in modules and Path(directory) == source:
+                excluded.update(name for name in names
+                                if JVM_DIAGNOSTIC_NAME.fullmatch(name)
+                                and not (source / name).is_symlink() and (source / name).is_file())
+            return excluded
+        shutil.copytree(source, destination / name, ignore=ignored)
     # Include the build driver and exact preparation inputs in the source tree commitment.
     driver = root / "scripts/build_release_candidate.py"
     if driver.is_file():
@@ -224,6 +234,20 @@ def build_input_hashes(root: Path, profiles=()) -> dict[str, str]:
 
 
 def verify_build_inputs(root: Path, profiles, expected: dict[str, str]) -> None:
+    # This is an isolated copy: prior checkout diagnostics were never copied.
+    # Reject new crash files before hashing, so source filtering cannot hide them.
+    diagnostics = []
+    try:
+        for directory in (root, *(root / module for module in selected_modules(profiles))):
+            for path in directory.iterdir():
+                if (JVM_DIAGNOSTIC_NAME.fullmatch(path.name)
+                        and (path.is_symlink() or path.is_file())):
+                    diagnostics.append(path.relative_to(root).as_posix())
+    except (OSError, RuntimeError) as failure:
+        raise RuntimeError("Build inputs changed or could not be verified") from failure
+    if diagnostics:
+        raise RuntimeError("JVM diagnostic artifacts appeared during candidate construction: "
+                           + ", ".join(sorted(diagnostics)[:8]))
     try:
         actual = build_input_hashes(root, profiles)
     except (OSError, RuntimeError) as failure:
