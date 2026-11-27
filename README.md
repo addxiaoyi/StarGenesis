@@ -32,6 +32,7 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 | `/genesis lab close` | stargenesis.lab | 所有人 |
 | `/genesis blueprint` | stargenesis.blueprint | 所有人 |
 | `/genesis blueprint reset` | stargenesis.blueprint | 所有人 |
+| `/genesis blueprint view <x> <y> <z>` | stargenesis.blueprint | 所有人 |
 | `/genesis blueprint clone <artifact-sha256>` | stargenesis.blueprint | 所有人 |
 | `/genesis program` | stargenesis.program | 所有人 |
 | `/genesis program reset` | stargenesis.program | 所有人 |
@@ -101,6 +102,8 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 蓝图编辑器提供模块放置、移动、旋转、删除、连接、断开、撤销、预算预览及签名保存，编辑草稿和撤销历史保存在玩家检查点。`/genesis program` 打开行为图编辑器，玩家从有限 typed IR 操作目录选择节点，连接类型匹配的输入，轮换传感器、方向和比较模板，撤销、编译预览并签名保存。编辑草稿和撤销历史保存在玩家检查点。保存的程序可通过 `/genesis program run` 在私人实验室对当前玩家快照使用有界解释器运行，调试跟踪显示节点结果，动作进入同一确定性网格步。
 
 `/genesis blueprint clone <artifact-sha256>` 与 `/genesis program clone <artifact-sha256>` 从管理员已导入的签名归档复制设计。打开和确认时都检查当前作者密钥、读取权限和 `allowClone`；确认后替换个人草稿及撤销历史，保留已保存设计，须重新预览和保存。复制品为私有设计，并记录准确来源 ID、版本和内容哈希。详见 [设计交换](docs/DESIGN_EXCHANGE.md)。
+
+蓝图模式按钮右键打开组件与视图菜单，可按组件定位、逐轴移动或返回核心；`blueprint view <x> <y> <z>` 可直接定位各轴 −16..16 内的坐标。导航保留当前工具、选中组件和预览，不改动草稿；超出设计范围的格子不可编辑。预算内的签名蓝图可使用完整坐标空间。详见 [蓝图编辑与装配](docs/BLUEPRINT_EDITOR.md)。
 
 右键已有节点可获取带当前值的可点击编辑命令：`program params` 一次修改一组参数，`program inputs` 按顺序替换全部输入。编辑保留节点及下游，沿用类型校验、撤销和原子保存；改动草稿须重新编译并保存后用于运行。
 

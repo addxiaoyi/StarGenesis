@@ -149,7 +149,7 @@ class DesignCloneServiceTest {
         assertArrayEquals(original, Files.readAllBytes(file));
     }
 
-    @Test void blueprintMustFitPhysicalBudgetAndVisibleEditorWorkspace() throws Exception {
+    @Test void blueprintCanExtendBeyondInitialViewButMustFitPhysicalBudget() throws Exception {
         Blueprint source = (Blueprint) example(DesignKind.BLUEPRINT);
         for (int count : List.of(4, 6, 33)) {
             var components = new java.util.ArrayList<>(source.components());
@@ -161,7 +161,16 @@ class DesignCloneServiceTest {
                 connections.add(new Blueprint.Connection(i == 1 ? "core" : "n" + (i - 1), "n" + i));
             }
             String hash = archive(seal(new Blueprint(source.metadata(), components, connections)));
-            assertThrows(IllegalArgumentException.class, () -> service().prepare(PLAYER, hash, DesignKind.BLUEPRINT));
+            if (count == 33) {
+                assertThrows(IllegalArgumentException.class, () -> service().prepare(PLAYER, hash, DesignKind.BLUEPRINT));
+            } else {
+                var editor = BlueprintEditorSession.restoreCheckpoint(PLAYER,
+                        service().prepare(PLAYER, hash, DesignKind.BLUEPRINT).checkpoint(), codec,
+                        ModuleCatalog.standard(), BlueprintBudget.standard());
+                assertEquals(components, editor.draft().components());
+                assertTrue(editor.preview().canSave());
+                assertEquals(components, ((Blueprint) codec.load(editor.save(codec))).components());
+            }
         }
     }
 

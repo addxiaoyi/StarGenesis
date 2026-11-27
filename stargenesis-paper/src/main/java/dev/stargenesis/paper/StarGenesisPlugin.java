@@ -227,7 +227,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                         : args.length == 2 && args[0].equalsIgnoreCase("lab") && sender.hasPermission("stargenesis.lab")
                         ? List.of("reset", "close")
                         : args.length == 2 && args[0].equalsIgnoreCase("blueprint") && sender.hasPermission("stargenesis.blueprint")
-                        ? List.of("reset", "clone") : List.of();
+                        ? List.of("reset", "clone", "view") : List.of();
                 if (args.length == 2 && args[0].equalsIgnoreCase("assemble") && sender.hasPermission("stargenesis.blueprint"))
                     options = List.of("reset");
                 if (args.length == 2 && args[0].equalsIgnoreCase("program") && sender.hasPermission("stargenesis.program"))
@@ -812,8 +812,10 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 blueprintEditor.open(player, true);
             } else if (args.length == 3 && args[1].equalsIgnoreCase("clone")) {
                 designCloneMenu.open(player, DesignKind.BLUEPRINT, args[2]);
+            } else if (args.length == 5 && args[1].equalsIgnoreCase("view")) {
+                blueprintEditor.view(player, args[2], args[3], args[4]);
             } else {
-                sender.sendMessage("Usage: /genesis blueprint [reset|clone <artifact-sha256>]");
+                sender.sendMessage("Usage: /genesis blueprint [reset|clone <artifact-sha256>|view <x> <y> <z>]");
             }
         } else if (sub.equals("assemble")) {
             if (!(sender instanceof Player player)) {
@@ -855,6 +857,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("/genesis program [reset|run|debug] - edit, compile, run or debug your private typed behavior graph");
             sender.sendMessage("/genesis program params <node> <key=value>... | inputs <node> [sources...] - edit existing graph nodes");
             sender.sendMessage("/genesis blueprint|program clone <artifact-sha256> - confirm copying a permitted signed design to your draft");
+            sender.sendMessage("/genesis blueprint view <x> <y> <z> - navigate your blueprint; right-click its mode tool to browse components");
             sender.sendMessage("/genesis protocol - unlock and equip a public protocol chip");
             sender.sendMessage("/genesis ecosystem [reset] - inspect and advance your private closed ecosystem");
             sender.sendMessage("/genesis ecosystem share menu - open the shared ecology Inventory");

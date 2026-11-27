@@ -15,7 +15,7 @@ import { main as designTool, signDesignArtifact, signingKeyInfo } from './design
 const { values: args } = parseArgs({ options: {
   kind: { type: 'string' }, java: { type: 'string' }, 'server-jar': { type: 'string' },
   'plugin-jar': { type: 'string' }, 'runtime-directory': { type: 'string' }, directory: { type: 'string' },
-  result: { type: 'string' }, eula: { type: 'string' }, 'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
+  result: { type: 'string' }, 'blueprint-navigation': { type: 'boolean', default: false }, eula: { type: 'string' }, 'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
 } })
 for (const key of ['kind', 'java', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula']) assert.ok(args[key], `Missing --${key}`)
 assert.ok(['paper', 'folia'].includes(args.kind))
@@ -32,8 +32,8 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const names = ['SgCloneOwner', 'SgClonePeer'], owners = names.map(offlinePlayerUuid)
 const recordPath = (domain = 'laboratory', who = 0) => join(data, 'player-state', owners[who], `${domain}.state`)
 const recordHash = (domain = 'laboratory', who = 0) => sha(readFileSync(recordPath(domain, who)))
-const result = { phase: 'P2/P3/P10 trusted archive cloning', kind: args.kind, lifecycle: 'running', passed: false,
-  started_at: new Date().toISOString(), checks: {}, lifecycles: [], owners, checkpoints: {}, views: {},
+const result = { phase: args['blueprint-navigation'] ? 'P2 complete blueprint viewport and trusted cloning' : 'P2/P3/P10 trusted archive cloning', kind: args.kind, lifecycle: 'running', passed: false,
+  blueprint_navigation: args['blueprint-navigation'], started_at: new Date().toISOString(), checks: {}, lifecycles: [], owners, checkpoints: {}, views: {},
   script_sha256: sha(readFileSync(fileURLToPath(import.meta.url))), plugin_sha256: sha(readFileSync(pluginJar)),
   server_sha256: sha(readFileSync(serverJar)), scope: 'Two non-operator offline clients on a shared Linux host. '
     + 'Ephemeral in-memory test publisher; actual console trust/import and player confirmation/editor clicks. '
@@ -145,6 +145,20 @@ function fixture(name, kind, permission) {
     doc.components.push({ id: 'frame', type: 'genesis:frame', x: 1, y: 0, z: 0, rotation: 0 })
     doc.connections.push({ from: 'core', to: 'frame' })
   }
+  if (name === 'wide-blueprint') {
+    doc.components = [{ id: 'core', type: 'genesis:core', x: -16, y: -16, z: -16, rotation: 0 }]
+    doc.connections = []
+    let previous = 'core', index = 0
+    const point = { x: -16, y: -16, z: -16 }
+    for (const axis of ['x', 'y', 'z']) {
+      for (const value of [-8, 0, 8, 16]) {
+        point[axis] = value
+        const id = `relay_${String(++index).padStart(2, '0')}`
+        doc.components.push({ id, type: 'genesis:relay', ...point, rotation: 0 })
+        doc.connections.push({ from: previous, to: id }); previous = id
+      }
+    }
+  }
   const input = join(directory, 'fixtures', `${name}-input.json`), sealed = join(directory, 'fixtures', `${name}.json`)
   writeFileSync(input, JSON.stringify(doc))
   designTool(['seal', '--java', java, '--validator-jar', pluginJar, '--input', input, '--out', sealed])
@@ -164,6 +178,110 @@ async function accept(bot, domain) {
   await click(bot, 11, '设计已复制为个人草稿')
   await until(() => JSON.stringify(bot.currentWindow?.title).includes(title(domain)), 'cloned editor opens')
 }
+async function navigation(bot) {
+  const before = bot.windows
+  appendFileSync(commandLog, `${bot.username} > right-click mode 48\n`)
+  await bot.clickWindow(48, 1, 0)
+  await until(() => bot.windows > before && JSON.stringify(bot.currentWindow?.title).includes('蓝图组件与视图'), 'navigation menu')
+  await sleep(80)
+}
+async function focus(bot, slot) {
+  const before = bot.windows
+  await bot.clickWindow(slot, 0, 0)
+  await until(() => bot.windows > before && JSON.stringify(bot.currentWindow?.title).includes(title('blueprint')), 'focus editor')
+  await sleep(80)
+}
+async function blueprintNavigation() {
+  let owner = bots[0]
+  const lab = recordHash(), assembly = recordHash('assembly'), previousSaved = saved('blueprint')
+  await confirmOpen(owner, 'blueprint', 'wide-blueprint'); await accept(owner, 'blueprint')
+  capture('navigation-cloned', 'blueprint')
+  check('navigation_accepts_valid_blueprint_spanning_all_axes', saved('blueprint').equals(previousSaved) && textAt(owner, 22).includes('genesis:core'))
+  const original = recordHash('blueprint')
+  await navigation(owner); captureView('navigation-list', owner)
+  assert.ok(textAt(owner, 12).includes('relay_12') && textAt(owner, 12).includes('16, 16, 16'))
+  deniedMode = statSync(dirname(recordPath())).mode & 0o777; chmodSync(dirname(recordPath()), 0o555)
+  try {
+    await click(owner, 45); await click(owner, 47); await click(owner, 49)
+    assert.ok(textAt(owner, 52).includes('-16, -16, -16'))
+    await focus(owner, 12)
+    await command(owner, 'blueprint view 16 16 16', '蓝图视图已定位')
+    await navigation(owner); await click(owner, 46); await click(owner, 48); await click(owner, 50)
+    assert.ok(textAt(owner, 52).includes('16, 16, 16'))
+    await focus(owner, 52)
+  } finally { restoreWrites() }
+  check('navigation_is_read_only_and_clamps_all_axes', recordHash('blueprint') === original && textAt(owner, 22).includes('genesis:relay'))
+  for (const coordinates of ['17 0 0', '0 -17 0', '0 0 17', 'x 0 0', '2147483648 0 0']) {
+    await command(owner, `blueprint view ${coordinates}`, '无法定位蓝图视图')
+    assert.equal(recordHash('blueprint'), original); assert.ok(textAt(owner, 22).includes('genesis:relay'))
+  }
+  check('invalid_view_coordinates_keep_record_and_current_view')
+  for (const x of [-16, 16]) for (const y of [-16, 16]) for (const z of [-16, 16]) {
+    await command(owner, `blueprint view ${x} ${y} ${z}`, '蓝图视图已定位')
+    await until(() => textAt(owner, 22).includes(`坐标 ${x}, ${y}, ${z}`), 'corner viewport slot update')
+    const visible = owner.currentWindow.slots.slice(0, 45).map(inventoryItemText)
+    assert.equal(visible.filter(t => t.includes('范围之外')).length, 30)
+  }
+  check('all_eight_coordinate_corners_are_reachable_and_clipped', recordHash('blueprint') === original)
+  await click(owner, 44); check('out_of_bounds_cell_cannot_edit', recordHash('blueprint') === original)
+  await click(owner, 48); await click(owner, 22) // MOVE mode, select relay_12.
+  await navigation(owner); await click(owner, 51); await focus(owner, 52)
+  assert.ok(textAt(owner, 22).includes('genesis:core')); assert.ok(textAt(owner, 48).includes('移动组件'))
+  await navigation(owner); await focus(owner, 12)
+  await click(owner, 45); await click(owner, 22) // Move the end relay from z=16 to z=15, toward its predecessor.
+  await click(owner, 22); await click(owner, 49) // Select and rotate it.
+  capture('navigation-edited', 'blueprint')
+  check('navigation_retains_tool_and_selection_for_distant_move', textAt(owner, 22).includes('16, 16, 15') && textAt(owner, 48).includes('移动组件'))
+  const edited = recordHash('blueprint')
+  await click(owner, 53, 'Preview the current blueprint before saving')
+  check('spatial_edits_require_new_preview', recordHash('blueprint') === edited && saved('blueprint').equals(previousSaved))
+  await click(owner, 52, '蓝图预览 可保存')
+  const previewed = recordHash('blueprint')
+  await navigation(owner); await click(owner, 51); await focus(owner, 52)
+  check('navigation_preserves_compiled_shape_preview', recordHash('blueprint') === previewed)
+  await click(owner, 53, '蓝图已验证并保存'); capture('navigation-saved', 'blueprint')
+  const savedWide = saved('blueprint')
+  await open(owner, 'assemble reset', '蓝图虚拟装配台')
+  for (let i = 1; i <= 13; i++) await click(owner, 22, i === 13 ? '虚拟装配完成' : `已装配 ${i}/13`)
+  capture('navigation-assembly', 'assembly')
+  check('wide_blueprint_is_fully_assembled_across_all_axes', recordHash('assembly') !== assembly)
+  await open(owner, 'blueprint', title('blueprint'))
+  await command(owner, 'blueprint view 0 0 0', '蓝图视图已定位')
+  let cx = 0, cy = 0
+  for (let row = -2; row <= 2; row++) {
+    const xs = row % 2 === 0 ? [-3, -2, -1, 0, 1, 2, 3] : [3, 2, 1, 0, -1, -2, -3]
+    for (const x of xs) {
+      const slot = (row - cy + 2) * 9 + x - cx + 4
+      assert.ok(slot >= 0 && slot < 45)
+      await click(owner, slot); cx = x; cy = row
+    }
+  }
+  capture('navigation-paged-draft', 'blueprint')
+  const many = recordHash('blueprint')
+  await navigation(owner); assert.ok(textAt(owner, 53).includes('1/2'))
+  await click(owner, 53); assert.ok(textAt(owner, 53).includes('2/2')); assert.ok(textAt(owner, 2).includes('relay_12'))
+  captureView('navigation-page-two', owner)
+  const beforeContents = owner.contents; await owner.clickWindow(53, 1, 0)
+  await until(() => owner.contents > beforeContents && textAt(owner, 53).includes('1/2'), 'previous component page')
+  await click(owner, 53); await focus(owner, 2)
+  check('component_browser_pages_reach_every_draft_component', recordHash('blueprint') === many && textAt(owner, 22).includes('16, 16, 15'))
+  await click(owner, 52, '蓝图预览 存在问题'); await click(owner, 53, '蓝图操作未应用')
+  check('navigation_does_not_bypass_physical_budget', saved('blueprint').equals(savedWide))
+  // The existing undo limit is 32, so retain a 48-component draft only for paging,
+  // then explicitly replace it with a fresh source clone before testing undo recovery.
+  await confirmOpen(owner, 'blueprint', 'wide-blueprint'); await accept(owner, 'blueprint')
+  await navigation(owner); await focus(owner, 12); await click(owner, 22); await click(owner, 49)
+  capture('navigation-before-crash', 'blueprint'); const pending = recordHash('blueprint')
+  await navigation(owner); await click(owner, 51)
+  await stopServer(true); await startServer(); owner = bots[0]
+  check('navigation_crash_keeps_draft_and_discards_transient_view', recordHash('blueprint') === pending && !owner.currentWindow)
+  capture('navigation-recovered', 'blueprint')
+  await open(owner, 'blueprint', title('blueprint')); assert.ok(textAt(owner, 22).includes('genesis:core'))
+  await click(owner, 51); capture('navigation-undone', 'blueprint')
+  check('navigation_draft_undo_survives_restart', saved('blueprint').equals(savedWide))
+  await navigation(owner); await focus(owner, 12); assert.ok(textAt(owner, 22).includes('16, 16, 16'))
+  check('navigation_never_changes_laboratory', recordHash() === lab)
+}
 try {
   mkdirSync(data, { recursive: true }); mkdirSync(join(directory, 'checkpoints')); writeBenchmarkResult(resultPath, result)
   copyFileSync(resolve(args.eula), join(directory, 'eula.txt'))
@@ -182,6 +300,7 @@ try {
   fixture('private', 'program', { publicRead: false, allowClone: true, editors: [] })
   fixture('no-clone', 'program', { publicRead: true, allowClone: false, editors: [] })
   fixture('editor', 'program', { publicRead: false, allowClone: true, editors: [owners[0]] })
+  if (args['blueprint-navigation']) fixture('wide-blueprint', 'blueprint')
   result.fixtures = fixtures
   await startServer(); let owner = bots[0]
   await consoleCommand(`design trust ${author} ${publicInfo.publicKeyBase64}`, 'Trusted Ed25519 publisher')
@@ -263,12 +382,13 @@ try {
   await open(owner, 'assemble reset', '蓝图虚拟装配台'); captureView('cloned-blueprint-assembly', owner)
   await click(owner, 22, '已装配 1/2'); await click(owner, 22, '虚拟装配完成'); capture('applied-assembly', 'assembly')
   check('saved_blueprint_can_be_explicitly_assembled', recordHash('assembly') !== assemblyHash && owner.messages.some(s => s.includes('装配完成')))
+  if (args['blueprint-navigation']) await blueprintNavigation()
   for (const [d, hash] of Object.entries(peer)) assert.equal(recordHash(d, 1), hash)
   check('peer_records_unchanged')
   for (const [name, hash] of Object.entries(fixtures)) assert.equal(sha(readFileSync(join(data, 'design-library', `${hash}.sgdesign`))), hash)
   check('source_archives_unchanged')
   check('real_settlement_remains_disabled', /allow-real-settlement:\s*false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
-  await stopServer(); check('owned_lifecycles_exit', result.lifecycles.length === 2 && result.lifecycles[0].signal === 'SIGKILL' && result.lifecycles[1].exit_code === 0)
+  await stopServer(); check('owned_lifecycles_exit', result.lifecycles.length === (args['blueprint-navigation'] ? 3 : 2) && result.lifecycles.slice(0, -1).every(run => run.signal === 'SIGKILL') && result.lifecycles.at(-1).exit_code === 0)
   result.passed = Object.values(result.checks).every(Boolean)
 } catch (error) { result.error = error.stack ?? String(error); process.exitCode = 1 }
 finally {

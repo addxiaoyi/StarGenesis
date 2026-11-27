@@ -40,12 +40,6 @@ final class DesignCloneService {
         if (source.kind() != kind) throw new IllegalArgumentException("归档设计类型与编辑器不匹配。");
         byte[] checkpoint;
         if (source instanceof Blueprint blueprint) {
-            // The current player editor and assembly table show a fixed 9 x 5 plane around the core.
-            var core = blueprint.components().stream().filter(c -> c.type().equals(ModuleCatalog.CORE_TYPE))
-                    .findFirst().orElseThrow(() -> new IllegalArgumentException("来源蓝图缺少核心。"));
-            if (blueprint.components().stream().anyMatch(c -> Math.abs((long) c.x() - core.x()) > 4
-                    || Math.abs((long) c.y() - core.y()) > 2 || c.z() < -16 || c.z() > 16))
-                throw new IllegalArgumentException("来源蓝图超出当前编辑器范围：核心周围 9×5、z=-16..16。");
             checkpoint = BlueprintEditorSession.cloneFor(actor, blueprint, ModuleCatalog.standard(), BlueprintBudget.standard())
                     .encodeCheckpoint(codec);
         } else if (source instanceof Program program) {
