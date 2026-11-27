@@ -101,6 +101,10 @@ python3 scripts/arena_cluster_faults.py \
 
 实际 Paper/Folia、Velocity 和离线客户端验收复用 `scripts/protocol_proxy_smoke.mjs`，增加 `--arena-only --arena-cluster --etcd /path/to/etcd`。该模式使用真实双向 TLS etcd 集群；结果分别记录插件 SHA-256、服务器/代理版本、故障和进程退出状态。自动客户端、共享主机测试、实际组织密钥配置和真人竞技体验是不同验收范围。
 
+脚本另保存 `cluster-checkpoints/` 下的八份原始复制记录：待提交动作、分区接管、完成回合、响应丢失后的已提交状态、重路由重试、重复包、进程崩溃前后。`cluster_checkpoints` 记录路径、长度与 SHA-256，`uncertain_request` 保存原始持久请求及摘要，供独立解码检查房间、固定设计和请求期限；测试 HMAC 密钥和 TLS 私钥仍只留本地。
+
+2026-11-27 当前 `f1fc750` 冻结候选在 Paper/Folia 各通过 **41** 项真实后端集群检查，包含源端准入、目标玩家准入和传输准入，分区/响应丢失/自有房主 JVM SIGKILL 接管，删除与多数派恢复。两端 **16** 份复制记录和 **8** 个签名请求独立核验，按原规则复算状态哈希，八对快照除运行时房间 UUID 外语义一致；六个 etcd 成员、两个控制进程及相关 JVM 均已退出。见 [candidate-proxy-20261127.json](evidence/p11/candidate-proxy-20261127.json)，同批另有 P4/P6 双后端代理故障检查。此前各 JDK 16 项存储故障及 7 项读取检查的当前候选结果见 [candidate-recovery-20261127.json](evidence/p11/candidate-recovery-20261127.json)。这些有界共享主机检查不替代连续耐久、真人、物理断电或目标硬件验收。
+
 当前验证进度及证据以 [PHASE_STATUS.md](PHASE_STATUS.md) 为准；运行中或失败的检查不计作通过。
 
 重复接管可运行 `scripts/arena_cluster_endurance.py`，使用相同的 `--etcd`、`--java`、

@@ -1,0 +1,39 @@
+config-version: 1
+# Logical step duration. This is not a guarantee of server tick time.
+simulation:
+  step-duration-millis: 100
+  nodes-per-agent-step: 128
+  max-agents: 16
+  path-requests-per-step: 8
+  max-steps: 3000
+  sensor-radius: 16
+  messages-per-step: 64
+# P0 never moves real items or money, even if third-party plugins are installed.
+integrations:
+  allow-real-settlement: false
+  extensions:
+    enabled: false
+    providers: []
+protocol-relay:
+  enabled: true
+  server-id: 'hub_b'
+  peers:
+    hub_a: "EPHEMERAL_LOCAL_TEST_KEY_OMITTED"
+factory-relay:
+  enabled: false
+arena-relay:
+  enabled: true
+  # Set the same trusted server ID on every backend to use one network-wide room authority.
+  # Empty preserves independent per-server rooms. Gateways cannot host local rooms.
+  authority-server: ''
+arena-cluster:
+  enabled: true
+  network-id: runtime_test
+  etcd-cluster-id: '11088484114960610913'
+  endpoints: ['https://127.0.0.1:28425']
+  members: [hub_a, hub_b]
+  allow-insecure-loopback: false
+  tls:
+    key-store: '/home/add/stargenesis/.work/candidate-proxy-20261127/cluster-paper-01-etcd/tls/hub_b.p12'
+    trust-store: '/home/add/stargenesis/.work/candidate-proxy-20261127/cluster-paper-01-etcd/tls/trust.p12'
+    password-env: SG_ARENA_TEST_TLS_PASSWORD

@@ -1,0 +1,2563 @@
+{
+  "phase": "Current candidate P4/P6 proxy faults and P8 Minecraft cluster takeover",
+  "checked_at": "2026-11-27T14:01:08.626706+00:00",
+  "base_commit": "aad7183c65b1b14b7292806c7c41eb9549fb7103",
+  "plugin_sha256": "c5c6a02af6820af44e655241350907ba805bdcca1dc4990e18ab53f929682cc9",
+  "production_code_changed": false,
+  "build_evidence": {
+    "path": "docs/evidence/p10/library-20261127.json",
+    "sha256": "77debbba096b70498647e14e5c1332a25ef7a887530cc7c3a13f60f9b3db7b23",
+    "note": "Exact existing Java 21 candidate; dual-JDK 870 tests and 85 signing checks per JDK, Node 50 and Python 18 were already verified. No rebuild or new performance result."
+  },
+  "runtime": [
+    {
+      "mode": "protocol",
+      "kind": "paper",
+      "task": "protocol-paper-01",
+      "passed": true,
+      "checks": 77,
+      "command": [
+        "node",
+        "scripts/protocol_proxy_smoke.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--jcmd",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/jcmd",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--backend-jar",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper/versions/1.21.11/paper-1.21.11.jar",
+        "--velocity-jar",
+        "/home/add/stargenesis/.work/server-artifacts/velocity-3.5.1-615.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/protocol-paper-01",
+        "--result",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/protocol-paper-01.json",
+        "--port",
+        "63901",
+        "--accept-eula",
+        "--relay-submissions",
+        "--protocol-tasks",
+        "--protocol-storage-faults",
+        "--player-state-faults",
+        "--relay-path-checks"
+      ],
+      "snapshots": 63,
+      "packets": 12,
+      "lifecycles": 4
+    },
+    {
+      "mode": "protocol",
+      "kind": "folia",
+      "task": "protocol-folia-01",
+      "passed": true,
+      "checks": 77,
+      "command": [
+        "node",
+        "scripts/protocol_proxy_smoke.mjs",
+        "--kind",
+        "folia",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--jcmd",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/jcmd",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--backend-jar",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia/versions/1.21.11/folia-1.21.11.jar",
+        "--velocity-jar",
+        "/home/add/stargenesis/.work/server-artifacts/velocity-3.5.1-615.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia",
+        "--directory",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/protocol-folia-01",
+        "--result",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/protocol-folia-01.json",
+        "--port",
+        "41261",
+        "--accept-eula",
+        "--relay-submissions",
+        "--protocol-tasks",
+        "--protocol-storage-faults",
+        "--player-state-faults",
+        "--relay-path-checks"
+      ],
+      "snapshots": 63,
+      "packets": 12,
+      "lifecycles": 4
+    },
+    {
+      "mode": "factory",
+      "kind": "paper",
+      "task": "factory-paper-01",
+      "passed": true,
+      "checks": 77,
+      "command": [
+        "node",
+        "scripts/protocol_proxy_smoke.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--jcmd",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/jcmd",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--backend-jar",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper/versions/1.21.11/paper-1.21.11.jar",
+        "--velocity-jar",
+        "/home/add/stargenesis/.work/server-artifacts/velocity-3.5.1-615.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/factory-paper-01",
+        "--result",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/factory-paper-01.json",
+        "--port",
+        "22527",
+        "--accept-eula",
+        "--relay-submissions",
+        "--factory-only",
+        "--factory-admission",
+        "--factory-state-faults",
+        "--factory-path-checks",
+        "--relay-path-checks"
+      ],
+      "snapshots": 59,
+      "packets": 12,
+      "lifecycles": 6
+    },
+    {
+      "mode": "factory",
+      "kind": "folia",
+      "task": "factory-folia-01",
+      "passed": true,
+      "checks": 77,
+      "command": [
+        "node",
+        "scripts/protocol_proxy_smoke.mjs",
+        "--kind",
+        "folia",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--jcmd",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/jcmd",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--backend-jar",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia/versions/1.21.11/folia-1.21.11.jar",
+        "--velocity-jar",
+        "/home/add/stargenesis/.work/server-artifacts/velocity-3.5.1-615.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia",
+        "--directory",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/factory-folia-01",
+        "--result",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/factory-folia-01.json",
+        "--port",
+        "16717",
+        "--accept-eula",
+        "--relay-submissions",
+        "--factory-only",
+        "--factory-admission",
+        "--factory-state-faults",
+        "--factory-path-checks",
+        "--relay-path-checks"
+      ],
+      "snapshots": 59,
+      "packets": 12,
+      "lifecycles": 6
+    },
+    {
+      "mode": "cluster",
+      "kind": "paper",
+      "task": "cluster-paper-01",
+      "passed": true,
+      "checks": 41,
+      "command": [
+        "node",
+        "scripts/protocol_proxy_smoke.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--jcmd",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/jcmd",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--backend-jar",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper/versions/1.21.11/paper-1.21.11.jar",
+        "--velocity-jar",
+        "/home/add/stargenesis/.work/server-artifacts/velocity-3.5.1-615.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/cluster-paper-01",
+        "--result",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/cluster-paper-01.json",
+        "--port",
+        "14169",
+        "--accept-eula",
+        "--relay-submissions",
+        "--arena-only",
+        "--arena-cluster",
+        "--arena-admission",
+        "--relay-ingress",
+        "--etcd",
+        "/home/add/stargenesis/.work/etcd-tools-validated/etcd"
+      ],
+      "snapshots": 8,
+      "packets": 4,
+      "lifecycles": 4
+    },
+    {
+      "mode": "cluster",
+      "kind": "folia",
+      "task": "cluster-folia-01",
+      "passed": true,
+      "checks": 41,
+      "command": [
+        "node",
+        "scripts/protocol_proxy_smoke.mjs",
+        "--kind",
+        "folia",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--jcmd",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/jcmd",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--backend-jar",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia/versions/1.21.11/folia-1.21.11.jar",
+        "--velocity-jar",
+        "/home/add/stargenesis/.work/server-artifacts/velocity-3.5.1-615.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia",
+        "--directory",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/cluster-folia-01",
+        "--result",
+        "/home/add/stargenesis/.work/candidate-proxy-20261127/cluster-folia-01.json",
+        "--port",
+        "46045",
+        "--accept-eula",
+        "--relay-submissions",
+        "--arena-only",
+        "--arena-cluster",
+        "--arena-admission",
+        "--relay-ingress",
+        "--etcd",
+        "/home/add/stargenesis/.work/etcd-tools-validated/etcd"
+      ],
+      "snapshots": 8,
+      "packets": 4,
+      "lifecycles": 4
+    }
+  ],
+  "total_checks": 390,
+  "independent": {
+    "snapshot_count": 260,
+    "packet_count": 56,
+    "all_original_packets_hmac_verified_locally": true,
+    "portable_rechecks_without_keys": true,
+    "matching_final_factory_state": true,
+    "matching_cluster_snapshot_semantics": true
+  },
+  "harness_change": "Record eight replicated-room checkpoints and the immutable uncertain-response request in the cluster runtime scenario. Production behavior unchanged.",
+  "upstream_release_recheck": {
+    "checked_at": "2026-11-27 13:58:05 UTC",
+    "source": "Authenticated GitHub connector GETs; read-only.",
+    "repository": "addxiaoyi/starcore",
+    "observations": {
+      "main": {
+        "url": "https://api.github.com/repos/addxiaoyi/starcore/branches/main",
+        "sha": "f769e62799e769a18fe51305b545869a17f80cd1",
+        "commit_date": "2026-11-18T23:34:47Z"
+      },
+      "github_releases": {
+        "url": "https://api.github.com/repos/addxiaoyi/starcore/releases?per_page=100",
+        "items": []
+      },
+      "tags": {
+        "url": "https://api.github.com/repos/addxiaoyi/starcore/git/matching-refs/tags/",
+        "items": [
+          {
+            "ref": "refs/tags/latest",
+            "node_id": "REF_kwDOSubpqbByZWZzL3RhZ3MvbGF0ZXN0",
+            "url": "https://api.github.com/repos/addxiaoyi/starcore/git/refs/tags/latest",
+            "object": {
+              "sha": "0411fc1b497105fa08bcd04fc3f0b4d4e5726f6c",
+              "type": "commit",
+              "url": "https://api.github.com/repos/addxiaoyi/starcore/git/commits/0411fc1b497105fa08bcd04fc3f0b4d4e5726f6c"
+            }
+          }
+        ]
+      }
+    },
+    "conclusion": "No change from the 13:03 UTC check: unchanged main, empty GitHub releases and only latest tag. No fixed released provider satisfying the P9 atomic/domain-bound transfer contract was identified. Other distribution channels are not covered.",
+    "action": "Keep real settlement disabled; do not replace the required atomic transfer with two unilateral calls."
+  },
+  "cleanup": {
+    "coordinators": [
+      2699000,
+      2699136
+    ],
+    "workers": [
+      2699001,
+      2699138,
+      2706311,
+      2706688,
+      2713741,
+      2714026
+    ],
+    "server_jvms": [
+      2699115,
+      2699282,
+      2699633,
+      2699726,
+      2700147,
+      2700224,
+      2704636,
+      2705040,
+      2706431,
+      2706802,
+      2706967,
+      2707408,
+      2707691,
+      2707949,
+      2711135,
+      2711597,
+      2711616,
+      2711996,
+      2712154,
+      2712270,
+      2714008,
+      2714380,
+      2714646,
+      2714882,
+      2715131,
+      2715365,
+      2723618,
+      2723866
+    ],
+    "etcd_members": [
+      2713909,
+      2713910,
+      2713911,
+      2714215,
+      2714216,
+      2714217
+    ],
+    "etcd_harnesses": [
+      2713863,
+      2714168
+    ],
+    "all_observed_processes_exited": true
+  },
+  "scope": [
+    "Two real Paper or Folia backends plus Velocity for each of six runs, sharing the current Linux host.",
+    "Protocol queue and outbox faults, 40-second offline reconnect, source path replacement, target write failure and owned target JVM crash with cleared-inbox replay.",
+    "Factory source/target admission, outbox paths, organization and receipt/WAL path faults, prepared transaction crash, startup refusal during unavailable storage, repair and exactly-once production/collection.",
+    "Three-member mTLS etcd with real Minecraft backends: ingress and command admission, partition takeover, lost commit response, immutable retry/rerouting, owner JVM crash, deletion and majority loss.",
+    "Independent packet identity/expiry/HMAC, checkpoint and design hashes, factory conservation and deterministic arena state; artifacts allow portable rechecks without test secrets."
+  ],
+  "limitations": [
+    "Offline clients and trusted synthetic admission diagnostics are not human testing or an external network attack.",
+    "POSIX faults and owned JVM SIGKILL are not physical power loss; shared-host overlap is not isolated performance.",
+    "This batch runs Java 21 servers only. Cluster duration is a bounded fault scenario, not endurance acceptance.",
+    "HMAC keys, TLS private keys/keystores, worlds, third-party JARs and libraries remain local; archived plugin configurations redact ephemeral relay keys.",
+    "Shared ecology and external provider lifecycle coverage for this exact candidate remain separate work. P9 published atomic provider, human usability, organization identity/key custody, physical faults, target hardware and formal release remain open; real settlement stays disabled."
+  ],
+  "files": [
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/archive.py",
+      "sha256": "f205f727612874039d6afedef3ac6743634b169cb90513293d90636387d972b5",
+      "bytes": 10001
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/arena-decoder.py",
+      "sha256": "980bd59ed0df3c9a9a8e8a24c19ff51e53f4b849e922457793e3ecc79c15ae7f",
+      "bytes": 6577
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/binary-review.py",
+      "sha256": "6af04ba79b4d87bbee308687d994e2038056a2ad0fa858865dacff49dbb9ed95",
+      "bytes": 7367
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/cluster-checkpoints/after-crash.bin",
+      "sha256": "060b40a059f05b6354abaa3bfeeadbb7a6e2daadfb3408f63304b32832b28ce7",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/cluster-checkpoints/ambiguous-commit.bin",
+      "sha256": "060b40a059f05b6354abaa3bfeeadbb7a6e2daadfb3408f63304b32832b28ce7",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/cluster-checkpoints/before-crash.bin",
+      "sha256": "060b40a059f05b6354abaa3bfeeadbb7a6e2daadfb3408f63304b32832b28ce7",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/cluster-checkpoints/completed-round.bin",
+      "sha256": "4a5f06c751f6bd02ec65e9e2ba4f9bcb117de5a2a285e133cde24980a9ccdb6a",
+      "bytes": 1183
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/cluster-checkpoints/duplicate-replay.bin",
+      "sha256": "060b40a059f05b6354abaa3bfeeadbb7a6e2daadfb3408f63304b32832b28ce7",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/cluster-checkpoints/pending.bin",
+      "sha256": "4853ab8dfd4d703db8c65d0bfc6860779734201af3414e1deb58c7463d31c927",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/cluster-checkpoints/rerouted-retry.bin",
+      "sha256": "060b40a059f05b6354abaa3bfeeadbb7a6e2daadfb3408f63304b32832b28ce7",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/cluster-checkpoints/successor.bin",
+      "sha256": "4853ab8dfd4d703db8c65d0bfc6860779734201af3414e1deb58c7463d31c927",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/etcd/m0.log",
+      "sha256": "a520714bd8d5f395f7c8427657228f087e47707d6b06e36d23066dd37d3d4347",
+      "bytes": 6433
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/etcd/m1.log",
+      "sha256": "3323d719eceec3df99ec423d2814a00da05caed89e0e07f4d2b4427b5f8e1b33",
+      "bytes": 5283
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/etcd/m2.log",
+      "sha256": "f78a82e2f0c50607f8513a214f9f362d2b0a96043adc6c8870a87bf43f6e6a1a",
+      "bytes": 9260
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/etcd/public-certificates/ca.crt",
+      "sha256": "a41f38d24a99caaaa7e0d8e3d8a9df326259e45f7d589f2171fd2088acc37415",
+      "bytes": 1180
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/etcd/public-certificates/hub_a.crt",
+      "sha256": "8e40f2180ad6b9eeb91880e8c5139d9f1d9bb084e9af37bc707c0b656e5260a2",
+      "bytes": 1184
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/etcd/public-certificates/hub_b.crt",
+      "sha256": "024fd49e6cfaa25ec6fb64300eeed302d75981462eb12134fa4802e274c61f29",
+      "bytes": 1184
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/etcd/public-certificates/proxy.crt",
+      "sha256": "f20f3eed72f9642eb6e64042053e4ca0905953bce9c1c8559b445ffe8103e896",
+      "bytes": 1184
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/etcd/public-certificates/server.crt",
+      "sha256": "4e9d0434a5d90d8ccc71c13ff2dd0b4db05664cd02d74d817e260ec9a269523e",
+      "bytes": 1184
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/hub_a/config-redacted.yml",
+      "sha256": "24c8d00f3d5f3e3f89e0943546b42bc902d74914b0a676b29043f74e8b2e71cb",
+      "bytes": 1273
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/hub_a/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/hub_a/server.properties",
+      "sha256": "50f23d026519df58a5a8be38884e619ec2a4255af669a2f15f6574bc55511a55",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/hub_a-1795787786804-1.log",
+      "sha256": "e1bef9583e54735ca8a2f68f5c6c928ad328f640c603ad59de53c8e266aaab9d",
+      "bytes": 18456
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/hub_b/config-redacted.yml",
+      "sha256": "21a320a81d39b750fc1189c69839a883446458be739fa5c51709615b34ce9983",
+      "bytes": 1273
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/hub_b/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/hub_b/server.properties",
+      "sha256": "142fd7f88e930e57729de9968faf252d8177653cba834153631269b749033328",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/hub_b-1795787786804-1.log",
+      "sha256": "18c8f20b906e2c7958625df730c248d3c14bab7a0c60d294c68fa484e34656ae",
+      "bytes": 10461
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/hub_b-1795787786804-2.log",
+      "sha256": "b10c5a85c9a148dd1ea3f2493c5dc2b97796bf17956d5c959448980c1c808362",
+      "bytes": 12983
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/independent-review-local.json",
+      "sha256": "c60524e7506a79512d08d8848281a55894243bc5e9f0bbc04bf24e8917e00682",
+      "bytes": 21151
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/independent-review-local.log",
+      "sha256": "0ba7a0f3b2c3d89fd0b2a9ab5609c7291ba071f4f5a8921fcb14d366b870b291",
+      "bytes": 138
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/independent-review-portable.json",
+      "sha256": "fcbd98025052ae57089cbd0b0c9017600cd307a2f7b30f38907c24105cac7164",
+      "bytes": 21153
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/independent-review-portable.log",
+      "sha256": "2a62db73be0b63d3e7b2c8c0bc840c1cefb4a9907964e4f7714da7a65628a264",
+      "bytes": 139
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/result.json",
+      "sha256": "5fdaa0b3641e66b9464a2f1bce7fe3e76ac92435bac5dd57b27e141aadf06141",
+      "bytes": 61822
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/runtime-script.mjs",
+      "sha256": "3e7519b5f9bf25e79c4601e331db0eb87ac16e48c6aefcc3d983ab9934cd4b37",
+      "bytes": 88049
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/velocity-1795787786804-1.log",
+      "sha256": "b64da9a88c256703f11a747437bd1cf45a69ed79078e26e0d2fdbcdcbc152530",
+      "bytes": 3398
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/worker.json",
+      "sha256": "e6866d80ae9d78fdb58e76ef2437eacddd9da8fe5e9d08f082be8ecf94badcf5",
+      "bytes": 1453
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-folia/worker.log",
+      "sha256": "dbae277063515f11b8f8366fcf15a9a5d882e3d0b041e57d3f87bce43d0ccf67",
+      "bytes": 62022
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/cluster-checkpoints/after-crash.bin",
+      "sha256": "859e4b1cb104c801c9c30f4a589607f2239529d2abac938af70744b1fa64230e",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/cluster-checkpoints/ambiguous-commit.bin",
+      "sha256": "859e4b1cb104c801c9c30f4a589607f2239529d2abac938af70744b1fa64230e",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/cluster-checkpoints/before-crash.bin",
+      "sha256": "859e4b1cb104c801c9c30f4a589607f2239529d2abac938af70744b1fa64230e",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/cluster-checkpoints/completed-round.bin",
+      "sha256": "bc721cd16f4c2b6db66a12ccaf46e450281a8890b53bcde76eb2b6a4af93edce",
+      "bytes": 1183
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/cluster-checkpoints/duplicate-replay.bin",
+      "sha256": "859e4b1cb104c801c9c30f4a589607f2239529d2abac938af70744b1fa64230e",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/cluster-checkpoints/pending.bin",
+      "sha256": "4db5d278d4bc45c68e66fc60d3d2f3dac05e29914af65ffa5ba2dbdf84c5b0cf",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/cluster-checkpoints/rerouted-retry.bin",
+      "sha256": "859e4b1cb104c801c9c30f4a589607f2239529d2abac938af70744b1fa64230e",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/cluster-checkpoints/successor.bin",
+      "sha256": "4db5d278d4bc45c68e66fc60d3d2f3dac05e29914af65ffa5ba2dbdf84c5b0cf",
+      "bytes": 1191
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/etcd/m0.log",
+      "sha256": "28c4338050a3f157690d165c3d6b90d7d1b32f49cfd9b5b4b8350393d4e15007",
+      "bytes": 7382
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/etcd/m1.log",
+      "sha256": "9563690c44b910032cee1f40f1df2c962a0221f2241a14fdadabe388eb89b5db",
+      "bytes": 6234
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/etcd/m2.log",
+      "sha256": "1766f41b910655ed7659f4837281d2c5bd55a28eb79085d74b46ea4c46b81ff6",
+      "bytes": 8508
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/etcd/public-certificates/ca.crt",
+      "sha256": "79b5846aeaa0bebe6fe6bc94b2037228fea687ce3efc451bd2a4c19f5e5360be",
+      "bytes": 1180
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/etcd/public-certificates/hub_a.crt",
+      "sha256": "8418a7845e739a828ff7005744322fe7a0959a2a4c0aeb6117ffb4bbc8174f77",
+      "bytes": 1184
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/etcd/public-certificates/hub_b.crt",
+      "sha256": "a8ab72bfc571d11f5fedfcac3fd4d7f9b7de7229ad781a7a815c73fc45b864e5",
+      "bytes": 1184
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/etcd/public-certificates/proxy.crt",
+      "sha256": "923dd9228cb224498a11a3850255b09c39d3adffbcf7117bdf729b7d29c6a03c",
+      "bytes": 1184
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/etcd/public-certificates/server.crt",
+      "sha256": "2a601e2242ea0c541985c6045fef4cc6811ba7e071056e3f34669ba51e00b12b",
+      "bytes": 1184
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/hub_a/config-redacted.yml",
+      "sha256": "2aada0305acb96a849e1daac968ee5e91079eb0ba557fa4fecf555c3f9703609",
+      "bytes": 1274
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/hub_a/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/hub_a/server.properties",
+      "sha256": "9562d42d0596b1dec451d7874b1fd14d078e68528a24fde28a5a3a5c1f240ad3",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/hub_a-1795787782170-1.log",
+      "sha256": "4b55c629db3840231334410b1166c40a5f16303dbd7bcd177d449597146a55a0",
+      "bytes": 18183
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/hub_b/config-redacted.yml",
+      "sha256": "e1baaee1f49ac8c2da9e74984ae488609478e2dd8702c562bd17cb882d469b2c",
+      "bytes": 1274
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/hub_b/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/hub_b/server.properties",
+      "sha256": "c066bd8621279f3859a8c2f2e30acdb8ccb7da3169e63a545c619200d4ac0118",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/hub_b-1795787782170-1.log",
+      "sha256": "f4f96b7afa809e0686330996bf0b7f4db2ee8129f9f47b050ce114006f1ff051",
+      "bytes": 10692
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/hub_b-1795787782170-2.log",
+      "sha256": "df332a4415eb7a7480b6590938b06ccbfb9b1a78ac4ed5ea5523968cd2cef648",
+      "bytes": 12361
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/independent-review-local.json",
+      "sha256": "b7258f2c35fa90dcea3492a3b52752b3c40da25299d0eb9573f3de52a0375a3b",
+      "bytes": 21151
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/independent-review-local.log",
+      "sha256": "811c901c344be8ef5ef800fab7e0e976d75a709c1377e9e034990af3fcf4c706",
+      "bytes": 138
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/independent-review-portable.json",
+      "sha256": "24a79aaf3a3cde1b2541dd79258aabec825e0b83528d17f3450b6cec960710c6",
+      "bytes": 21153
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/independent-review-portable.log",
+      "sha256": "cd312a4d053ef8961cb7decad7477296115a83c5dc92018da3cb774903f53032",
+      "bytes": 139
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/result.json",
+      "sha256": "479e7407f1736c6747ac68ab7fe49d5a95f4358514b56ee888ebafab316e9f66",
+      "bytes": 61348
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/runtime-script.mjs",
+      "sha256": "3e7519b5f9bf25e79c4601e331db0eb87ac16e48c6aefcc3d983ab9934cd4b37",
+      "bytes": 88049
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/velocity-1795787782170-1.log",
+      "sha256": "37d4eae7c727705f8ffd8274e6208d10917fc807e95c7cd692e663fc9880553f",
+      "bytes": 3398
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/worker.json",
+      "sha256": "0d659d402f48c54307623d882a29fe9bd0741c7047eb6d2d1d631f337b09e0ff",
+      "bytes": 1454
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/cluster-paper/worker.log",
+      "sha256": "d23327aa035f5eb7939d23bae5e03ee1b3b493cc15767436cab568e9f194756d",
+      "bytes": 61548
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-decoder.py",
+      "sha256": "190171e1129cfc2fcaf5b05aa94de875bfcce247fd9801d82dea57f235b07c18",
+      "bytes": 9822
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/paths-before-factory.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/paths-before-receipts.checkpoint",
+      "sha256": "c41117ba8526079c7d6cefe3295b670005b76fa4a99a7e95c87ebc20e200be5b",
+      "bytes": 5662
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/receipt-dangling-failed-factory.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/receipt-dangling-failed-receipts.checkpoint",
+      "sha256": "251a8e20909a5a43ab171a1f47a70411fc68f8f643a19eecece4685bcb83f37e",
+      "bytes": 6211
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/receipt-dangling-failed-transaction.checkpoint",
+      "sha256": "38baff7b5c11fdcce8a90bc48187c302617baa6a367a39a0fd1fad3fef6356b3",
+      "bytes": 1543
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/receipt-dangling-repaired-factory.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/receipt-dangling-repaired-receipts.checkpoint",
+      "sha256": "78fc05a7eae18286712479cfb855f066e426919404b154ce849fadc658e5b1f9",
+      "bytes": 6760
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/receipt-readable-failed-factory.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/receipt-readable-failed-receipts.checkpoint",
+      "sha256": "c41117ba8526079c7d6cefe3295b670005b76fa4a99a7e95c87ebc20e200be5b",
+      "bytes": 5662
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/receipt-readable-failed-transaction.checkpoint",
+      "sha256": "36332080941974e4b7dfedc600afe1b2f3679895d54594baaef3023a814489fb",
+      "bytes": 1543
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/receipt-readable-repaired-factory.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/receipt-readable-repaired-receipts.checkpoint",
+      "sha256": "251a8e20909a5a43ab171a1f47a70411fc68f8f643a19eecece4685bcb83f37e",
+      "bytes": 6211
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/roster-before-roster.checkpoint",
+      "sha256": "e11022fd9d597ee313d2e3ef669b2247c0e48e2db28ec7d8879a32b7ca989517",
+      "bytes": 89
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/factory-path-snapshots/roster-repaired-roster.checkpoint",
+      "sha256": "16e4c61a86fa44d49fd79b719c517a498a1c9b107c76320410d684542e114899",
+      "bytes": 137
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_a/config-redacted.yml",
+      "sha256": "2e7e2edaaf3f8f9ed92c70dd3dbf9e2f9e8395e3a3b7cdadbe7f5fa027ba6d1b",
+      "bytes": 1393
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_a/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_a/server.properties",
+      "sha256": "e4ad9e16528ad775dfb1e95c3e0517c1e80d0db2e32ef572bb8f6f156e824576",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_a-1795787595744-1.log",
+      "sha256": "ee2c34b81eabc97a0034e9bf08f26b14e8cd564bd796d3a9fbc19e36d1feae00",
+      "bytes": 21271
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_b/config-redacted.yml",
+      "sha256": "4c62f2aa208e1ba003dbf28c2f7b5db2ba7ffc60b7ffba7584ca3e9565e3a7e0",
+      "bytes": 1393
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_b/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_b/plugins/StarGenesis/factory-relay/inbox-v1.checkpoint",
+      "sha256": "789d4cd497447e7a71d3a5ee36ff3bf60da564b34374c78228a6413bcd2ad90d",
+      "bytes": 8012
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_b/plugins/StarGenesis/factory-v1.checkpoint",
+      "sha256": "247cc2189c0363ccb8c60c39664fbd2222ed57de0309151fdbe4252232985fe1",
+      "bytes": 2084
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_b/server.properties",
+      "sha256": "5f2d60287aeacf3ff66514a57ffa8ba9557b393ff9a75a808a3dbeb08fb222b5",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_b-1795787595744-1.log",
+      "sha256": "5653d69e73f1b867be1627f0170cdacd50397bae2f028faa8e9c7bd4a7c22cb6",
+      "bytes": 13013
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_b-1795787595744-2.log",
+      "sha256": "f71606595a020bb64ed85a1b14c6935b1687933cd162180f3584948e9cdf71a6",
+      "bytes": 9637
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_b-1795787595744-3.log",
+      "sha256": "0ac15919721edaf8f0a5680b6d987fb81ad87899bc8c0efd0e2a69f9f1842618",
+      "bytes": 7847
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/hub_b-1795787595744-4.log",
+      "sha256": "9442b0dcc542795448f8024a469c12d0c10a73efa190be3198a0c51a1b2304b7",
+      "bytes": 11958
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/independent-review-local.json",
+      "sha256": "b12067262f81e94fb30a3a672e6e7dd65728c340ca5f251b85230fae7104baf8",
+      "bytes": 141243
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/independent-review-local.log",
+      "sha256": "0ac0c732575ec06fcef14417b27528154cf604c89192114f08ab0f8dd2bfb9b7",
+      "bytes": 140
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/independent-review-portable.json",
+      "sha256": "be469bcbb111594894734a3ea7f2302502d0f8df03bc28c366a24720bc03f6cb",
+      "bytes": 141246
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/independent-review-portable.log",
+      "sha256": "8969e1b539aa44333ddbc156b4abaabd54116a7b21c8138388b2e5316bddb72c",
+      "bytes": 141
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-data-dangling-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-data-dangling-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-data-dangling-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-data-dangling-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-data-dangling-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-data-link-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-data-link-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-data-link-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-data-link-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-data-link-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-outbox-dangling-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-outbox-dangling-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-outbox-dangling-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-outbox-dangling-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-outbox-dangling-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-outbox-link-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-outbox-link-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-outbox-link-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-outbox-link-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-outbox-link-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-dangling-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-dangling-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-dangling-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-dangling-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-dangling-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-directory-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-directory-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-directory-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-directory-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-directory-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-link-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-link-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-link-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-link-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-packet-link-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-relay-dangling-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-relay-dangling-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-relay-dangling-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-relay-dangling-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-relay-dangling-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-relay-link-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-relay-link-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-relay-link-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-relay-link-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/relay-path-snapshots/factory-relay-link-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/result.json",
+      "sha256": "7a4d51af981b8e72ca5dc3f3f5d3177bca06554fe9638492220daabbe0ccee87",
+      "bytes": 54551
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/runtime-script.mjs",
+      "sha256": "3e7519b5f9bf25e79c4601e331db0eb87ac16e48c6aefcc3d983ab9934cd4b37",
+      "bytes": 88049
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/velocity-1795787595744-1.log",
+      "sha256": "fbb19540a2df12c086e382707569f0041891342bf8fddba18522cd3e0ab18558",
+      "bytes": 3390
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/worker.json",
+      "sha256": "dc20160a150f76c4d874f777f4d5ed0e50339c9a06721cbe37b6e62fdd9de529",
+      "bytes": 1422
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-folia/worker.log",
+      "sha256": "369c11fe496eaf3bdb83615e4d7703379e89e189e1697d7bc6af4a00f5ed84e1",
+      "bytes": 54751
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/paths-before-factory.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/paths-before-receipts.checkpoint",
+      "sha256": "1afe60cbdca9d47a23c63f900414d53a3815289f22fd1f2bcfc7807759edf814",
+      "bytes": 5662
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/receipt-dangling-failed-factory.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/receipt-dangling-failed-receipts.checkpoint",
+      "sha256": "4296159648983bd477d0bf564364e7ec824a8a1176fd013f33610240154916e3",
+      "bytes": 6211
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/receipt-dangling-failed-transaction.checkpoint",
+      "sha256": "4301b0d2bdf08c8b677e5ff214a79133d53c03a43dcb42baf13cb3476153fa58",
+      "bytes": 1543
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/receipt-dangling-repaired-factory.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/receipt-dangling-repaired-receipts.checkpoint",
+      "sha256": "7631529e0a7abe10279441d5de558a9136430c31c8c19a3d9a308700a10d15ae",
+      "bytes": 6760
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/receipt-readable-failed-factory.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/receipt-readable-failed-receipts.checkpoint",
+      "sha256": "1afe60cbdca9d47a23c63f900414d53a3815289f22fd1f2bcfc7807759edf814",
+      "bytes": 5662
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/receipt-readable-failed-transaction.checkpoint",
+      "sha256": "b306314df4837177b68361eb9665cae69d34938f8916636cd97e7115545b166f",
+      "bytes": 1543
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/receipt-readable-repaired-factory.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/receipt-readable-repaired-receipts.checkpoint",
+      "sha256": "4296159648983bd477d0bf564364e7ec824a8a1176fd013f33610240154916e3",
+      "bytes": 6211
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/roster-before-roster.checkpoint",
+      "sha256": "e11022fd9d597ee313d2e3ef669b2247c0e48e2db28ec7d8879a32b7ca989517",
+      "bytes": 89
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/factory-path-snapshots/roster-repaired-roster.checkpoint",
+      "sha256": "16e4c61a86fa44d49fd79b719c517a498a1c9b107c76320410d684542e114899",
+      "bytes": 137
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_a/config-redacted.yml",
+      "sha256": "2e7e2edaaf3f8f9ed92c70dd3dbf9e2f9e8395e3a3b7cdadbe7f5fa027ba6d1b",
+      "bytes": 1393
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_a/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_a/server.properties",
+      "sha256": "b18bcc1217d8aaca9012bc663f36da1f3b7d77ab92b5a8e217cffa34b50c0714",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_a-1795787589239-1.log",
+      "sha256": "00d4e079863169f48eec7cd7ac297ce7ff3e95707557e31582017c4026c2256d",
+      "bytes": 21104
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_b/config-redacted.yml",
+      "sha256": "4c62f2aa208e1ba003dbf28c2f7b5db2ba7ffc60b7ffba7584ca3e9565e3a7e0",
+      "bytes": 1393
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_b/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_b/plugins/StarGenesis/factory-relay/inbox-v1.checkpoint",
+      "sha256": "7619da8bae317eec4d451bbf013dbf6c9d4d8b8e2e8e1be1a6770394fab712fb",
+      "bytes": 8012
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_b/plugins/StarGenesis/factory-v1.checkpoint",
+      "sha256": "247cc2189c0363ccb8c60c39664fbd2222ed57de0309151fdbe4252232985fe1",
+      "bytes": 2084
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_b/server.properties",
+      "sha256": "d7e25bcd47166a1616ef8f8f2da4e45ce2acbe77b00bc8cd1ab3391741d312f6",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_b-1795787589239-1.log",
+      "sha256": "4782fcfb5076398587f2b9ed36c5286c260858a6b8702699844efac76e65d828",
+      "bytes": 13136
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_b-1795787589239-2.log",
+      "sha256": "b8fa91ff7f835400dcee031cbe7584f2e857efdebc514071b1ac5f90066819e7",
+      "bytes": 8175
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_b-1795787589239-3.log",
+      "sha256": "48cfcd084268f3231962f531a71cfd09b635f2b0fb151e0d0ed78fe425caad34",
+      "bytes": 7615
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/hub_b-1795787589239-4.log",
+      "sha256": "a7ebad3d8b69f8f665d9dd98e7a619848fef3b196676604b1588638bb6d42ac8",
+      "bytes": 11335
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/independent-review-local.json",
+      "sha256": "1eab18bc2a45710b3eab1e0825c2e8d5aa88e242bf04a97585a631dde7644167",
+      "bytes": 141243
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/independent-review-local.log",
+      "sha256": "5bfc7165ab102fb0ace891742f722b49f1f6189b442ef8175dd3283b9d277d3c",
+      "bytes": 140
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/independent-review-portable.json",
+      "sha256": "419ba5714882b93cd86f2c055ef5871e1f6357a2d81d8811e918b65eec95c562",
+      "bytes": 141246
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/independent-review-portable.log",
+      "sha256": "f8020231e18c44458b8bd8868e90a32618694ea37cc45a6d44b3798a4d5d93ba",
+      "bytes": 141
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-data-dangling-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-data-dangling-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-data-dangling-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-data-dangling-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-data-dangling-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-data-link-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-data-link-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-data-link-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-data-link-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-data-link-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-outbox-dangling-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-outbox-dangling-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-outbox-dangling-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-outbox-dangling-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-outbox-dangling-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-outbox-link-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-outbox-link-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-outbox-link-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-outbox-link-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-outbox-link-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-dangling-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-dangling-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-dangling-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-dangling-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-dangling-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-directory-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-directory-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-directory-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-directory-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-directory-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-link-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-link-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-link-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-link-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-packet-link-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-relay-dangling-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-relay-dangling-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-relay-dangling-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-relay-dangling-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-relay-dangling-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-relay-link-before-replay.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-relay-link-before.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-relay-link-blocked.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-relay-link-repaired.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/relay-path-snapshots/factory-relay-link-replayed.checkpoint",
+      "sha256": "0b764cb651abd57d187d964c706c88f5ce6426def5740116ee3a617ea15e337d",
+      "bytes": 887
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/result.json",
+      "sha256": "fdf787d9892eb0865e05fe734724a675dc1d949588d6c21d4238edad6b950ff9",
+      "bytes": 55862
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/runtime-script.mjs",
+      "sha256": "3e7519b5f9bf25e79c4601e331db0eb87ac16e48c6aefcc3d983ab9934cd4b37",
+      "bytes": 88049
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/velocity-1795787589239-1.log",
+      "sha256": "147e0cac28ab4acca501d6f8e3a72c2026845ed14257a399750736ad3274179e",
+      "bytes": 3390
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/worker.json",
+      "sha256": "a1de4aeac5daad4703e64aea61de7efe76f5b031e00dfceb6cfff21c021c2e2a",
+      "bytes": 1423
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-paper/worker.log",
+      "sha256": "4f5c334251b6bab5815f816fe576f077e3cf99cebce9f6bf80020b07cced9bbf",
+      "bytes": 56062
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/factory-path-review.py",
+      "sha256": "190171e1129cfc2fcaf5b05aa94de875bfcce247fd9801d82dea57f235b07c18",
+      "bytes": 9822
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/owned-etcd-harnesses.json",
+      "sha256": "c86ba33dd38926987953fea81cd3ef722a2c243f421fa66c3ee3a22883422393",
+      "bytes": 335
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/plan.json",
+      "sha256": "a7790bc8bc0ca2044f8e39afac580940bccecd19b125eb09a519fa799149513a",
+      "bytes": 8422
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/production-source-reference.json",
+      "sha256": "f23cdc9a7f87556f7be0b8efa3c1fdda5f237f20f8ae0feeddb0122ee3e015f3",
+      "bytes": 49318
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-decoder.py",
+      "sha256": "d6ab7e935a455bf646f0a86536845d2e69f911d42be4ff42b309aa1a95e656ee",
+      "bytes": 10652
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_a/config-redacted.yml",
+      "sha256": "2cd109376beaf38bfbd683c491b192cfc25959051d2292ccac8c4c7805dd5bce",
+      "bytes": 1394
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_a/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_a/server.properties",
+      "sha256": "447a9ec5740dc655b76af562db1dcb8ab7e6eafff66cb0445b6c14d7e281f7ce",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_a-1795787384169-1.log",
+      "sha256": "ce8556370eaea10884dc1379e81ff41dd2b651cb257d4b4a12761468683d7c46",
+      "bytes": 22893
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_b/config-redacted.yml",
+      "sha256": "8efb719d1edd771a222984d122b976f64a1e05847cf0d476087c982d25e19c90",
+      "bytes": 1394
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_b/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_b/plugins/StarGenesis/player-state/c3ed634d-f8b8-3f60-8660-2b03b9862c01/protocol-inbox.state",
+      "sha256": "0d948bf5efb7e3a3143af46c34d5e2386e6d14a2ddaa22270a76c3ad9fc73104",
+      "bytes": 155
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_b/plugins/StarGenesis/player-state/d0b5e70c-681a-3409-b706-b8dcb1ff5dce/protocol-inbox.state",
+      "sha256": "5f11b9a8157bf741c716bdfa279f99559628c745919862b150d480c1cf97763d",
+      "bytes": 443
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_b/server.properties",
+      "sha256": "dd3f18317417df3e6843dfcf6639ec695898bcc76113565bbc666535d894a781",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_b-1795787384169-1.log",
+      "sha256": "ea11229a097e7379f2c5f543b6e5ea4a1532587efbd3663bf8bcaea3865704ef",
+      "bytes": 14897
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/hub_b-1795787384169-2.log",
+      "sha256": "b5b6297a120b13518fb05c4343c2636266511d23b3d169982df802eee9311649",
+      "bytes": 12547
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/independent-review-local.json",
+      "sha256": "0585af5a1752f7194b049b2dfa4198e0d96e3e611562f147e73c4c303699f202",
+      "bytes": 72581
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/independent-review-local.log",
+      "sha256": "6942f3d6eabd9fc2f50878cbc214c014f15d178c279d2f5175301e25c87b9adc",
+      "bytes": 141
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/independent-review-portable.json",
+      "sha256": "34cb845729f2ee05a893732108626607481f202bf8577856763e0d8f93c297fc",
+      "bytes": 72595
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/independent-review-portable.log",
+      "sha256": "85f138c6a44f01b7b205acf6d07ebe8ebeb7d3762fc9e9f0cae8b78d12d6e24a",
+      "bytes": 142
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/after_floods.state",
+      "sha256": "8b2a565184e3c9714d1b8cf2610932474e52dd52a5768cd435498e5055df62de",
+      "bytes": 179
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/after_local_rejections.state",
+      "sha256": "8b2a565184e3c9714d1b8cf2610932474e52dd52a5768cd435498e5055df62de",
+      "bytes": 179
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/carrier_blocked.state",
+      "sha256": "cd7a3a95bd6401535712ffb2ffedfc8feac1b3cdb1aaea7855e357f5a239863c",
+      "bytes": 203
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/carrier_committed.state",
+      "sha256": "061e3a3c997b97ba7bca00942ecab366f94fae81212ebbf1171f21e5c9e5eabc",
+      "bytes": 355
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/final_cleared.state",
+      "sha256": "62c4b833f3fb3e574197e96614662c942a7de76901f841fa672194b8bea795c1",
+      "bytes": 227
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/initial.state",
+      "sha256": "8b2a565184e3c9714d1b8cf2610932474e52dd52a5768cd435498e5055df62de",
+      "bytes": 179
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/local_cleared.state",
+      "sha256": "8b2a565184e3c9714d1b8cf2610932474e52dd52a5768cd435498e5055df62de",
+      "bytes": 179
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/local_committed.state",
+      "sha256": "e1139cc0d1534f5f69ca2e4749790753d3bc614b5b655e87ea72119ab8a0249c",
+      "bytes": 309
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/recipient_blocked.state",
+      "sha256": "8b2a565184e3c9714d1b8cf2610932474e52dd52a5768cd435498e5055df62de",
+      "bytes": 179
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/recipient_cleared.state",
+      "sha256": "cd7a3a95bd6401535712ffb2ffedfc8feac1b3cdb1aaea7855e357f5a239863c",
+      "bytes": 203
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/recipient_committed.state",
+      "sha256": "547cdb133deef25a4b737279a3749462e3b6964504ef01bd7d6ce288b987ac3f",
+      "bytes": 331
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/recipient_replayed.state",
+      "sha256": "cd7a3a95bd6401535712ffb2ffedfc8feac1b3cdb1aaea7855e357f5a239863c",
+      "bytes": 203
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/storage_cleared.state",
+      "sha256": "bca1691eb7a33b60a1bb767233fd00df2446b47687afb43c1d1e19135ada1ecf",
+      "bytes": 251
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/storage_outbox-directory_blocked.state",
+      "sha256": "d1da1a2121f9e21c8eb9a3dcb024ab58fae6806d40b00383513ed224861c20fd",
+      "bytes": 379
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/storage_packet-file_blocked.state",
+      "sha256": "d1da1a2121f9e21c8eb9a3dcb024ab58fae6806d40b00383513ed224861c20fd",
+      "bytes": 379
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/storage_relay-directory_blocked.state",
+      "sha256": "d1da1a2121f9e21c8eb9a3dcb024ab58fae6806d40b00383513ed224861c20fd",
+      "bytes": 379
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/storage_repaired.state",
+      "sha256": "d1da1a2121f9e21c8eb9a3dcb024ab58fae6806d40b00383513ed224861c20fd",
+      "bytes": 379
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/protocol-task-checkpoints/storage_replayed.state",
+      "sha256": "bca1691eb7a33b60a1bb767233fd00df2446b47687afb43c1d1e19135ada1ecf",
+      "bytes": 251
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-data-dangling-before-replay.checkpoint",
+      "sha256": "52f9f99c49397b70a749a45c59a93632038cc492eb866a3f95e6037fdb523053",
+      "bytes": 299
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-data-dangling-before.checkpoint",
+      "sha256": "808dfabaab8ff79579f755bbf3056772f605ca4bf786d8d9c30fcd0c614d1f95",
+      "bytes": 275
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-data-dangling-blocked.checkpoint",
+      "sha256": "26940222331e38e168bcfe6db4a7f33f055c4a7a39b3659e82e0b39a9f1e98e9",
+      "bytes": 427
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-data-dangling-repaired.checkpoint",
+      "sha256": "26940222331e38e168bcfe6db4a7f33f055c4a7a39b3659e82e0b39a9f1e98e9",
+      "bytes": 427
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-data-dangling-replayed.checkpoint",
+      "sha256": "52f9f99c49397b70a749a45c59a93632038cc492eb866a3f95e6037fdb523053",
+      "bytes": 299
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-data-link-before-replay.checkpoint",
+      "sha256": "808dfabaab8ff79579f755bbf3056772f605ca4bf786d8d9c30fcd0c614d1f95",
+      "bytes": 275
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-data-link-before.checkpoint",
+      "sha256": "bca1691eb7a33b60a1bb767233fd00df2446b47687afb43c1d1e19135ada1ecf",
+      "bytes": 251
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-data-link-blocked.checkpoint",
+      "sha256": "a076a65b83d5d00ac7d2d5088c8f90bb2fed6bfd8385f5c87ba12db34af4cade",
+      "bytes": 403
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-data-link-repaired.checkpoint",
+      "sha256": "a076a65b83d5d00ac7d2d5088c8f90bb2fed6bfd8385f5c87ba12db34af4cade",
+      "bytes": 403
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-data-link-replayed.checkpoint",
+      "sha256": "808dfabaab8ff79579f755bbf3056772f605ca4bf786d8d9c30fcd0c614d1f95",
+      "bytes": 275
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-outbox-dangling-before-replay.checkpoint",
+      "sha256": "7699a481fa21663f8d6eb99a910ddfd589b17de6f1d6907451ac8cceae48ccd5",
+      "bytes": 395
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-outbox-dangling-before.checkpoint",
+      "sha256": "4b424cb29c9a330dc6dfc3df58a51767d2f0926ceb217a8ffc9f9796db90b28c",
+      "bytes": 371
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-outbox-dangling-blocked.checkpoint",
+      "sha256": "3e02a739eece19bdf13ea9044d3de9c77dcbc7ea578871e16a8d584035fb506e",
+      "bytes": 523
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-outbox-dangling-repaired.checkpoint",
+      "sha256": "3e02a739eece19bdf13ea9044d3de9c77dcbc7ea578871e16a8d584035fb506e",
+      "bytes": 523
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-outbox-dangling-replayed.checkpoint",
+      "sha256": "7699a481fa21663f8d6eb99a910ddfd589b17de6f1d6907451ac8cceae48ccd5",
+      "bytes": 395
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-outbox-link-before-replay.checkpoint",
+      "sha256": "4b424cb29c9a330dc6dfc3df58a51767d2f0926ceb217a8ffc9f9796db90b28c",
+      "bytes": 371
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-outbox-link-before.checkpoint",
+      "sha256": "f9a9f710ed52cd2e4e6a8b01fae05a0b802da584c1968f289dd6806b6dcb3cc4",
+      "bytes": 347
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-outbox-link-blocked.checkpoint",
+      "sha256": "ce42b8bc76fe45e97935f4ed13f28d0a1977458b16b956251332dbb061f4a3bc",
+      "bytes": 499
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-outbox-link-repaired.checkpoint",
+      "sha256": "ce42b8bc76fe45e97935f4ed13f28d0a1977458b16b956251332dbb061f4a3bc",
+      "bytes": 499
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-outbox-link-replayed.checkpoint",
+      "sha256": "4b424cb29c9a330dc6dfc3df58a51767d2f0926ceb217a8ffc9f9796db90b28c",
+      "bytes": 371
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-dangling-before-replay.checkpoint",
+      "sha256": "d7d7eaa34502f072e85c2b9a5c5877406f3ac5c652201d8a48599c9abc48c044",
+      "bytes": 443
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-dangling-before.checkpoint",
+      "sha256": "cf322a2d528b815964c928bc8242ccd83ac2cc269250732a8e0f71bf1fc76fb0",
+      "bytes": 419
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-dangling-blocked.checkpoint",
+      "sha256": "45c0fde04268926b1257fb50e5fc6da97d7772fe3fe4cd6e3fd91d14ad4b6390",
+      "bytes": 571
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-dangling-repaired.checkpoint",
+      "sha256": "45c0fde04268926b1257fb50e5fc6da97d7772fe3fe4cd6e3fd91d14ad4b6390",
+      "bytes": 571
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-dangling-replayed.checkpoint",
+      "sha256": "d7d7eaa34502f072e85c2b9a5c5877406f3ac5c652201d8a48599c9abc48c044",
+      "bytes": 443
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-directory-before-replay.checkpoint",
+      "sha256": "22b9ada4cfba88602b7007193a26369818d7601a0a46b2b61f13041e07e6acbd",
+      "bytes": 419
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-directory-before.checkpoint",
+      "sha256": "d7d7eaa34502f072e85c2b9a5c5877406f3ac5c652201d8a48599c9abc48c044",
+      "bytes": 443
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-directory-blocked.checkpoint",
+      "sha256": "90a56329121509164195d5edda51a2a1e3446d351a8ccc62615bc2567d3e8a8f",
+      "bytes": 547
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-directory-repaired.checkpoint",
+      "sha256": "90a56329121509164195d5edda51a2a1e3446d351a8ccc62615bc2567d3e8a8f",
+      "bytes": 547
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-directory-replayed.checkpoint",
+      "sha256": "22b9ada4cfba88602b7007193a26369818d7601a0a46b2b61f13041e07e6acbd",
+      "bytes": 419
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-link-before-replay.checkpoint",
+      "sha256": "cf322a2d528b815964c928bc8242ccd83ac2cc269250732a8e0f71bf1fc76fb0",
+      "bytes": 419
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-link-before.checkpoint",
+      "sha256": "7699a481fa21663f8d6eb99a910ddfd589b17de6f1d6907451ac8cceae48ccd5",
+      "bytes": 395
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-link-blocked.checkpoint",
+      "sha256": "49d3b0d68f48494008049ae69fba5c558dfadee182b43318967e97b8d3b20bf9",
+      "bytes": 547
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-link-repaired.checkpoint",
+      "sha256": "49d3b0d68f48494008049ae69fba5c558dfadee182b43318967e97b8d3b20bf9",
+      "bytes": 547
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-packet-link-replayed.checkpoint",
+      "sha256": "cf322a2d528b815964c928bc8242ccd83ac2cc269250732a8e0f71bf1fc76fb0",
+      "bytes": 419
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-relay-dangling-before-replay.checkpoint",
+      "sha256": "f9a9f710ed52cd2e4e6a8b01fae05a0b802da584c1968f289dd6806b6dcb3cc4",
+      "bytes": 347
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-relay-dangling-before.checkpoint",
+      "sha256": "c8a318c22356ae907bbf815b43bd80a4facaf8e1bb4abbbafcc7ad3a83604712",
+      "bytes": 323
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-relay-dangling-blocked.checkpoint",
+      "sha256": "e3e9d01ea5108b84d0bbad62c2b73014a5c144a988b473ae70a161dddd808000",
+      "bytes": 475
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-relay-dangling-repaired.checkpoint",
+      "sha256": "e3e9d01ea5108b84d0bbad62c2b73014a5c144a988b473ae70a161dddd808000",
+      "bytes": 475
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-relay-dangling-replayed.checkpoint",
+      "sha256": "f9a9f710ed52cd2e4e6a8b01fae05a0b802da584c1968f289dd6806b6dcb3cc4",
+      "bytes": 347
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-relay-link-before-replay.checkpoint",
+      "sha256": "c8a318c22356ae907bbf815b43bd80a4facaf8e1bb4abbbafcc7ad3a83604712",
+      "bytes": 323
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-relay-link-before.checkpoint",
+      "sha256": "52f9f99c49397b70a749a45c59a93632038cc492eb866a3f95e6037fdb523053",
+      "bytes": 299
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-relay-link-blocked.checkpoint",
+      "sha256": "60e8514a39f2710b67e1891fdd0a72e72338825896180712490b7c28cd3bf059",
+      "bytes": 451
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-relay-link-repaired.checkpoint",
+      "sha256": "60e8514a39f2710b67e1891fdd0a72e72338825896180712490b7c28cd3bf059",
+      "bytes": 451
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/relay-path-snapshots/protocol-relay-link-replayed.checkpoint",
+      "sha256": "c8a318c22356ae907bbf815b43bd80a4facaf8e1bb4abbbafcc7ad3a83604712",
+      "bytes": 323
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/result.json",
+      "sha256": "0220a01a7fb14f9ec1ac8a3841cef267ee504cb1b845f90c95001ace4d99aac4",
+      "bytes": 39857
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/runtime-script.mjs",
+      "sha256": "3e7519b5f9bf25e79c4601e331db0eb87ac16e48c6aefcc3d983ab9934cd4b37",
+      "bytes": 88049
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/velocity-1795787384169-1.log",
+      "sha256": "29b243be39542b76b4129cdda3a433d72928e8936d6cba9784e8d85ebee007d5",
+      "bytes": 3072
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/worker.json",
+      "sha256": "92546ac79f63f4c20fb75711515d02592566992a73cb8ecd2321b0c4f5c6132c",
+      "bytes": 1403
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-folia/worker.log",
+      "sha256": "49472da78c6aa610d84205e1e5b22fd545a079022e209f3ceefe8e276763900c",
+      "bytes": 40057
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_a/config-redacted.yml",
+      "sha256": "2cd109376beaf38bfbd683c491b192cfc25959051d2292ccac8c4c7805dd5bce",
+      "bytes": 1394
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_a/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_a/server.properties",
+      "sha256": "b26abc8f032c62ffebfd218aed71fcd7e7985f7c37a4064a04f3fea919adf094",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_a-1795787383006-1.log",
+      "sha256": "62ac173692cfffb19ec74d569b6d3f035578f73fdff6e0f4b243d9ee755eb002",
+      "bytes": 22391
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_b/config-redacted.yml",
+      "sha256": "8efb719d1edd771a222984d122b976f64a1e05847cf0d476087c982d25e19c90",
+      "bytes": 1394
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_b/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_b/plugins/StarGenesis/player-state/c3ed634d-f8b8-3f60-8660-2b03b9862c01/protocol-inbox.state",
+      "sha256": "b20623762aac13c895c12ff4050f3d4d470a424590a72ee3011069f49fe4c6da",
+      "bytes": 155
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_b/plugins/StarGenesis/player-state/d0b5e70c-681a-3409-b706-b8dcb1ff5dce/protocol-inbox.state",
+      "sha256": "4a264961747b78f7ccd7f7dde4b72931d8c5e89dec2c846433bcac64786904b5",
+      "bytes": 443
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_b/server.properties",
+      "sha256": "1333e4d93fe1058f0edbde85b7daada9718057aafbd077031ffc306dd47610e7",
+      "bytes": 1777
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_b-1795787383006-1.log",
+      "sha256": "fd17d2e9faaf72fc320afcadc5dcd1231cf713128fb5790687c411899691ae03",
+      "bytes": 15125
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/hub_b-1795787383006-2.log",
+      "sha256": "f9e22ed7619e984a0f9cbc811b1adf40c2f37fbbedb00a545860b83f2c80f355",
+      "bytes": 11926
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/independent-review-local.json",
+      "sha256": "c90eb20da812dd230d00503aad301f35f2e477b673ccedb40c45affd0b8b6917",
+      "bytes": 72587
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/independent-review-local.log",
+      "sha256": "6c51e951c6fd36c81070e11215517aabdb0965b795128fabcfa9d1ee3f844110",
+      "bytes": 141
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/independent-review-portable.json",
+      "sha256": "45b3cf370ba62b0f6e16cc3256cd3726434f96394a5552ec183a646ffbc607c2",
+      "bytes": 72601
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/independent-review-portable.log",
+      "sha256": "bb26c110ad4f37c839d921868068294dad6c216bebfa7838df13e66a4c7bf7bc",
+      "bytes": 142
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/after_floods.state",
+      "sha256": "345ea26da60f5abd1f39c6742d1631c50772f01279a9f7ab0cc80939bb51fa01",
+      "bytes": 179
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/after_local_rejections.state",
+      "sha256": "345ea26da60f5abd1f39c6742d1631c50772f01279a9f7ab0cc80939bb51fa01",
+      "bytes": 179
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/carrier_blocked.state",
+      "sha256": "ca234c925ffae03eb34e6de43789e4d37ab1ff176145297295a92d93343632bd",
+      "bytes": 203
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/carrier_committed.state",
+      "sha256": "d2976c6134df250661410401b2dc592a8f04ebff79625034fee7fa48ff86f8b5",
+      "bytes": 355
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/final_cleared.state",
+      "sha256": "dc968bb64d0538df04e719d7a46e4ad9a71d6090ff1ad7282633083bbb9ce73b",
+      "bytes": 227
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/initial.state",
+      "sha256": "345ea26da60f5abd1f39c6742d1631c50772f01279a9f7ab0cc80939bb51fa01",
+      "bytes": 179
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/local_cleared.state",
+      "sha256": "345ea26da60f5abd1f39c6742d1631c50772f01279a9f7ab0cc80939bb51fa01",
+      "bytes": 179
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/local_committed.state",
+      "sha256": "005a780584e36d3cb9633cb958985632a71b44644458196a94a17922b09795e9",
+      "bytes": 309
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/recipient_blocked.state",
+      "sha256": "345ea26da60f5abd1f39c6742d1631c50772f01279a9f7ab0cc80939bb51fa01",
+      "bytes": 179
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/recipient_cleared.state",
+      "sha256": "ca234c925ffae03eb34e6de43789e4d37ab1ff176145297295a92d93343632bd",
+      "bytes": 203
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/recipient_committed.state",
+      "sha256": "dfd3eca96553f7ee16c7330ca71c120384f48e8bdcfbaeb7aa7d4bef6bdd3775",
+      "bytes": 331
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/recipient_replayed.state",
+      "sha256": "ca234c925ffae03eb34e6de43789e4d37ab1ff176145297295a92d93343632bd",
+      "bytes": 203
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/storage_cleared.state",
+      "sha256": "1ce446122de9afd39d89864bf833ded5a6ead166e764844587f00cdfc4a50a54",
+      "bytes": 251
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/storage_outbox-directory_blocked.state",
+      "sha256": "8e22d2dcf047557f505cf1d9bf7f3aad08a166bdd7bcfdfbf7d256ab556a50d4",
+      "bytes": 379
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/storage_packet-file_blocked.state",
+      "sha256": "8e22d2dcf047557f505cf1d9bf7f3aad08a166bdd7bcfdfbf7d256ab556a50d4",
+      "bytes": 379
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/storage_relay-directory_blocked.state",
+      "sha256": "8e22d2dcf047557f505cf1d9bf7f3aad08a166bdd7bcfdfbf7d256ab556a50d4",
+      "bytes": 379
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/storage_repaired.state",
+      "sha256": "8e22d2dcf047557f505cf1d9bf7f3aad08a166bdd7bcfdfbf7d256ab556a50d4",
+      "bytes": 379
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/protocol-task-checkpoints/storage_replayed.state",
+      "sha256": "1ce446122de9afd39d89864bf833ded5a6ead166e764844587f00cdfc4a50a54",
+      "bytes": 251
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-data-dangling-before-replay.checkpoint",
+      "sha256": "f173bbd8d30971c9b816dbf2db48996aaabe8c342f25ea4913dd8c2c87c811ec",
+      "bytes": 299
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-data-dangling-before.checkpoint",
+      "sha256": "1e81a7a4d5907c8d59e8bc517d1deed300298beca88e683df50914a4bc71a0ee",
+      "bytes": 275
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-data-dangling-blocked.checkpoint",
+      "sha256": "ac41d93a12cc6acb81e3d35015b88e2cbd9aa587fa14b56e63d9926f0d6d7f39",
+      "bytes": 427
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-data-dangling-repaired.checkpoint",
+      "sha256": "ac41d93a12cc6acb81e3d35015b88e2cbd9aa587fa14b56e63d9926f0d6d7f39",
+      "bytes": 427
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-data-dangling-replayed.checkpoint",
+      "sha256": "f173bbd8d30971c9b816dbf2db48996aaabe8c342f25ea4913dd8c2c87c811ec",
+      "bytes": 299
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-data-link-before-replay.checkpoint",
+      "sha256": "1e81a7a4d5907c8d59e8bc517d1deed300298beca88e683df50914a4bc71a0ee",
+      "bytes": 275
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-data-link-before.checkpoint",
+      "sha256": "1ce446122de9afd39d89864bf833ded5a6ead166e764844587f00cdfc4a50a54",
+      "bytes": 251
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-data-link-blocked.checkpoint",
+      "sha256": "2bee57d17c0c41178d1e9b4f3b5ad2353b9403482577299885d1216c01feb7f7",
+      "bytes": 403
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-data-link-repaired.checkpoint",
+      "sha256": "2bee57d17c0c41178d1e9b4f3b5ad2353b9403482577299885d1216c01feb7f7",
+      "bytes": 403
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-data-link-replayed.checkpoint",
+      "sha256": "1e81a7a4d5907c8d59e8bc517d1deed300298beca88e683df50914a4bc71a0ee",
+      "bytes": 275
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-outbox-dangling-before-replay.checkpoint",
+      "sha256": "5f73be484677948ddceed640704b35c2b21f3ec0ccaedc8e4a627efaec74d49f",
+      "bytes": 395
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-outbox-dangling-before.checkpoint",
+      "sha256": "daf16627225b1bdc0bb41517d5ed1f76e8028d7e1f1ce8b12d238366c8e402e3",
+      "bytes": 371
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-outbox-dangling-blocked.checkpoint",
+      "sha256": "f7dcf637d92bf950ed99bf7770508ddf911fab0f976699de182da6991af95a5f",
+      "bytes": 523
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-outbox-dangling-repaired.checkpoint",
+      "sha256": "f7dcf637d92bf950ed99bf7770508ddf911fab0f976699de182da6991af95a5f",
+      "bytes": 523
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-outbox-dangling-replayed.checkpoint",
+      "sha256": "5f73be484677948ddceed640704b35c2b21f3ec0ccaedc8e4a627efaec74d49f",
+      "bytes": 395
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-outbox-link-before-replay.checkpoint",
+      "sha256": "daf16627225b1bdc0bb41517d5ed1f76e8028d7e1f1ce8b12d238366c8e402e3",
+      "bytes": 371
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-outbox-link-before.checkpoint",
+      "sha256": "37fdbd927b2154eafd6c7d712727b62880c64e81a947d13d7cf6b57835fb9c24",
+      "bytes": 347
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-outbox-link-blocked.checkpoint",
+      "sha256": "6979ff65ff556ef94ccd37d863c990e8aba51f70bca888b9614d362f228e302a",
+      "bytes": 499
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-outbox-link-repaired.checkpoint",
+      "sha256": "6979ff65ff556ef94ccd37d863c990e8aba51f70bca888b9614d362f228e302a",
+      "bytes": 499
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-outbox-link-replayed.checkpoint",
+      "sha256": "daf16627225b1bdc0bb41517d5ed1f76e8028d7e1f1ce8b12d238366c8e402e3",
+      "bytes": 371
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-dangling-before-replay.checkpoint",
+      "sha256": "1d0d7306de9215739abccdf1b19937e67afef9ede6b9e641efd098124a561ab5",
+      "bytes": 443
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-dangling-before.checkpoint",
+      "sha256": "c6b2934ea3ae421808e33023fdca8bc2107870334717ef5b9dfd789d531b64e0",
+      "bytes": 419
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-dangling-blocked.checkpoint",
+      "sha256": "64536e56c9e242386feb9f322147bf788afcb5fa87d94f4e96bfaf0625eca7a2",
+      "bytes": 571
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-dangling-repaired.checkpoint",
+      "sha256": "64536e56c9e242386feb9f322147bf788afcb5fa87d94f4e96bfaf0625eca7a2",
+      "bytes": 571
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-dangling-replayed.checkpoint",
+      "sha256": "1d0d7306de9215739abccdf1b19937e67afef9ede6b9e641efd098124a561ab5",
+      "bytes": 443
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-directory-before-replay.checkpoint",
+      "sha256": "4eb2597dca9321893edca1a094ca7a6d72d52a5c03e266739eca55359acb78da",
+      "bytes": 419
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-directory-before.checkpoint",
+      "sha256": "1d0d7306de9215739abccdf1b19937e67afef9ede6b9e641efd098124a561ab5",
+      "bytes": 443
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-directory-blocked.checkpoint",
+      "sha256": "126577fbefd28f17bcf575465b706aeffb5bd5eae546677c58011dcc1e094d60",
+      "bytes": 547
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-directory-repaired.checkpoint",
+      "sha256": "126577fbefd28f17bcf575465b706aeffb5bd5eae546677c58011dcc1e094d60",
+      "bytes": 547
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-directory-replayed.checkpoint",
+      "sha256": "4eb2597dca9321893edca1a094ca7a6d72d52a5c03e266739eca55359acb78da",
+      "bytes": 419
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-link-before-replay.checkpoint",
+      "sha256": "c6b2934ea3ae421808e33023fdca8bc2107870334717ef5b9dfd789d531b64e0",
+      "bytes": 419
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-link-before.checkpoint",
+      "sha256": "5f73be484677948ddceed640704b35c2b21f3ec0ccaedc8e4a627efaec74d49f",
+      "bytes": 395
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-link-blocked.checkpoint",
+      "sha256": "5ca4e7fbdfb5ad217f763a42c4cc4754d469c8e7da3fd799562e9dba96219b93",
+      "bytes": 547
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-link-repaired.checkpoint",
+      "sha256": "5ca4e7fbdfb5ad217f763a42c4cc4754d469c8e7da3fd799562e9dba96219b93",
+      "bytes": 547
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-packet-link-replayed.checkpoint",
+      "sha256": "c6b2934ea3ae421808e33023fdca8bc2107870334717ef5b9dfd789d531b64e0",
+      "bytes": 419
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-relay-dangling-before-replay.checkpoint",
+      "sha256": "37fdbd927b2154eafd6c7d712727b62880c64e81a947d13d7cf6b57835fb9c24",
+      "bytes": 347
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-relay-dangling-before.checkpoint",
+      "sha256": "ebcbc6f7a3e3c86853098b938510f41f7f6308f3baaed810f2c05433a958b4ec",
+      "bytes": 323
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-relay-dangling-blocked.checkpoint",
+      "sha256": "8f04c7a52ffba4db10697a558756166b019fc0916db5cf36f67d8469e7b9aa6e",
+      "bytes": 475
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-relay-dangling-repaired.checkpoint",
+      "sha256": "8f04c7a52ffba4db10697a558756166b019fc0916db5cf36f67d8469e7b9aa6e",
+      "bytes": 475
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-relay-dangling-replayed.checkpoint",
+      "sha256": "37fdbd927b2154eafd6c7d712727b62880c64e81a947d13d7cf6b57835fb9c24",
+      "bytes": 347
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-relay-link-before-replay.checkpoint",
+      "sha256": "ebcbc6f7a3e3c86853098b938510f41f7f6308f3baaed810f2c05433a958b4ec",
+      "bytes": 323
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-relay-link-before.checkpoint",
+      "sha256": "f173bbd8d30971c9b816dbf2db48996aaabe8c342f25ea4913dd8c2c87c811ec",
+      "bytes": 299
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-relay-link-blocked.checkpoint",
+      "sha256": "59528463dccd1d303adb3c96ea33f76e8709fff76a5c60cc9aa25f6266de7832",
+      "bytes": 451
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-relay-link-repaired.checkpoint",
+      "sha256": "59528463dccd1d303adb3c96ea33f76e8709fff76a5c60cc9aa25f6266de7832",
+      "bytes": 451
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/relay-path-snapshots/protocol-relay-link-replayed.checkpoint",
+      "sha256": "ebcbc6f7a3e3c86853098b938510f41f7f6308f3baaed810f2c05433a958b4ec",
+      "bytes": 323
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/result.json",
+      "sha256": "7f28d7a04b9b5ca18cc9975343c7b358b8c6486d48a0e4acc3ccb8a9546b5e7c",
+      "bytes": 40492
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/runtime-script.mjs",
+      "sha256": "3e7519b5f9bf25e79c4601e331db0eb87ac16e48c6aefcc3d983ab9934cd4b37",
+      "bytes": 88049
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/velocity-1795787383006-1.log",
+      "sha256": "08023e6d6a410aeec5c8ceaba6a87d88425765a11ce2ff6bd158f87fe0b9da26",
+      "bytes": 3072
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/worker.json",
+      "sha256": "3c063a4ed54a2fb3e2fcf60d6ac9c54b35ff584c7c073581f7318856e9370635",
+      "bytes": 1404
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/protocol-paper/worker.log",
+      "sha256": "9502c1cd91decfa8babf1f946def558503ed0998a79182c17bc5cc77e44b5b50",
+      "bytes": 40692
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/review_arena.py",
+      "sha256": "fd2a1e2ab80b6824113af1e021fb65768307aacc5e36c512fb50e5b5ff4ca5a9",
+      "bytes": 3442
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/review_clones.py",
+      "sha256": "bfe66b1ea8c5dac5d8c1763d869e7e2d74f1544057e8e71142e31101da38e192",
+      "bytes": 8210
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/review_cluster.py",
+      "sha256": "6b5f70c03b26c1a6c3805b0888adcd173eacb09e737e4ef74c925db5969d50ce",
+      "bytes": 6175
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/review_grid.py",
+      "sha256": "8dd4fd787a0d76c947bfbde97397fdce52934d8e3dd705c250ac4d0aff297b1a",
+      "bytes": 2925
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/review_run.py",
+      "sha256": "16f1cc45d2836508451260b6310f718195cf98f733ad658bd116901ca14ee364",
+      "bytes": 5480
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/run_check.py",
+      "sha256": "fa0ae1b1c6166bf740b019403e138b0c9b934e9b6415abaef8cbae1bd8be7c0e",
+      "bytes": 1262
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/scripts/arena_cluster_faults.py",
+      "sha256": "9324148050fe8ff1e949abd6f4756db4ca1d46502e84e48bb8c4ec30003e708e",
+      "bytes": 23338
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/scripts/arena_cluster_runtime.mjs",
+      "sha256": "d909468260e25f322891ef280c6bb435a3af19c56fe3b57ac8540201d0c1365b",
+      "bytes": 21629
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/scripts/arena_proxy_smoke_scenario.mjs",
+      "sha256": "139ddfe8297b294e296d83578c07099b1d2d88589f5f9c1207e291299aa29a2a",
+      "bytes": 23936
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/scripts/fixtures/arena-input/ArenaInputFixture.java",
+      "sha256": "93790403a660b060a2175d5e45a5958f2045db4e6d61f7b074765f2e23a36732",
+      "bytes": 33968
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/scripts/fixtures/arena-input/plugin.yml",
+      "sha256": "4529ec202a47138c6f2df1e767ee40366021a9c652349741294bb97c57c529a2",
+      "bytes": 1091
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/scripts/protocol_proxy_smoke.mjs",
+      "sha256": "3e7519b5f9bf25e79c4601e331db0eb87ac16e48c6aefcc3d983ab9934cd4b37",
+      "bytes": 88049
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/scripts/protocol_proxy_smoke_helpers.mjs",
+      "sha256": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+      "bytes": 1488
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/scripts/relay_outbox_path_scenario.mjs",
+      "sha256": "27af6a678a6d559b16915c265435165d1ef0435c9cf3eb17a0d6df41351d7c29",
+      "bytes": 7004
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/scripts/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaClusterStore.java",
+      "sha256": "f727e4bbd5d9aff9d85f1baca1cb45516bf6b5ae700181018ff892cef8b9e370",
+      "bytes": 12239
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayPacketCodec.java",
+      "sha256": "c9c1d9881e18388677865d4a801b32d240a13fb017fa07e37a1182a76aef27d7",
+      "bytes": 9381
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaReplicatedRoom.java",
+      "sha256": "bc54e4eaa9839837b813a1bc1a9f08ede283b01b35e9dd4b396d662ccd6bf069",
+      "bytes": 8403
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRoom.java",
+      "sha256": "10541a6c40ee63d1f34f10c645b75867c76f2f75b54d4c869f4ebc276dacca55",
+      "bytes": 9279
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRoomCheckpointCodec.java",
+      "sha256": "ad230391939b09d840a57a6785f07c5dc718199b864cac5305ec22231846e402",
+      "bytes": 8569
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryCheckpointStore.java",
+      "sha256": "7a27a03d2eeb781ff78d1847f7c474deaf683c2b56941afb40ba55173d81a4eb",
+      "bytes": 4058
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryCommandRelayService.java",
+      "sha256": "75a850e7c48add795204ca3ae586d9f6c2df2cdd84e2d313f05dbc4850ffa9d4",
+      "bytes": 9890
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayReceiptStore.java",
+      "sha256": "dbdecc3126a52bca60d4697104ac6c21ba4ef0b2091ecf5d0cbde87a7e343eac",
+      "bytes": 12586
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayTransactionStore.java",
+      "sha256": "b62a1265dcb9bdc69ce04ae5eb1a5de43c056423118c8f3d93620ccfd52e2525",
+      "bytes": 7529
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryStoragePaths.java",
+      "sha256": "d75e888e423db945fd32a190c834be97d0446b9e2c0a58cefc1ddd1bd5602334",
+      "bytes": 1387
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxStore.java",
+      "sha256": "34f9a7bbcac5c9e2dd50abb6688b8465dae1712c2613801638f4cb61fbf725cb",
+      "bytes": 1657
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolMenu.java",
+      "sha256": "c19d7e83670aea3b323d9272c13abe2869a7d030c2c81e784b504eb31fb24b0b",
+      "bytes": 16412
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/source/stargenesis-paper/src/main/resources/config.yml",
+      "sha256": "d21a9623c8f2e71e7b940deee2863f33de858634b105ccf8f50d6879186abe0c",
+      "bytes": 1347
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/stage_review.py",
+      "sha256": "c6e0c848758947c116614fa107f51279916c1579a226216abb745cfe43e69856",
+      "bytes": 2146
+    },
+    {
+      "path": "docs/evidence/p11/candidate-proxy-20261127/upstream-release-recheck.json",
+      "sha256": "582cc17a716b69a61bbc7ac4da4d448e1ae6e6bf7555232802c2fe37289a1e31",
+      "bytes": 1472
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { appendFileSync, existsSync, readFileSync, readdirSync, watch, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, watch, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
@@ -98,6 +98,18 @@ export async function testArenaCluster(context) {
   async function bytes(key) {
     const value = (await cluster.control({ action: 'get', key })).value
     return value === null ? null : Buffer.from(value, 'base64')
+  }
+  function capture(name, value) {
+    assert.ok(Buffer.isBuffer(value) && value.length > 0)
+    const directory = join(options.directory, 'cluster-checkpoints')
+    mkdirSync(directory, { recursive: true })
+    const file = `cluster-checkpoints/${name}.bin`
+    writeFileSync(join(options.directory, file), value)
+    result.cluster_checkpoints ??= {}
+    result.cluster_checkpoints[name] = {
+      file, bytes: value.length, sha256: createHash('sha256').update(value).digest('hex')
+    }
+    return value
   }
   const limitedActor = offlinePlayerUuid(target.username)
   const gatewayOutbox = join(data('hub_b'), 'arena-relay', 'outbox')
@@ -252,7 +264,7 @@ export async function testArenaCluster(context) {
   if (options.arenaAdmission) await limitedExpiry(room, key)
   await command(source, `ready ${room}`, '竞技对局开始')
   await remote(target, `act ${room} 0 east`, '已提交本回合动作 1/4')
-  const pending = await bytes(key)
+  const pending = capture('pending', await bytes(key))
   await command(watcher, `act ${room} 0 wait`, 'Spectators cannot submit match actions')
   check('spectator_cannot_change_replicated_state', (await bytes(key)).equals(pending))
   await cluster.control({ action: 'partition', server: 'hub_a' })
@@ -260,7 +272,7 @@ export async function testArenaCluster(context) {
   await command(source, `act ${room} 0 wait`, '竞技房间仍在恢复')
   check('disconnected_owner_pauses_player_commands', (await bytes(key)).equals(pending))
   await owner('hub_b')
-  check('automatic_takeover_preserves_pending_action_and_checkpoint_bytes', (await bytes(key)).equals(pending))
+  check('automatic_takeover_preserves_pending_action_and_checkpoint_bytes', capture('successor', await bytes(key)).equals(pending))
   await command(target, `match ${room}`, '你的待提交动作 east')
   await cluster.control({ action: 'heal', server: 'hub_a' })
   await pause(1_500)
@@ -270,6 +282,7 @@ export async function testArenaCluster(context) {
   await remote(source, `act ${room} 0 wait`, '已提交本回合动作 2/4')
   await remote(blue, `act ${room} 0 wait`, '已提交本回合动作 3/4')
   await remote(peer, `act ${room} 0 wait`, 'tick 1/')
+  capture('completed-round', await bytes(key))
   check('successor_finishes_the_original_round')
 
   // A committed but unacknowledged command remains in the source outbox. Its retry becomes local
@@ -290,15 +303,19 @@ export async function testArenaCluster(context) {
     await waitFor(() => result.servers.hub_b.output.includes('Arena cluster paused'), 10_000, 'lost commit response fences owner')
     await cluster.control({ action: 'partition', server: 'hub_b' })
     check('uncertain_response_retains_durable_request', existsSync(pendingPath) && savedPacket?.length > 0)
-    const committed = await bytes(key)
+    result.uncertain_request = {
+      original_packet: savedPacket.toString('base64'),
+      packet_sha256: createHash('sha256').update(savedPacket).digest('hex')
+    }
+    const committed = capture('ambiguous-commit', await bytes(key))
     await waitFor(() => replies.some(message => message.startsWith('远程竞技结果 | ') && message.includes('已提交本回合动作 1/4')),
       32_000, 'pending request follows automatic takeover')
     check('queued_request_reroutes_after_takeover_without_duplicate_action', !existsSync(pendingPath)
-      && (await bytes(key)).equals(committed))
+      && capture('rerouted-retry', await bytes(key)).equals(committed))
     // Replay on the newly elected server exercises local outbox dispatch after its identity was already persisted.
     writeFileSync(pendingPath, savedPacket)
     await waitFor(() => !existsSync(pendingPath), 8_000, 'same immutable request replay')
-    check('replayed_request_cannot_advance_twice', (await bytes(key)).equals(committed))
+    check('replayed_request_cannot_advance_twice', capture('duplicate-replay', await bytes(key)).equals(committed))
     await cluster.control({ action: 'heal', server: 'hub_b' })
   } finally { fileWatcher.close(); source.off('messagestr', recordReply) }
 
@@ -318,7 +335,7 @@ export async function testArenaCluster(context) {
     await cluster.control({ action: 'heal', server: 'hub_a' })
     await pause(1_500)
   }
-  const beforeCrash = await bytes(key)
+  const beforeCrash = capture('before-crash', await bytes(key))
   await crashOwnedTarget()
   const deadline = Date.now() + 35_000
   while (true) {
@@ -327,7 +344,7 @@ export async function testArenaCluster(context) {
     assert.ok(Date.now() < deadline, 'crash takeover deadline')
     await pause(250)
   }
-  check('owned_jvm_crash_triggers_automatic_takeover', (await bytes(key)).equals(beforeCrash))
+  check('owned_jvm_crash_triggers_automatic_takeover', capture('after-crash', await bytes(key)).equals(beforeCrash))
   launchProcess('hub_b', options.serverJar, join(options.directory, 'hub_b'), '512M')
   await waitForChildText('Done (', 'hub_b')
   target = await connectBot('SgRelayTarget', '127.0.0.1')
