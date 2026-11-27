@@ -1,0 +1,853 @@
+{
+  "phase": "P4 current protocol chip menu state",
+  "checked_at": "2026-11-27T13:16:41.110724+00:00",
+  "base_commit": "603dfcf654f9c608b491b70fc399be522bcb1679",
+  "new_java_tests": 0,
+  "changes": [
+    "Refresh the matching open chip menu only after a successful reset commit.",
+    "Reload and validate chip state before unlock/equip/unequip; stale state refreshes the menu and requires a second click.",
+    "Preserve stored bytes and held menus on read/write failures; keep additional unlocked protocols when applying the current action."
+  ],
+  "compatibility": "No persistence, wire, command, permission or budget format change; operations stay on the owning player thread. Existing explicit reset semantics remain.",
+  "builds": {
+    "21": {
+      "counts": {
+        "tests": 860,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "bc178aff12bb61ef53e2443ed6da0256b9ec12b09ea983bd75c774ab3086348d",
+      "signing_and_interoperability": 85,
+      "changed_jar_entries": [
+        "dev/stargenesis/paper/ProtocolMenu$ProtocolHolder.class",
+        "dev/stargenesis/paper/ProtocolMenu.class"
+      ]
+    },
+    "25": {
+      "counts": {
+        "tests": 860,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "plugin_sha256": "d01480b056d57b129674a4ca5353cdd1bd99bf984a69bc8b0301d28094426888",
+      "signing_and_interoperability": 85,
+      "changed_jar_entries": [
+        "dev/stargenesis/paper/ProtocolMenu$ProtocolHolder.class",
+        "dev/stargenesis/paper/ProtocolMenu.class"
+      ]
+    }
+  },
+  "node_tests": 50,
+  "python_auditor_tests": 18,
+  "module_boundaries": "passed",
+  "runtime": [
+    {
+      "kind": "paper",
+      "checks": 26,
+      "passed": true,
+      "command": [
+        "node",
+        "scripts/protocol_chip_menu_smoke.mjs",
+        "--kind",
+        "paper",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/protocol-chip-menu-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper",
+        "--directory",
+        "/home/add/stargenesis/.work/protocol-chip-menu-20261127/paper-01",
+        "--result",
+        "/home/add/stargenesis/.work/protocol-chip-menu-20261127/paper-01.json",
+        "--eula",
+        "/home/add/StarGenesis/.work/workshop-final-console-paper/eula.txt"
+      ],
+      "independent_review": {
+        "passed": true,
+        "checkpoints": 28,
+        "checks": 26,
+        "valid_chip_checkpoints": 23,
+        "intentionally_invalid_inner_checkpoints": 2,
+        "inbox_checkpoints": 3,
+        "delivered_sequences": {
+          "owner": [
+            103
+          ],
+          "peer": [
+            101,
+            201,
+            203
+          ]
+        },
+        "denied_sequences": [
+          102,
+          104,
+          202
+        ]
+      }
+    },
+    {
+      "kind": "folia",
+      "checks": 26,
+      "passed": true,
+      "command": [
+        "node",
+        "scripts/protocol_chip_menu_smoke.mjs",
+        "--kind",
+        "folia",
+        "--java",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "--server-jar",
+        "/home/add/StarGenesis/.work/server-artifacts/folia-1.21.11-14.jar",
+        "--plugin-jar",
+        "/home/add/stargenesis/.work/protocol-chip-menu-20261127/java21.jar",
+        "--runtime-directory",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia",
+        "--directory",
+        "/home/add/stargenesis/.work/protocol-chip-menu-20261127/folia-01",
+        "--result",
+        "/home/add/stargenesis/.work/protocol-chip-menu-20261127/folia-01.json",
+        "--eula",
+        "/home/add/StarGenesis/.work/workshop-final-console-folia/eula.txt"
+      ],
+      "independent_review": {
+        "passed": true,
+        "checkpoints": 28,
+        "checks": 26,
+        "valid_chip_checkpoints": 23,
+        "intentionally_invalid_inner_checkpoints": 2,
+        "inbox_checkpoints": 3,
+        "delivered_sequences": {
+          "owner": [
+            103
+          ],
+          "peer": [
+            101,
+            201,
+            203
+          ]
+        },
+        "denied_sequences": [
+          102,
+          104,
+          202
+        ]
+      }
+    }
+  ],
+  "regression": {
+    "passed": true,
+    "checkpoints": 3,
+    "old_jar_regression": "Confirmed: reset writes empty chip state; held menu click resurrects both unlock and equipment."
+  },
+  "development_verification": "The same Paper runtime script fails against the preceding frozen candidate JAR: after reset commits empty state, the held equip action resurrects both unlock and equipment. Fixed Paper/Folia runs pass. Existing full suites pass on each JDK; this menu wiring change adds runtime coverage instead of a mirrored unit test.",
+  "cleanup": {
+    "observed_pids": [
+      2610973,
+      2611025,
+      2612152,
+      2613090,
+      2615367,
+      2615385,
+      2616277,
+      2616285,
+      2616317,
+      2616349,
+      2616382,
+      2616459,
+      2616475,
+      2616509,
+      2616541,
+      2616573,
+      2616603,
+      2616610,
+      2616640,
+      2616670,
+      2616697,
+      2616723,
+      2616756,
+      2616766,
+      2616793,
+      2616825,
+      2616851,
+      2616878,
+      2617485,
+      2617704,
+      2617738,
+      2617769,
+      2617822,
+      2617855,
+      2617862,
+      2617888,
+      2617921,
+      2617951,
+      2617972,
+      2618018,
+      2618026,
+      2618057,
+      2618086,
+      2618121,
+      2618231,
+      2618245,
+      2618271,
+      2618301,
+      2618486,
+      2618606,
+      2618704,
+      2618875,
+      2618902,
+      2620585,
+      2621915,
+      2622369,
+      2622755,
+      2624644,
+      2627944,
+      2627951,
+      2627982,
+      2628009,
+      2628040,
+      2628071,
+      2628078,
+      2628105,
+      2628136,
+      2628164,
+      2628195,
+      2628202,
+      2628235,
+      2628262,
+      2628295,
+      2628328,
+      2628355,
+      2628362,
+      2628397,
+      2628431,
+      2628463,
+      2628490,
+      2629125,
+      2629155,
+      2629186,
+      2629213,
+      2629252,
+      2629259,
+      2629288,
+      2629315,
+      2629346,
+      2629375,
+      2629383,
+      2629417,
+      2629444,
+      2629471,
+      2629543,
+      2629554,
+      2629581,
+      2629608,
+      2629781,
+      2629880,
+      2629977,
+      2632144,
+      2633314,
+      2633507,
+      2633508
+    ],
+    "all_observed_processes_exited": true
+  },
+  "scope": [
+    "Two non-operator offline clients per server, actual menu clicks and same-server durable messages.",
+    "Reset from unlocked/equipped menus, preserve the inbox/no-menu view, normal unlock/equip/unequip and sender/recipient denial.",
+    "Read/write faults with retry, inner corruption rejected, externally replaced valid state detected even when the button action matches.",
+    "Normal restart preserves equipment/other unlocks; owned-JVM SIGKILL preserves confirmed reset; independent binary envelope and payload decoding."
+  ],
+  "limitations": [
+    "Offline clients on this shared Linux host do not constitute human, physical power-loss or target-hardware performance acceptance.",
+    "External checkpoint replacement is a controlled test fixture, not supported concurrent administrator editing. Prior proxy, cluster and performance matrices were not rerun.",
+    "P9 still lacks a published production atomic provider; real settlement stays disabled and the overall phase goal is incomplete."
+  ],
+  "commands": {
+    "maven": "JAVA_HOME=<jdk> PATH=<jdk>/bin:$PATH MAVEN_OPTS='-Xmx384m -XX:ActiveProcessorCount=2' sh mvnw -B -ntp '-DargLine=-Xmx192m -XX:ActiveProcessorCount=2' clean verify",
+    "signing": "SGDESIGN_JAVA=<jdk>/bin/java SGDESIGN_VALIDATOR_JAR=<frozen-jar> node --test scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs",
+    "node": "node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs",
+    "independent": "python3 docs/evidence/p4/chip-menu-20261127/review_chips.py"
+  },
+  "files": [
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/archive.py",
+      "sha256": "e8e26adc4c9d32a24c64df221b883e2e890272a74d7d1d48380c1b055c815389",
+      "bytes": 8551
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/checkpoints/after-reset-click.state",
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/checkpoints/before-reset-unlocked.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/checkpoints/reset-empty.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/commands.log",
+      "sha256": "e85d45b190160509741379c2d06f23228ddcfdc7e65ae21204840680b90dd9cf",
+      "bytes": 440
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/independent-review.json",
+      "sha256": "9c82a9fb3c6b1460405bc33b8711e2523c41846831984b0b149b10ac91eb575c",
+      "bytes": 164
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/result.json",
+      "sha256": "9a88a83dba8910715431fe4dd843f84fef3c17d80cd755e7f271c7d2de26a3fc",
+      "bytes": 3747
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/runtime-script.mjs",
+      "sha256": "17d56110d5dd756286bb8fc912359fdf81f6bcddb9c3b3f87803c744d52df149",
+      "bytes": 23721
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/server.log",
+      "sha256": "bbe72ba8d7c307f00bc99db2f2e301c5419694a267017c493c6fdd48f3026392",
+      "bytes": 12071
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/worker.json",
+      "sha256": "f9734409d42f8a3104a95edc10e018eba08734ba15a6de61992e407df439f567",
+      "bytes": 874
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/before/worker.log",
+      "sha256": "b811850c71109f9c2e5ebbd6a7620adffe5ae50b8a414f86e305f19ff9a482df",
+      "bytes": 606
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/boundaries.log",
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+      "bytes": 89
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/checks-processes.json",
+      "sha256": "739570924810eed719c90f5fe522e8fc29b31e06e0b03a0505f8ef0e81cbe1cf",
+      "bytes": 1613
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/after-crash-reset.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/after-normal-restart.state",
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e",
+      "bytes": 199
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/after-reset-click.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/before-crash-reset.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/before-normal-restart.state",
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e",
+      "bytes": 199
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/before-reset-unlocked.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/corrupt-inner-after.state",
+      "sha256": "4e814ac17d428b10007719d3e709e3e2fe6e1c8f35822992146978da7b51e41c",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/corrupt-inner-before.state",
+      "sha256": "4e814ac17d428b10007719d3e709e3e2fe6e1c8f35822992146978da7b51e41c",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/corrupt-inner-retry.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/equip-read-retry.state",
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/equip_read_failure_preserves_unlocked_state_and_menu.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/external-before-click.state",
+      "sha256": "0d04129f74e4de4924c51d09aa239f2a953ded566d6123c6cf6d1fd23db8fcca",
+      "bytes": 168
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/external-equipped.state",
+      "sha256": "60b4fe0bf45444e767307751698dc4e3dc143f3e9a464273cd6e27b8536724a7",
+      "bytes": 184
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/external-refreshed.state",
+      "sha256": "0d04129f74e4de4924c51d09aa239f2a953ded566d6123c6cf6d1fd23db8fcca",
+      "bytes": 168
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/final-owner-chips.state",
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/final-owner-inbox.state",
+      "sha256": "6368dc09501634163c7cf859f0c33d6fbe3152cf1751a79ee53168d9682aacdd",
+      "bytes": 257
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/final-peer-chips.state",
+      "sha256": "7b298abdb237c130d4e4f96aa8201d532f9bd0eced814677e0c71ed51f3afcbb",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/final-peer-inbox.state",
+      "sha256": "e12cbd7779a5dab15b89efb9a01f6f09d5eb2783b45c75d13a08c30b1b301436",
+      "bytes": 512
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/peer-received-101.state",
+      "sha256": "782b7717875a67a1def32846e01a50c6a5d6c4c6aa6e99010c3895453b31eef9",
+      "bytes": 258
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/reset-empty.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/reset-equipped-empty.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/reset-read-denied.state",
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/reset-read-retry.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/reset-write-denied.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/reset-write-retry.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/same-action-refreshed.state",
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e",
+      "bytes": 199
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/unlock-write-retry.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/checkpoints/unlock_write_failure_preserves_empty_state_and_menu.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/commands.log",
+      "sha256": "eb884289bdb26a7596c268b6d37207e1e35135b71e920bc434eb2e70b7ea4feb",
+      "bytes": 4824
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/independent-review.json",
+      "sha256": "2ae444ef94acbfa769dacf9ee75d35e172c872819615c659c72015f2fe6b0bab",
+      "bytes": 335
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/result.json",
+      "sha256": "ff4958379d328542eade3c741dbda6216f9eb8a86a6cc39bcae6ccd7d25dd81e",
+      "bytes": 16299
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/runtime-script.mjs",
+      "sha256": "17d56110d5dd756286bb8fc912359fdf81f6bcddb9c3b3f87803c744d52df149",
+      "bytes": 23721
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/server.log",
+      "sha256": "4d901958315fd9031a64d688a8ddcb16290fb023784adab7dd4e66ea877ddeba",
+      "bytes": 34238
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/worker.json",
+      "sha256": "cc8fb952e4710791331080854833c2bb20347e4f508f06220e3181bd90536809",
+      "bytes": 867
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/folia/worker.log",
+      "sha256": "575011e745f5526c986fd4f385b973dbbf388e966b25bd62d231a3bcba7d7181",
+      "bytes": 322
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/java21-signing.log",
+      "sha256": "225ad743933b025660da444b417832cbf82a05d7a3985af903d03fd46eec5b36",
+      "bytes": 32911
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/java21-verify.log",
+      "sha256": "234092b2f38528e7ae840d54c167b280136b4cdd2e21212b1376792f200b67ee",
+      "bytes": 34892
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/java25-signing.log",
+      "sha256": "606c61fc8a0dd6c6e578dabbf1d62d8b1ec6f7a147336d7556dcdd785e3e5be8",
+      "bytes": 32901
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/java25-verify.log",
+      "sha256": "8419427a80937add711a5eeb65e25c6c2966abbd041e9f575cd00b348ef014cf",
+      "bytes": 34404
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/node.log",
+      "sha256": "f57635039cadf94860ba4eaa8fa82226e326f0007ad931aa7d7d80d2f3a88c41",
+      "bytes": 10641
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/after-crash-reset.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/after-normal-restart.state",
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e",
+      "bytes": 199
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/after-reset-click.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/before-crash-reset.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/before-normal-restart.state",
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e",
+      "bytes": 199
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/before-reset-unlocked.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/corrupt-inner-after.state",
+      "sha256": "4e814ac17d428b10007719d3e709e3e2fe6e1c8f35822992146978da7b51e41c",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/corrupt-inner-before.state",
+      "sha256": "4e814ac17d428b10007719d3e709e3e2fe6e1c8f35822992146978da7b51e41c",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/corrupt-inner-retry.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/equip-read-retry.state",
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/equip_read_failure_preserves_unlocked_state_and_menu.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/external-before-click.state",
+      "sha256": "0d04129f74e4de4924c51d09aa239f2a953ded566d6123c6cf6d1fd23db8fcca",
+      "bytes": 168
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/external-equipped.state",
+      "sha256": "60b4fe0bf45444e767307751698dc4e3dc143f3e9a464273cd6e27b8536724a7",
+      "bytes": 184
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/external-refreshed.state",
+      "sha256": "0d04129f74e4de4924c51d09aa239f2a953ded566d6123c6cf6d1fd23db8fcca",
+      "bytes": 168
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/final-owner-chips.state",
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/final-owner-inbox.state",
+      "sha256": "60085c4e1ea8912e127b60d014307262394174c2a3cbe79a482c7b965c0b6fc4",
+      "bytes": 257
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/final-peer-chips.state",
+      "sha256": "7b298abdb237c130d4e4f96aa8201d532f9bd0eced814677e0c71ed51f3afcbb",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/final-peer-inbox.state",
+      "sha256": "3b01ad1dd333214aeb4e25bde783926de967bdcb80ab3a6e11bf7181ff5a0bce",
+      "bytes": 512
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/peer-received-101.state",
+      "sha256": "083013da720f5bdf7990e780d5bd0060375c2a5eebd2cb3f077426bf9d40ae41",
+      "bytes": 258
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/reset-empty.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/reset-equipped-empty.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/reset-read-denied.state",
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff",
+      "bytes": 167
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/reset-read-retry.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/reset-write-denied.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/reset-write-retry.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/same-action-refreshed.state",
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e",
+      "bytes": 199
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/unlock-write-retry.state",
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982",
+      "bytes": 151
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/checkpoints/unlock_write_failure_preserves_empty_state_and_menu.state",
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95",
+      "bytes": 131
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/commands.log",
+      "sha256": "eb884289bdb26a7596c268b6d37207e1e35135b71e920bc434eb2e70b7ea4feb",
+      "bytes": 4824
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/config.yml",
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228",
+      "bytes": 63
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/independent-review.json",
+      "sha256": "2ae444ef94acbfa769dacf9ee75d35e172c872819615c659c72015f2fe6b0bab",
+      "bytes": 335
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/result.json",
+      "sha256": "eecc19217c07413adcd8457f120dbde60c24b4322f73a542aaed937248122d34",
+      "bytes": 16300
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/runtime-script.mjs",
+      "sha256": "17d56110d5dd756286bb8fc912359fdf81f6bcddb9c3b3f87803c744d52df149",
+      "bytes": 23721
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/server.log",
+      "sha256": "529d7d3fd27327f9d3fa895a09df487f3953b98901e1de4f8d51ad7f99d68d73",
+      "bytes": 33376
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/worker.json",
+      "sha256": "62bbc8343c6134fe95c0ce72235b99341675e9b1bd6d3cc47dfaf5ecc6a2008f",
+      "bytes": 868
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/paper/worker.log",
+      "sha256": "b886d09d48dd8566f2f75056567f06d520382dcd594f0f251a561fc4adb7e1c9",
+      "bytes": 322
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/python.log",
+      "sha256": "3ead1c8890757a77e192ba42615850407c99abb48a0322d7692304b6c852df21",
+      "bytes": 117
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/review_chips.py",
+      "sha256": "afa40faff70bb27bae0645d1704eca0fb626e328ff473af2989cb79b58b4a3b9",
+      "bytes": 7862
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/run_checks.py",
+      "sha256": "ef858f3d5a6530f3afee5cfa72640287342886b4b1d76a713333729bf22f1436",
+      "bytes": 1618
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/run_runtime.py",
+      "sha256": "91f907a70e6c42f61be5e473031c3507b65ee81a0a32dab7b314450ef68bc906",
+      "bytes": 1587
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/.github/workflows/verify.yml",
+      "sha256": "4bce847fd974d2c19f044643b53fff13a64bd49b03a1e2be6561df4a28077e9d",
+      "bytes": 4520
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/docs/DEVELOPMENT_HANDOFF.md",
+      "sha256": "a996fb7fd55d868cc2bbac3301b2d2dd02be21d3709f33d51e64cf404b95d045",
+      "bytes": 118249
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/docs/PHASE_STATUS.md",
+      "sha256": "2e6483789a014a35bd8b65523e22a6e1445fb3861ef364d17123f832b62023db",
+      "bytes": 81106
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/docs/PLAYER_STATE_STORAGE.md",
+      "sha256": "990c68537df0e178789fad0139b67e7356ef15c5047624aed40ffa3d749f1147",
+      "bytes": 5714
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/docs/PROTOCOL_ENGINE.md",
+      "sha256": "46bee398ae3236cb62204fb7066780799c254bbff30fc234e46bb16006ac0803",
+      "bytes": 15019
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/scripts/check_boundaries.py",
+      "sha256": "35e6a7c15528c99433047031391011678fac14b3a2fc76019092054cf230a04f",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/scripts/protocol_chip_menu_smoke.mjs",
+      "sha256": "17d56110d5dd756286bb8fc912359fdf81f6bcddb9c3b3f87803c744d52df149",
+      "bytes": 23721
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/scripts/protocol_proxy_smoke_helpers.mjs",
+      "sha256": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+      "bytes": 1488
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/scripts/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java",
+      "sha256": "9d18346874562212f5fd09ff6c1346e6ac617a3a70aec54560ff2b01ad5513c9",
+      "bytes": 8937
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java",
+      "sha256": "6f34295625eef0fbc1f07fb0b370f080d0724890ec2eaa37b23a3d42faa3e882",
+      "bytes": 3254
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipState.java",
+      "sha256": "eef6771ca915a67028b7e46503658b54503ac8e9ee34a0eba9a3f8315ccde42e",
+      "bytes": 2450
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipStateCodec.java",
+      "sha256": "19183edf453acac821154597316e349ef5901bd3651847632717c8bba7ed9ec6",
+      "bytes": 4384
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpoint.java",
+      "sha256": "2d68e43ad82fb4040e4448f9939ac1ad60182113e45a490c6cd0b9439ee6ce3a",
+      "bytes": 5021
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpointCodec.java",
+      "sha256": "b510d85bc8e790983f06b731797746e5a18e23286e14e8e44bf3718ae2cd2afa",
+      "bytes": 7399
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolMenu.java",
+      "sha256": "c19d7e83670aea3b323d9272c13abe2869a7d030c2c81e784b504eb31fb24b0b",
+      "bytes": 16412
+    },
+    {
+      "path": "docs/evidence/p4/chip-menu-20261127/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolNetworkService.java",
+      "sha256": "a1e434b2397c44474542284978da81850db09ed5d2458d902c6ad8420745079f",
+      "bytes": 27618
+    }
+  ]
+}

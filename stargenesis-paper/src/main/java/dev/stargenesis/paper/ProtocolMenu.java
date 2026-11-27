@@ -112,6 +112,11 @@ final class ProtocolMenu implements Listener {
         ProtocolChipState state = ProtocolChipState.empty(player.getUniqueId());
         stateStore.set(player, stateKey,
                 ProtocolChipStateCodec.encode(state));
+        Inventory inventory = player.getOpenInventory().getTopInventory();
+        if (inventory.getHolder() instanceof ProtocolHolder holder && holder.playerId.equals(player.getUniqueId())) {
+            holder.state = state;
+            inventory.setContents(render(state));
+        }
         network.playerJoined(player, state);
         player.sendMessage(Component.text("协议芯片已重置。入门协议可在界面中重新解锁。"));
     }
@@ -137,17 +142,24 @@ final class ProtocolMenu implements Listener {
         }
         if (slot != ACTION_SLOT) return;
         try {
+            ProtocolChipState current = loadState(player);
+            if (!current.equals(holder.state)) {
+                holder.state = current;
+                inventory.setContents(render(current));
+                player.sendMessage(Component.text("协议芯片状态已变化，界面已刷新，请重新选择。"));
+                return;
+            }
             String protocolId = starterProtocol.metadata().id().value();
             ProtocolChipState staged;
             String message;
-            if (!holder.state.isUnlocked(protocolId)) {
-                staged = holder.state.unlock(protocolId);
+            if (!current.isUnlocked(protocolId)) {
+                staged = current.unlock(protocolId);
                 message = "已解锁公开入门协议芯片：" + protocolId;
-            } else if (holder.state.equippedProtocolId().equals(protocolId)) {
-                staged = holder.state.unequip();
+            } else if (current.equippedProtocolId().equals(protocolId)) {
+                staged = current.unequip();
                 message = "已卸下协议芯片。";
             } else {
-                staged = holder.state.equip(protocolId);
+                staged = current.equip(protocolId);
                 message = "已装备协议芯片：" + protocolId;
             }
             stateStore.set(player, stateKey, ProtocolChipStateCodec.encode(staged));
