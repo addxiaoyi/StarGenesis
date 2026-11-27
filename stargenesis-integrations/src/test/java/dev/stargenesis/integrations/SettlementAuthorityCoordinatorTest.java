@@ -215,13 +215,14 @@ class SettlementAuthorityCoordinatorTest {
         var request = fixture.reviewRequest(1);
         var review = fixture.reviewer().reconcile(request, 4);
         int reads = fixture.port.reads, effects = fixture.port.effects, reviews = fixture.repository.history.size();
+        int authorizations = fixture.reviewAuthorizations;
         fixture.port.offline = true;
         assertEquals(review, fixture.reviewer().reconcile(request, 5));
         assertEquals(review.after(), coordinator.advance(fixture.request.sagaId(), 6));
         assertEquals(reads, fixture.port.reads);
         assertEquals(effects, fixture.port.effects);
         assertEquals(reviews, fixture.repository.history.size());
-        assertEquals(2, fixture.reviewAuthorizations, "Stored reviews still require current review permission");
+        assertTrue(fixture.reviewAuthorizations > authorizations, "Stored reviews still require current review permission");
     }
 
     private static List<SettlementAuthorityBinding> changedBindings() {

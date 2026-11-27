@@ -57,7 +57,7 @@ Paper按真实目录与完整saga UUID共享JVM监视器，并在整个操作期
 
 ## 显式复核与对账
 
-`SettlementReviewCoordinator.reconcile`提供可测试的复核协议，当前没有注册执行复核的玩家/OP命令或生产授权adapter；下述诊断命令只读取已有记录。调用方提交review UUID、saga UUID、独立审核员UUID、预期revision和1–256字符case reference，不提交想要的资产结果。买方、卖方和原actor不能审核本交易；独立的`SettlementReviewAuthorizer`必须按实际部署策略授权，并返回绑定本次审核的policy/evidence ID。交易原permit保持不变，旧交易授权过期不阻止查询历史事实。
+`SettlementReviewCoordinator.reconcile`提供可测试的复核协议，当前没有注册执行复核的玩家/OP命令；下述诊断命令只读取已有记录。调用方提交review UUID、saga UUID、独立审核员UUID、预期revision和1–256字符case reference，不提交想要的资产结果。买方、卖方和原actor不能审核本交易；独立的`SettlementReviewAuthorizer`必须按实际部署策略授权，并返回绑定本次审核的policy/evidence ID。交易原permit保持不变，旧交易授权过期不阻止查询历史事实。
 
 整个复核在相同saga的JVM/OS排他锁内完成。先核对身份、revision、历史预算及原始绑定，再核对审核授权，并以原有完整payload和幂等key查询付款、交付、退款。复核不调用`apply`。只有以下一致组合能够离开MANUAL_REVIEW：
 
@@ -67,6 +67,14 @@ Paper按真实目录与完整saga UUID共享JVM监视器，并在整个操作期
 | APPLIED | APPLIED | NOT_APPLIED | COMPLETED |
 | APPLIED | NOT_APPLIED | APPLIED | COMPENSATED |
 | APPLIED | NOT_APPLIED | NOT_APPLIED | COMPENSATION_REQUIRED，后续由原coordinator执行幂等退款 |
+
+一次复核固定最初取得的审核授权，并通过`SettlementReviewAuthorizer.verify`在每项资产查询前后及最终绑定检查后、提交前重新核验。查询边界的核验位于provider能力回调之后，且不在“provider异常转UNKNOWN”的catch内：权限失效、验证异常或LinkageError直接中止，保留原记录，不追加“未解决”审核。默认verify用同一snapshot/request/tick重新授权并要求policy/evidence完全相同；会签发一次性凭据的策略须覆写verify来验证原凭据，不能把每次重签当成原授权仍有效的证明。已提交review的重试取得并验证当前授权，然后返回原历史，旧审核证据不改写，也不要求provider在线。
+
+Paper已提供`PlayerSettlementReviewAuthorizer`作为玩家权限策略组件。它绑定实际Player对象、UUID和独立请求会话，不能由调用者指定另一个审核员；每次核验要求插件启用、当前线程拥有该玩家区域、玩家在线且Server按UUID返回同一个Player对象，并检查`stargenesis.settlement.review`。该权限默认false，OP与诊断权限均不自动赋予它。权限解析回调后再次检查插件和会话；`close()`永久关闭该策略实例。授权摘要用带长度的UTF-16字段编码，绑定review/saga/reviewer、revision、完整case、逻辑tick、原交易hash与permit、待审状态和本实例会话；它是审计关联摘要，不是签名或可独立使用的访问令牌。
+
+该组件尚未注册为执行服务或命令，运营方未被自动赋权。构造与核验都必须在玩家所属区域，未来接入须提供有界的权限调度与worker交接，不能直接在tick线程执行阻塞的provider查询或文件提交。这些前后检查不是跨权限系统、provider和文件仓库的原子lease；不能证明最后检查与实际提交间没有撤权，也不能发现两次检查间短暂撤销后恢复的权限。真实启用仍须补齐上述调度、可信provider与运营策略。
+
+本批新增25项单元回归，实际文件验证撤权/证据替换/权限错误不改写状态与历史，恢复权限后同一review ID可重试；Bukkit代理验证玩家身份、区域线程与权限策略。原实现先复现8项失败，后续检查顺序再复现1项；最终156项结算定向测试与Java21/25各780项基础模块测试、98份报告通过。原始失败、最终日志、源码和219份报告见[审核授权开发证据](evidence/p9/review-authorization/summary.json)，不代表Paper/Folia实际权限插件、线程调度或生产运营验收。
 
 任一UNKNOWN、异常/null结果或矛盾组合继续保持MANUAL_REVIEW并保存此次未解决的复核记录。此前已确认APPLIED的操作不能因后来的NOT_APPLIED而被抹除。历史结构校验仍只承认原coordinator可能产生的旧v1停止来源：revision 1/2的EXTERNAL_OUTCOME_UNKNOWN，以及revision 3的COMPENSATION_OUTCOME_UNKNOWN或COMPENSATION_REJECTED；后两条路径都已经确认付款。符合旧结构也不会赋予未绑定记录新复核资格；来源不明的旧文件同样拒绝，不能仅凭人工填写“成功”或“失败”放行。
 

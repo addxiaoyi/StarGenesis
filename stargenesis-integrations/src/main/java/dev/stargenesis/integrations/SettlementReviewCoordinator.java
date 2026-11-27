@@ -27,7 +27,8 @@ public final class SettlementReviewCoordinator {
             for (var review : history) {
                 if (!review.request().reviewId().equals(request.reviewId())) continue;
                 if (!review.request().equals(request)) throw new IllegalArgumentException("Review ID reused with a different request");
-                Objects.requireNonNull(authorizer.authorize(review.before(), request, logicalTick), "review authorization");
+                var current = Objects.requireNonNull(authorizer.authorize(review.before(), request, logicalTick), "review authorization");
+                requireAuthorized(review.before(), request, current, logicalTick);
                 return review;
             }
             if (saga.state() != SettlementSaga.State.MANUAL_REVIEW || saga.revision() != request.expectedRevision())
@@ -42,15 +43,29 @@ public final class SettlementReviewCoordinator {
             var authorization = Objects.requireNonNull(authorizer.authorize(saga, request, logicalTick), "review authorization");
             recovery.requireBinding(repository, request.sagaId());
             var observations = new EnumMap<SettlementOperation.Phase, IdempotentSettlementPort.Observation>(SettlementOperation.Phase.class);
-            for (var phase : SettlementOperation.Phase.values())
-                observations.put(phase, recovery.inspect(SettlementOperation.forPhase(saga.request(), phase)));
+            for (var phase : SettlementOperation.Phase.values()) {
+                observations.put(phase, recovery.inspect(SettlementOperation.forPhase(saga.request(), phase),
+                        () -> requireAuthorized(saga, request, authorization, logicalTick)));
+            }
             var state = SettlementReview.resolution(observations, previouslyApplied);
             var after = new SettlementSaga(saga.schemaVersion(), saga.request(), saga.permit(), state,
                     Math.addExact(saga.revision(), 1), SettlementReview.reasonFor(state));
             var review = new SettlementReview(1, request, authorization, descriptor.capability().evidenceId(), logicalTick, saga, previouslyApplied, observations, after);
             recovery.requireBinding(repository, request.sagaId());
+            requireAuthorized(saga, request, authorization, logicalTick);
             return repository.commitReview(review);
         });
+    }
+
+    private void requireAuthorized(SettlementSaga saga, SettlementReviewRequest request,
+                                   SettlementReviewAuthorizer.Authorization authorization, long logicalTick) {
+        boolean verified;
+        try {
+            verified = authorizer.verify(saga, request, authorization, logicalTick);
+        } catch (RuntimeException | LinkageError unavailable) {
+            throw new SecurityException("Settlement review authorization unavailable", unavailable);
+        }
+        if (!verified) throw new SecurityException("Settlement review authorization withdrawn or replaced");
     }
 
 }

@@ -44,7 +44,13 @@ final class SettlementRecoveryGuard {
     }
 
     IdempotentSettlementPort.Observation inspect(SettlementOperation operation) {
+        return inspect(operation, () -> { });
+    }
+
+    /** Caller policy checks run after capability callbacks and outside the provider-error catch. */
+    IdempotentSettlementPort.Observation inspect(SettlementOperation operation, Runnable requireAuthorization) {
         requireCurrent();
+        requireAuthorization.run();
         IdempotentSettlementPort.Observation observation;
         try {
             observation = Objects.requireNonNull(port.inspect(operation), "settlement observation");
@@ -53,6 +59,7 @@ final class SettlementRecoveryGuard {
         }
         // Deliberately outside the catch: an invalid capability cannot authorize a state change.
         requireCurrent();
+        requireAuthorization.run();
         return observation;
     }
 
