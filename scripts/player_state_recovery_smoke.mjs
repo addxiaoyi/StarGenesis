@@ -70,7 +70,7 @@ const result = {
   lifecycle: 'running', passed: false, started_at: new Date().toISOString(), checks, lifecycles: [],
   plugin_sha256: fileHash(pluginJar), legacy_plugin_sha256: fileHash(legacyJar), server_sha256: fileHash(serverJar),
   script_sha256: fileHash(fileURLToPath(import.meta.url)), java: `${version.stdout}${version.stderr}`.trim(),
-  owners, state: {},
+  owners, state: {}, views: {}, checkpoints: {},
   scope: 'Two offline Minecraft clients on a shared local host. Legacy plugin creates genuine PDC; '
     + 'current plugin imports it. POSIX directory write faults precede retries. Only the owned test JVM '
     + 'is killed, with clients online; old playerdata is then restored before restart. '
@@ -86,6 +86,34 @@ const textAt = (bot, slot) => inventoryItemText(bot.currentWindow?.slots[slot])
 const view = bot => bot.currentWindow.slots.slice(0, bot.currentWindow.inventoryStart)
   .map(item => inventoryItemText(item).replace(/能力 \[([^\]]*)\]/g, (_, names) =>
     `能力 [${names.split(', ').sort().join(', ')}]`))
+function capture(stage, domain, index = 0) {
+  const bytes = readFileSync(statePath(domain, index)), name = `${stage}-${index}-${domain}.state`
+  writeFileSync(join(directory, 'checkpoints', name), bytes)
+  result.checkpoints[name] = { owner: owners[index], domain, sha256: sha(bytes) }
+}
+function compareMigratedView(domain, before, after, fields) {
+  const expected = [...before]
+  // These explicitly verified UI additions do not change the migrated field bytes.
+  if (domain === 'blueprint') expected[48] = expected[48].replace('再次点击切换模式', '左键切换模式；右键打开组件与视图')
+  if (domain === 'program') {
+    const nodeCount = JSON.parse(fields['program-saved-v1'].toString('utf8')).nodes.length
+    assert.equal(nodeCount, 2, 'Legacy fixture has its original two-node starter')
+    for (let slot = 0; slot < 42; slot++) expected[slot] = expected[slot]
+      .replace(`当前节点 ${nodeCount}/42`, `当前节点 ${nodeCount}/256`)
+      .replace('点击作为类型化输入', '左键作为类型化输入；右键编辑此节点')
+    for (const [slot, title, material] of [[42, '上一页', 'Arrow'], [43, '行为图节点', 'Book'], [44, '下一页', 'Arrow']]) {
+      assert.equal(before[slot], 'Gray Stained Glass Pane')
+      expected[slot] = `${title}\n${material}\n节点页 1/1当前节点 ${nodeCount}/256翻页保留当前操作与输入选择`
+    }
+  }
+  if (domain === 'arena') {
+    expected[2] = expected[2].replace('启用并通过审核后，此版本可用于公开房间',
+      '启用并通过审核后，此版本可用于公开房间后续关闭不撤回历史版本的公开许可')
+    expected[5] = expected[5].replace('允许有读取权限的玩家复制此版本',
+      '同时开启公开读取并通过审核后，此版本可复制后续关闭不撤回历史版本的复制许可')
+  }
+  assert.deepEqual(after, expected, `${domain} migration UI, with only documented navigation/sharing additions`)
+}
 function check(name, value = true) {
   checks[name] = Boolean(value)
   writeBenchmarkResult(resultPath, result)
@@ -109,12 +137,14 @@ async function consoleCommand(command, expected) {
   await until(() => output.slice(start).includes(expected), expected)
 }
 async function command(bot, commandText, expected) {
+  await sleep(1100)
   const start = bot.messages.length
   bot.chat(`/genesis ${commandText}`)
   await until(() => bot.messages.slice(start).some(message => message.includes(expected)), expected)
 }
 async function open(bot, domain, reset = false) {
   if (bot.currentWindow) bot.closeWindow(bot.currentWindow)
+  await sleep(1100)
   const before = bot.windows
   bot.chat(`/genesis ${menus[domain][0]}${reset ? ' reset' : ''}`)
   await until(() => bot.windows > before && bot.currentWindow?.slots.some(item => item != null), `${domain} menu`)
@@ -232,6 +262,7 @@ async function equip(bot) {
   await click(bot, 15, '已装备协议芯片')
 }
 async function deliver(sequence) {
+  await sleep(1100)
   const start = bots[0].messages.length
   bots[1].chat(`/genesis protocol send ${names[0]} ${sequence}`)
   await until(() => bots[0].messages.slice(start).some(message => message.includes('收件箱新增 1 条')), 'durable inbox delivery')
@@ -239,6 +270,8 @@ async function deliver(sequence) {
 
 try {
   mkdirSync(data, { recursive: true })
+  mkdirSync(join(directory, 'checkpoints'))
+  mkdirSync(join(directory, 'legacy-playerdata'))
   writeBenchmarkResult(resultPath, result)
   copyFileSync(resolve(args.eula), join(directory, 'eula.txt'))
   for (const name of ['cache', 'libraries', 'versions']) cpSync(join(runtime, name), join(directory, name), { recursive: true })
@@ -269,10 +302,12 @@ try {
   await open(bots[1], 'laboratory')
   const legacyViews = {}
   for (const domain of Object.keys(domains)) { await open(owner, domain); legacyViews[domain] = view(owner) }
+  result.views.legacy = legacyViews
   await stopServer()
   check('legacy_plugin_did_not_create_atomic_records', !existsSync(join(data, 'player-state')))
   const playerdata = join(directory, 'world', 'playerdata')
   const legacyPlayerdata = owners.map(id => readFileSync(join(playerdata, `${id}.dat`)))
+  owners.forEach((id, index) => writeFileSync(join(directory, 'legacy-playerdata', `${id}.dat`), legacyPlayerdata[index]))
   const legacyNbt = nbt.simplify((await nbt.parse(legacyPlayerdata[0])).parsed).BukkitValues
   for (const [domain, keys] of Object.entries(domains)) {
     for (const key of keys) assert.ok(legacyNbt[`stargenesis:${key}`]?.length > 0, `Genuine legacy PDC ${key}`)
@@ -282,16 +317,20 @@ try {
 
   await startServer()
   owner = bots[0]
+  result.views.migrated = {}
   for (const [domain, keys] of Object.entries(domains)) {
     await open(owner, domain)
-    assert.deepEqual(view(owner), legacyViews[domain], `${domain} migration UI`)
+    result.views.migrated[domain] = view(owner)
     const fields = decodeRecord(domain)
     for (const key of keys) assert.deepEqual(fields[key], Buffer.from(legacyNbt[`stargenesis:${key}`]))
+    compareMigratedView(domain, legacyViews[domain], result.views.migrated[domain], fields)
     result.state[domain] = { migrated_sha256: stateHash(domain) }
+    capture('migrated', domain)
     check(`${domain}_migration_preserves_all_fields_and_ui`)
   }
   await open(bots[1], 'laboratory')
   const peerLaboratory = stateHash('laboratory', 1)
+  capture('migrated', 'laboratory', 1)
 
   await open(owner, 'laboratory')
   await failedWrite(owner, 'laboratory', 49, '实验室操作未保存', '实验步 2')
@@ -333,8 +372,10 @@ try {
   for (const domain of Object.keys(domains)) {
     await open(owner, domain); finalViews[domain] = view(owner)
     result.state[domain].committed_sha256 = stateHash(domain)
+    capture('committed', domain)
     check(`${domain}_retry_committed_new_state`, result.state[domain].committed_sha256 !== result.state[domain].migrated_sha256)
   }
+  result.views.committed = finalViews
   check('other_player_state_unchanged', peerLaboratory === stateHash('laboratory', 1))
   await stopServer(true)
   for (const [index, id] of owners.entries()) writeFileSync(join(playerdata, `${id}.dat`), legacyPlayerdata[index])
@@ -342,10 +383,13 @@ try {
     fileHash(join(playerdata, `${id}.dat`)) === result.legacy_playerdata_sha256[index]))
   await startServer()
   owner = bots[0]
+  result.views.recovered = {}
   for (const domain of Object.keys(domains)) {
     await open(owner, domain)
-    assert.deepEqual(view(owner), finalViews[domain], `${domain} recovered UI`)
+    result.views.recovered[domain] = view(owner)
+    assert.deepEqual(result.views.recovered[domain], finalViews[domain], `${domain} recovered UI`)
     check(`${domain}_recovered_after_sigkill_and_stale_pdc`, stateHash(domain) === result.state[domain].committed_sha256)
+    capture('recovered', domain)
   }
   // Storage corruption must block access and preserve the evidence, even with valid stale PDC present.
   owner.closeWindow(owner.currentWindow)
