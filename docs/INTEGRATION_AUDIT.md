@@ -26,7 +26,7 @@ StarCore 经机器现有 Git 认证只读取得；匿名 HTTP 404 不代表不�
 
 EventBus 同步在派发线程调用监听器并吞 listener Throwable；不得以事件名推断线程。模型生成不自动等于完整 AI 生物生成；引擎实例 int ID 不等于稳定 AgentId。
 
-当前 Maven 基线 Paper1.21.1，plugin.yml 无 Folia 支持声明；实际运行与AI使用 Bukkit scheduler。目标1.21.11需构建、spawn/动画/despawn/资源包与客户端验证。Folia 必须另行解决引擎线程约束；不能仅由 StarGenesis 调度器包装就宣称支持。
+原始审计的 Maven 基线为Paper1.21.1，plugin.yml无Folia支持声明；实际运行与AI使用Bukkit scheduler。后续固定源码加清理补丁已在Paper1.21.11验证目录与被动投影的创建/移动/销毁，具体工件见[兼容性矩阵](COMPATIBILITY_MATRIX.md)。动画、资源包外观与真人体验仍待验证。Folia必须另行解决引擎线程约束；不能仅由StarGenesis调度器包装就宣称支持。
 
 ## SenLuo / CraftEngine
 
