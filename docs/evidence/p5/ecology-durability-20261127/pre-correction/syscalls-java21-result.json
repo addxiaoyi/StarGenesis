@@ -1,0 +1,1406 @@
+{
+  "passed": false,
+  "started_at": 1795801943.3883257,
+  "commands": [
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-version"
+      ],
+      "stdout": "java-version.stdout",
+      "stderr": "java-version.stderr",
+      "pid": 3198750,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "--version"
+      ],
+      "stdout": "strace-version.stdout",
+      "stderr": "strace-version.stderr",
+      "pid": 3198843,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "-d",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes",
+        "/home/add/stargenesis/scripts/fixtures/EcologyStorageDurabilityProbe.java"
+      ],
+      "stdout": "compile.stdout",
+      "stderr": "compile.stderr",
+      "pid": 3198849,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-normal/plugin",
+        "false"
+      ],
+      "stdout": "save-normal-seed.stdout",
+      "stderr": "save-normal-seed.stderr",
+      "pid": 3199105,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "run",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-normal/plugin",
+        "true"
+      ],
+      "stdout": "save-normal.stdout",
+      "stderr": "save-normal.stderr",
+      "pid": 3199177,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-normal/plugin",
+        "true"
+      ],
+      "stdout": "save-normal-restart.stdout",
+      "stderr": "save-normal-restart.stderr",
+      "pid": 3199285,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-normal/plugin",
+        "false"
+      ],
+      "stdout": "create-normal-seed.stdout",
+      "stderr": "create-normal-seed.stderr",
+      "pid": 3199347,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "run",
+        "create",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-normal/plugin",
+        "true"
+      ],
+      "stdout": "create-normal.stdout",
+      "stderr": "create-normal.stderr",
+      "pid": 3199403,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "create",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-normal/plugin",
+        "true"
+      ],
+      "stdout": "create-normal-restart.stdout",
+      "stderr": "create-normal-restart.stderr",
+      "pid": 3199473,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-normal/plugin",
+        "false"
+      ],
+      "stdout": "roster-normal-seed.stdout",
+      "stderr": "roster-normal-seed.stderr",
+      "pid": 3199540,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "run",
+        "roster",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-normal/plugin",
+        "true"
+      ],
+      "stdout": "roster-normal.stdout",
+      "stderr": "roster-normal.stderr",
+      "pid": 3199572,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "roster",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-normal/plugin",
+        "true"
+      ],
+      "stdout": "roster-normal-restart.stdout",
+      "stderr": "roster-normal-restart.stderr",
+      "pid": 3199713,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-normal/plugin",
+        "false"
+      ],
+      "stdout": "delete-normal-seed.stdout",
+      "stderr": "delete-normal-seed.stderr",
+      "pid": 3199784,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "run",
+        "delete",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-normal/plugin",
+        "true"
+      ],
+      "stdout": "delete-normal.stdout",
+      "stderr": "delete-normal.stderr",
+      "pid": 3199844,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "delete",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-normal/plugin",
+        "true"
+      ],
+      "stdout": "delete-normal-restart.stdout",
+      "stderr": "delete-normal-restart.stderr",
+      "pid": 3199889,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/read-normal/plugin",
+        "false"
+      ],
+      "stdout": "read-normal-seed.stdout",
+      "stderr": "read-normal-seed.stderr",
+      "pid": 3199964,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/read-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "run",
+        "read",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/read-normal/plugin",
+        "true"
+      ],
+      "stdout": "read-normal.stdout",
+      "stderr": "read-normal.stderr",
+      "pid": 3199997,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/read-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "read",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/read-normal/plugin",
+        "true"
+      ],
+      "stdout": "read-normal-restart.stdout",
+      "stderr": "read-normal-restart.stderr",
+      "pid": 3200065,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-syscall/plugin",
+        "false"
+      ],
+      "stdout": "save-syscall-seed.stdout",
+      "stderr": "save-syscall-seed.stderr",
+      "pid": 3200171,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "fence",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-syscall/plugin",
+        "true"
+      ],
+      "stdout": "save-syscall.stdout",
+      "stderr": "save-syscall.stderr",
+      "pid": 3200235,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-syscall/plugin",
+        "false"
+      ],
+      "stdout": "save-syscall-restart.stdout",
+      "stderr": "save-syscall-restart.stderr",
+      "pid": 3200278,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-directory/plugin",
+        "false"
+      ],
+      "stdout": "save-directory-seed.stdout",
+      "stderr": "save-directory-seed.stderr",
+      "pid": 3200394,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=8",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "fence",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-directory/plugin",
+        "true"
+      ],
+      "stdout": "save-directory.stdout",
+      "stderr": "save-directory.stderr",
+      "pid": 3200422,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-directory/plugin",
+        "true"
+      ],
+      "stdout": "save-directory-restart.stdout",
+      "stderr": "save-directory-restart.stderr",
+      "pid": 3200489,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-syscall/plugin",
+        "false"
+      ],
+      "stdout": "create-syscall-seed.stdout",
+      "stderr": "create-syscall-seed.stderr",
+      "pid": 3200557,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "fence",
+        "create",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-syscall/plugin",
+        "true"
+      ],
+      "stdout": "create-syscall.stdout",
+      "stderr": "create-syscall.stderr",
+      "pid": 3200578,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "create",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-syscall/plugin",
+        "false"
+      ],
+      "stdout": "create-syscall-restart.stdout",
+      "stderr": "create-syscall-restart.stderr",
+      "pid": 3200643,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-directory/plugin",
+        "false"
+      ],
+      "stdout": "create-directory-seed.stdout",
+      "stderr": "create-directory-seed.stderr",
+      "pid": 3200691,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=8",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "fence",
+        "create",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-directory/plugin",
+        "true"
+      ],
+      "stdout": "create-directory.stdout",
+      "stderr": "create-directory.stderr",
+      "pid": 3200751,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "create",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-directory/plugin",
+        "true"
+      ],
+      "stdout": "create-directory-restart.stdout",
+      "stderr": "create-directory-restart.stderr",
+      "pid": 3200803,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-syscall/plugin",
+        "false"
+      ],
+      "stdout": "roster-syscall-seed.stdout",
+      "stderr": "roster-syscall-seed.stderr",
+      "pid": 3200848,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "fence",
+        "roster",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-syscall/plugin",
+        "true"
+      ],
+      "stdout": "roster-syscall.stdout",
+      "stderr": "roster-syscall.stderr",
+      "pid": 3200909,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "roster",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-syscall/plugin",
+        "false"
+      ],
+      "stdout": "roster-syscall-restart.stdout",
+      "stderr": "roster-syscall-restart.stderr",
+      "pid": 3200971,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-directory/plugin",
+        "false"
+      ],
+      "stdout": "roster-directory-seed.stdout",
+      "stderr": "roster-directory-seed.stderr",
+      "pid": 3201025,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=8",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "fence",
+        "roster",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-directory/plugin",
+        "true"
+      ],
+      "stdout": "roster-directory.stdout",
+      "stderr": "roster-directory.stderr",
+      "pid": 3201056,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "roster",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-directory/plugin",
+        "true"
+      ],
+      "stdout": "roster-directory-restart.stdout",
+      "stderr": "roster-directory-restart.stderr",
+      "pid": 3201117,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-syscall/plugin",
+        "false"
+      ],
+      "stdout": "delete-syscall-seed.stdout",
+      "stderr": "delete-syscall-seed.stderr",
+      "pid": 3201188,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-syscall.strace",
+        "-e",
+        "inject=unlink:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "fence",
+        "delete",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-syscall/plugin",
+        "true"
+      ],
+      "stdout": "delete-syscall.stdout",
+      "stderr": "delete-syscall.stderr",
+      "pid": 3201208,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "delete",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-syscall/plugin",
+        "false"
+      ],
+      "stdout": "delete-syscall-restart.stdout",
+      "stderr": "delete-syscall-restart.stderr",
+      "pid": 3201273,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-directory/plugin",
+        "false"
+      ],
+      "stdout": "delete-directory-seed.stdout",
+      "stderr": "delete-directory-seed.stderr",
+      "pid": 3201339,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=7",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "fence",
+        "delete",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-directory/plugin",
+        "true"
+      ],
+      "stdout": "delete-directory.stdout",
+      "stderr": "delete-directory.stderr",
+      "pid": 3201407,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "delete",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-directory/plugin",
+        "true"
+      ],
+      "stdout": "delete-directory-restart.stdout",
+      "stderr": "delete-directory-restart.stderr",
+      "pid": 3201470,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-precommit/plugin",
+        "false"
+      ],
+      "stdout": "save-precommit-seed.stdout",
+      "stderr": "save-precommit-seed.stderr",
+      "pid": 3201518,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-precommit.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=6",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "retry",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-precommit/plugin",
+        "true"
+      ],
+      "stdout": "save-precommit.stdout",
+      "stderr": "save-precommit.stderr",
+      "pid": 3201557,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-precommit-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-precommit/plugin",
+        "true"
+      ],
+      "stdout": "save-precommit-restart.stdout",
+      "stderr": "save-precommit-restart.stderr",
+      "pid": 3201594,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-file/plugin",
+        "false"
+      ],
+      "stdout": "save-file-seed.stdout",
+      "stderr": "save-file-seed.stderr",
+      "pid": 3201637,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-file.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=7",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "retry",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-file/plugin",
+        "true"
+      ],
+      "stdout": "save-file.stdout",
+      "stderr": "save-file.stderr",
+      "pid": 3201681,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-file-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-file/plugin",
+        "true"
+      ],
+      "stdout": "save-file-restart.stdout",
+      "stderr": "save-file-restart.stderr",
+      "pid": 3201712,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-unsupported/plugin",
+        "false"
+      ],
+      "stdout": "save-unsupported-seed.stdout",
+      "stderr": "save-unsupported-seed.stderr",
+      "pid": 3201753,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-unsupported.strace",
+        "-e",
+        "inject=rename:error=EXDEV:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "retry",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-unsupported/plugin",
+        "true"
+      ],
+      "stdout": "save-unsupported.stdout",
+      "stderr": "save-unsupported.stderr",
+      "pid": 3201791,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-unsupported-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "restart",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-unsupported/plugin",
+        "true"
+      ],
+      "stdout": "save-unsupported-restart.stdout",
+      "stderr": "save-unsupported-restart.stderr",
+      "pid": 3201843,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "seed",
+        "save",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/read-recovery/plugin",
+        "false"
+      ],
+      "stdout": "read-recovery-seed.stdout",
+      "stderr": "read-recovery-seed.stderr",
+      "pid": 3201889,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/read-recovery.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=4",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/ecology-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.EcologyStorageDurabilityProbe",
+        "read-retry",
+        "read",
+        "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/read-recovery/plugin",
+        "true"
+      ],
+      "stdout": "read-recovery.stdout",
+      "stderr": "read-recovery.stderr",
+      "pid": 3201949,
+      "returncode": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "save-normal",
+      "operation": "save",
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "70908553fcf4599bad6575946b0c15bf4f30b9411c0df571586c2fa443057855"
+      }
+    },
+    {
+      "name": "create-normal",
+      "operation": "create",
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000066.eco": "20870cf12c2bb9d60c9331fe1d0d9dc65df5ee0648e3c5c2ce72be36cc947b06",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "9e5611807530a14431df41a1e240ff34bac7738ff3063544023e4fd73f07ea05"
+      }
+    },
+    {
+      "name": "roster-normal",
+      "operation": "roster",
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "b0d0cf1bb37b47cb0c46d9d180d991d757d2885d8aac8def23965f8c8e4c760b"
+      }
+    },
+    {
+      "name": "delete-normal",
+      "operation": "delete",
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4"
+      }
+    },
+    {
+      "name": "read-normal",
+      "operation": "read",
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "9e5611807530a14431df41a1e240ff34bac7738ff3063544023e4fd73f07ea05"
+      }
+    },
+    {
+      "name": "save-syscall",
+      "operation": "save",
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-syscall/plugin/ecology-groups/ecology-group-v1-17481696978201696396.tmp",
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-syscall/plugin/ecology-groups/00000000-0000-0000-0000-000000000064.eco"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3200239 rename(\"/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-syscall/plugin/ecology-groups/ecology-group-v1-17481696978201696396.tmp\", \"/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-syscall/plugin/ecology-groups/00000000-0000-0000-0000-000000000064.eco\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "9e5611807530a14431df41a1e240ff34bac7738ff3063544023e4fd73f07ea05"
+      }
+    },
+    {
+      "name": "save-directory",
+      "operation": "save",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=8",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-directory/plugin/ecology-groups"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 8,
+        "line": "3200426 fsync(7</home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-directory/plugin/ecology-groups>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "70908553fcf4599bad6575946b0c15bf4f30b9411c0df571586c2fa443057855"
+      }
+    },
+    {
+      "name": "create-syscall",
+      "operation": "create",
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-syscall/plugin/ecology-groups/ecology-group-v1-18093406674828107130.tmp",
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-syscall/plugin/ecology-groups/00000000-0000-0000-0000-000000000066.eco"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3200582 rename(\"/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-syscall/plugin/ecology-groups/ecology-group-v1-18093406674828107130.tmp\", \"/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-syscall/plugin/ecology-groups/00000000-0000-0000-0000-000000000066.eco\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "9e5611807530a14431df41a1e240ff34bac7738ff3063544023e4fd73f07ea05"
+      }
+    },
+    {
+      "name": "create-directory",
+      "operation": "create",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=8",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-directory/plugin/ecology-groups"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 8,
+        "line": "3200755 fsync(7</home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/create-directory/plugin/ecology-groups>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000066.eco": "20870cf12c2bb9d60c9331fe1d0d9dc65df5ee0648e3c5c2ce72be36cc947b06",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "9e5611807530a14431df41a1e240ff34bac7738ff3063544023e4fd73f07ea05"
+      }
+    },
+    {
+      "name": "roster-syscall",
+      "operation": "roster",
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-syscall/plugin/ecology-groups/ecology-group-v1-8330008193381768646.tmp",
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-syscall/plugin/ecology-groups/00000000-0000-0000-0000-000000000064.eco"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3200913 rename(\"/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-syscall/plugin/ecology-groups/ecology-group-v1-8330008193381768646.tmp\", \"/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-syscall/plugin/ecology-groups/00000000-0000-0000-0000-000000000064.eco\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "9e5611807530a14431df41a1e240ff34bac7738ff3063544023e4fd73f07ea05"
+      }
+    },
+    {
+      "name": "roster-directory",
+      "operation": "roster",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=8",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-directory/plugin/ecology-groups"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 8,
+        "line": "3201060 fsync(7</home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/roster-directory/plugin/ecology-groups>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "b0d0cf1bb37b47cb0c46d9d180d991d757d2885d8aac8def23965f8c8e4c760b"
+      }
+    },
+    {
+      "name": "delete-syscall",
+      "operation": "delete",
+      "boundary": "syscall",
+      "injection": "unlink:error=EIO:when=1",
+      "injected": {
+        "syscall": "unlink",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-syscall/plugin/ecology-groups/00000000-0000-0000-0000-000000000064.eco"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3201212 unlink(\"/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-syscall/plugin/ecology-groups/00000000-0000-0000-0000-000000000064.eco\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "9e5611807530a14431df41a1e240ff34bac7738ff3063544023e4fd73f07ea05"
+      }
+    },
+    {
+      "name": "delete-directory",
+      "operation": "delete",
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=7",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-directory/plugin/ecology-groups"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 7,
+        "line": "3201411 fsync(7</home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/delete-directory/plugin/ecology-groups>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4"
+      }
+    },
+    {
+      "name": "save-precommit",
+      "operation": "save",
+      "boundary": "precommit",
+      "injection": "fsync:error=EIO:when=6",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-precommit/plugin/ecology-groups"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 6,
+        "line": "3201561 fsync(7</home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-precommit/plugin/ecology-groups>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "70908553fcf4599bad6575946b0c15bf4f30b9411c0df571586c2fa443057855"
+      }
+    },
+    {
+      "name": "save-file",
+      "operation": "save",
+      "boundary": "file",
+      "injection": "fsync:error=EIO:when=7",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-file/plugin/ecology-groups/ecology-group-v1-10114894631057147410.tmp"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 7,
+        "line": "3201685 fsync(7</home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-file/plugin/ecology-groups/ecology-group-v1-10114894631057147410.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "70908553fcf4599bad6575946b0c15bf4f30b9411c0df571586c2fa443057855"
+      }
+    },
+    {
+      "name": "save-unsupported",
+      "operation": "save",
+      "boundary": "unsupported",
+      "injection": "rename:error=EXDEV:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-unsupported/plugin/ecology-groups/ecology-group-v1-15505807270027874790.tmp",
+          "/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-unsupported/plugin/ecology-groups/00000000-0000-0000-0000-000000000064.eco"
+        ],
+        "status": "-1 EXDEV (Invalid cross-device link) (INJECTED)",
+        "ordinal": 1,
+        "line": "3201795 rename(\"/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-unsupported/plugin/ecology-groups/ecology-group-v1-15505807270027874790.tmp\", \"/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/save-unsupported/plugin/ecology-groups/00000000-0000-0000-0000-000000000064.eco\") = -1 EXDEV (Invalid cross-device link) (INJECTED)"
+      },
+      "passed": true,
+      "visible": {
+        "ecology-groups/00000000-0000-0000-0000-000000000065.eco": "bc54d32ea08e4b8e53ada5677cef30992d5f5a590e47e15367e2f1359acde7f4",
+        "ecology-groups/00000000-0000-0000-0000-000000000064.eco": "70908553fcf4599bad6575946b0c15bf4f30b9411c0df571586c2fa443057855"
+      }
+    }
+  ],
+  "plugin_sha256": "2160ee7eec25a9ba593190bee6da052f94718d2cdb6b1f9be2d43dcaaf4d7c0e",
+  "script_sha256": "f2c60fcde0a8b32cc320e1bc114dcb50146d6fd1b883b23ff36cb38eb9ecead1",
+  "fixture_sha256": "92a316159c01d882db37638cfdb35983ddb2954edf98654713f08c619178b0ad",
+  "trace_parser_sha256": "dee91f8030a3dcd85bf2aff65046f7bae34528d9d3b236245ff1e918b4f77569",
+  "scope": "Packaged shared ecology store and cached command service in owned Linux JVMs. Native syscall failures, exact records and restart recovery; no Minecraft UI, physical power loss, performance or non-POSIX guarantee.",
+  "error": "ValueError(\"'/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/read-normal' is not in the subpath of '/home/add/stargenesis/.work/ecology-storage-durability-20261127/syscalls-java21/read-normal/plugin'\")",
+  "finished_at": 1795801955.4989183
+}

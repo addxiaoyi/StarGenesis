@@ -1,0 +1,468 @@
+{
+  "phase": "P5 shared ecology commit recovery and stale step guards",
+  "kind": "paper",
+  "lifecycle": "completed",
+  "passed": true,
+  "started_at": "2026-11-27T17:52:22.462Z",
+  "checks": {
+    "players_are_not_operators": true,
+    "uuid_roster_and_v4_checkpoint_persist": true,
+    "storage_directory_readable_link_rejects_mutations": true,
+    "storage_directory_readable_link_cached_state_and_roster_preserved": true,
+    "storage_directory_readable_link_target_bytes_preserved": true,
+    "storage_directory_dangling_link_rejects_mutations": true,
+    "storage_directory_dangling_link_cached_state_and_roster_preserved": true,
+    "storage_directory_dangling_link_target_bytes_preserved": true,
+    "storage_record_readable_link_rejects_mutations": true,
+    "storage_record_readable_link_cached_state_and_roster_preserved": true,
+    "storage_record_readable_link_target_bytes_preserved": true,
+    "storage_record_dangling_link_rejects_mutations": true,
+    "storage_record_dangling_link_cached_state_and_roster_preserved": true,
+    "storage_record_dangling_link_target_bytes_preserved": true,
+    "storage_directory_permission_failure_rejects_startup": true,
+    "storage_record_permission_failure_rejects_startup": true,
+    "storage_directory_readable_link_rejects_startup": true,
+    "storage_directory_dangling_link_rejects_startup": true,
+    "storage_record_readable_link_rejects_startup": true,
+    "storage_record_dangling_link_rejects_startup": true,
+    "storage_repairs_restore_exact_checkpoint": true,
+    "guest_cannot_read": true,
+    "guest_cannot_step": true,
+    "member_cannot_invite": true,
+    "member_cannot_remove": true,
+    "member_cannot_disband": true,
+    "owner_cannot_leave": true,
+    "owner_cannot_remove_self": true,
+    "missing_tick_rejected": true,
+    "negative_tick_rejected": true,
+    "overflow_tick_rejected": true,
+    "future_tick_rejected": true,
+    "ecology_mixed_entries_bounded_before_scheduling": true,
+    "ecology_other_actor_progress_and_permits_released": true,
+    "ecology_local_command_rejected_without_mutation": true,
+    "ecology_menu_open_reports_backpressure": true,
+    "ecology_other_member_query_during_overload": true,
+    "ecology_busy_menu_unlocked_after_rejected_refresh": true,
+    "ecology_same_menu_commits_after_quota_release": true,
+    "stale_member_menu_does_not_advance": true,
+    "refreshed_member_menu_advances_once": true,
+    "failed_create_keeps_existing_state": true,
+    "failed_create_does_not_leave_a_group_file": true,
+    "failed_create_not_visible_in_memory": true,
+    "failed_add_preserves_roster": true,
+    "failed_add_does_not_grant_access": true,
+    "failed_remove_preserves_roster": true,
+    "failed_leave_preserves_roster": true,
+    "failed_roster_changes_preserve_member_access": true,
+    "failed_disband_preserves_group": true,
+    "sustained_write_failures_preserve_exact_checkpoint": true,
+    "sustained_write_failures_preserve_visible_tick": true,
+    "all_clients_online_at_crash_8": true,
+    "failed_steps_and_roster_changes_survive_crash_without_advancement": true,
+    "fault_still_active_after_restart": true,
+    "same_tick_retry_commits_after_repair": true,
+    "committed_tick_retry_cannot_advance": true,
+    "all_clients_online_at_crash_9": true,
+    "committed_step_survives_crash_before_using_response": true,
+    "replay_after_crash_does_not_advance": true,
+    "roster_change_preserves_ecology": true,
+    "all_clients_online_at_crash_10": true,
+    "roster_removal_survives_crash": true,
+    "removed_member_cannot_read_after_restart": true,
+    "removed_member_cannot_step_after_restart": true,
+    "owner_can_restore_member_access": true,
+    "alternating_members_and_replays_advance_exactly_twelve_steps": true,
+    "successful_leave_revokes_access": true,
+    "failed_delete_preserves_group_after_restarts": true,
+    "unsearchable_directory_does_not_fake_successful_deletion": true,
+    "delete_retry_removes_file": true,
+    "all_clients_online_at_crash_11": true,
+    "deleted_group_stays_deleted_after_crash": true,
+    "no_temporary_files_left": true,
+    "real_settlement_disabled": true,
+    "expected_lifecycles_completed": true
+  },
+  "lifecycles": [
+    {
+      "pid": 3198958,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {
+        "SgEcoOwner": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgEcoMember": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgEcoGuest": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 3205282,
+      "ready": false,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {},
+      "plugin_rejected": true
+    },
+    {
+      "pid": 3205510,
+      "ready": false,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {},
+      "plugin_rejected": true
+    },
+    {
+      "pid": 3205766,
+      "ready": false,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {},
+      "plugin_rejected": true
+    },
+    {
+      "pid": 3206126,
+      "ready": false,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {},
+      "plugin_rejected": true
+    },
+    {
+      "pid": 3207076,
+      "ready": false,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {},
+      "plugin_rejected": true
+    },
+    {
+      "pid": 3208280,
+      "ready": false,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {},
+      "plugin_rejected": true
+    },
+    {
+      "pid": 3209201,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "clients": {
+        "SgEcoOwner": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgEcoMember": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgEcoGuest": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 3222121,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "clients": {
+        "SgEcoOwner": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgEcoMember": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgEcoGuest": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 3222420,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "clients": {
+        "SgEcoOwner": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgEcoMember": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgEcoGuest": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 3222631,
+      "ready": true,
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "clients": {
+        "SgEcoOwner": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgEcoMember": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        },
+        "SgEcoGuest": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "socketClosed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pid": 3223378,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {
+        "SgEcoOwner": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgEcoMember": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgEcoGuest": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "plugin_sha256": "2160ee7eec25a9ba593190bee6da052f94718d2cdb6b1f9be2d43dcaaf4d7c0e",
+  "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "script_sha256": "82e912b660fe53df1410660ced65781269b44b1f0058b9c07cf2eb9c8bda56b6",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "players": [
+    "d39c29c9-f510-3123-901a-68124331b24e",
+    "f664394f-562b-36bf-aa80-b57751f6aedf",
+    "043f8d69-0ee6-397d-961a-d41bbc00d112"
+  ],
+  "checkpoints": {
+    "initial": {
+      "file_sha256": "c7d671da557781dad1c7ea786244a1f5ca416646f32ea284e2057a61d13128c2",
+      "ecology_sha256": "19aba59682ac4372eb8e70993d4f5348de1922d5d28fa1cecae20d808fc780a9",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ],
+      "tick": 0,
+      "state_hash": "e48a569546a60dfcfb6b84a4402676728ea9f18330b1cd38de27c024996e5a82"
+    },
+    "storage_after_live_faults": {
+      "file_sha256": "c7d671da557781dad1c7ea786244a1f5ca416646f32ea284e2057a61d13128c2",
+      "ecology_sha256": "19aba59682ac4372eb8e70993d4f5348de1922d5d28fa1cecae20d808fc780a9",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ],
+      "tick": 0,
+      "state_hash": "e48a569546a60dfcfb6b84a4402676728ea9f18330b1cd38de27c024996e5a82"
+    },
+    "storage_after_startup_faults": {
+      "file_sha256": "c7d671da557781dad1c7ea786244a1f5ca416646f32ea284e2057a61d13128c2",
+      "ecology_sha256": "19aba59682ac4372eb8e70993d4f5348de1922d5d28fa1cecae20d808fc780a9",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ],
+      "tick": 0,
+      "state_hash": "e48a569546a60dfcfb6b84a4402676728ea9f18330b1cd38de27c024996e5a82"
+    },
+    "first_menu_step": {
+      "file_sha256": "8a071254851650d67bebd0468b84f53d4468fa7f2fef25f5f6b118d59df96e72",
+      "ecology_sha256": "509d5f87eceedcc1697de13c50eb2419cf0ef03675b8b4823a529728381625a2",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ],
+      "tick": 1,
+      "state_hash": "fa3fcfcb57838a55a919d07ba5fe6bfaa9084c86ca510aa671201978384479eb"
+    },
+    "before_write_fault": {
+      "file_sha256": "cda0088852cbdd17dc9d4479161b2c3726ab0262c8524672bdb7c3d3f5fea993",
+      "ecology_sha256": "15ee6164efa90e4f9119db771d99a110403b46c3a6adc447ab83c70c7154beea",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ],
+      "tick": 2,
+      "state_hash": "179eea582b36e0f7c754222d930ccd936c663da16b53cb3de95018e2f3cad615"
+    },
+    "recovered_step": {
+      "file_sha256": "06ca0b145fecfc745423f53704366a26043a742cf53cf339427f277df4335cab",
+      "ecology_sha256": "eadb923c8bc48f633e5f72a7fbfef61ec6647dd0e886b17cee2d387d5d122b22",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ],
+      "tick": 3,
+      "state_hash": "33377d653ca13801bb719bb69f901e240951b828d996073c91c26e0a8cb47281"
+    },
+    "before_response_reconciliation": {
+      "file_sha256": "94c0f938a410f58a6d5a5ded6f1447a9f5cdb10f0f027f0d29c6244122db1ab4",
+      "ecology_sha256": "f06a4fcceaea5e43a7c71d4a82efa1304d7cf57560355463dfa17ba9b27ce12e",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ]
+    },
+    "response_reconciled": {
+      "file_sha256": "94c0f938a410f58a6d5a5ded6f1447a9f5cdb10f0f027f0d29c6244122db1ab4",
+      "ecology_sha256": "f06a4fcceaea5e43a7c71d4a82efa1304d7cf57560355463dfa17ba9b27ce12e",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ],
+      "tick": 4,
+      "state_hash": "f768cc4100423611248420c152de3ca6187a24c134d00744644cd90892277ae1"
+    },
+    "member_removed": {
+      "file_sha256": "0136fec70c60fceec74f69a5df901b3046de7a33ae6d253b787996ef7844cba2",
+      "ecology_sha256": "f06a4fcceaea5e43a7c71d4a82efa1304d7cf57560355463dfa17ba9b27ce12e",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e"
+      ],
+      "tick": 4,
+      "state_hash": "f768cc4100423611248420c152de3ca6187a24c134d00744644cd90892277ae1"
+    },
+    "final_steps": {
+      "file_sha256": "2630a0fd37b67afd3c8afbe8be69fe9f5142f15ef4175cd1c266bbc0867f4020",
+      "ecology_sha256": "a67a45521b7f44740a8ce32d86cf35c14f7ee3da04ad8c3be6921235e5c56f8e",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ],
+      "tick": 16,
+      "state_hash": "926551b71ca93a583a279edf348286a78fb863473fde4384d500a9a38a06693b"
+    }
+  },
+  "storage_access_checks": true,
+  "requested_fault_seconds": 180,
+  "scope": "Three non-OP offline Minecraft clients on a shared local host. Real commands and Inventory exercise membership, concurrent stale views and step guards. Sustained POSIX directory write denial covers creation, roster, steps and deletion. Four SIGKILLs target only the owned JVM. No human, machine power-loss, isolated-performance or long-term durability acceptance. Console-only trusted admission diagnostics mix command/menu calls and hold production actor quotas; real client commands and Inventory clicks verify rejection and continued interaction. Not a network flood.",
+  "admission_fixture": {
+    "jar_sha256": "d0dba0d095309f3440c01612e374651467b3174cb48e8fd91cdc38d5fc633124",
+    "sources": {
+      "ArenaInputFixture.java": "93790403a660b060a2175d5e45a5958f2045db4e6d61f7b074765f2e23a36732",
+      "plugin.yml": "4529ec202a47138c6f2df1e767ee40366021a9c652349741294bb97c57c529a2"
+    }
+  },
+  "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+  "group_id": "8b1831e8-a094-4f70-8d7f-469618243851",
+  "input_admission": {
+    "actor_id": "d39c29c9-f510-3123-901a-68124331b24e",
+    "other_actor_id": "f664394f-562b-36bf-aa80-b57751f6aedf",
+    "attempts": 2000,
+    "first_actor_pending": 4,
+    "total_pending_with_other_actor": 5,
+    "rejected": 1996,
+    "completed_after_drain": 5,
+    "checkpoint_before": "c7d671da557781dad1c7ea786244a1f5ca416646f32ea284e2057a61d13128c2",
+    "checkpoint_after_rejections": "c7d671da557781dad1c7ea786244a1f5ca416646f32ea284e2057a61d13128c2",
+    "rejected_clicks": 2
+  },
+  "sustained_fault": {
+    "started_at": "2026-11-27T17:54:24.100Z",
+    "attempts": 227,
+    "elapsed_seconds": 179.576,
+    "failed_commits_logged": 227
+  },
+  "completed_at": "2026-11-27T17:58:23.541Z",
+  "server_log_sha256": "cfe673b3f5b7fd567987350f4a824baf25bbc6598b142382b3fef6c213f684d4",
+  "command_log_sha256": "ad5b09a9ee89c8bcb5d007f4e288bd019c968b7bf8edad054e87b5a1750eaa68"
+}
