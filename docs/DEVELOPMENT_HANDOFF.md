@@ -83,7 +83,7 @@ Java 25 实服补充工作目录 `.work/settlement-async-java25-20261127` 已结
 
 以下仍绑定上述 `517c602` 构件，不能转授后台执行构件。不要重复启动。
 
-- `.work/durable-candidate-benchmarks-20261127`：协调器 PID `3388545`，会话 `32192`，`sequence.json` 和 `sequence-worker.log`；18:52:08 UTC 启动。按 Paper 默认、Folia 默认、Paper reserve20、Folia reserve20 串行各 1,800 秒，四离线工厂客户端、GC 日志和 72,000 模拟 tick。Paper/Folia 默认均已完成且独立审计一致：各 119 常规/30 堆样本，定期采样门通过，堆峰值 466.24/470.36 MiB；GC 记录峰值 485/484 MiB，补充堆检查均不通过。19:52 UTC 自动接续 Paper reserve20。共享主机同期回归、诊断和已完成发布演练的重叠记录保留。
+- `.work/durable-candidate-benchmarks-20261127`：协调器 PID `3388545`，会话 `32192`，`sequence.json` 和 `sequence-worker.log`；18:52:08 UTC 启动。按 Paper 默认、Folia 默认、Paper reserve20、Folia reserve20 串行各 1,800 秒，四离线工厂客户端、GC 日志和 72,000 模拟 tick。Paper/Folia 默认均已完成且独立审计一致：各 119 常规/30 堆样本，定期采样门通过，堆峰值 466.24/470.36 MiB；GC 记录峰值 485/484 MiB，补充堆检查均不通过。Paper reserve20 于 20:22:44 UTC 完成且独立审计一致，各 119 常规/30 堆样本，定期门与补充堆检查均通过；堆峰值 428.35 MiB、GC 峰值 434 MiB、TPS P50 20、采样 tick P95 的 P95 8.1 ms。worker `3495541` 与 JVM `3495568` 已退出。Folia reserve20 自动接续，worker PID `3539325`，以 `folia-reserve20.json` 查询当前 JVM/进度。共享主机同期回归、诊断、发布演练和新候选打包的重叠记录保留。
 
 性能归档协调器会话 `67076` / PID `3445276`，状态 `.work/durable-candidate-benchmarks-20261127/finalization.json`；只在原四组队列完成且协调器退出后归档、绘图及迁移审计，预定 `docs/evidence/p11/durable-candidate-benchmarks-20261127.json` 及同名 `-audit.json`。等待期间不重建或修改冻结构件。
 
