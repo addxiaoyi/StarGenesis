@@ -1,7 +1,8 @@
-"""Trace a maximum-size settlement review scan on an owned Paper/Folia server.
+"""Trace a full settlement review directory on an owned Paper/Folia server.
 
-Uses the retained StorageLatencyProbe fixture archive. This is a traced, shared-host
-thread-dispatch diagnostic, not a throughput benchmark or the P11 performance gate.
+Uses retained 38,529-byte StorageLatencyProbe decisions with maximum transfer plans
+and fixed review metadata. This is a traced, shared-host thread-dispatch diagnostic,
+not a throughput benchmark or the P11 performance gate.
 """
 from __future__ import annotations
 
@@ -41,7 +42,7 @@ def main() -> None:
               'started_at_epoch': time.time(), 'plugin_sha256': sha(args.plugin_jar),
               'server_sha256': sha(args.server_jar), 'script_sha256': sha(Path(__file__)),
               'fixture_archive_sha256': sha(args.fixture_zip), 'queries': [],
-              'scope': 'Linux openat tracing of five complete scans with synthetic maximum-size decisions. '
+              'scope': 'Linux openat tracing of five complete scans with synthetic 38,529-byte decisions. '
                        'Shared host, no players or provider; traced latency is diagnostic only.'}
 
     def save():
