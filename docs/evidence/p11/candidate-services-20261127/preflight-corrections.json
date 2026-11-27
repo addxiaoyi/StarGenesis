@@ -1,0 +1,17 @@
+{
+  "scope": "Preparation only; no test servers were launched before correction.",
+  "observed_failures": [
+    {
+      "candidate": "stargenesis-api/target/stargenesis-api-4.0.0-SNAPSHOT.jar",
+      "failure": "18 core API classes present; two differ from the frozen Java21 plugin (EventRecord and StepInput$Command). This is not the extension SDK."
+    },
+    {
+      "candidate": ".work/review-storage-paths-sdk-java21.jar",
+      "failure": "Compared its 29 integration classes to 18 core API classes, an incorrect namespace comparison."
+    }
+  ],
+  "resolution": "Use the IntegrationExtension SDK stargenesis-integrations; all 29 classes are identical to the frozen plugin. No production rebuild or change.",
+  "sdk_source": ".work/review-storage-paths-sdk-java21.jar",
+  "sdk_sha256": "de9dcb58d2f62f5f86a0f26a89751007c69844f7ae8388bd5c2e3ebe67475f35",
+  "note": "This records observed preflight assertions and corrected inspection; no original raw preflight log was saved."
+}

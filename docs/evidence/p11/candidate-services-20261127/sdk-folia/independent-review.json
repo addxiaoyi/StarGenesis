@@ -1,0 +1,448 @@
+{
+  "mode": "sdk",
+  "kind": "folia",
+  "consistent": true,
+  "checks": 117,
+  "lifecycles": 17,
+  "clean_exits": 17,
+  "intentional_sigkills": 0,
+  "decoded": {
+    "cases": 17,
+    "histories": {
+      "disabled": {
+        "stats": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "capability_reasons": [],
+        "service_mutations": [],
+        "final_callbacks": [
+          0,
+          0,
+          0
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "wrong-hash": {
+        "stats": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "ADAPTER_NOT_VERIFIED"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          0,
+          0,
+          0
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "wrong-version": {
+        "stats": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "VERSION_NOT_AUDITED"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          0,
+          0,
+          0
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "wrong-api": {
+        "stats": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "ADAPTER_NOT_VERIFIED"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          0,
+          0,
+          0
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "wrong-id": {
+        "stats": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "ADAPTER_NOT_VERIFIED"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          0,
+          0,
+          0
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "duplicate": {
+        "stats": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "ADAPTER_NOT_VERIFIED"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          0,
+          0,
+          0
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "throw-adapter": {
+        "stats": [
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "ADAPTER_NOT_VERIFIED"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          1,
+          0,
+          0
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "throw-verify": {
+        "stats": [
+          [
+            1,
+            1,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "ADAPTER_FAILED:IllegalStateException"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          1,
+          1,
+          1
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "overclaim": {
+        "stats": [
+          [
+            1,
+            1,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "UNDECLARED_CAPABILITY_REJECTED"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          1,
+          1,
+          1
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "normal": {
+        "stats": [
+          [
+            1,
+            1,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "ACTIVE",
+          "PLUGIN_DISABLED"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          1,
+          1,
+          1
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "throw-close": {
+        "stats": [
+          [
+            1,
+            1,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "ACTIVE",
+          "PLUGIN_DISABLED"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          1,
+          1,
+          1
+        ],
+        "reported_cleanup_errors": 1
+      },
+      "late-register": {
+        "stats": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            2,
+            1
+          ]
+        ],
+        "capability_reasons": [
+          "ADAPTER_NOT_VERIFIED",
+          "ACTIVE",
+          "ADAPTER_NOT_VERIFIED",
+          "ACTIVE"
+        ],
+        "service_mutations": [
+          "register",
+          "unregister",
+          "register"
+        ],
+        "final_callbacks": [
+          2,
+          2,
+          2
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "dynamic-duplicate": {
+        "stats": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            2,
+            1
+          ]
+        ],
+        "capability_reasons": [
+          "ACTIVE",
+          "ADAPTER_NOT_VERIFIED",
+          "ADAPTER_NOT_VERIFIED",
+          "ACTIVE"
+        ],
+        "service_mutations": [
+          "register",
+          "unregister",
+          "register"
+        ],
+        "final_callbacks": [
+          2,
+          2,
+          2
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "dynamic-replacement": {
+        "stats": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            2,
+            1
+          ],
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            3,
+            3,
+            2
+          ]
+        ],
+        "capability_reasons": [
+          "ACTIVE",
+          "ACTIVE",
+          "ADAPTER_NOT_VERIFIED",
+          "ACTIVE"
+        ],
+        "service_mutations": [
+          "replace",
+          "unregister",
+          "register"
+        ],
+        "final_callbacks": [
+          3,
+          3,
+          3
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "dynamic-limit": {
+        "stats": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            2,
+            1
+          ]
+        ],
+        "capability_reasons": [
+          "ACTIVE",
+          "ADAPTER_NOT_VERIFIED",
+          "ADAPTER_NOT_VERIFIED",
+          "ACTIVE"
+        ],
+        "service_mutations": [
+          "overflow",
+          "unregister",
+          "register"
+        ],
+        "final_callbacks": [
+          2,
+          2,
+          2
+        ],
+        "reported_cleanup_errors": 0
+      },
+      "throw-close-service": {
+        "stats": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            2,
+            1
+          ]
+        ],
+        "capability_reasons": [
+          "ACTIVE",
+          "ADAPTER_NOT_VERIFIED",
+          "ACTIVE"
+        ],
+        "service_mutations": [
+          "unregister",
+          "register"
+        ],
+        "final_callbacks": [
+          2,
+          2,
+          2
+        ],
+        "reported_cleanup_errors": 2
+      },
+      "normal-after-restarts": {
+        "stats": [
+          [
+            1,
+            1,
+            0
+          ]
+        ],
+        "capability_reasons": [
+          "ACTIVE"
+        ],
+        "service_mutations": [],
+        "final_callbacks": [
+          1,
+          1,
+          1
+        ],
+        "reported_cleanup_errors": 0
+      }
+    },
+    "stats_observations": 31,
+    "capability_observations": 32,
+    "callback_totals": {
+      "created": 17,
+      "verified": 16,
+      "closed": 16
+    },
+    "scope": "Original console logs and trusted synthetic provider counters; no independent publisher, sandbox, real settlement or human acceptance."
+  }
+}

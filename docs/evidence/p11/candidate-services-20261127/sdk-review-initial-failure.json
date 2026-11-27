@@ -1,0 +1,7 @@
+{
+  "stage": "Reviewer development against historical SDK logs; current runtimes unaffected.",
+  "assertion": "sourceRevision must equal the actual provider artifact hash in every queried status",
+  "observed": "The deliberate wrong-hash grant reports the configured zero digest.",
+  "correction": "Require 64 zeroes only in the deliberate wrong-hash case, and the real provider digest elsewhere.",
+  "additional_historical_folia_finding": "After explicit plugin disable, Folia can publish the preceding service-revocation status ADAPTER_NOT_VERIFIED instead of PLUGIN_DISABLED. Both must report fixture.read=false and api/paperVerified=false; the original runtime contract checks withdrawal, not exact disabled reason."
+}

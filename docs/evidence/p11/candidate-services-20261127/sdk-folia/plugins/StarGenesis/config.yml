@@ -1,0 +1,48 @@
+config-version: 1
+# Logical step duration. This is not a guarantee of server tick time.
+simulation:
+  step-duration-millis: 100
+  nodes-per-agent-step: 128
+  max-agents: 16
+  path-requests-per-step: 8
+  max-steps: 3000
+  sensor-radius: 16
+  messages-per-step: 64
+# P0 never moves real items or money, even if third-party plugins are installed.
+integrations:
+  allow-real-settlement: false
+  extensions:
+    enabled: true
+    providers:
+      - id: extension.fixture
+        plugin: SgSdkFixture
+        version: '1.0.0'
+        sha256: '5f88611ac8c5e321a2921f79d5ee0a675fcc767da64b2454ecbd2fc59d1ef73b'
+        capabilities:
+          - fixture.read
+protocol-relay:
+  enabled: false
+  server-id: ''
+  peers: {}
+factory-relay:
+  enabled: false
+arena-relay:
+  enabled: false
+  # Set the same trusted server ID on every backend to use one network-wide room authority.
+  # Empty preserves independent per-server rooms. Gateways cannot host local rooms.
+  authority-server: ''
+arena-cluster:
+  # Optional etcd quorum replication and automatic room-server takeover. See docs/ARENA_CLUSTER.md.
+  # All members need both relays, pairwise peer keys, an empty static authority and no local rooms.
+  enabled: false
+  network-id: ''
+  # Pin the decimal etcd cluster ID reported by its v3 API; quote it to preserve all 64 bits.
+  etcd-cluster-id: ''
+  endpoints: []
+  members: []
+  # Test environments only: when true, endpoints must use literal HTTP loopback addresses.
+  allow-insecure-loopback: false
+  tls:
+    key-store: ''
+    trust-store: ''
+    password-env: ''
