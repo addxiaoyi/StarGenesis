@@ -53,7 +53,7 @@ Paper使用JVM分片锁和文件锁；异常和进程退出释放锁。相同sag
 
 ## 显式复核与对账
 
-`SettlementReviewCoordinator.reconcile`提供可测试的复核协议，当前没有注册玩家/OP命令或生产授权adapter。调用方提交review UUID、saga UUID、独立审核员UUID、预期revision和1–256字符case reference，不提交想要的资产结果。买方、卖方和原actor不能审核本交易；独立的`SettlementReviewAuthorizer`必须按实际部署策略授权，并返回绑定本次审核的policy/evidence ID。交易原permit保持不变，旧交易授权过期不阻止查询历史事实。
+`SettlementReviewCoordinator.reconcile`提供可测试的复核协议，当前没有注册执行复核的玩家/OP命令或生产授权adapter；下述诊断命令只读取已有记录。调用方提交review UUID、saga UUID、独立审核员UUID、预期revision和1–256字符case reference，不提交想要的资产结果。买方、卖方和原actor不能审核本交易；独立的`SettlementReviewAuthorizer`必须按实际部署策略授权，并返回绑定本次审核的policy/evidence ID。交易原permit保持不变，旧交易授权过期不阻止查询历史事实。
 
 整个复核在相同saga的JVM/OS排他锁内完成。先核对身份、revision、历史预算及原始绑定，再核对审核授权，并以原有完整payload和幂等key查询付款、交付、退款。复核不调用`apply`。只有以下一致组合能够离开MANUAL_REVIEW：
 
@@ -70,7 +70,26 @@ Paper使用JVM分片锁和文件锁；异常和进程退出释放锁。相同sag
 
 记录中的provider evidence是adapter的能力声明，审核授权证据由部署策略提供；它们都不是provider签署的逐笔收据，也不独立证明真实资产变化。磁盘历史进行结构、身份、状态和顺序校验，不是对恶意文件重写的数字签名证明。生产启用仍需要实际provider审计、审核权限接入、操作入口及运营流程验收。
 
+## 已保存记录的诊断命令
+
+`/genesis settlement`注册以下只读入口，使用`stargenesis.settlement.inspect`权限，默认仅OP；控制台及明确取得该权限的玩家可用。每次命令和补全都重新检查权限，拒绝或参数无效时不读盘。补全只提供命令词及页码，不枚举交易或审核ID。
+
+| 命令 | 输出 |
+|---|---|
+| `status` | 当前执行入口关闭，可查看持久记录 |
+| `inspect <saga-uuid>` | 同一快照的状态、revision、交易双方、数量、request hash、审核数量和原始资产/历史绑定 |
+| `reviews <saga-uuid> [1-4]` | 每页4条审核，最多16条，显示审核人、前后revision、结果与case reference |
+| `review <saga-uuid> <review-uuid>` | 指定审核的授权证据、provider声明、已知操作和三阶段历史观察结果 |
+
+记录来自`plugins/StarGenesis/settlements/<完整UUID>.settlement.json`。仓库在插件初始化时创建目录；查询不存在的UUID不会创建交易、锁或临时文件。`FileSettlementSagaRepository.inspect`只打开一次有界文件，把已有完整性检查通过的状态、审核和绑定一起返回。合作写入者以原子替换发布时，诊断返回读取到的整份旧或新记录，不混合三个单独getter的版本；它不等待操作锁，也不证明在途资产操作已完成。根目录被移除或替换为非目录、记录超64 KiB、身份/历史/JSON校验失败时报告不可读，不输出半份结果。
+
+schema-v1/v2没有原始绑定，显示`UNBOUND_LEGACY`并保持原字节；v3显示`RECORDED`，表示已记录声明，不代表当前provider已认证或可恢复。所有结果注明是持久快照、未查询外部资产。命令没有begin、advance、reconcile、退款、迁移或绑定写入路径；查看审核记录不授予审核权限，真实交易启用条件保持原合同。
+
+case、reason和证据文本按160个Unicode码点截断，控制字符、格式控制符和Minecraft颜色前缀转为空格；每次响应最多9行，审核分页最多5行。读取与格式化失败使用固定提示，不泄漏解析器错误或本地路径。文件读取仍同步且没有磁盘时延硬上限，64 KiB与输出限制不是性能验收。
+
 ## 可执行验证与剩余验收
+
+2026-11-27诊断入口新增20项单元测试：控制器直接接收`CommandSender`代理验证权限、分页、参数和文本边界，真实文件验证v1/v2/v3读兼容、16条历史、持锁时读取、读取后原子替换和无写入副作用。119项结算定向测试通过；最终Java21/25各743项五基础模块测试、95份报告通过，失败/错误/跳过均为0。日志兼容调整前的Java21结果也保留，最终两个JDK的源码输入一致。完整日志、源码、报告和边界检查见[诊断开发证据](evidence/p9/diagnostics/summary.json)。插件注册与命令路由经过编译，本批未在Paper/Folia执行新命令，也未构建候选包或验证真实资产。
 
 单元测试覆盖付款/交付在途时的过期恢复、同请求并发begin、其他saga推进、真实文件写盘失败后付款/交付/补偿重试，以及旧v1已付款记录恢复。provider为内存测试替身，不是真实资产验收。
 

@@ -19,7 +19,7 @@
 | P6 | 实现已落地，阶段门未通过 | Paper/Folia 既有客户端流程验证 compensation、退款、escrow 释放和 replay；新增独立场次、退出重组、活跃优先恢复、管理员终局清理及写盘失败回归。新增选择/退出/清理权限限制及跨重启订单补偿已有双端自动客户端覆盖；仍缺四名真人玩家故障比赛验收 |
 | P7 | 代码和自动审核流程已落地，阶段门未通过 | 待审不可见、作者不能自审、独立 OP 批准/拒绝、拒绝理由和版本隔离已有实服覆盖；有界草稿会话、断线清理与关闭/保存串行已通过双端三客户端回归。新增跨store草稿/审核/发布目录锁，防止旧hash覆盖、审核决定互相覆盖及配额并发超限。仍缺真人创作体验、运营治理和反作弊比赛验收 |
 | P8 | 实现已落地，阶段门未通过 | Paper/Folia 验证四人回合、只读 observer、replay 以及 TCP 硬断线后 pending action/match ID/UUID 恢复。新增双端完整重启后pending动作恢复、撤回重提及结算回放；仍缺真人双队比赛、公平性和竞技性能验收 |
-| P9 | 部分实现，阶段门未通过 | 已有整笔推进排他锁、持久saga、不可变request/permit、补偿和显式复核协议；新schema-v3原子保留原始资产权威/幂等历史域，旧未绑定记录拒绝自动采用当前provider。复核只做三项查询，状态/绑定/审计原子保存。没有通过审计的真实经济/库存provider、生产审核授权adapter或命令入口，生产结算保持关闭 |
+| P9 | 部分实现，阶段门未通过 | 已有整笔推进排他锁、持久saga、不可变request/permit、补偿和显式复核协议；schema-v3原子保留原始资产权威/幂等历史域，旧未绑定记录拒绝自动采用当前provider。新增OP默认权限的持久快照、审核分页及单条证据诊断入口。没有通过审计的真实经济/库存provider、生产审核授权adapter或结算执行命令，生产结算保持关闭 |
 | P10 | 签署/导入、trust-root、模型/物品/配方桥接已落地，阶段门未通过 | 有 Ed25519 包签署/验证、OP 公钥添加/轮换/撤销和私有导入。Helstera被动投影要求固定清理补丁；CraftEngine物品目录、脱离背包创建、完整NBT恢复/重载和OP命令有实际Paper证据；料理七类元数据、481条配置配方和两次进程恢复已验证。仍缺运营方真实trust root、模型/物品资源包外观、生产授权交付及完整系列插件验收 |
 | P11 | 部分实现，阶段门未通过 | 有 CycloneDX 1.6 SBOM、scale probe、双平台自动流程、15分钟受控 Folia 沙盒负载、可重复 RC 构建。仍缺生产规模容量研究、真人验收/留存研究、最终正式发行签名 |
 
@@ -160,6 +160,10 @@ P8 的公开规则固定 ID/version/hash，match 只接收 roster UUID，每轮�
 本批运行同一`1fc638b`源码的Java25构建工件`b5875dc47e9ae419e1d1e5efc53c284c6efd5edc3236bc256bef39fe70328d12`，服务运行时为Microsoft Java21、512MiB测试堆；Java生产源码与双JDK各539项通过的上一批相同。新增2项Python与3项Node证据回归，当前脚本共11/6项通过并接入CI。前置失败分别为脚本错误传参、JVM元空间原生内存分配失败、脚本误取含组织名的拍卖行；全部保留原始证据，不计作通过。修正检查器并在宿主内存恢复后用新隔离目录、相同JVM参数重跑成功。证据见`docs/evidence/p11/match-admin-lifecycle/summary.json`，复现见`MATCH_ADMIN_LIFECYCLE_TEST.md`。固定五自动客户端不能替代真人、跨区域、饱和队列、写盘中途崩溃或生产容量验收，阶段门不变。
 
 ## P9–P10
+
+2026-11-27增加P9持久记录诊断命令：`settlement status/inspect/reviews/review`以`stargenesis.settlement.inspect`权限控制，默认OP，每次命令/补全先检查权限；合法查询一次解析同一原子文件，状态、审核和绑定不跨版本拼接。审核每页4条、最多16条；旧v1/v2明确显示`UNBOUND_LEGACY`并保留原字节，v3绑定标为已记录声明。命令只读取已有证据，不调用provider、不创建交易或执行复核/退款/迁移。控制字符与颜色前缀被清理，输出有界，读取失败使用固定提示。
+
+本批新增20项测试，119项结算定向回归通过；最终Java21/25各743项五基础模块测试、95份报告通过，失败/错误/跳过均为0。既有服务器探针的P9关闭日志标记保持兼容，调整前的Java21结果与最终源码快照均保留。证据见`evidence/p9/diagnostics/summary.json`，合同见`SETTLEMENT_PROVIDER_CONTRACT.md`。控制器通过代理调用测试，注册/路由已编译；没有本批Paper/Folia命令实测、可选桥接测试、候选构建、SBOM或真实资产结论。生产结算与阶段门保持关闭/未通过，实际验收继续暂缓。
 
 P9 coordinator 要求 adapter 声明 durable idempotency 和按 key lookup，包含付款、交付、补偿与不确定状态转人工复核。StarCore `main` 当前固定 SHA 为 `f769e62799e769a18fe51305b545869a17f80cd1`。现有 `TransactionFabric` 持久协调 transaction record，但公开 EconomyService 转账没有外部幂等键，且账本不原子执行钱包和背包副作用。因此真实 settlement adapter 和入口未注册，真实资产交易继续禁用。文件仓库的 create/replace 当前使用按 saga ID 的 JVM 与文件锁，并有跨仓库实例 revision 竞争回归用例；跨仓库 revision 竞争测试已在 Java 21 与 Java 25 通过。恢复时先查询外部幂等结果，再决定是否允许新的副作用，覆盖扣款或交付成功但持久化失败后授权过期、查询结果不确定等分支。
 

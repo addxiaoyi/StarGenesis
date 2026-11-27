@@ -44,9 +44,15 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
 
     private final Path directory;
     private final ObjectMapper mapper;
+    private final SnapshotReader reader;
 
     public FileSettlementSagaRepository(Path directory) throws IOException {
+        this(directory, FileSettlementSagaRepository::readSnapshot);
+    }
+
+    FileSettlementSagaRepository(Path directory, SnapshotReader reader) throws IOException {
         this.directory = directory.toAbsolutePath().normalize();
+        this.reader = Objects.requireNonNull(reader, "reader");
         Files.createDirectories(this.directory);
         if (Files.isSymbolicLink(this.directory)) throw new IOException("Settlement saga directory symlink rejected");
         mapper = new ObjectMapper(JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
@@ -73,14 +79,32 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
         return loadStored(sagaId).map(StoredState::authorityBinding);
     }
 
+    /** One validated atomic envelope; does not acquire/create a saga lock or contact an asset provider. */
+    public Optional<Inspection> inspect(UUID sagaId) {
+        return loadStored(sagaId).map(stored -> new Inspection(stored.saga(), stored.reviews(),
+                Optional.ofNullable(stored.authorityBinding())));
+    }
+
+    public record Inspection(SettlementSaga saga, List<SettlementReview> reviews,
+                             Optional<SettlementAuthorityBinding> authorityBinding) {
+        public Inspection {
+            Objects.requireNonNull(saga, "saga");
+            reviews = List.copyOf(reviews);
+            Objects.requireNonNull(authorityBinding, "authorityBinding");
+            if (reviews.size() > SettlementReview.MAX_REVIEWS)
+                throw new IllegalArgumentException("Settlement review history budget exhausted");
+        }
+    }
+
     private Optional<StoredState> loadStored(UUID sagaId) {
         Path file = path(sagaId);
-        if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
         try {
+            if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Settlement saga root is not a regular directory");
+            if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
             if (Files.isSymbolicLink(file) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
                     || Files.size(file) > MAX_FILE_BYTES) throw new IOException("Saga file exceeds its regular-file budget");
-            byte[] data;
-            try (var input = Files.newInputStream(file)) { data = input.readNBytes((int) MAX_FILE_BYTES + 1); }
+            byte[] data = reader.read(file);
             if (data.length > MAX_FILE_BYTES) throw new IOException("Saga file exceeds its byte budget");
             var json = mapper.readTree(data);
             if (json == null || !json.isObject() || !json.path("schemaVersion").isIntegralNumber()
@@ -105,6 +129,12 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
             throw new SagaStorageException("Settlement saga failed integrity validation", failure);
         }
     }
+
+    static byte[] readSnapshot(Path file) throws IOException {
+        try (var input = Files.newInputStream(file)) { return input.readNBytes((int) MAX_FILE_BYTES + 1); }
+    }
+
+    @FunctionalInterface interface SnapshotReader { byte[] read(Path file) throws IOException; }
 
     private static void requireAuthorityBindingTypes(JsonNode binding) throws IOException {
         if (!binding.isObject()) throw new IOException("Invalid settlement authority binding");

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-27T12:46:40.721192+00:00",
+  "sourceHead": "2eb06a625aed205dda8eb3a94c82bef0db9775d6",
+  "workingTreeIncludedChanges": true,
+  "unitChecksPassed": true,
+  "phaseGatesPassed": false,
+  "change": "Add permission-controlled settlement status, snapshot, paginated review history and review-detail commands; inspect a single validated atomic envelope without provider queries or asset mutations.",
+  "newTests": 20,
+  "java": {
+    "21": {
+      "result": "full-21b/result.json",
+      "tests": {
+        "tests": 743,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 95
+    },
+    "25": {
+      "result": "full-25/result.json",
+      "tests": {
+        "tests": 743,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 95
+    }
+  },
+  "focused": {
+    "result": "focused-21/result.json",
+    "tests": 119,
+    "reports": 12
+  },
+  "earlierRun": {
+    "result": "full-21/result.json",
+    "note": "Passed before preserving the existing server probe P9 inactive log marker. Only startup/status text was subsequently adjusted; final sources retested on both JDKs."
+  },
+  "checks": [
+    "Permission denial, revocation, default OP policy and completion before filesystem access",
+    "Canonical UUIDs, bounded pages and rejection of mutation commands",
+    "Legacy v1/v2 byte preservation and explicit absent binding; bound v3 with all 16 reviews",
+    "Atomic file replacement after captured read returns complete old snapshot, next read returns complete new snapshot",
+    "Inspection while saga lock is held; no missing-record lock or snapshot creation",
+    "Malformed, oversized, identity-mismatched and invalid-root rejection",
+    "Review history/detail, recorded evidence labels and bounded sanitized chat output"
+  ],
+  "scope": "Local Windows unit tests of all five base modules in isolated source copies; bounded serial offline Maven. Controller tested directly with a CommandSender proxy; plugin registration/routing compiled, not exercised on Paper/Folia.",
+  "limits": [
+    "Diagnostics report the persisted snapshot and do not establish current external asset facts or provider trust",
+    "No production provider, review authorizer, begin/advance/reconcile/refund/migration entry point was added",
+    "Read consistency depends on the existing cooperative atomic-file publication contract; in-place external edits are outside it",
+    "Synchronous 64 KiB reads and bounded output are not a disk-latency or throughput guarantee",
+    "No optional bridge testing, candidate packaging, SBOM, server run, human or official release acceptance in this batch"
+  ]
+}

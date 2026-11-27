@@ -18,6 +18,8 @@ import dev.stargenesis.paper.arena.ArenaController;
 import dev.stargenesis.paper.arena.ArenaRulesetStore;
 import dev.stargenesis.paper.design.DesignImportController;
 import dev.stargenesis.paper.design.PublisherTrustController;
+import dev.stargenesis.paper.settlement.FileSettlementSagaRepository;
+import dev.stargenesis.paper.settlement.SettlementDiagnosticsController;
 import dev.stargenesis.paper.communication.RadioProtocol;
 import dev.stargenesis.paper.communication.RadioProtocol;
 import dev.stargenesis.integrations.CapabilityRegistry;
@@ -66,6 +68,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
     private ModelCatalogController modelCatalog;
     private ItemCatalogController itemCatalog;
     private RecipeCatalogController recipeCatalog;
+    private SettlementDiagnosticsController settlements;
 
     @Override public void onEnable() {
         try {
@@ -101,6 +104,8 @@ public final class StarGenesisPlugin extends JavaPlugin {
                     getDataFolder().toPath().resolve("arena-matches"));
             designImports = new DesignImportController(getDataFolder().toPath());
             publisherTrust = new PublisherTrustController(getDataFolder().toPath());
+            settlements = new SettlementDiagnosticsController(
+                    new FileSettlementSagaRepository(getDataFolder().toPath().resolve("settlements"))::inspect);
             radio = new RadioController(this, budget.messagesPerStep());
             getLogger().info("Virtual radio protocol pinned | " + RadioProtocol.ID.value() + " | hash="
                     + RadioProtocol.protocol().metadata().hash());
@@ -109,7 +114,9 @@ public final class StarGenesisPlugin extends JavaPlugin {
             PluginCommand command = Objects.requireNonNull(getCommand("genesis"), "Missing genesis command");
             command.setExecutor(this::execute);
             command.setTabCompleter((sender, cmd, alias, args) -> {
-                List<String> options = args.length == 1 ? List.of("help", "status", "debug", "lab", "blueprint", "program", "radio", "ecology", "factory", "arena", "design", "model", "item")
+                if (args.length > 1 && args[0].equalsIgnoreCase("settlement"))
+                    return settlements.complete(sender, Arrays.copyOfRange(args, 1, args.length));
+                List<String> options = args.length == 1 ? List.of("help", "status", "debug", "lab", "blueprint", "program", "radio", "ecology", "factory", "arena", "design", "model", "item", "settlement")
                         : args.length == 2 && args[0].equalsIgnoreCase("item") && sender.hasPermission("stargenesis.items") ? List.of("status", "inspect", "held")
                         : args.length == 2 && args[0].equalsIgnoreCase("model") ? List.of("status", "inspect")
                         : args.length == 2 && args[0].equalsIgnoreCase("design") ? List.of("list", "install", "inspect", "publishers")
@@ -188,10 +195,11 @@ public final class StarGenesisPlugin extends JavaPlugin {
                         : args.length == 2 && args[0].equalsIgnoreCase("debug") && sender.hasPermission("stargenesis.debug")
                         ? List.of("capabilities", "budgets") : List.of();
                 String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);
-                return options.stream().filter(s -> s.startsWith(prefix)).toList();
+                return options.stream().filter(s -> s.startsWith(prefix))
+                        .filter(s -> !s.equals("settlement") || sender.hasPermission(SettlementDiagnosticsController.PERMISSION)).toList();
             });
             getLogger().info("StarGenesis ready | P0 accepted | P1/P3 simulations available, player acceptance pending | api=1 | engine="
-                    + SimulationWorld.ENGINE_VERSION + " | P3 typed program workspace=available | P4 virtual radio=available | P5 ecology=available | P6 factory=available | P7 arena UGC=available | P8 territory match=available | P9 durable saga contract=available, real gateway=inactive | P10 signed design import=available | real-settlement=disabled | lab=" + labs.availabilityReason());
+                    + SimulationWorld.ENGINE_VERSION + " | P3 typed program workspace=available | P4 virtual radio=available | P5 ecology=available | P6 factory=available | P7 arena UGC=available | P8 territory match=available | P9 durable saga contract=available, real gateway=inactive | settlement diagnostics=available | P10 signed design import=available | real-settlement=disabled | lab=" + labs.availabilityReason());
             statuses.forEach(s -> getLogger().info(s.toString()));
         } catch (RuntimeException | IOException failure) {
             getLogger().severe("StarGenesis startup rejected: " + failure.getMessage());
@@ -263,6 +271,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
         if (sub.equals("model")) return modelCatalog.handle(sender, Arrays.copyOfRange(args, 1, args.length));
         if (sub.equals("item")) return itemCatalog.handle(sender, Arrays.copyOfRange(args, 1, args.length));
         if (sub.equals("recipe")) return recipeCatalog.handle(sender, Arrays.copyOfRange(args, 1, args.length));
+        if (sub.equals("settlement")) return settlements.handle(sender, Arrays.copyOfRange(args, 1, args.length));
         if (sub.equals("lab")) {
             if (!(sender instanceof Player player)) { sender.sendMessage("StarGenesis lab requires a player; use /genesis status for server diagnostics."); return true; }
             return labs.handle(player, Arrays.copyOfRange(args, 1, args.length));
@@ -311,7 +320,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
             sender.sendMessage("P6 four-seat simulated factory=available | /genesis factory dashboard");
             sender.sendMessage("P7 licensed arena catalog=available | /genesis arena catalog");
             sender.sendMessage("P8 simultaneous territory match=available | /genesis arena match matches");
-            sender.sendMessage("P9 durable saga contract=available, real gateway=inactive");
+            sender.sendMessage("P9 durable saga contract=available, real gateway=inactive | /genesis settlement");
             sender.sendMessage("P10 signed Ed25519 design import=available | /genesis design list");
         } else if (sub.equals("debug") && args.length == 2 && args[1].equalsIgnoreCase("capabilities")) {
             sender.sendMessage("StarGenesis capabilities (current providers; installed != active):");
@@ -333,6 +342,8 @@ public final class StarGenesisPlugin extends JavaPlugin {
             sender.sendMessage("/genesis model status | inspect <id> - optional read-only model catalog");
             sender.sendMessage("/genesis item status | inspect <namespace:item> | held - optional item metadata and own held-state inspection");
             sender.sendMessage("/genesis recipe status | list <appliance> <family> [page] | inspect <appliance> <family> <namespace:id> - recipe metadata");
+            if (sender.hasPermission(SettlementDiagnosticsController.PERMISSION))
+                sender.sendMessage("/genesis settlement status | inspect <saga-uuid> | reviews <saga-uuid> [page] | review <saga-uuid> <review-uuid> - saved evidence");
             sender.sendMessage("/genesis debug capabilities | /genesis debug budgets - operator diagnostics");
             sender.sendMessage("/genesis help - this help. Laboratory score cannot create real inventory or money.");
         }
@@ -341,6 +352,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
 
     @Override public void onDisable() {
         boolean clean = true;
+        settlements = null;
         RecipeCatalog recipes = currentRecipeCatalog();
         if (recipes != null) clean &= stop("Recipe bridge", recipes::close, () -> true);
         recipeCatalog = null;
