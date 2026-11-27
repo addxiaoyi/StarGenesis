@@ -142,3 +142,5 @@ python3 -B scripts/factory_storage_durability_faults.py \
 当前纵向实现覆盖开厂前组织创建/成员变更与持久名册、开厂后冻结、共享订单竞价、虚拟组件交付、生产配方与工位、组织 Inventory 管理菜单、Paper/Folia 命令入口、单服务器原子检查点及经受信 peer 转发的跨服成员操作。离线 Mineflayer 客户端已在 Paper/Folia 验证组织菜单的权限、成员加入/移除、所有者保护和名册冻结，也验证两种配方、手动推进、工位领取、正常停服重启和确认保存后的强制进程终止恢复，证据见 `docs/evidence/p6/paper-production-result.json` 与 `folia-production-result.json`。Java 21 测试覆盖完整 72,000 tick 场景并每 10,000 tick 及终点执行编码/恢复，共 8 次，状态哈希和质量账本一致。2026-11-24 两端各 11 项 peer relay 检查保留为历史证据；2026-11-25 两端各 22 项检查补齐上述提交前后故障、重试和进程崩溃恢复。仍缺真人四人联机、机器断电和更长时间故障验收。模拟信用、组件与原料不能兑换真实库存或经济余额，P6 仍处于开发中。
 
 2026-11-27 发件箱持久化构件 `f17a7f4` 的双 JDK 构建、原生 syscall 故障及六组 Java 21 代理回归均已完成；原始证据、独立解码和限制见 [relay-durability-20261127.json](evidence/p4/relay-durability-20261127.json)。
+
+2026-11-27 目标工厂持久化构件 `88468e6` 已完成双 JDK 各 955 Maven、135 Node/签名/mTLS、20 syscall 场景，以及 Java 21 Paper/Folia 工厂代理各 77 项。独立复核 238 份原生记录、40 次重启、118 份代理快照和 24 个包；141 个记录 PID 均已退出。984 文件清单与便携审计见 [factory-durability-20261127.json](evidence/p6/factory-durability-20261127.json)。此批不包含直接游戏内不确定 fsync、物理断电或当前构件性能验收。

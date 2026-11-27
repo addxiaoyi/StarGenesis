@@ -1,0 +1,1865 @@
+{
+  "passed": true,
+  "started_at": 1795801037.7311478,
+  "commands": [
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-version"
+      ],
+      "stdout": "java-version.stdout",
+      "stderr": "java-version.stderr",
+      "pid": 3156413,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "--version"
+      ],
+      "stdout": "strace-version.stdout",
+      "stderr": "strace-version.stderr",
+      "pid": 3156430,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "-d",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes",
+        "/home/add/stargenesis/scripts/fixtures/FactoryStorageDurabilityProbe.java"
+      ],
+      "stdout": "compile.stdout",
+      "stderr": "compile.stderr",
+      "pid": 3156431,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-normal/plugin",
+        "false"
+      ],
+      "stdout": "transaction-normal-seed.stdout",
+      "stderr": "transaction-normal-seed.stderr",
+      "pid": 3156465,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "run",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-normal/plugin",
+        "true"
+      ],
+      "stdout": "transaction-normal.stdout",
+      "stderr": "transaction-normal.stderr",
+      "pid": 3156485,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-normal/plugin",
+        "true"
+      ],
+      "stdout": "transaction-normal-restart.stdout",
+      "stderr": "transaction-normal-restart.stderr",
+      "pid": 3156513,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-normal/plugin",
+        "false"
+      ],
+      "stdout": "ledger-normal-seed.stdout",
+      "stderr": "ledger-normal-seed.stderr",
+      "pid": 3156536,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "run",
+        "ledger",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-normal/plugin",
+        "true"
+      ],
+      "stdout": "ledger-normal.stdout",
+      "stderr": "ledger-normal.stderr",
+      "pid": 3156557,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "ledger",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-normal/plugin",
+        "true"
+      ],
+      "stdout": "ledger-normal-restart.stdout",
+      "stderr": "ledger-normal-restart.stderr",
+      "pid": 3156579,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-normal/plugin",
+        "false"
+      ],
+      "stdout": "roster-normal-seed.stdout",
+      "stderr": "roster-normal-seed.stderr",
+      "pid": 3156783,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-normal.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "run",
+        "roster",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-normal/plugin",
+        "true"
+      ],
+      "stdout": "roster-normal.stdout",
+      "stderr": "roster-normal.stderr",
+      "pid": 3156808,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-normal-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "roster",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-normal/plugin",
+        "true"
+      ],
+      "stdout": "roster-normal-restart.stdout",
+      "stderr": "roster-normal-restart.stderr",
+      "pid": 3156853,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-syscall/plugin",
+        "false"
+      ],
+      "stdout": "transaction-0-syscall-seed.stdout",
+      "stderr": "transaction-0-syscall-seed.stderr",
+      "pid": 3156881,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-syscall/plugin",
+        "true"
+      ],
+      "stdout": "transaction-0-syscall.stdout",
+      "stderr": "transaction-0-syscall.stderr",
+      "pid": 3156906,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-syscall/plugin",
+        "false"
+      ],
+      "stdout": "transaction-0-syscall-restart.stdout",
+      "stderr": "transaction-0-syscall-restart.stderr",
+      "pid": 3156930,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-directory/plugin",
+        "false"
+      ],
+      "stdout": "transaction-0-directory-seed.stdout",
+      "stderr": "transaction-0-directory-seed.stderr",
+      "pid": 3156995,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=11",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-directory/plugin",
+        "true"
+      ],
+      "stdout": "transaction-0-directory.stdout",
+      "stderr": "transaction-0-directory.stderr",
+      "pid": 3157021,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-directory/plugin",
+        "true"
+      ],
+      "stdout": "transaction-0-directory-restart.stdout",
+      "stderr": "transaction-0-directory-restart.stderr",
+      "pid": 3157072,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-syscall/plugin",
+        "false"
+      ],
+      "stdout": "transaction-1-syscall-seed.stdout",
+      "stderr": "transaction-1-syscall-seed.stderr",
+      "pid": 3157097,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=2",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-syscall/plugin",
+        "true"
+      ],
+      "stdout": "transaction-1-syscall.stdout",
+      "stderr": "transaction-1-syscall.stderr",
+      "pid": 3157118,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-syscall/plugin",
+        "false"
+      ],
+      "stdout": "transaction-1-syscall-restart.stdout",
+      "stderr": "transaction-1-syscall-restart.stderr",
+      "pid": 3157183,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-directory/plugin",
+        "false"
+      ],
+      "stdout": "transaction-1-directory-seed.stdout",
+      "stderr": "transaction-1-directory-seed.stderr",
+      "pid": 3157235,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=21",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-directory/plugin",
+        "true"
+      ],
+      "stdout": "transaction-1-directory.stdout",
+      "stderr": "transaction-1-directory.stderr",
+      "pid": 3157265,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-directory/plugin",
+        "true"
+      ],
+      "stdout": "transaction-1-directory-restart.stdout",
+      "stderr": "transaction-1-directory-restart.stderr",
+      "pid": 3157290,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-syscall/plugin",
+        "false"
+      ],
+      "stdout": "transaction-2-syscall-seed.stdout",
+      "stderr": "transaction-2-syscall-seed.stderr",
+      "pid": 3157359,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=3",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-syscall/plugin",
+        "true"
+      ],
+      "stdout": "transaction-2-syscall.stdout",
+      "stderr": "transaction-2-syscall.stderr",
+      "pid": 3157387,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-syscall/plugin",
+        "false"
+      ],
+      "stdout": "transaction-2-syscall-restart.stdout",
+      "stderr": "transaction-2-syscall-restart.stderr",
+      "pid": 3157411,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-directory/plugin",
+        "false"
+      ],
+      "stdout": "transaction-2-directory-seed.stdout",
+      "stderr": "transaction-2-directory-seed.stderr",
+      "pid": 3157440,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=25",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-directory/plugin",
+        "true"
+      ],
+      "stdout": "transaction-2-directory.stdout",
+      "stderr": "transaction-2-directory.stderr",
+      "pid": 3157461,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-directory/plugin",
+        "true"
+      ],
+      "stdout": "transaction-2-directory-restart.stdout",
+      "stderr": "transaction-2-directory-restart.stderr",
+      "pid": 3157494,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-syscall/plugin",
+        "false"
+      ],
+      "stdout": "transaction-3-syscall-seed.stdout",
+      "stderr": "transaction-3-syscall-seed.stderr",
+      "pid": 3157523,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=4",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-syscall/plugin",
+        "true"
+      ],
+      "stdout": "transaction-3-syscall.stdout",
+      "stderr": "transaction-3-syscall.stderr",
+      "pid": 3157543,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-syscall/plugin",
+        "false"
+      ],
+      "stdout": "transaction-3-syscall-restart.stdout",
+      "stderr": "transaction-3-syscall-restart.stderr",
+      "pid": 3157572,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-directory/plugin",
+        "false"
+      ],
+      "stdout": "transaction-3-directory-seed.stdout",
+      "stderr": "transaction-3-directory-seed.stderr",
+      "pid": 3157597,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=30",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-directory/plugin",
+        "true"
+      ],
+      "stdout": "transaction-3-directory.stdout",
+      "stderr": "transaction-3-directory.stderr",
+      "pid": 3157621,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-directory/plugin",
+        "true"
+      ],
+      "stdout": "transaction-3-directory-restart.stdout",
+      "stderr": "transaction-3-directory-restart.stderr",
+      "pid": 3157644,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-syscall/plugin",
+        "false"
+      ],
+      "stdout": "transaction-4-syscall-seed.stdout",
+      "stderr": "transaction-4-syscall-seed.stderr",
+      "pid": 3157667,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-syscall.strace",
+        "-e",
+        "inject=unlink:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-syscall/plugin",
+        "true"
+      ],
+      "stdout": "transaction-4-syscall.stdout",
+      "stderr": "transaction-4-syscall.stderr",
+      "pid": 3157697,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-syscall/plugin",
+        "false"
+      ],
+      "stdout": "transaction-4-syscall-restart.stdout",
+      "stderr": "transaction-4-syscall-restart.stderr",
+      "pid": 3157723,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-directory/plugin",
+        "false"
+      ],
+      "stdout": "transaction-4-directory-seed.stdout",
+      "stderr": "transaction-4-directory-seed.stderr",
+      "pid": 3157752,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=34",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-directory/plugin",
+        "true"
+      ],
+      "stdout": "transaction-4-directory.stdout",
+      "stderr": "transaction-4-directory.stderr",
+      "pid": 3157772,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-directory/plugin",
+        "true"
+      ],
+      "stdout": "transaction-4-directory-restart.stdout",
+      "stderr": "transaction-4-directory-restart.stderr",
+      "pid": 3157795,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-syscall/plugin",
+        "false"
+      ],
+      "stdout": "ledger-0-syscall-seed.stdout",
+      "stderr": "ledger-0-syscall-seed.stderr",
+      "pid": 3157828,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "ledger",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-syscall/plugin",
+        "true"
+      ],
+      "stdout": "ledger-0-syscall.stdout",
+      "stderr": "ledger-0-syscall.stderr",
+      "pid": 3157888,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "ledger",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-syscall/plugin",
+        "false"
+      ],
+      "stdout": "ledger-0-syscall-restart.stdout",
+      "stderr": "ledger-0-syscall-restart.stderr",
+      "pid": 3157917,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-directory/plugin",
+        "false"
+      ],
+      "stdout": "ledger-0-directory-seed.stdout",
+      "stderr": "ledger-0-directory-seed.stderr",
+      "pid": 3157971,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=7",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "ledger",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-directory/plugin",
+        "true"
+      ],
+      "stdout": "ledger-0-directory.stdout",
+      "stderr": "ledger-0-directory.stderr",
+      "pid": 3157997,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "ledger",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-directory/plugin",
+        "true"
+      ],
+      "stdout": "ledger-0-directory-restart.stdout",
+      "stderr": "ledger-0-directory-restart.stderr",
+      "pid": 3158027,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-syscall/plugin",
+        "false"
+      ],
+      "stdout": "roster-0-syscall-seed.stdout",
+      "stderr": "roster-0-syscall-seed.stderr",
+      "pid": 3158080,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-syscall.strace",
+        "-e",
+        "inject=rename:error=EIO:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "roster",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-syscall/plugin",
+        "true"
+      ],
+      "stdout": "roster-0-syscall.stdout",
+      "stderr": "roster-0-syscall.stderr",
+      "pid": 3158100,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-syscall-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "roster",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-syscall/plugin",
+        "false"
+      ],
+      "stdout": "roster-0-syscall-restart.stdout",
+      "stderr": "roster-0-syscall-restart.stderr",
+      "pid": 3158127,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-directory/plugin",
+        "false"
+      ],
+      "stdout": "roster-0-directory-seed.stdout",
+      "stderr": "roster-0-directory-seed.stderr",
+      "pid": 3158151,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-directory.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=7",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "fence",
+        "roster",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-directory/plugin",
+        "true"
+      ],
+      "stdout": "roster-0-directory.stdout",
+      "stderr": "roster-0-directory.stderr",
+      "pid": 3158175,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-directory-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "roster",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-directory/plugin",
+        "true"
+      ],
+      "stdout": "roster-0-directory-restart.stdout",
+      "stderr": "roster-0-directory-restart.stderr",
+      "pid": 3158210,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-precommit/plugin",
+        "false"
+      ],
+      "stdout": "transaction-0-precommit-seed.stdout",
+      "stderr": "transaction-0-precommit-seed.stderr",
+      "pid": 3158237,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-precommit.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=9",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "retry",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-precommit/plugin",
+        "true"
+      ],
+      "stdout": "transaction-0-precommit.stdout",
+      "stderr": "transaction-0-precommit.stderr",
+      "pid": 3158257,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-precommit-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-precommit/plugin",
+        "true"
+      ],
+      "stdout": "transaction-0-precommit-restart.stdout",
+      "stderr": "transaction-0-precommit-restart.stderr",
+      "pid": 3158284,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-file/plugin",
+        "false"
+      ],
+      "stdout": "transaction-0-file-seed.stdout",
+      "stderr": "transaction-0-file-seed.stderr",
+      "pid": 3158308,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-file.strace",
+        "-e",
+        "inject=fsync:error=EIO:when=10",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "retry",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-file/plugin",
+        "true"
+      ],
+      "stdout": "transaction-0-file.stdout",
+      "stderr": "transaction-0-file.stderr",
+      "pid": 3158329,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-file-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-file/plugin",
+        "true"
+      ],
+      "stdout": "transaction-0-file-restart.stdout",
+      "stderr": "transaction-0-file-restart.stderr",
+      "pid": 3158356,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "seed",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-unsupported/plugin",
+        "false"
+      ],
+      "stdout": "transaction-0-unsupported-seed.stdout",
+      "stderr": "transaction-0-unsupported-seed.stderr",
+      "pid": 3158379,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-unsupported.strace",
+        "-e",
+        "inject=rename:error=EXDEV:when=1",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "retry",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-unsupported/plugin",
+        "true"
+      ],
+      "stdout": "transaction-0-unsupported.stdout",
+      "stderr": "transaction-0-unsupported.stderr",
+      "pid": 3158401,
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/usr/bin/strace",
+        "-f",
+        "-qq",
+        "-yy",
+        "-e",
+        "trace=fsync,rename,renameat,renameat2,mkdir,unlink",
+        "-o",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-unsupported-restart.strace",
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-cp",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/classes:/home/add/stargenesis/.work/factory-storage-durability-20261127/java21/plugin.jar",
+        "dev.stargenesis.paper.FactoryStorageDurabilityProbe",
+        "restart",
+        "transaction",
+        "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-unsupported/plugin",
+        "true"
+      ],
+      "stdout": "transaction-0-unsupported-restart.stdout",
+      "stderr": "transaction-0-unsupported-restart.stderr",
+      "pid": 3158429,
+      "returncode": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "transaction-normal",
+      "operation": "transaction",
+      "passed": true,
+      "records": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      }
+    },
+    {
+      "name": "ledger-normal",
+      "operation": "ledger",
+      "passed": true,
+      "records": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      }
+    },
+    {
+      "name": "roster-normal",
+      "operation": "roster",
+      "passed": true,
+      "records": {
+        "factory-organization-v1.checkpoint": "2944096bf5680c2f8ca77e22cd14bd0ac4d78ecae89ab4d359f95ecfed2f0872",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      }
+    },
+    {
+      "name": "transaction-0-syscall",
+      "operation": "transaction",
+      "stage": 0,
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-syscall/plugin/factory-relay/transaction-v1.checkpoint.10326572287244375794.tmp",
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-syscall/plugin/factory-relay/transaction-v1.checkpoint"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3156910 rename(\"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-syscall/plugin/factory-relay/transaction-v1.checkpoint.10326572287244375794.tmp\", \"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-syscall/plugin/factory-relay/transaction-v1.checkpoint\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-0-directory",
+      "operation": "transaction",
+      "stage": 0,
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=11",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-directory/plugin/factory-relay"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 11,
+        "line": "3157025 fsync(7</home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-directory/plugin/factory-relay>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/transaction-v1.checkpoint": "6a30bc2822b8595831e36d95dc7bdca12de796c0d9f25281c47c7df507b78ef5",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-1-syscall",
+      "operation": "transaction",
+      "stage": 1,
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=2",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-syscall/plugin/factory-relay/inbox-v1.checkpoint.8357841169682147217.tmp",
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-syscall/plugin/factory-relay/inbox-v1.checkpoint"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 2,
+        "line": "3157123 rename(\"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-syscall/plugin/factory-relay/inbox-v1.checkpoint.8357841169682147217.tmp\", \"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-syscall/plugin/factory-relay/inbox-v1.checkpoint\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/transaction-v1.checkpoint": "6a30bc2822b8595831e36d95dc7bdca12de796c0d9f25281c47c7df507b78ef5",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-1-directory",
+      "operation": "transaction",
+      "stage": 1,
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=21",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-directory/plugin/factory-relay"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 21,
+        "line": "3157269 fsync(7</home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-1-directory/plugin/factory-relay>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/transaction-v1.checkpoint": "6a30bc2822b8595831e36d95dc7bdca12de796c0d9f25281c47c7df507b78ef5",
+        "factory-relay/inbox-v1.checkpoint": "5c4f88bfeff4d30049bba46b67aa6a4828282a673c5fc59a9dc8bbeb34fc387b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-2-syscall",
+      "operation": "transaction",
+      "stage": 2,
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=3",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-syscall/plugin/factory-v1.checkpoint.398123865236385912.tmp",
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-syscall/plugin/factory-v1.checkpoint"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 3,
+        "line": "3157391 rename(\"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-syscall/plugin/factory-v1.checkpoint.398123865236385912.tmp\", \"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-syscall/plugin/factory-v1.checkpoint\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/transaction-v1.checkpoint": "6a30bc2822b8595831e36d95dc7bdca12de796c0d9f25281c47c7df507b78ef5",
+        "factory-relay/inbox-v1.checkpoint": "5c4f88bfeff4d30049bba46b67aa6a4828282a673c5fc59a9dc8bbeb34fc387b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-2-directory",
+      "operation": "transaction",
+      "stage": 2,
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=25",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-directory/plugin"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 25,
+        "line": "3157465 fsync(7</home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-2-directory/plugin>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/transaction-v1.checkpoint": "6a30bc2822b8595831e36d95dc7bdca12de796c0d9f25281c47c7df507b78ef5",
+        "factory-relay/inbox-v1.checkpoint": "5c4f88bfeff4d30049bba46b67aa6a4828282a673c5fc59a9dc8bbeb34fc387b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-3-syscall",
+      "operation": "transaction",
+      "stage": 3,
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=4",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-syscall/plugin/factory-relay/inbox-v1.checkpoint.3746454668980170791.tmp",
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-syscall/plugin/factory-relay/inbox-v1.checkpoint"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 4,
+        "line": "3157547 rename(\"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-syscall/plugin/factory-relay/inbox-v1.checkpoint.3746454668980170791.tmp\", \"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-syscall/plugin/factory-relay/inbox-v1.checkpoint\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/transaction-v1.checkpoint": "6a30bc2822b8595831e36d95dc7bdca12de796c0d9f25281c47c7df507b78ef5",
+        "factory-relay/inbox-v1.checkpoint": "5c4f88bfeff4d30049bba46b67aa6a4828282a673c5fc59a9dc8bbeb34fc387b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-3-directory",
+      "operation": "transaction",
+      "stage": 3,
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=30",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-directory/plugin/factory-relay"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 30,
+        "line": "3157625 fsync(7</home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-3-directory/plugin/factory-relay>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/transaction-v1.checkpoint": "6a30bc2822b8595831e36d95dc7bdca12de796c0d9f25281c47c7df507b78ef5",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-4-syscall",
+      "operation": "transaction",
+      "stage": 4,
+      "boundary": "syscall",
+      "injection": "unlink:error=EIO:when=1",
+      "injected": {
+        "syscall": "unlink",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-syscall/plugin/factory-relay/transaction-v1.checkpoint"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3157701 unlink(\"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-syscall/plugin/factory-relay/transaction-v1.checkpoint\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/transaction-v1.checkpoint": "6a30bc2822b8595831e36d95dc7bdca12de796c0d9f25281c47c7df507b78ef5",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-4-directory",
+      "operation": "transaction",
+      "stage": 4,
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=34",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-directory/plugin/factory-relay"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 34,
+        "line": "3157776 fsync(7</home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-4-directory/plugin/factory-relay>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "ledger-0-syscall",
+      "operation": "ledger",
+      "stage": 0,
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-syscall/plugin/factory-v1.checkpoint.8216031418519135441.tmp",
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-syscall/plugin/factory-v1.checkpoint"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3157892 rename(\"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-syscall/plugin/factory-v1.checkpoint.8216031418519135441.tmp\", \"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-syscall/plugin/factory-v1.checkpoint\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "passed": true
+    },
+    {
+      "name": "ledger-0-directory",
+      "operation": "ledger",
+      "stage": 0,
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=7",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-directory/plugin"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 7,
+        "line": "3158001 fsync(7</home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/ledger-0-directory/plugin>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "passed": true
+    },
+    {
+      "name": "roster-0-syscall",
+      "operation": "roster",
+      "stage": 0,
+      "boundary": "syscall",
+      "injection": "rename:error=EIO:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-syscall/plugin/factory-organization-v1.checkpoint.15986083607827818492.tmp",
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-syscall/plugin/factory-organization-v1.checkpoint"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 1,
+        "line": "3158104 rename(\"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-syscall/plugin/factory-organization-v1.checkpoint.15986083607827818492.tmp\", \"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-syscall/plugin/factory-organization-v1.checkpoint\") = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "passed": true
+    },
+    {
+      "name": "roster-0-directory",
+      "operation": "roster",
+      "stage": 0,
+      "boundary": "directory",
+      "injection": "fsync:error=EIO:when=7",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-directory/plugin"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 7,
+        "line": "3158179 fsync(7</home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/roster-0-directory/plugin>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "2944096bf5680c2f8ca77e22cd14bd0ac4d78ecae89ab4d359f95ecfed2f0872",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "2944096bf5680c2f8ca77e22cd14bd0ac4d78ecae89ab4d359f95ecfed2f0872",
+        "factory-v1.checkpoint": "a97978624b97935787f44dd213433bb02032c861bf8058bd56c7eb50609a94a5",
+        "factory-relay/inbox-v1.checkpoint": "78321900cd9fd19819795710aca4736326eef815259304125ad838b2618c2b3b"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-0-precommit",
+      "operation": "transaction",
+      "stage": 0,
+      "boundary": "precommit",
+      "injection": "fsync:error=EIO:when=9",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-precommit/plugin/factory-relay"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 9,
+        "line": "3158261 fsync(7</home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-precommit/plugin/factory-relay>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-0-file",
+      "operation": "transaction",
+      "stage": 0,
+      "boundary": "file",
+      "injection": "fsync:error=EIO:when=10",
+      "injected": {
+        "syscall": "fsync",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-file/plugin/factory-relay/transaction-v1.checkpoint.3985261058818721238.tmp"
+        ],
+        "status": "-1 EIO (Input/output error) (INJECTED)",
+        "ordinal": 10,
+        "line": "3158333 fsync(7</home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-file/plugin/factory-relay/transaction-v1.checkpoint.3985261058818721238.tmp>) = -1 EIO (Input/output error) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    },
+    {
+      "name": "transaction-0-unsupported",
+      "operation": "transaction",
+      "stage": 0,
+      "boundary": "unsupported",
+      "injection": "rename:error=EXDEV:when=1",
+      "injected": {
+        "syscall": "rename",
+        "paths": [
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-unsupported/plugin/factory-relay/transaction-v1.checkpoint.10961027340770827873.tmp",
+          "/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-unsupported/plugin/factory-relay/transaction-v1.checkpoint"
+        ],
+        "status": "-1 EXDEV (Invalid cross-device link) (INJECTED)",
+        "ordinal": 1,
+        "line": "3158405 rename(\"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-unsupported/plugin/factory-relay/transaction-v1.checkpoint.10961027340770827873.tmp\", \"/home/add/stargenesis/.work/factory-storage-durability-20261127/syscalls-java21/transaction-0-unsupported/plugin/factory-relay/transaction-v1.checkpoint\") = -1 EXDEV (Invalid cross-device link) (INJECTED)"
+      },
+      "visible": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "recovered": {
+        "factory-organization-v1.checkpoint": "e9b58ff3c7375afe8a32af3e133f4e97130777b0e8e0dafbd6f726f4e9c1a6df",
+        "factory-v1.checkpoint": "8fe54b321d4e8c79d4be4106417dadcd72f81f7b9bb865c98edeb6e023e0f50e",
+        "factory-relay/inbox-v1.checkpoint": "2e6e759cfb027f89fe1394803eba24b469f7479c00bc26a6247945d8e847b8bb"
+      },
+      "passed": true
+    }
+  ],
+  "plugin_sha256": "807ed99692088efc586c3a008cc94b4843c7a39038cd57b24c4ae8d606baddf7",
+  "fixture_sha256": "5fc42ac57c59bac55be855bbb9e398a9d870068470b625c6d323efe41cafb403",
+  "script_sha256": "dee91f8030a3dcd85bf2aff65046f7bae34528d9d3b236245ff1e918b4f77569",
+  "scope": "Packaged factory ledger, roster, receipts and WAL in owned Linux JVMs; syscall failures, commit ordering and restart recovery. No physical power loss, Minecraft UI, network delivery, performance or non-POSIX durability claim.",
+  "finished_at": 1795801049.7510583
+}
