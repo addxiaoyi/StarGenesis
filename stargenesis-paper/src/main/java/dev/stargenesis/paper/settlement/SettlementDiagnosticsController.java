@@ -3,7 +3,11 @@ package dev.stargenesis.paper.settlement;
 import dev.stargenesis.integrations.SettlementOperation;
 import dev.stargenesis.integrations.SettlementReview;
 import org.bukkit.command.CommandSender;
+import org.bukkit.plugin.Plugin;
 
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -13,18 +17,33 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /** Bounded operator diagnostics of persisted evidence, without settlement execution or external queries. */
-public final class SettlementDiagnosticsController {
+public final class SettlementDiagnosticsController implements AutoCloseable {
     public static final String PERMISSION = "stargenesis.settlement.inspect";
     private static final int PAGE_SIZE = 4;
     private static final String USAGE = "/genesis settlement status | inspect <saga-uuid> | reviews <saga-uuid> [1-4] | review <saga-uuid> <review-uuid>";
     private final Function<UUID, Optional<FileSettlementSagaRepository.Inspection>> inspect;
+    private final SettlementDiagnosticsRuntime runtime;
 
-    public SettlementDiagnosticsController(Function<UUID, Optional<FileSettlementSagaRepository.Inspection>> inspect) {
+    /** Startup opens the read-only repository and a separate diagnostic-worker lease. */
+    public static SettlementDiagnosticsController open(Plugin plugin, Path directory) throws IOException {
+        var store = new FileSettlementSagaRepository(directory);
+        return new SettlementDiagnosticsController(store::inspect,
+                SettlementDiagnosticsRuntime.open(plugin, directory.resolve(".diagnostics")));
+    }
+
+    SettlementDiagnosticsController(Function<UUID, Optional<FileSettlementSagaRepository.Inspection>> inspect) {
+        this(inspect, null);
+    }
+
+    SettlementDiagnosticsController(Function<UUID, Optional<FileSettlementSagaRepository.Inspection>> inspect,
+                                    SettlementDiagnosticsRuntime runtime) {
         this.inspect = Objects.requireNonNull(inspect, "inspect");
+        this.runtime = runtime;
     }
 
     public boolean handle(CommandSender sender, String[] args) {
-        if (!sender.hasPermission(PERMISSION)) {
+        if (runtime != null && !runtime.canAddress(sender)) return true;
+        if (!authorized(sender)) {
             sender.sendMessage("StarGenesis: permission denied (" + PERMISSION + ")");
             return true;
         }
@@ -53,31 +72,35 @@ public final class SettlementDiagnosticsController {
             sender.sendMessage("结算参数无效：使用完整 UUID，审核页码为 1–4。");
             return true;
         }
-        List<String> messages;
+        var query = new Query(action, sagaId, reviewId, page);
+        if (runtime == null) send(sender, read(query));
+        else send(sender, runtime.submit(sender, query, () -> read(query)));
+        return true;
+    }
+
+    private List<String> read(Query query) {
         try {
-            var found = Objects.requireNonNull(inspect.apply(sagaId), "inspection");
-            if (found.isEmpty()) messages = List.of("未找到结算记录：" + sagaId);
+            var found = Objects.requireNonNull(inspect.apply(query.sagaId()), "inspection");
+            if (found.isEmpty()) return List.of("未找到结算记录：" + query.sagaId());
             else {
                 var snapshot = found.orElseThrow();
-                if (!snapshot.saga().request().sagaId().equals(sagaId))
+                if (!snapshot.saga().request().sagaId().equals(query.sagaId()))
                     throw new IllegalStateException("Inspection identity mismatch");
-                messages = switch (action) {
+                return switch (query.action()) {
                     case "inspect" -> summary(snapshot);
-                    case "reviews" -> reviews(snapshot, page);
-                    case "review" -> review(snapshot, reviewId);
+                    case "reviews" -> reviews(snapshot, query.page());
+                    case "review" -> review(snapshot, query.reviewId());
                     default -> throw new IllegalStateException("Unknown diagnostic action");
                 };
             }
         } catch (RuntimeException | LinkageError unavailable) {
             // Never print raw parser errors, filesystem paths or partial financial records.
-            messages = List.of("结算记录暂不可读或完整性校验失败；本次未更改记录。");
+            return List.of("结算记录暂不可读或完整性校验失败；本次未更改记录。");
         }
-        messages.forEach(sender::sendMessage);
-        return true;
     }
 
     public List<String> complete(CommandSender sender, String[] args) {
-        if (!sender.hasPermission(PERMISSION)) return List.of();
+        if (!authorized(sender)) return List.of();
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
             return List.of("status", "inspect", "reviews", "review").stream().filter(value -> value.startsWith(prefix)).toList();
@@ -89,6 +112,25 @@ public final class SettlementDiagnosticsController {
         }
         return List.of();
     }
+
+    private boolean authorized(CommandSender sender) {
+        if (runtime != null) return runtime.authorizedCaller(sender);
+        return sender.hasPermission(PERMISSION);
+    }
+
+    private void send(CommandSender sender, List<String> messages) {
+        for (String message : messages) {
+            if (!authorized(sender)) break;
+            sender.sendMessage(message);
+        }
+    }
+
+    public boolean isStopped() { return runtime == null || runtime.isStopped(); }
+    @Override public void close() {
+        if (runtime != null) runtime.shutdown(Duration.ofSeconds(5), Duration.ofSeconds(1));
+    }
+
+    record Query(String action, UUID sagaId, UUID reviewId, int page) { }
 
     private static UUID uuid(String value) {
         if (!value.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))

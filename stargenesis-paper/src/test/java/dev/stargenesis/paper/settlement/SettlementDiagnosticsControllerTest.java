@@ -23,10 +23,11 @@ class SettlementDiagnosticsControllerTest {
     @TempDir Path directory;
     private final List<String> messages = new ArrayList<>();
     private boolean allowed = true;
+    private Runnable afterMessage = () -> { };
     private final CommandSender sender = (CommandSender) Proxy.newProxyInstance(CommandSender.class.getClassLoader(),
             new Class<?>[]{CommandSender.class}, (proxy, method, args) -> switch (method.getName()) {
                 case "hasPermission" -> { assertEquals(SettlementDiagnosticsController.PERMISSION, args[0]); yield allowed; }
-                case "sendMessage" -> { messages.add((String) args[0]); yield null; }
+                case "sendMessage" -> { messages.add((String) args[0]); afterMessage.run(); yield null; }
                 default -> throw new AssertionError("Unexpected sender operation: " + method.getName());
             });
 
@@ -136,6 +137,23 @@ class SettlementDiagnosticsControllerTest {
         assertTrue(controller.complete(sender, new String[]{""}).isEmpty());
         assertEquals(1, calls.get());
         assertTrue(messages.getLast().contains("permission denied"));
+    }
+
+    @Test void permissionRevokedWhileReadingDoesNotDiscloseTheRecord() throws Exception {
+        var store = new FileSettlementSagaRepository(directory);
+        seed(store, true, 1);
+        var controller = new SettlementDiagnosticsController(id -> { allowed = false; return store.inspect(id); });
+        controller.handle(sender, new String[]{"inspect", ID.toString()});
+        assertTrue(messages.isEmpty(), "A withdrawn permission must suppress the completed query");
+    }
+
+    @Test void permissionRevokedByOneResponseLineStopsRemainingLines() throws Exception {
+        var store = new FileSettlementSagaRepository(directory);
+        seed(store, true, 1);
+        var controller = new SettlementDiagnosticsController(store::inspect);
+        afterMessage = () -> allowed = false;
+        controller.handle(sender, new String[]{"inspect", ID.toString()});
+        assertEquals(1, messages.size(), "No subsequent record fields after permission revocation");
     }
 
     @Test void completionUsesNoStoredIdentifiersOrDiskReads() {

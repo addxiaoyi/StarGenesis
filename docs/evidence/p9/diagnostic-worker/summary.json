@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-27T20:46:31.898787+00:00",
+  "sourceHead": "1c5066a450a471c6b67c726bcbdaa9c4c14480de",
+  "workingTreeIncludedChanges": true,
+  "unitChecksPassed": true,
+  "phaseGatesPassed": false,
+  "change": "Register read-only settlement diagnostics with a dedicated bounded worker, region/global permission and delivery checks, synchronous polling for RCON/other senders, expiry and shutdown lifecycle.",
+  "newTests": 23,
+  "sourceInputs": 310,
+  "java": {
+    "21": {
+      "result": "full-21/result.json",
+      "tests": {
+        "tests": 826,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 100
+    },
+    "25": {
+      "result": "java25-matrix.json",
+      "tests": {
+        "tests": 826,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 100,
+      "batched": true,
+      "exactTestCasesMatchJava21": true
+    }
+  },
+  "focused": {
+    "result": "focused-21/result.json",
+    "tests": 202,
+    "reports": 17
+  },
+  "reproduction": {
+    "result": "before-21/result.json",
+    "tests": 2,
+    "failures": 2,
+    "failedTests": [
+      "dev.stargenesis.paper.settlement.SettlementDiagnosticsControllerTest.permissionRevokedByOneResponseLineStopsRemainingLines",
+      "dev.stargenesis.paper.settlement.SettlementDiagnosticsControllerTest.permissionRevokedWhileReadingDoesNotDiscloseTheRecord"
+    ],
+    "note": "The controller production bytes match sourceHead. Revocation during a file read still disclosed the record; revocation triggered by the first sent line did not suppress remaining fields."
+  },
+  "intermediate": {
+    "result": "focused-21a/result.json",
+    "tests": 35,
+    "failures": 0,
+    "errors": 1,
+    "failedTests": [
+      "dev.stargenesis.paper.settlement.SettlementDiagnosticsRuntimeTest.schedulerRejectionRetirementNullLinkageAndWrongThreadReleaseCapacity"
+    ],
+    "note": "A test-only worker barrier could be submitted while the one-slot queue was full. The fixture now retries bounded barrier admission without changing production queue limits. Final source also rechecks cached-result expiry and cleans expired responses at handle publication."
+  },
+  "resourceFailure": {
+    "result": "full-25/result.json",
+    "jvmError": "full-25/hs_err_pid25192.log",
+    "note": "All826 test cases produced passing XML, but the Java25 reactor exited1 during native metaspace commit exhaustion. This run is not counted as successful. Four fresh serial192MiB-heap batches, each requiring1000MiB free physical/commit memory and no other Java at admission, cover exactly the same test-case names as successful Java21. The original failure and zero-byte dump are retained."
+  },
+  "checks": [
+    "Real file read stays off player/global region threads, while permission and output remain on the owning thread; no provider or asset effects",
+    "Admission and read-before permission, per-line response permission, disconnect/replacement player, disable/server change, duplicate/retired/wrong-thread callbacks",
+    "Queue capacity includes pending responses and pollable results; duplicate polling requests coalesce and immutable parsed queries survive caller array changes",
+    "RCON/other senders receive results only within a later synchronous invocation with current permission, exact query matching and no retained sender",
+    "Permission wait timeout, expiry before read/after read/before response/at polling retrieval, scheduler null/exception/linkage/rejection",
+    "Shutdown wakes permission waits, cancels queued/late responses, retains directory lease for uncooperative reads and prevents early reopening",
+    "Missing/invalid/status/tab requests, sanitized errors, response-send failure, actual files unchanged"
+  ],
+  "scope": "Windows Java21 full-reactor and Java25 four serial batches from fresh isolated copies of five base modules, offline Maven test with forkCount=0. Java25 case identities exactly match Java21; every batch exited0. Actual local files/leases with controlled dedicated region/global/worker threads and Bukkit interface proxies. Plugin lifecycle wiring compiles; no live server run.",
+  "limits": [
+    "10-second request lifetime and a32-request total bound limit accepted results/retained work; arbitrary underlying filesystem or scheduler/permission callback latency is not forcibly terminated",
+    "Expired completed results may remain until a callback, next request or shutdown; retained count remains bounded",
+    "Polling cache is shared by exact query among current inspect-permission holders, whose permission already grants all-saga diagnostics; read admission is captured at the synchronous command, result delivery rechecks permission",
+    "Permission/context checks are not an atomic authorization lease; already sent text cannot be recalled",
+    "Diagnostics worker leases its own subdirectory, not the future review/execution worker directory; it reads atomic snapshots without saga execution locks",
+    "Actual Paper/Folia scheduler and RCON integration, optional bridges, candidate/SBOM, real providers, human and formal release acceptance were not run; settlement execution remains disabled"
+  ]
+}

@@ -18,7 +18,6 @@ import dev.stargenesis.paper.arena.ArenaController;
 import dev.stargenesis.paper.arena.ArenaRulesetStore;
 import dev.stargenesis.paper.design.DesignImportController;
 import dev.stargenesis.paper.design.PublisherTrustController;
-import dev.stargenesis.paper.settlement.FileSettlementSagaRepository;
 import dev.stargenesis.paper.settlement.SettlementDiagnosticsController;
 import dev.stargenesis.paper.communication.RadioProtocol;
 import dev.stargenesis.paper.communication.RadioProtocol;
@@ -104,8 +103,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
                     getDataFolder().toPath().resolve("arena-matches"));
             designImports = new DesignImportController(getDataFolder().toPath());
             publisherTrust = new PublisherTrustController(getDataFolder().toPath());
-            settlements = new SettlementDiagnosticsController(
-                    new FileSettlementSagaRepository(getDataFolder().toPath().resolve("settlements"))::inspect);
+            settlements = SettlementDiagnosticsController.open(this, getDataFolder().toPath().resolve("settlements"));
             radio = new RadioController(this, budget.messagesPerStep());
             getLogger().info("Virtual radio protocol pinned | " + RadioProtocol.ID.value() + " | hash="
                     + RadioProtocol.protocol().metadata().hash());
@@ -352,7 +350,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
 
     @Override public void onDisable() {
         boolean clean = true;
-        settlements = null;
+        if (settlements != null) { clean &= stop("Settlement diagnostics", settlements::close, settlements::isStopped); settlements = null; }
         RecipeCatalog recipes = currentRecipeCatalog();
         if (recipes != null) clean &= stop("Recipe bridge", recipes::close, () -> true);
         recipeCatalog = null;
