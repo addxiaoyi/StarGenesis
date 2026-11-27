@@ -181,11 +181,14 @@ final class ProtocolNetworkService implements PluginMessageListener {
                         senderId, senderName, recipientId, protocolId, payload, now,
                         Math.addExact(now, ProtocolRelayPacketCodec.MAX_LIFETIME_MILLIS));
                 relayOutbox.save(messageId, ProtocolRelayPacketCodec.encode(packet, relaySettings.secretFor(targetServer)));
-                sendTo(new AgentId(senderId), "跨服协议消息已进入持久发件箱，等待目标服务器确认。");
-                dispatchPendingRelays();
             } catch (IllegalArgumentException | IllegalStateException | IOException failure) {
-                sendTo(new AgentId(senderId), "跨服协议消息未能排队：" + failure.getMessage());
+                sendTo(new AgentId(senderId), RelayStoragePaths.failureMessage("跨服协议消息未能排队：", failure));
+                if (failure instanceof RelayStoragePaths.CommitUncertainException)
+                    plugin.getLogger().log(java.util.logging.Level.WARNING, "Protocol relay outbox paused", failure);
+                return;
             }
+            sendTo(new AgentId(senderId), "跨服协议消息已进入持久发件箱，等待目标服务器确认。");
+            dispatchPendingRelays();
         }, rejected);
     }
 
@@ -332,7 +335,11 @@ final class ProtocolNetworkService implements PluginMessageListener {
             ProtocolRelayPacket packet = decodePending(pending);
             if (!packet.sourceServer().equals(relaySettings.serverId())
                     || !packet.targetServer().equals(acknowledgement.sourceServer())) return;
-            relayOutbox.remove(acknowledgement.messageId());
+            try { relayOutbox.remove(acknowledgement.messageId()); }
+            catch (RelayStoragePaths.CommitUncertainException failure) {
+                sendTo(new AgentId(packet.senderId()), RelayStoragePaths.failureMessage("", failure));
+                throw failure;
+            }
             lastRelayAttempts.remove(acknowledgement.messageId());
             sendTo(new AgentId(packet.senderId()), acknowledgement.accepted()
                     ? "跨服协议消息已写入目标收件箱。" : "目标服务器拒绝了跨服协议消息。");
@@ -342,6 +349,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     private void dispatchPendingRelays() {
+        if (relayOutbox.isPaused()) return;
         List<Player> carriers = onlinePlayers.values().stream().filter(Player::isOnline)
                 .sorted(Comparator.comparing(player -> player.getUniqueId().toString())).toList();
         if (carriers.isEmpty()) return;
@@ -354,6 +362,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
         }
         long now = System.currentTimeMillis();
         for (ProtocolRelayOutboxStore.PendingRelay record : pending) {
+            if (relayOutbox.isPaused()) return;
             if (now - lastRelayAttempts.getOrDefault(record.messageId(), 0L) < RELAY_RETRY_MILLIS) continue;
             try {
                 ProtocolRelayPacket packet = decodePending(record);

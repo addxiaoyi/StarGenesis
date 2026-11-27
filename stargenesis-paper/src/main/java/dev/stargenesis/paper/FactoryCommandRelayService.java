@@ -78,11 +78,14 @@ final class FactoryCommandRelayService {
             try {
                 byte[] encoded = FactoryRelayPacketCodec.encode(request, settings.secretFor(targetServer));
                 outbox.save(requestId, encoded);
-                reply.accept("跨服工厂请求已持久排队，requestId=" + requestId + "。等待目标服务器处理。");
-                dispatchPending();
             } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-                reply.accept("跨服工厂请求未能排队：" + failure.getMessage());
+                reply.accept(RelayStoragePaths.failureMessage("跨服工厂请求未能排队：", failure));
+                if (failure instanceof RelayStoragePaths.CommitUncertainException)
+                    plugin.getLogger().log(java.util.logging.Level.WARNING, "Factory relay outbox paused", failure);
+                return;
             }
+            reply.accept("跨服工厂请求已持久排队，requestId=" + requestId + "。等待目标服务器处理。");
+            dispatchPending();
         }, reply);
     }
 
@@ -135,7 +138,11 @@ final class FactoryCommandRelayService {
                     || !response.targetServer().equals(settings.serverId())
                     || !response.actorId().equals(request.actorId())) return;
             if (transport == null || !transport.hasOnlinePlayer(response.actorId())) return;
-            outbox.remove(response.requestId());
+            try { outbox.remove(response.requestId()); }
+            catch (RelayStoragePaths.CommitUncertainException failure) {
+                transport.feedback(response.actorId(), RelayStoragePaths.failureMessage("", failure));
+                throw failure;
+            }
             lastDispatch.remove(response.requestId());
             transport.feedback(response.actorId(), response.response());
         } catch (IOException | IllegalArgumentException failure) {
@@ -165,7 +172,7 @@ final class FactoryCommandRelayService {
     }
 
     private void dispatchPending() {
-        if (!enabled() || transport == null) return;
+        if (!enabled() || transport == null || outbox.isPaused()) return;
         final List<FactoryRelayOutboxStore.PendingRequest> pending;
         try {
             pending = outbox.loadAll();
@@ -175,6 +182,7 @@ final class FactoryCommandRelayService {
         }
         long now = System.currentTimeMillis();
         for (FactoryRelayOutboxStore.PendingRequest record : pending) {
+            if (outbox.isPaused()) return;
             if (now - lastDispatch.getOrDefault(record.requestId(), 0L) < RETRY_MILLIS) continue;
             try {
                 FactoryRelayPacket request = decodePending(record);

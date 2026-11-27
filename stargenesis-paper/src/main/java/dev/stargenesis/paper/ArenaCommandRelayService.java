@@ -86,11 +86,14 @@ final class ArenaCommandRelayService {
                     actor, command.arguments(), now, now + ArenaRelayPacket.MAX_LIFETIME_MILLIS));
             try {
                 outbox.save(requestId, ArenaRelayPacketCodec.encode(packet, settings.secretFor(destination)));
-                reply.accept("跨服竞技请求已持久排队，requestId=" + requestId + "。有效期 30 秒。");
-                dispatchPending();
             } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-                reply.accept("跨服竞技请求未能排队：" + failure.getMessage());
+                reply.accept(RelayStoragePaths.failureMessage("跨服竞技请求未能排队：", failure));
+                if (failure instanceof RelayStoragePaths.CommitUncertainException)
+                    plugin.getLogger().log(java.util.logging.Level.WARNING, "Arena relay outbox paused", failure);
+                return;
             }
+            reply.accept("跨服竞技请求已持久排队，requestId=" + requestId + "。有效期 30 秒。");
+            dispatchPending();
         }, reply);
     }
 
@@ -169,7 +172,7 @@ final class ArenaCommandRelayService {
                     || request.expiresAtMillis() != response.expiresAtMillis()
                     || !request.authorityServer().equals(response.authorityServer())
                     || !transport.hasOnlinePlayer(response.actorId())) return;
-            outbox.remove(response.requestId());
+            removeOutbox(response.requestId(), response.actorId());
             lastDispatch.remove(response.requestId());
             transport.feedback(response.actorId(), "远程竞技结果 | " + response.response(), "stargenesis.arena");
         } catch (IOException | IllegalArgumentException failure) {
@@ -178,6 +181,7 @@ final class ArenaCommandRelayService {
     }
 
     private void dispatchPending() {
+        if (outbox.isPaused()) return;
         try {
             long now = System.currentTimeMillis();
             if (now - dispatchWindow >= 1_000 || now < dispatchWindow) {
@@ -185,6 +189,7 @@ final class ArenaCommandRelayService {
                 dispatchedInWindow = 0;
             }
             for (PeerCommandOutboxStore.PendingRequest stored : outbox.loadAll()) {
+                if (outbox.isPaused()) return;
                 ArenaRelayPacket request;
                 try { request = decodePending(stored); }
                 catch (IllegalArgumentException failure) {
@@ -192,7 +197,7 @@ final class ArenaCommandRelayService {
                     continue;
                 }
                 if (request.expired(now)) {
-                    outbox.remove(request.requestId());
+                    removeOutbox(request.requestId(), request.actorId());
                     lastDispatch.remove(request.requestId());
                     transport.feedback(request.actorId(), "远程竞技请求超时，结果未知；请查询房间当前状态后再提交新操作。", "stargenesis.arena");
                 } else if (dispatchedInWindow < MAX_DISPATCH_PER_TICK
@@ -207,7 +212,7 @@ final class ArenaCommandRelayService {
                                 localDispatches.remove(local.requestId());
                                 if (result == null || !transport.hasOnlinePlayer(local.actorId())) return;
                                 try {
-                                    if (outbox.remove(local.requestId())) {
+                                    if (removeOutbox(local.requestId(), local.actorId())) {
                                         lastDispatch.remove(local.requestId());
                                         transport.feedback(local.actorId(), "远程竞技结果 | " + result, "stargenesis.arena");
                                     }
@@ -225,6 +230,14 @@ final class ArenaCommandRelayService {
                 }
             }
         } catch (IOException failure) { plugin.getLogger().warning("Could not read arena relay outbox: " + failure.getMessage()); }
+    }
+
+    private boolean removeOutbox(UUID requestId, UUID actorId) throws IOException {
+        try { return outbox.remove(requestId); }
+        catch (RelayStoragePaths.CommitUncertainException failure) {
+            transport.feedback(actorId, RelayStoragePaths.failureMessage("", failure), "stargenesis.arena");
+            throw failure;
+        }
     }
 
     private ArenaRelayPacket decodePending(PeerCommandOutboxStore.PendingRequest stored) {

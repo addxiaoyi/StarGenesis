@@ -2,13 +2,8 @@ package dev.stargenesis.paper;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -23,7 +18,11 @@ final class ProtocolRelayOutboxStore {
     private final Path directory;
 
     ProtocolRelayOutboxStore(Path dataDirectory) {
-        storagePaths = new RelayStoragePaths(dataDirectory, "protocol-relay");
+        this(dataDirectory, new RelayStoragePaths.FileOperations());
+    }
+
+    ProtocolRelayOutboxStore(Path dataDirectory, RelayStoragePaths.FileOperations operations) {
+        storagePaths = new RelayStoragePaths(dataDirectory, "protocol-relay", operations);
         directory = storagePaths.outbox();
     }
 
@@ -40,17 +39,7 @@ final class ProtocolRelayOutboxStore {
         }
         if (count() >= MAX_PENDING)
             throw new IllegalStateException("Protocol relay outbox is full");
-        Path temporary = Files.createTempFile(directory, messageId + ".", ".tmp");
-        try {
-            writeAndForce(temporary, packet);
-            try {
-                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException failure) {
-                throw new IOException("Protocol relay outbox filesystem does not support atomic creation", failure);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        storagePaths.writeRecord(target, packet);
     }
 
     synchronized List<PendingRelay> loadAll() throws IOException {
@@ -85,8 +74,10 @@ final class ProtocolRelayOutboxStore {
     synchronized boolean remove(UUID messageId) throws IOException {
         if (messageId == null) throw new IllegalArgumentException("Missing relay message identity");
         ensureDirectory();
-        return RelayStoragePaths.removeRecord(recordPath(messageId));
+        return storagePaths.removeRecord(recordPath(messageId));
     }
+
+    synchronized boolean isPaused() { return storagePaths.isPaused(); }
 
     private void ensureDirectory() throws IOException {
         storagePaths.ensureDirectories();
@@ -111,15 +102,6 @@ final class ProtocolRelayOutboxStore {
     private static Optional<byte[]> readRecord(Path path) throws IOException {
         return BoundedFileReader.readIfPresent(path, 1, ProtocolRelayPacketCodec.MAX_PACKET_BYTES,
                 "Protocol relay outbox record");
-    }
-
-    private static void writeAndForce(Path path, byte[] data) throws IOException {
-        try (FileChannel channel = FileChannel.open(path, StandardOpenOption.WRITE,
-                StandardOpenOption.TRUNCATE_EXISTING)) {
-            ByteBuffer buffer = ByteBuffer.wrap(data);
-            while (buffer.hasRemaining()) channel.write(buffer);
-            channel.force(true);
-        }
     }
 
     record PendingRelay(UUID messageId, byte[] packet) {

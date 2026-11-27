@@ -2,13 +2,8 @@ package dev.stargenesis.paper;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -24,7 +19,12 @@ class PeerCommandOutboxStore {
     private final int maximumPacketBytes;
 
     PeerCommandOutboxStore(Path dataDirectory, String relayName, int maximumPacketBytes) {
-        storagePaths = new RelayStoragePaths(dataDirectory, relayName);
+        this(dataDirectory, relayName, maximumPacketBytes, new RelayStoragePaths.FileOperations());
+    }
+
+    PeerCommandOutboxStore(Path dataDirectory, String relayName, int maximumPacketBytes,
+                          RelayStoragePaths.FileOperations operations) {
+        storagePaths = new RelayStoragePaths(dataDirectory, relayName, operations);
         directory = storagePaths.outbox();
         if (maximumPacketBytes < 1 || maximumPacketBytes > 8192) throw new IllegalArgumentException("Invalid packet byte limit");
         this.maximumPacketBytes = maximumPacketBytes;
@@ -42,17 +42,7 @@ class PeerCommandOutboxStore {
             throw new IOException("Peer command request identity already has different content");
         }
         if (count() >= MAX_PENDING) throw new IllegalStateException("Peer command outbox is full");
-        Path temporary = Files.createTempFile(directory, requestId + ".", ".tmp");
-        try {
-            writeAndForce(temporary, packet);
-            try {
-                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException failure) {
-                throw new IOException("Peer command outbox filesystem does not support atomic creation", failure);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        storagePaths.writeRecord(target, packet);
     }
 
     synchronized List<PendingRequest> loadAll() throws IOException {
@@ -87,8 +77,10 @@ class PeerCommandOutboxStore {
     synchronized boolean remove(UUID requestId) throws IOException {
         if (requestId == null) throw new IllegalArgumentException("Missing peer command request identity");
         ensureDirectory();
-        return RelayStoragePaths.removeRecord(recordPath(requestId));
+        return storagePaths.removeRecord(recordPath(requestId));
     }
+
+    synchronized boolean isPaused() { return storagePaths.isPaused(); }
 
     private void ensureDirectory() throws IOException {
         storagePaths.ensureDirectories();
@@ -112,14 +104,6 @@ class PeerCommandOutboxStore {
 
     private Optional<byte[]> readRecord(Path path) throws IOException {
         return BoundedFileReader.readIfPresent(path, 1, maximumPacketBytes, "Peer command outbox record");
-    }
-
-    private static void writeAndForce(Path path, byte[] data) throws IOException {
-        try (FileChannel channel = FileChannel.open(path, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
-            ByteBuffer buffer = ByteBuffer.wrap(data);
-            while (buffer.hasRemaining()) channel.write(buffer);
-            channel.force(true);
-        }
     }
 
     record PendingRequest(UUID requestId, byte[] packet) {
