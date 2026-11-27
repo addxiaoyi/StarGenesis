@@ -74,6 +74,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
     private BlueprintAssemblyMenu blueprintAssembly;
     private ProgramEditorMenu programEditor;
     private DesignCloneMenu designCloneMenu;
+    private DesignExportMenu designExportMenu;
     private ProtocolMenu protocolMenu;
     private ProtocolNetworkService protocolNetwork;
     private ProtocolInboxMenu protocolInboxMenu;
@@ -179,6 +180,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             designCloneMenu = new DesignCloneMenu(this, playerStates,
                     new DesignCloneService(importedDesigns, designTrust, budget.nodesPerAgentStep()), blueprintEditor, programEditor);
             getServer().getPluginManager().registerEvents(designCloneMenu, this);
+            designExportMenu = new DesignExportMenu(this, playerStates,
+                    new DesignExportService(new DesignExportStore(getDataFolder().toPath())));
+            getServer().getPluginManager().registerEvents(designExportMenu, this);
             signedDesignImports = getDataFolder().toPath().resolve("design-imports").toAbsolutePath().normalize();
             try {
                 getLogger().info("Design signing trust verified | authors=" + designTrust.loadAll().size()
@@ -227,11 +231,15 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                         : args.length == 2 && args[0].equalsIgnoreCase("lab") && sender.hasPermission("stargenesis.lab")
                         ? List.of("reset", "close")
                         : args.length == 2 && args[0].equalsIgnoreCase("blueprint") && sender.hasPermission("stargenesis.blueprint")
-                        ? List.of("reset", "clone", "view") : List.of();
+                        ? List.of("reset", "clone", "view", "export") : List.of();
                 if (args.length == 2 && args[0].equalsIgnoreCase("assemble") && sender.hasPermission("stargenesis.blueprint"))
                     options = List.of("reset");
                 if (args.length == 2 && args[0].equalsIgnoreCase("program") && sender.hasPermission("stargenesis.program"))
-                    options = List.of("reset", "run", "debug", "params", "inputs", "clone");
+                    options = List.of("reset", "run", "debug", "params", "inputs", "clone", "export");
+                if (args.length == 5 && args[1].equalsIgnoreCase("export")
+                        && (args[0].equalsIgnoreCase("blueprint") && sender.hasPermission("stargenesis.blueprint")
+                        || args[0].equalsIgnoreCase("program") && sender.hasPermission("stargenesis.program")))
+                    options = List.of("private", "cloneable");
                 if (args.length == 2 && args[0].equalsIgnoreCase("protocol") && sender.hasPermission("stargenesis.protocol"))
                     options = List.of("send", "inbox", "reset");
                 if (args.length == 2 && args[0].equalsIgnoreCase("ecosystem") && sender.hasPermission("stargenesis.ecosystem"))
@@ -774,10 +782,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 programEditor.debugSaved(player);
             } else if (args.length == 3 && args[1].equalsIgnoreCase("clone")) {
                 designCloneMenu.open(player, DesignKind.PROGRAM, args[2]);
+            } else if ((args.length == 4 || args.length == 5) && args[1].equalsIgnoreCase("export")) {
+                designExportMenu.open(player, DesignKind.PROGRAM, args[2], args[3], args.length == 5 ? args[4] : "private");
             } else if (args.length >= 2 && (args[1].equalsIgnoreCase("params") || args[1].equalsIgnoreCase("inputs"))) {
                 programEditor.editDraft(player, args);
             } else {
-                sender.sendMessage("Usage: /genesis program [reset|run|debug|params|inputs|clone <artifact-sha256>]");
+                sender.sendMessage("Usage: /genesis program [reset|run|debug|params|inputs|clone <artifact-sha256>|export <id> <version> [private|cloneable]]");
             }
         } else if (sub.equals("protocol")) {
             if (!(sender instanceof Player player)) {
@@ -814,8 +824,10 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 designCloneMenu.open(player, DesignKind.BLUEPRINT, args[2]);
             } else if (args.length == 5 && args[1].equalsIgnoreCase("view")) {
                 blueprintEditor.view(player, args[2], args[3], args[4]);
+            } else if ((args.length == 4 || args.length == 5) && args[1].equalsIgnoreCase("export")) {
+                designExportMenu.open(player, DesignKind.BLUEPRINT, args[2], args[3], args.length == 5 ? args[4] : "private");
             } else {
-                sender.sendMessage("Usage: /genesis blueprint [reset|clone <artifact-sha256>|view <x> <y> <z>]");
+                sender.sendMessage("Usage: /genesis blueprint [reset|clone <artifact-sha256>|view <x> <y> <z>|export <id> <version> [private|cloneable]]");
             }
         } else if (sub.equals("assemble")) {
             if (!(sender instanceof Player player)) {
@@ -857,6 +869,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("/genesis program [reset|run|debug] - edit, compile, run or debug your private typed behavior graph");
             sender.sendMessage("/genesis program params <node> <key=value>... | inputs <node> [sources...] - edit existing graph nodes");
             sender.sendMessage("/genesis blueprint|program clone <artifact-sha256> - confirm copying a permitted signed design to your draft");
+            sender.sendMessage("/genesis blueprint|program export <id> <version> [private|cloneable] - export saved JSON for offline author signing");
             sender.sendMessage("/genesis blueprint view <x> <y> <z> - navigate your blueprint; right-click its mode tool to browse components");
             sender.sendMessage("/genesis protocol - unlock and equip a public protocol chip");
             sender.sendMessage("/genesis ecosystem [reset] - inspect and advance your private closed ecosystem");
