@@ -3,6 +3,7 @@ package dev.stargenesis.paper;
 import dev.stargenesis.api.design.DesignDependency;
 import dev.stargenesis.api.design.DesignDocument;
 import dev.stargenesis.api.design.DesignKind;
+import dev.stargenesis.api.design.DesignMetadata;
 import dev.stargenesis.design.ArenaRuleset;
 import dev.stargenesis.design.ArenaRulesetValidator;
 import dev.stargenesis.design.DesignCodec;
@@ -110,6 +111,27 @@ final class PublishedDesignStore {
                 return Optional.of(arena);
         }
         return Optional.empty();
+    }
+
+    /** Start collaborative edits only from the current immutable release and its current ACL. */
+    synchronized ArenaRuleset editableArena(UUID actor, String id, String version) throws IOException {
+        new dev.stargenesis.api.design.DesignId(id);
+        DesignMetadata.requireVersion(version);
+        ArenaRuleset current = latestArenaRelease(id)
+                .orElseThrow(() -> new IllegalArgumentException("找不到指定的已发布竞技规则集。"));
+        if (!current.metadata().permissions().mayEdit(actor, current.metadata().author()))
+            throw new SecurityException("最新发布版本未授权你编辑此竞技规则集。");
+        if (!current.metadata().version().equals(version))
+            throw new IllegalStateException("请从最新发布版本 " + current.metadata().version() + " 开始编辑。");
+        return current;
+    }
+
+    synchronized Optional<ArenaRuleset> personalArena(UUID actor) throws IOException {
+        String id = "genesis:arena/player/" + actor.toString().replace("-", "");
+        Optional<ArenaRuleset> latest = latestArenaRelease(id);
+        if (latest.isPresent() && !latest.get().metadata().author().equals(actor))
+            throw new SecurityException("Personal arena identity belongs to another author");
+        return latest;
     }
 
     synchronized void requireCanEdit(ArenaRuleset candidate, UUID actor) throws IOException {

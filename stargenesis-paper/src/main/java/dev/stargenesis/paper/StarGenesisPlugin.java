@@ -305,7 +305,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                                 .mapToObj(Integer::toString).toList();
                 }
                 if (args.length == 2 && args[0].equalsIgnoreCase("arena") && sender.hasPermission("stargenesis.arena"))
-                    options = List.of("reset", "publish", "releases", "review", "approve", "reject", "grant", "revoke", "map", "spawn", "play", "rooms", "join", "leave", "ready", "act", "match", "roster", "spectate", "kick", "stop", "remote");
+                    options = List.of("reset", "publish", "releases", "review", "approve", "reject", "grant", "revoke", "map", "spawn", "edit", "play", "rooms", "join", "leave", "ready", "act", "match", "roster", "spectate", "kick", "stop", "remote");
                 if (args.length == 3 && args[0].equalsIgnoreCase("arena") && args[1].equalsIgnoreCase("spawn")
                         && sender.hasPermission("stargenesis.arena")) options = List.of("remove");
                 if (args.length == 3 && args[0].equalsIgnoreCase("arena") && args[1].equalsIgnoreCase("remote")
@@ -741,6 +741,8 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             } else if (args.length == 3 && args[1].equalsIgnoreCase("stop")) {
                 UUID roomId = readArenaRoomId(player, args[2]);
                 if (roomId != null) arenaRulesetMenu.stopMatch(player, roomId);
+            } else if (args.length == 4 && args[1].equalsIgnoreCase("edit")) {
+                arenaRulesetMenu.openPublishedEditor(player, args[2], args[3]);
             } else if (args.length >= 2 && args[1].equalsIgnoreCase("spawn")) {
                 arenaRulesetMenu.editSpawn(player, args);
             } else if (args.length == 2 && args[1].equalsIgnoreCase("map")) {
@@ -752,7 +754,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                     player.sendMessage(Component.text("请提供完整的玩家 UUID。"));
                 }
             } else {
-                sender.sendMessage("Usage: /genesis arena [reset|map|spawn|publish|releases|review|decisions [page]|decision <sha256>|recover <sha256> <reviewer-uuid> <signature>|approve <sha256> <signature>|reject <sha256> <signature> <reason>|play [design-id version]|rooms [page]|join <room> <slot>|ready <room>|act <room> <tick> <action>|match <room>|roster <room> [page]|spectate <room> [x y]|leave <room>|kick <room> <uuid>|stop <room>]");
+                sender.sendMessage("Usage: /genesis arena [reset|map|spawn|edit <design-id> <version>|publish|releases|review|decisions [page]|decision <sha256>|recover <sha256> <reviewer-uuid> <signature>|approve <sha256> <signature>|reject <sha256> <signature> <reason>|play [design-id version]|rooms [page]|join <room> <slot>|ready <room>|act <room> <tick> <action>|match <room>|roster <room> [page]|spectate <room> [x y]|leave <room>|kick <room> <uuid>|stop <room>]");
             }
         } else if (sub.equals("factory")) {
             if (args.length == 2 && args[1].equalsIgnoreCase("identity")) {
@@ -889,8 +891,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("/genesis ecosystem share menu - open the shared ecology Inventory");
             sender.sendMessage("/genesis ecosystem share <list|create|add|remove|leave|disband|status|step> - manage a shared ecology group");
             sender.sendMessage("/genesis factory - manage a four-member virtual factory, production stations and orders");
-            sender.sendMessage("/genesis arena [reset|map|spawn|publish|releases|review|decisions|decision|recover|approve|reject|play|rooms|roster|join|ready|act|match|spectate|leave|kick|stop] - edit and play shared arena matches");
+            sender.sendMessage("/genesis arena [reset|map|spawn|edit <design-id> <version>|publish|releases|review|decisions|decision|recover|approve|reject|play|rooms|roster|join|ready|act|match|spectate|leave|kick|stop] - edit and play shared arena matches");
             sender.sendMessage(ArenaSpawnEdit.usage());
+            sender.sendMessage("/genesis arena edit <design-id> <version> - confirm editing the latest published version you are authorized to edit");
             sender.sendMessage("/genesis arena roster <room> [page] - list available seats, player UUIDs and the host");
             sender.sendMessage("/genesis debug capabilities | /genesis debug budgets - operator diagnostics");
             if (sender.hasPermission("stargenesis.settlement.review"))

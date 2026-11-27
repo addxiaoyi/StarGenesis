@@ -78,6 +78,7 @@ final class ArenaRulesetMenu implements Listener {
     private final JavaPlugin plugin;
     private final DesignCodec codec = new DesignCodec();
     private final PublishedDesignStore releases;
+    private final ArenaEditService editService;
     private final ArenaReviewQueue reviews;
     private final ArenaMatchService matches;
     private final PlayerStateStore stateStore;
@@ -90,6 +91,7 @@ final class ArenaRulesetMenu implements Listener {
                      ArenaMatchService matches, PlayerStateFileStore files) {
         this.plugin = plugin;
         this.releases = releases;
+        editService = new ArenaEditService(releases);
         this.reviews = reviews;
         this.matches = matches;
         checkpointKey = new NamespacedKey(plugin, "arena-editor-checkpoint-v1");
@@ -119,6 +121,46 @@ final class ArenaRulesetMenu implements Listener {
         } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
             player.sendMessage(Component.text("无法打开竞技规则集编辑器：" + failure.getMessage()));
         }
+    }
+
+    void openPublishedEditor(Player player, String id, String version) {
+        if (!player.hasPermission("stargenesis.arena")) return;
+        try {
+            var prepared = editService.prepare(player.getUniqueId(), id, version);
+            var source = prepared.source().metadata();
+            var confirmation = new ArenaEditService.Confirmation(player.getUniqueId(), prepared.source(),
+                    stateStore.get(player, checkpointKey), stateStore.get(player, savedRulesetKey));
+            EditHolder holder = new EditHolder(player.getUniqueId(), confirmation);
+            holder.inventory = Bukkit.createInventory(holder, 27, Component.text("确认编辑已发布规则"));
+            holder.inventory.setItem(4, item(Material.WRITABLE_BOOK, source.id().value(), List.of(
+                    "来源版本 " + source.version() + " → 草稿 " + prepared.draftVersion(),
+                    "作者 " + source.author(), "内容 " + source.hash(), "作者归属与发布权限不变")));
+            holder.inventory.setItem(11, item(Material.EMERALD, "确认替换竞技草稿", List.of(
+                    "当前草稿与撤销历史将被替换", "已保存规则保留，直到你验证并保存新草稿", "新版本仍须签名审核后发布")));
+            holder.inventory.setItem(15, item(Material.OAK_DOOR, "取消编辑", List.of("保留当前草稿")));
+            player.openInventory(holder.inventory);
+        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            player.sendMessage(Component.text("无法打开已发布规则：" + failure.getMessage()));
+        }
+    }
+
+    private void confirmPublishedEditor(InventoryClickEvent event, EditHolder holder) {
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player) || !holder.owner.equals(player.getUniqueId())) return;
+        if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
+        if (event.getRawSlot() == 15) { player.closeInventory(); return; }
+        if (event.getRawSlot() != 11) return;
+        try {
+            holder.confirmation.apply(player.getUniqueId(), editService,
+                    stateStore.get(player, checkpointKey), stateStore.get(player, savedRulesetKey),
+                    bytes -> stateStore.set(player, checkpointKey, bytes));
+        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            player.sendMessage(Component.text("竞技编辑未应用：" + failure.getMessage()));
+            return;
+        }
+        player.closeInventory();
+        player.sendMessage(Component.text("已发布规则已打开为竞技草稿；请验证并保存，新版本仍须审核。"));
+        open(player, false);
     }
 
     private void openMap(Player player, ArenaHolder holder) {
@@ -351,6 +393,10 @@ final class ArenaRulesetMenu implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof EditHolder confirmation) {
+            confirmPublishedEditor(event, confirmation);
+            return;
+        }
         if (!(event.getView().getTopInventory().getHolder() instanceof ArenaHolder holder)) return;
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player) || !holder.playerId.equals(player.getUniqueId())) return;
@@ -461,12 +507,13 @@ final class ArenaRulesetMenu implements Listener {
 
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof ArenaHolder) event.setCancelled(true);
+        InventoryHolder holder = event.getView().getTopInventory().getHolder();
+        if (holder instanceof ArenaHolder || holder instanceof EditHolder) event.setCancelled(true);
     }
 
     private ArenaRulesetEditorSession loadEditor(Player player, boolean reset) throws IOException {
         if (reset) {
-            ArenaRuleset previous = loadSaved(player);
+            ArenaRuleset previous = editService.personalPrevious(player.getUniqueId(), loadStoredRuleset(player));
             ArenaRulesetEditorSession created = ArenaRulesetEditorSession.create(player.getUniqueId(), starter, previous);
             persistCheckpoint(player, created);
             return created;
@@ -490,6 +537,15 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     private ArenaRuleset loadSaved(Player player) throws IOException {
+        ArenaRuleset ruleset = loadStoredRuleset(player);
+        if (ruleset == null) return null;
+        if (!ruleset.metadata().permissions().mayEdit(player.getUniqueId(), ruleset.metadata().author()))
+            throw new SecurityException("Saved arena ruleset is not editable by this player");
+        releases.requireCanEdit(ruleset, player.getUniqueId());
+        return ruleset;
+    }
+
+    private ArenaRuleset loadStoredRuleset(Player player) {
         byte[] stored = stateStore.get(player, savedRulesetKey);
         if (stored == null) return null;
         String json = new String(stored, StandardCharsets.UTF_8);
@@ -498,9 +554,6 @@ final class ArenaRulesetMenu implements Listener {
         DesignDocument document = codec.load(json);
         if (!(document instanceof ArenaRuleset ruleset))
             throw new IllegalArgumentException("Saved design is not an arena ruleset");
-        if (!ruleset.metadata().permissions().mayEdit(player.getUniqueId(), ruleset.metadata().author()))
-            throw new SecurityException("Saved arena ruleset is not editable by this player");
-        releases.requireCanEdit(ruleset, player.getUniqueId());
         return ruleset;
     }
 
@@ -772,6 +825,19 @@ final class ArenaRulesetMenu implements Listener {
         meta.lore(lore.stream().map(Component::text).toList());
         stack.setItemMeta(meta);
         return stack;
+    }
+
+    private static final class EditHolder implements InventoryHolder {
+        private final UUID owner;
+        private final ArenaEditService.Confirmation confirmation;
+        private Inventory inventory;
+
+        EditHolder(UUID owner, ArenaEditService.Confirmation confirmation) {
+            this.owner = owner;
+            this.confirmation = confirmation;
+        }
+
+        @Override public Inventory getInventory() { return inventory; }
     }
 
     private static final class ArenaHolder implements InventoryHolder {
