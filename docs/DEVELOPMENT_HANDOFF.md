@@ -2,7 +2,25 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的协议源发件箱批次
+## 当前已完成的竞技源发件箱批次
+
+工作目录 `.work/arena-outbox-worker-20261128`，基线 `da3fffb`。新增 `ArenaRelayOutboxService`；`ArenaCommandRelayService` 保留入口验签、路由及接收限流，将源保存/扫描/验签/响应删除/过期清理交给有界单线程。传输与反馈使用全局调度器，共享配额覆盖回调与直接本地执行。扫描和重复响应合并，优先最久未尝试包，维持每秒 32 次上限。重定向只签署发送副本，持久原包、身份和期限不变；本地接管合并执行，确认结果走相同后台删除路径。响应核对完整身份、authority、peer、时间、原字节与连接快照；删除后的掉线窗口不保证聊天反馈。
+
+关闭取消排队变更、抑制迟到回调，最多五秒等待已开始存储和运行中的回调，插件汇总关闭结果。JAR 新增 worker 和 transport adapter，改变 relay 与 plugin；已有 Route/ReceiveWindow 指令及常量相同，诊断类未进入生产构件。
+
+新增并发测试最终 20 项。Java 21 全仓构建先编译 19 项，共 1,339 项；此后新增正在执行回调的关闭等待测试并加强本地接管同步。Java 25 全仓 1,340 项已包含全部 20 项，最终 Java 21 单独再跑 20 项通过。原 19 项测试源码由两处明确修改逆向恢复，存于 `initial-test-source/`，说明在 `test-review.txt`。生产源码在全套构建开始后未再修改。定向 128、Python 32、Node helper 4、边界和脚本语法通过。
+
+旧 Paper 完整 22 项中八项隔离检查失败，正常退出。新 Paper/Folia 各通过 worker 专项 35、peer 组合 74、cluster 组合 41，共 300 项；六次成功场景合计 26 次正常 JVM 退出和四次自有 SIGKILL。peer 含九种源路径故障、共享准入、完整房间生命周期、256 房间分页及 64 席位名册；cluster 含 mTLS etcd 故障、准入/过期、接管、不确定提交、原包本地重试和重启。worker 含保存/扫描/删除/清理慢存储、离线重试、31.5 秒保存及真实队列过期、源停服与恢复。
+
+保留的失败：初次线程工厂生成误写 `.arena()` 导致编译失败，测试前已修正。首版过期诊断包假定所有版本均有三个字符串，二版又误用 32 位长度；实际 v1 两段、v2/v3 三段且均为 16 位前缀，三次不完整运行各达 15 项后 RangeError。保留 `first-fixture/`、`second-fixture/` 与原日志，正式重跑前已独立核对原 UUID 和 30,000 ms 期限。`worker-final-paper` 的全部 35 项及四次正常退出通过，但共享汇总误要求目标崩溃。原结果仍 `passed:false`，`worker-paper-summary-review.json` 单独复核；`pre-summary/` 保留当时脚本。Folia 用修正汇总条件通过，未重跑 Paper。
+
+独立审计重算 666 本地和 16 复制检查点，核对 64 查询页与 26 名册视图；本地 43 包 HMAC 验证后脱敏临时配置。969 份载荷在 cwd `/` 首次审计通过，79 个记录 PID 均退出。复核：`python3 -B docs/evidence/p8/arena-outbox-worker-20261128/audit_evidence.py docs/evidence/p8/arena-outbox-worker-20261128`。见[证据摘要](evidence/p8/arena-outbox-worker-20261128.json)。
+
+最新构件 `.work/arena-outbox-worker-20261128/java21|java25/plugin.jar`：Java 21 SHA-256 `ae6dec79040d38c37a41124b8f96e92f891fec10c7a27989e2d9d656c3acad28`，Java 25 `c6b5eceef55df6b3270efc0313c40fe6ed53a0aeb1acb29948d33d28ed929b2a`。最终 Java 21 定向 clean test 后，target 已放回同一已验证 Java 21 JAR，见 `target-artifact.json`。所有驱动结束，无待观察句柄，**不要重跑已完成的驱动**。没有部署、推送或发布。
+
+三个源发件箱均已后台化。下一项先检查玩家持久存储和协议目标收件的线程边界；PDC 迁移、Inventory 及玩家线程归属须明确处理，不能直接把 Bukkit 操作搬进 worker。用户已确认暂时没有外部验收资源，不重复追问。合成延迟只证明调度隔离；真人、专用硬件、组织身份、机器故障、StarCore 已发布原子 API 仍待验收。真实结算保持关闭，总目标 active。
+
+## 已完成的前一协议源发件箱批次
 
 工作目录 `.work/protocol-outbox-worker-20261128`，基线 `023d06a`。新增 `ProtocolRelayOutboxService`，`ProtocolNetworkService` 将保存、扫描、验签、回执删除和过期清理交给有界 worker；传输与反馈在全局调度器执行，最多 256 个未结束任务，共享准入保留至回调结束。合并扫描与重复 ACK，优先最久未尝试包，删除前核对原身份、peer 和字节。协议收件回执不要求发送者仍在线；删除后的掉线或故障仍可能丢失聊天反馈，不宣称聊天 exactly-once。关闭等待已开始的提交，取消排队操作，抑制迟到回调，并汇总 worker/callback 退出结果。
 

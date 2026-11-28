@@ -5,6 +5,7 @@ import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import net from 'node:net'
 import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
+import { buildArenaOutboxFixture, testArenaOutboxWorker } from './arena_outbox_worker_scenario.mjs'
 import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
 import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
 import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
@@ -24,7 +25,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -72,6 +73,9 @@ function parseArguments(arguments_) {
     factoryOutboxWorker: values.has('factory-outbox-worker'),
     factoryOutboxBaseline: values.has('factory-outbox-baseline'),
     arenaOnly: values.has('arena-only'),
+    arenaOutboxWorker: values.has('arena-outbox-worker'),
+    arenaOutboxOnly: values.has('arena-outbox-only'),
+    arenaOutboxBaseline: values.has('arena-outbox-baseline'),
     arenaAuthority: values.has('arena-authority'),
     arenaCluster: values.has('arena-cluster'),
     arenaAdmission: values.has('arena-admission'),
@@ -222,6 +226,8 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.kind === 'folia')
     writeFileSync(join(configDirectory, 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
   copyFileSync(options.pluginJar, join(plugins, 'StarGenesis.jar'))
+  if (options.arenaOutboxWorker)
+    copyFileSync(result.arena_outbox_fixture.path, join(plugins, 'SgArenaOutboxFixture.jar'))
   if (options.protocolOutboxWorker && serverId === 'hub_a')
     copyFileSync(result.protocol_outbox_fixture.path, join(plugins, 'SgProtocolOutboxFixture.jar'))
   if (options.factoryOutboxWorker)
@@ -1280,6 +1286,10 @@ async function runProtocolOutboxWorker(source, target, serverADirectory, serverB
 }
 
 async function main() {
+  if (options.arenaOutboxWorker && (!options.arenaOnly || options.arenaCluster || options.reuseDirectory))
+    throw new Error('--arena-outbox-worker requires a fresh non-cluster arena run')
+  if ((options.arenaOutboxOnly || options.arenaOutboxBaseline) && !options.arenaOutboxWorker)
+    throw new Error('--arena-outbox-only/baseline requires --arena-outbox-worker')
   if (options.protocolOutboxWorker && (options.factoryOnly || options.arenaOnly || options.reuseDirectory))
     throw new Error('--protocol-outbox-worker requires a fresh protocol run')
   if (options.protocolOutboxOnly && (!options.protocolOutboxWorker || options.protocolTasks || options.playerStateFaults
@@ -1405,6 +1415,12 @@ async function main() {
     result.scope += ' Source outbox save, scan and deletion are delayed by a console-only fixture. Global heartbeats '
       + 'establish scheduler isolation, not dedicated-hardware performance. Captured signed requests retry through Velocity.'
   }
+  if (options.arenaOutboxWorker) {
+    result.arena_outbox_fixture = buildArenaOutboxFixture({ java: options.java, pluginJar: options.pluginJar,
+      runtime: options.runtimeDirectory, directory: options.directory })
+    result.scope += ' Console-only bounded source storage delays check arena save, scan, response deletion, expiry and shutdown. '
+      + 'Global heartbeats establish scheduling isolation, not dedicated-hardware performance.'
+  }
   if (options.protocolOutboxWorker) {
     result.protocol_outbox_fixture = buildProtocolOutboxFixture({ java: options.java, pluginJar: options.pluginJar,
       runtime: options.runtimeDirectory, directory: options.directory })
@@ -1450,7 +1466,7 @@ async function main() {
 
   const sourceName = 'SgRelaySource'
   const targetName = 'SgRelayTarget'
-  const source = await connectBot(sourceName, 'localhost')
+  let source = await connectBot(sourceName, 'localhost')
   let target = await connectBot(targetName, '127.0.0.1')
   const sourceUuid = offlinePlayerUuid(sourceName)
   const targetUuid = offlinePlayerUuid(targetName)
@@ -1476,6 +1492,11 @@ async function main() {
       await testArenaCluster({ options, result, source, target, children, cluster: arenaTestCluster, connectBot, commandReply,
         waitFor, waitForMessage, waitForChildText, launchProcess, stopProcess, crashOwnedTarget })
       return
+    }
+    if (options.arenaOutboxWorker) {
+      ({ source, target } = await testArenaOutboxWorker({ options, result, source, target, children, connectBot,
+        commandReply, waitFor, waitForChildText, launchProcess, stopProcess }))
+      if (options.arenaOutboxOnly) return
     }
     await testArenaRelay({ options, result, source, target, children, connectBot, commandReply,
       waitFor, waitForMessage, waitForChildText, launchProcess, stopProcess, crashOwnedTarget, recordTargetExit })
@@ -1604,8 +1625,12 @@ try {
       && result.intentional_restarts.slice(1).every(run => run.exit_code === 0 && run.signal === null)))
     && (!options.arenaCluster || (result.intentional_restarts.length === 1 && result.intentional_restarts[0].signal === 'SIGKILL'
       && result.cluster_cleanup?.closed?.length === 3 && result.cluster_cleanup.process_exit_code === 0))
-    && (!options.arenaOnly || options.arenaCluster || (result.intentional_restarts.length === (options.arenaAuthority ? 4 : 2)
+    && (!options.arenaOnly || options.arenaOutboxOnly || options.arenaCluster || (result.intentional_restarts.length === (options.arenaAuthority ? 4 : 2)
       && result.intentional_restarts[0].signal === 'SIGKILL' && result.intentional_restarts[1].exit_code === 0))
+    && (!options.arenaOutboxOnly || result.intentional_restarts.length === 0
+      && (options.arenaOutboxBaseline ? !result.arena_source_restarts
+        : result.arena_source_restarts?.length === 1 && result.arena_source_restarts[0].exit_code === 0
+          && result.arena_source_restarts[0].signal === null))
     && (!options.arenaAuthority || result.intentional_restarts.slice(2).every(run => run.exit_code === 0 && run.signal === null))
   writeFileSync(options.result, `${JSON.stringify(result, null, 2)}\n`)
   console.log(JSON.stringify(result, null, 2))
