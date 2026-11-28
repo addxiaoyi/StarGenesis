@@ -12,6 +12,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -21,24 +22,19 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.logging.Level;
 
 /** Captures player inputs and schedules responses; radio state and disk IO belong to one worker. */
 public final class RadioController implements Listener, AutoCloseable {
-    private final JavaPlugin plugin;
+    private final Plugin plugin;
     private final RadioRuntime runtime;
     private final NamespacedKey chipProtocolKey;
     private final NamespacedKey chipHashKey;
-    private final ScheduledTask ticker;
+    private ScheduledTask ticker;
     private final int messagesPerTick;
 
     public RadioController(JavaPlugin plugin, int messagesPerTick) throws java.io.IOException {
-        this.plugin = plugin;
-        this.messagesPerTick = messagesPerTick;
-        runtime = new RadioRuntime(plugin.getDataFolder().toPath(), messagesPerTick, plugin.getLogger());
+        this(plugin, new RadioRuntime(plugin.getDataFolder().toPath(), messagesPerTick, plugin.getLogger()), messagesPerTick);
         try {
-            chipProtocolKey = new NamespacedKey(plugin, "knowledge_chip_protocol");
-            chipHashKey = new NamespacedKey(plugin, "knowledge_chip_hash");
             plugin.getServer().getOnlinePlayers().forEach(player -> runtime.connected(player.getUniqueId()));
             plugin.getServer().getPluginManager().registerEvents(this, plugin);
             ticker = plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin, task -> {
@@ -48,26 +44,37 @@ public final class RadioController implements Listener, AutoCloseable {
         } catch (RuntimeException | Error failure) { runtime.close(); throw failure; }
     }
 
-    public boolean handle(Player player, String[] args) {
-        if (!player.hasPermission("stargenesis.radio")) {
-            player.sendMessage("StarGenesis: permission denied (stargenesis.radio)");
-            return true;
-        }
-        if (args.length == 0) { help(player); return true; }
-        if (runtime.isClosed()) { player.sendMessage("虚拟无线信箱已停止。"); return true; }
-        Connection connection = runtime.connection(player.getUniqueId());
-        if (!runtime.isCurrent(connection)) return true;
+    /** Shares the actual command route with offline thread/scheduler tests; server lifecycle is registered above. */
+    RadioController(Plugin plugin, RadioRuntime runtime, int messagesPerTick) {
+        this.plugin = plugin; this.runtime = runtime; this.messagesPerTick = messagesPerTick;
         try {
-            if (args[0].equalsIgnoreCase("chip")) chip(player, args);
+            chipProtocolKey = new NamespacedKey(plugin, "knowledge_chip_protocol");
+            chipHashKey = new NamespacedKey(plugin, "knowledge_chip_hash");
+        } catch (RuntimeException | Error failure) { runtime.close(); throw failure; }
+    }
+
+    public boolean handle(Player player, String[] args) {
+        Connection connection;
+        try {
+            if (!plugin.isEnabled() || !plugin.getServer().isOwnedByCurrentRegion(player)) return true;
+            connection = runtime.connection(player.getUniqueId());
+        } catch (RuntimeException | LinkageError unavailable) { return true; }
+        var access = RadioPlayerAccess.capture(plugin, player, connection, runtime::isCurrent,
+                args.length > 0 && args[0].equalsIgnoreCase("rotate"));
+        if (access == null) return true;
+        if (!access.authorized()) { access.denied(); return true; }
+        if (args.length == 0) { help(access); return true; }
+        try {
+            if (args[0].equalsIgnoreCase("chip")) chip(player, access, args);
             else {
                 RadioRuntime.Operation operation = operation(player, args);
-                if (operation == null) help(player);
-                else runtime.execute(connection, operation, lines -> respond(player, connection, lines));
+                if (operation == null) help(access);
+                else runtime.execute(connection, access, operation, access::respond);
             }
         } catch (RejectedExecutionException fullOrStopped) {
-            player.sendMessage(runtime.isClosed() ? "虚拟无线信箱已停止。" : "无线命令队列已满或连接已失效，请稍后重试。");
+            access.send(List.of(runtime.isClosed() ? "虚拟无线信箱已停止。" : "无线命令队列已满或连接已失效，请稍后重试。"));
         } catch (IllegalArgumentException | SecurityException | IllegalStateException failure) {
-            player.sendMessage("无线操作未完成：" + failure.getMessage());
+            access.send(List.of("无线操作未完成：" + failure.getMessage()));
         }
         return true;
     }
@@ -130,27 +137,14 @@ public final class RadioController implements Listener, AutoCloseable {
             }
             case "rotate" -> {
                 requireLength(args, 1);
-                if (!player.hasPermission("stargenesis.radio.manage"))
-                    throw new SecurityException("permission denied (stargenesis.radio.manage)");
                 yield service -> List.of("无线日志已归档为第 " + service.rotate() + " 段；旧消息和契约身份继续保留，新日志已开启。");
             }
             default -> null;
         };
     }
 
-    private void respond(Player player, Connection connection, List<String> lines) {
-        if (!runtime.isCurrent(connection)) return;
-        try {
-            player.getScheduler().run(plugin, task -> {
-                if (runtime.isCurrent(connection) && player.isOnline()) lines.forEach(player::sendMessage);
-            }, () -> { });
-        } catch (RuntimeException failure) {
-            plugin.getLogger().log(Level.FINE, "Radio response could not reach player " + connection.player(), failure);
-        }
-    }
-
     @Override public void close() {
-        try { ticker.cancel(); }
+        try { if (ticker != null) ticker.cancel(); }
         finally { runtime.close(); }
     }
     public boolean isStopped() { return runtime.isStopped(); }
@@ -163,7 +157,7 @@ public final class RadioController implements Listener, AutoCloseable {
 
     @EventHandler public void onQuit(PlayerQuitEvent event) { runtime.disconnected(event.getPlayer().getUniqueId()); }
 
-    private void chip(Player player, String[] args) {
+    private void chip(Player player, RadioPlayerAccess access, String[] args) {
         if (args.length > 2) throw new IllegalArgumentException("用法：/genesis radio chip [protocol ID]");
         ProtocolSelection selection = protocol(args.length == 2 ? args[1] : RadioProtocol.ID.value());
         ItemStack item = new ItemStack(Material.PAPER);
@@ -174,9 +168,10 @@ public final class RadioController implements Listener, AutoCloseable {
         meta.getPersistentDataContainer().set(chipProtocolKey, PersistentDataType.STRING, selection.id().value());
         meta.getPersistentDataContainer().set(chipHashKey, PersistentDataType.STRING, selection.protocol().metadata().hash());
         item.setItemMeta(meta);
+        if (!access.authorized()) return;
         Map<Integer, ItemStack> overflow = player.getInventory().addItem(item);
         if (!overflow.isEmpty()) throw new IllegalArgumentException("Inventory has no room for the protocol chip");
-        player.sendMessage("已生成绑定 " + selection.id().value() + " 的知识芯片；使用 /genesis radio join 安装到虚拟端点。");
+        access.send(List.of("已生成绑定 " + selection.id().value() + " 的知识芯片；使用 /genesis radio join 安装到虚拟端点。"));
     }
 
     private java.util.Set<VirtualMessageBus.ProtocolKey> installedProtocols(Player player) {
@@ -196,14 +191,14 @@ public final class RadioController implements Listener, AutoCloseable {
         return java.util.Set.copyOf(installed);
     }
 
-    private void help(Player player) {
-        player.sendMessage("/genesis radio chip [genesis:radio|genesis:service] | join <network> <x> <y> <z> <range> | leave | status");
-        player.sendMessage("/genesis radio send <recipient UUID> <sequence> <channel> <value>");
-        player.sendMessage("/genesis radio send contract <recipient UUID> <sequence> <contract> <offer|accept|fulfill|reject|cancel> <units>");
-        player.sendMessage("/genesis radio inbox [limit] | ack <sender UUID> <message tick> <sequence> [genesis:radio|genesis:service] | contract <contract ID>");
-        if (player.hasPermission("stargenesis.radio.manage"))
-            player.sendMessage("/genesis radio rotate · 仅在无待确认消息及活跃契约时归档，旧身份不可复用。");
-        player.sendMessage("虚拟无线使用 schema 校验与 tick 投递，不调用 Minecraft 聊天、世界或玩家库存。");
+    private void help(RadioPlayerAccess access) {
+        access.send(List.of("/genesis radio chip [genesis:radio|genesis:service] | join <network> <x> <y> <z> <range> | leave | status",
+                "/genesis radio send <recipient UUID> <sequence> <channel> <value>",
+                "/genesis radio send contract <recipient UUID> <sequence> <contract> <offer|accept|fulfill|reject|cancel> <units>",
+                "/genesis radio inbox [limit] | ack <sender UUID> <message tick> <sequence> [genesis:radio|genesis:service] | contract <contract ID>"));
+        if (access.mayManage())
+            access.send(List.of("/genesis radio rotate · 仅在无待确认消息及活跃契约时归档，旧身份不可复用。"));
+        access.send(List.of("虚拟无线使用 schema 校验与 tick 投递，不调用 Minecraft 聊天、世界或玩家库存。"));
     }
 
     private int integer(String value) { return Integer.parseInt(value); }

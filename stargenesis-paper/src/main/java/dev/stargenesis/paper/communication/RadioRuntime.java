@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -24,6 +25,7 @@ final class RadioRuntime implements AutoCloseable {
     private final AtomicBoolean closed = new AtomicBoolean();
     private final AtomicBoolean failed = new AtomicBoolean();
     private final AtomicBoolean tickQueued = new AtomicBoolean();
+    private final AtomicReference<Authorization> waiting = new AtomicReference<>();
     private volatile boolean shutdownSaved;
     private boolean checkpointFailureReported;
 
@@ -48,9 +50,24 @@ final class RadioRuntime implements AutoCloseable {
     boolean isStopped() { return closed.get() && worker.isStopped() && shutdownSaved; }
 
     void execute(Connection connection, Operation operation, Consumer<List<String>> response) {
+        execute(connection, null, operation, response);
+    }
+
+    void execute(Connection connection, Authorization authorization, Operation operation, Consumer<List<String>> response) {
         if (isClosed()) throw new RejectedExecutionException("Radio admission has stopped");
         commands.execute(connection, () -> {
             if (isClosed()) return;
+            if (authorization != null) {
+                boolean allowed;
+                waiting.set(authorization);
+                try { allowed = isCurrent(connection) && authorization.authorize() && isCurrent(connection); }
+                finally { authorization.cancel(); waiting.compareAndSet(authorization, null); }
+                if (!allowed) {
+                    if (isCurrent(connection)) response.accept(List.of("无线请求已失效，尚未执行；请重新提交原命令。"));
+                    return;
+                }
+            }
+            if (!isCurrent(connection)) return;
             List<String> lines;
             try { lines = List.copyOf(operation.run(service)); }
             catch (IOException failure) {
@@ -94,15 +111,23 @@ final class RadioRuntime implements AutoCloseable {
 
     @Override public void close() {
         closed.set(true);
+        cancelAuthorization();
         commands.close();
         worker.shutdown(logger, "Radio", this::finalCheckpoint);
     }
 
     PersistentWorker.ShutdownResult close(Duration grace, Duration interruptGrace) {
         closed.set(true);
+        cancelAuthorization();
         commands.close();
         return worker.shutdown(grace, interruptGrace, this::finalCheckpoint);
     }
+
+    private void cancelAuthorization() {
+        var authorization = waiting.get(); if (authorization != null) authorization.cancel();
+    }
+
+    interface Authorization { boolean authorize(); void cancel(); }
 
     @FunctionalInterface interface Operation { List<String> run(RadioService service) throws IOException; }
 }
