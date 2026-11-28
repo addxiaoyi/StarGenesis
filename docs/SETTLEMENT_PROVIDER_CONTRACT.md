@@ -1,6 +1,6 @@
 # 结算接入与恢复合同
 
-当前真实交易入口关闭。以下是P9 adapter的接入条件，不代表任何真实provider已通过验收。现有StarCore公开转账没有外部幂等键，不能用本地文件记录代替外部资产系统的原子幂等机制。
+真实交易入口默认关闭；已实现的可选执行主机见 [SETTLEMENT_EXECUTION_COMMANDS.md](SETTLEMENT_EXECUTION_COMMANDS.md)。以下是P9 adapter的接入条件，不代表任何真实provider已通过验收。现有StarCore公开转账没有外部幂等键，不能用本地文件记录代替外部资产系统的原子幂等机制。
 
 ## 外部结果与幂等键
 
@@ -114,7 +114,7 @@ Paper已提供`PlayerSettlementReviewAuthorizer`作为玩家权限策略组件�
 
 | 命令 | 输出 |
 |---|---|
-| `status` | 当前执行入口关闭，可查看持久记录 |
+| `status` | 当前执行配置状态，可查看持久记录；启用配置不证明 provider 就绪 |
 | `inspect <saga-uuid>` | 同一快照的状态、revision、交易双方、数量、request hash、审核数量、原始资产/历史绑定及已有迁移编号 |
 | `reviews <saga-uuid> [1-4]` | 每页4条审核，最多16条，显示审核人、前后revision、结果与case reference |
 | `review <saga-uuid> <review-uuid>` | 指定审核的授权证据、provider声明、已知操作和三阶段历史观察结果 |

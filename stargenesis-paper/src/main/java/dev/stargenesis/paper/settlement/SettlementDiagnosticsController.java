@@ -23,12 +23,17 @@ public final class SettlementDiagnosticsController implements AutoCloseable {
     private static final String USAGE = "/genesis settlement status | inspect <saga-uuid> | reviews <saga-uuid> [1-4] | review <saga-uuid> <review-uuid> | migration <saga-uuid>";
     private final Function<UUID, Optional<FileSettlementSagaRepository.Inspection>> inspect;
     private final SettlementDiagnosticsRuntime runtime;
+    private final boolean executionEnabled;
 
     /** Startup opens the read-only repository and a separate diagnostic-worker lease. */
     public static SettlementDiagnosticsController open(Plugin plugin, Path directory) throws IOException {
+        return open(plugin, directory, false);
+    }
+
+    static SettlementDiagnosticsController open(Plugin plugin, Path directory, boolean executionEnabled) throws IOException {
         var store = new FileSettlementSagaRepository(directory);
         return new SettlementDiagnosticsController(store::inspect,
-                SettlementDiagnosticsRuntime.open(plugin, directory.resolve(".diagnostics")));
+                SettlementDiagnosticsRuntime.open(plugin, directory.resolve(".diagnostics")), executionEnabled);
     }
 
     SettlementDiagnosticsController(Function<UUID, Optional<FileSettlementSagaRepository.Inspection>> inspect) {
@@ -37,8 +42,14 @@ public final class SettlementDiagnosticsController implements AutoCloseable {
 
     SettlementDiagnosticsController(Function<UUID, Optional<FileSettlementSagaRepository.Inspection>> inspect,
                                     SettlementDiagnosticsRuntime runtime) {
+        this(inspect, runtime, false);
+    }
+
+    private SettlementDiagnosticsController(Function<UUID, Optional<FileSettlementSagaRepository.Inspection>> inspect,
+                                            SettlementDiagnosticsRuntime runtime, boolean executionEnabled) {
         this.inspect = Objects.requireNonNull(inspect, "inspect");
         this.runtime = runtime;
+        this.executionEnabled = executionEnabled;
     }
 
     public boolean handle(CommandSender sender, String[] args) {
@@ -49,7 +60,8 @@ public final class SettlementDiagnosticsController implements AutoCloseable {
         }
         String action = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
         if (action.equals("status") && args.length == 1) {
-            sender.sendMessage("结算执行入口已关闭；可查看已保存的结算、审核和绑定迁移记录。");
+            sender.sendMessage((executionEnabled ? "结算执行入口已配置启用，交易仍须独立授权；" : "结算执行入口已关闭；")
+                    + "可查看已保存的结算、审核和绑定迁移记录。");
             return true;
         }
         if (!(action.equals("inspect") && args.length == 2)

@@ -1,6 +1,6 @@
 # 结算复核命令
 
-复核对已保存的`MANUAL_REVIEW`交易查询付款、交付、补偿三项外部历史，并原子保存复核记录与后续状态。它不调用外部`apply`，不会扣款、发物品、退款或创建交易。若结果要求补偿，只记录`COMPENSATION_REQUIRED`；资产执行入口仍关闭。
+复核对已保存的`MANUAL_REVIEW`交易查询付款、交付、补偿三项外部历史，并原子保存复核记录与后续状态。它不调用外部`apply`，不会扣款、发物品、退款或创建交易。若结果要求补偿，只记录`COMPENSATION_REQUIRED`；资产执行另由默认关闭的 [执行主机](SETTLEMENT_EXECUTION_COMMANDS.md) 处理。
 
 ## 配置和提供方
 

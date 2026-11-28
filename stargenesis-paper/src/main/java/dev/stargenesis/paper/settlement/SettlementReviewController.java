@@ -87,7 +87,7 @@ public final class SettlementReviewController implements AutoCloseable {
             return true;
         }
         if (!authorized(player)) return true;
-        if (service == null) { send(player, List.of("结算复核入口未启用；真实资产执行仍关闭。")); return true; }
+        if (service == null) { send(player, List.of("结算复核入口未启用。")); return true; }
         try {
             int length = 0;
             for (String value : args) {
@@ -96,7 +96,7 @@ public final class SettlementReviewController implements AutoCloseable {
             }
             String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
             if (action.equals("review-status") && args.length == 1) {
-                send(player, List.of("结算复核入口已启用；仅查询外部历史并保存复核记录，真实资产执行仍关闭。"));
+                send(player, List.of("结算复核入口已启用；仅查询外部历史并保存复核记录，不执行资产操作。"));
             } else if (action.equals("reconcile-result") && args.length == 2) {
                 send(player, poll(player, uuid(args[1])));
             } else if (action.equals("reconcile-cancel") && args.length == 2) {

@@ -21,6 +21,7 @@ import dev.stargenesis.paper.design.PublisherTrustController;
 import dev.stargenesis.paper.settlement.SettlementDiagnosticsController;
 import dev.stargenesis.paper.settlement.SettlementReviewController;
 import dev.stargenesis.paper.settlement.SettlementController;
+import dev.stargenesis.paper.settlement.SettlementExecutionController;
 import dev.stargenesis.integrations.CapabilityRegistry;
 import dev.stargenesis.integrations.ModelCatalog;
 import dev.stargenesis.integrations.EntityProjection;
@@ -73,8 +74,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
         try {
             saveDefaultConfig();
             if (getConfig().getInt("config-version", -1) != 1) throw new IllegalArgumentException("Unsupported config-version; migrate explicitly");
-            if (getConfig().getBoolean("integrations.allow-real-settlement"))
-                throw new IllegalArgumentException("Real settlement requires a configured and verified provider; set integrations.allow-real-settlement=false");
+            var executionSettings = SettlementExecutionController.Settings.from(getConfig());
             var reviewSettings = SettlementReviewController.Settings.from(getConfig());
             budget = new SimulationBudget(getConfig().getInt("simulation.nodes-per-agent-step"), getConfig().getInt("simulation.max-agents"),
                     getConfig().getInt("simulation.path-requests-per-step"), getConfig().getLong("simulation.max-steps"),
@@ -104,7 +104,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
                     getDataFolder().toPath().resolve("arena-matches"));
             designImports = DesignImportController.open(this, getDataFolder().toPath());
             publisherTrust = PublisherTrustController.open(this, getDataFolder().toPath());
-            settlements = SettlementController.open(this, getDataFolder().toPath().resolve("settlements"), reviewSettings);
+            settlements = SettlementController.open(this, getDataFolder().toPath().resolve("settlements"), reviewSettings, executionSettings);
             radio = new RadioController(this, budget.messagesPerStep());
             getLogger().info("Virtual radio protocol pinned | " + RadioProtocol.ID.value() + " | hash="
                     + RadioProtocol.protocol().metadata().hash());
@@ -197,10 +197,11 @@ public final class StarGenesisPlugin extends JavaPlugin {
                 String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);
                 return options.stream().filter(s -> s.startsWith(prefix))
                         .filter(s -> !s.equals("settlement") || sender.hasPermission(SettlementDiagnosticsController.PERMISSION)
-                                || sender instanceof Player && sender.hasPermission(SettlementReviewController.PERMISSION)).toList();
+                                || sender instanceof Player && (sender.hasPermission(SettlementReviewController.PERMISSION)
+                                || sender.hasPermission(SettlementExecutionController.PERMISSION))).toList();
             });
             getLogger().info("StarGenesis ready | P0 accepted | P1/P3 simulations available, player acceptance pending | api=1 | engine="
-                    + SimulationWorld.ENGINE_VERSION + " | P3 typed program workspace=available | P4 virtual radio=available | P5 ecology=available | P6 factory=available | P7 arena UGC=available | P8 territory match=available | P9 durable saga contract=available, real gateway=inactive | settlement diagnostics=available | P10 signed design import=available | real-settlement=disabled | lab=" + labs.availabilityReason());
+                    + SimulationWorld.ENGINE_VERSION + " | P3 typed program workspace=available | P4 virtual radio=available | P5 ecology=available | P6 factory=available | P7 arena UGC=available | P8 territory match=available | P9 durable saga contract=available, execution=" + (settlements.executionEnabled() ? "configured" : "disabled") + " | settlement diagnostics=available | P10 signed design import=available | real-settlement=" + (settlements.executionEnabled() ? "configured" : "disabled") + " | lab=" + labs.availabilityReason());
             statuses.forEach(s -> getLogger().info(s.toString()));
         } catch (RuntimeException | IOException failure) {
             getLogger().severe("StarGenesis startup rejected: " + failure.getMessage());
@@ -313,7 +314,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
             sender.sendMessage("StarGenesis " + getPluginMeta().getVersion()
                     + " | foundation accepted; automated workflows available, human acceptance pending | engine=" + SimulationWorld.ENGINE_VERSION);
             sender.sendMessage("Design schema=1 | simulation-worker=" + (labs.isAvailable() ? "scheduled" : "inactive")
-                    + " | real-settlement=disabled | integrations=" + statuses.size());
+                    + " | real-settlement=" + (settlements.executionEnabled() ? "configured" : "disabled") + " | integrations=" + statuses.size());
             sender.sendMessage("P1 resource lab=" + labs.availabilityReason() + " | P2 blueprint editor=available | P3 typed program editor=available");
             sender.sendMessage("P3 programs run in a replayable resource sandbox; Minecraft world mutations remain disabled.");
             sender.sendMessage("P4 virtual radio=available | /genesis radio");
@@ -321,7 +322,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
             sender.sendMessage("P6 four-seat simulated factory=available | /genesis factory dashboard");
             sender.sendMessage("P7 licensed arena catalog=available | /genesis arena catalog");
             sender.sendMessage("P8 simultaneous territory match=available | /genesis arena match matches");
-            sender.sendMessage("P9 durable saga contract=available, real gateway=inactive | /genesis settlement");
+            sender.sendMessage("P9 durable saga contract=available, execution=" + (settlements.executionEnabled() ? "configured" : "disabled") + " | /genesis settlement");
             sender.sendMessage("P10 signed Ed25519 design import=available | /genesis design list");
         } else if (sub.equals("debug") && args.length == 2 && args[1].equalsIgnoreCase("capabilities")) {
             sender.sendMessage("StarGenesis capabilities (current providers; installed != active):");
@@ -344,7 +345,9 @@ public final class StarGenesisPlugin extends JavaPlugin {
             sender.sendMessage("/genesis item status | inspect <namespace:item> | held - optional item metadata and own held-state inspection");
             sender.sendMessage("/genesis recipe status | list <appliance> <family> [page] | inspect <appliance> <family> <namespace:id> - recipe metadata");
             if (sender.hasPermission(SettlementDiagnosticsController.PERMISSION))
-                sender.sendMessage("/genesis settlement status | inspect <saga-uuid> | reviews <saga-uuid> [page] | review <saga-uuid> <review-uuid> - saved evidence");
+                sender.sendMessage("/genesis settlement status | inspect <saga-uuid> | reviews <saga-uuid> [page] | review <saga-uuid> <review-uuid> | migration <saga-uuid> - saved evidence");
+            if (sender instanceof Player && sender.hasPermission(SettlementExecutionController.PERMISSION))
+                sender.sendMessage("/genesis settlement execution-status | begin <saga-uuid> <seller-uuid> <credits> <item-id> <count> <expires-at> | advance <saga-uuid> <revision> | execute-result <receipt-uuid> | execute-cancel <receipt-uuid>");
             if (sender instanceof Player && sender.hasPermission(SettlementReviewController.PERMISSION))
                 sender.sendMessage("/genesis settlement review-status | reconcile <saga-uuid> <review-uuid> <revision> <logical-tick> <case> | reconcile-result <receipt-uuid>");
             sender.sendMessage("/genesis debug capabilities | /genesis debug budgets - operator diagnostics");
@@ -376,7 +379,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
         if (blueprints != null) { clean &= stop("Blueprint", blueprints::close, () -> true); blueprints = null; }
         if (labs != null) { clean &= stop("Lab", labs::close, labs::isStopped); labs = null; }
         statuses = List.of();
-        if (clean) getLogger().info("StarGenesis stopped cleanly; owned workers and registered services stopped; real settlement remains disabled.");
+        if (clean) getLogger().info("StarGenesis stopped cleanly; owned workers and registered services stopped.");
         else getLogger().severe("StarGenesis shutdown incomplete; inspect service failures. Active workers retain their storage directory locks until they exit.");
     }
 

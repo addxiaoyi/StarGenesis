@@ -11,6 +11,10 @@ simulation:
 # Real settlement stays disabled until a provider is configured and audited.
 integrations:
   allow-real-settlement: false
+  # Exact names of external Bukkit services: IdempotentSettlementPort and SettlementExecutionPolicy.
+  # Permission alone cannot authorize a trade. No provider or policy is bundled.
+  settlement-execution-provider: ''
+  settlement-execution-policy: ''
   # Explicit player review may query a named provider and update persisted review evidence.
   # It cannot apply assets. Enable only with a provider satisfying the recovery contract.
   enable-settlement-review: false
