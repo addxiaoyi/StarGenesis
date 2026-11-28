@@ -18,6 +18,8 @@ v0 是本项目带测试的遗留契约样例，不声称曾在生产服发布�
 
 ## 配置与账本
 
+P9新增默认false的`integrations.enable-settlement-review`和默认空字符串的`integrations.settlement-review-provider`。旧config-version=1未包含这两项时沿用关闭；只有显式布尔true和合法精确插件名才能打开复核worker。它只查询外部操作并更新已有saga的复核记录，不改变schema-v1/v2/v3格式、不补认缺失权威绑定，也不启用`allow-real-settlement`。命令与恢复边界见`SETTLEMENT_REVIEW_COMMANDS.md`。
+
 P0 不提供在线 reload 命令。调整 config.yml 后通过受控重启应用；越界预算、未知 config-version 或启用真实结算会拒绝插件启动。先备份插件数据目录，再升级。
 
 P1 实验室的磁盘快照与事件回放使用有界 JSON 文件，启动时校验格式和预算后再恢复。P2 个人蓝图继续使用 schemaVersion=1，通过 DesignCodec 校验 SHA-256；每位作者最多64份，文件名由蓝图 ID 哈希生成。只在显式 save 时持久化工作区；保存会验证打开时的基准哈希，检测到并发变更时拒绝覆盖。共享编辑仍写回作者目录，授权以当前持久文档为准；旧 schema-v1 私有文档不需要迁移。MemoryEventOutbox 仍不持久化，P9 已有持久 saga，但没有真实经济/物品 adapter，不能宣称重启后存在真实资产恢复。

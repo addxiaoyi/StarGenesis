@@ -19,8 +19,8 @@ import dev.stargenesis.paper.arena.ArenaRulesetStore;
 import dev.stargenesis.paper.design.DesignImportController;
 import dev.stargenesis.paper.design.PublisherTrustController;
 import dev.stargenesis.paper.settlement.SettlementDiagnosticsController;
-import dev.stargenesis.paper.communication.RadioProtocol;
-import dev.stargenesis.paper.communication.RadioProtocol;
+import dev.stargenesis.paper.settlement.SettlementReviewController;
+import dev.stargenesis.paper.settlement.SettlementController;
 import dev.stargenesis.integrations.CapabilityRegistry;
 import dev.stargenesis.integrations.ModelCatalog;
 import dev.stargenesis.integrations.EntityProjection;
@@ -67,7 +67,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
     private ModelCatalogController modelCatalog;
     private ItemCatalogController itemCatalog;
     private RecipeCatalogController recipeCatalog;
-    private SettlementDiagnosticsController settlements;
+    private SettlementController settlements;
 
     @Override public void onEnable() {
         try {
@@ -75,6 +75,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
             if (getConfig().getInt("config-version", -1) != 1) throw new IllegalArgumentException("Unsupported config-version; migrate explicitly");
             if (getConfig().getBoolean("integrations.allow-real-settlement"))
                 throw new IllegalArgumentException("Real settlement requires a configured and verified provider; set integrations.allow-real-settlement=false");
+            var reviewSettings = SettlementReviewController.Settings.from(getConfig());
             budget = new SimulationBudget(getConfig().getInt("simulation.nodes-per-agent-step"), getConfig().getInt("simulation.max-agents"),
                     getConfig().getInt("simulation.path-requests-per-step"), getConfig().getLong("simulation.max-steps"),
                     getConfig().getInt("simulation.sensor-radius"), getConfig().getInt("simulation.messages-per-step"));
@@ -103,7 +104,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
                     getDataFolder().toPath().resolve("arena-matches"));
             designImports = DesignImportController.open(this, getDataFolder().toPath());
             publisherTrust = PublisherTrustController.open(this, getDataFolder().toPath());
-            settlements = SettlementDiagnosticsController.open(this, getDataFolder().toPath().resolve("settlements"));
+            settlements = SettlementController.open(this, getDataFolder().toPath().resolve("settlements"), reviewSettings);
             radio = new RadioController(this, budget.messagesPerStep());
             getLogger().info("Virtual radio protocol pinned | " + RadioProtocol.ID.value() + " | hash="
                     + RadioProtocol.protocol().metadata().hash());
@@ -195,7 +196,8 @@ public final class StarGenesisPlugin extends JavaPlugin {
                         ? List.of("capabilities", "budgets") : List.of();
                 String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);
                 return options.stream().filter(s -> s.startsWith(prefix))
-                        .filter(s -> !s.equals("settlement") || sender.hasPermission(SettlementDiagnosticsController.PERMISSION)).toList();
+                        .filter(s -> !s.equals("settlement") || sender.hasPermission(SettlementDiagnosticsController.PERMISSION)
+                                || sender instanceof Player && sender.hasPermission(SettlementReviewController.PERMISSION)).toList();
             });
             getLogger().info("StarGenesis ready | P0 accepted | P1/P3 simulations available, player acceptance pending | api=1 | engine="
                     + SimulationWorld.ENGINE_VERSION + " | P3 typed program workspace=available | P4 virtual radio=available | P5 ecology=available | P6 factory=available | P7 arena UGC=available | P8 territory match=available | P9 durable saga contract=available, real gateway=inactive | settlement diagnostics=available | P10 signed design import=available | real-settlement=disabled | lab=" + labs.availabilityReason());
@@ -343,6 +345,8 @@ public final class StarGenesisPlugin extends JavaPlugin {
             sender.sendMessage("/genesis recipe status | list <appliance> <family> [page] | inspect <appliance> <family> <namespace:id> - recipe metadata");
             if (sender.hasPermission(SettlementDiagnosticsController.PERMISSION))
                 sender.sendMessage("/genesis settlement status | inspect <saga-uuid> | reviews <saga-uuid> [page] | review <saga-uuid> <review-uuid> - saved evidence");
+            if (sender instanceof Player && sender.hasPermission(SettlementReviewController.PERMISSION))
+                sender.sendMessage("/genesis settlement review-status | reconcile <saga-uuid> <review-uuid> <revision> <logical-tick> <case> | reconcile-result <receipt-uuid>");
             sender.sendMessage("/genesis debug capabilities | /genesis debug budgets - operator diagnostics");
             sender.sendMessage("/genesis help - this help. Laboratory score cannot create real inventory or money.");
         }
@@ -351,7 +355,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
 
     @Override public void onDisable() {
         boolean clean = true;
-        if (settlements != null) { clean &= stop("Settlement diagnostics", settlements::close, settlements::isStopped); settlements = null; }
+        if (settlements != null) { clean &= stop("Settlement commands", settlements::close, settlements::isStopped); settlements = null; }
         RecipeCatalog recipes = currentRecipeCatalog();
         if (recipes != null) clean &= stop("Recipe bridge", recipes::close, () -> true);
         recipeCatalog = null;

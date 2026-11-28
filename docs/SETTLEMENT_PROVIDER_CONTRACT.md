@@ -72,13 +72,13 @@ Paper按真实目录与完整saga UUID共享JVM监视器，并在整个操作期
 
 Paper已提供`PlayerSettlementReviewAuthorizer`作为玩家权限策略组件。它绑定实际Player对象、UUID和独立请求会话，不能由调用者指定另一个审核员；构造时和每次核验都要求插件启用、当前线程拥有该玩家区域、玩家在线且Server按UUID返回同一个Player对象，并检查`stargenesis.settlement.review`。该权限默认false，OP与诊断权限均不自动赋予它。权限解析回调后再次检查插件和会话；`close()`永久关闭该策略实例。授权摘要用带长度的UTF-16字段编码，绑定review/saga/reviewer、revision、完整case、逻辑tick、原交易hash与permit、待审状态和本实例会话；它是审计关联摘要，不是签名或可独立使用的访问令牌。
 
-`PlayerSettlementReviewService`已实现权限调度与后台复核的交接，但尚未注册服务实例或执行命令，运营方未被自动赋权。启动时`open`创建仓库并取得worker目录lease；`submit`必须在玩家所属区域调用，先检查当前会话与显式权限，再捕获EntityScheduler、请求与逻辑tick，返回`Submission`，不读写交易文件或调用provider。无权限、离线/替换会话、满队列和已关闭服务同步拒绝。一个专用串行worker执行原coordinator，队列可配置1–128项；每次权限核验通过捕获的EntityScheduler运行回调，只有worker等待结果。每次等待时限必须大于0且不超过5秒，包含调度与回调耗时；超时、线程中断、调度拒绝/退役、权限错误均中止复核。重复、取消后迟到及超时后返回的回调不能被接纳为有效授权。调度器自身仍须遵循非阻塞的Paper API合同，以上时限不是对任意第三方回调的强制终止。
+`PlayerSettlementReviewService`实现权限调度与后台复核的交接；插件现通过默认关闭的`SettlementReviewController`接入命令和生命周期，运营方未被自动赋权。启动时`open`创建仓库并取得worker目录lease；`submit`必须在玩家所属区域调用，先检查当前会话与显式权限，再捕获EntityScheduler、请求与逻辑tick，返回`Submission`，不读写交易文件或调用provider。无权限、离线/替换会话、满队列和已关闭服务同步拒绝。一个专用串行worker执行原coordinator，队列可配置1–128项；每次权限核验通过捕获的EntityScheduler运行回调，只有worker等待结果。每次等待时限必须大于0且不超过5秒，包含调度与回调耗时；超时、线程中断、调度拒绝/退役、权限错误均中止复核。重复、取消后迟到及超时后返回的回调不能被接纳为有效授权。调度器自身仍须遵循非阻塞的Paper API合同，以上时限不是对任意第三方回调的强制终止。
 
 `Submission.cancel()`撤销请求并唤醒权限等待；尚未开始的任务立即以取消结束，已运行的任务等实际退出后完成。关闭服务先停止准入、逐项撤销请求，再有界等待worker退出和尝试中断。阻塞的provider或文件操作不一定响应中断；结果保持待定，目录lease直到worker实际终止才释放，其他服务无法提前重开。同一saga锁等待后的回调再次检查请求有效性，等待期间已经取消的任务在取得锁后拒绝读取。最终提交入口也检查取消，但检查与实际调用并非原子操作，取消仍可能与检查后开始的提交竞争；成功落盘时返回真实成功，不能把已提交结果伪报为取消，也不承诺取消可以回滚文件。
 
 结果以只读`CompletionStage`视图交付，取消其`toCompletableFuture()`副本不等于取消工作，须显式调用`Submission.cancel()`。完成回调没有Bukkit线程归属，可能在worker或取消/关闭调用线程内同步运行；回调应短小，玩家消息须重新调度到所属区域，不能在区域线程join结果，也不能在worker回调里等待自身关闭。实际provider必须支持后台调用、有界外部超时及既有幂等/连续性合同；不能从后台直接访问玩家背包。
 
-这些前后检查不是跨权限系统、provider和文件仓库的原子lease；不能证明最后检查与实际提交间没有撤权，也不能发现两次检查间短暂撤销后恢复的权限。真实启用仍须补齐可信provider、操作入口、生命周期注册和运营策略。
+这些前后检查不是跨权限系统、provider和文件仓库的原子lease；不能证明最后检查与实际提交间没有撤权，也不能发现两次检查间短暂撤销后恢复的权限。真实启用仍须可信provider、运营策略和实际故障证据；命令接入本身不证明这些条件。
 
 本批新增25项单元回归，实际文件验证撤权/证据替换/权限错误不改写状态与历史，恢复权限后同一review ID可重试；Bukkit代理验证玩家身份、区域线程与权限策略。原实现先复现8项失败，后续检查顺序再复现1项；最终156项结算定向测试与Java21/25各780项基础模块测试、98份报告通过。原始失败、最终日志、源码和219份报告见[审核授权开发证据](evidence/p9/review-authorization/summary.json)，不代表Paper/Folia实际权限插件、线程调度或生产运营验收。
 
@@ -91,6 +91,8 @@ Paper已提供`PlayerSettlementReviewAuthorizer`作为玩家权限策略组件�
 记录中的provider evidence是adapter的能力声明，审核授权证据由部署策略提供；它们都不是provider签署的逐笔收据，也不独立证明真实资产变化。磁盘历史进行结构、身份、状态和顺序校验，不是对恶意文件重写的数字签名证明。生产启用仍需要实际provider审计、审核权限接入、操作入口及运营流程验收。
 
 ## 已保存记录的诊断命令
+
+默认关闭的主动复核入口另见`SETTLEMENT_REVIEW_COMMANDS.md`。下述`status/inspect/reviews/review`始终只读取持久快照，使用独立的inspect权限；`review`查看已有记录，不是`reconcile`执行入口。
 
 `/genesis settlement`注册以下只读入口，使用`stargenesis.settlement.inspect`权限，默认仅OP；控制台及明确取得该权限的玩家可用。每次命令和补全都重新检查权限，拒绝或参数无效时不读盘。补全只提供命令词及页码，不枚举交易或审核ID。
 

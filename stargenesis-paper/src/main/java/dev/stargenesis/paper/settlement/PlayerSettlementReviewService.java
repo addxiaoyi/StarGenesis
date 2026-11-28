@@ -27,10 +27,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
-/** Bounded region/worker handoff for explicit reconciliation; not registered as an execution entry point. */
+/** Bounded region/worker handoff for explicit reconciliation; never applies external asset operations. */
 public final class PlayerSettlementReviewService implements AutoCloseable {
     private final Plugin plugin;
-    private final IdempotentSettlementPort port;
+    private final Supplier<? extends IdempotentSettlementPort> ports;
     private final SettlementSagaRepository repository;
     private final PersistentWorker worker;
     private final long permissionNanos;
@@ -42,19 +42,34 @@ public final class PlayerSettlementReviewService implements AutoCloseable {
     /** Startup operation with filesystem access. The directory remains leased until the worker exits. */
     public static PlayerSettlementReviewService open(Plugin plugin, Path directory, IdempotentSettlementPort port,
                                                     int queueCapacity, Duration permissionTimeout) throws IOException {
-        Objects.requireNonNull(plugin, "plugin");
         Objects.requireNonNull(port, "port");
+        return openWithPorts(plugin, directory, () -> port, queueCapacity, permissionTimeout);
+    }
+
+    static PlayerSettlementReviewService openWithPorts(Plugin plugin, Path directory,
+                                                      Supplier<? extends IdempotentSettlementPort> ports,
+                                                      int queueCapacity, Duration permissionTimeout) throws IOException {
+        Objects.requireNonNull(plugin, "plugin");
+        Objects.requireNonNull(ports, "ports");
         permissionNanos(permissionTimeout);
         if (queueCapacity < 1 || queueCapacity > 128) throw new IllegalArgumentException("Review queue capacity must be 1..128");
         var repository = new FileSettlementSagaRepository(directory);
         var worker = PersistentWorker.commands("StarGenesis-settlement-review", directory, queueCapacity);
-        return new PlayerSettlementReviewService(plugin, port, repository, worker, permissionTimeout);
+        try { return new PlayerSettlementReviewService(plugin, ports, repository, worker, permissionTimeout); }
+        catch (RuntimeException | Error failure) { worker.close(); throw failure; }
     }
 
     PlayerSettlementReviewService(Plugin plugin, IdempotentSettlementPort port, SettlementSagaRepository repository,
                                   PersistentWorker worker, Duration permissionTimeout) {
+        this(plugin, () -> Objects.requireNonNull(port, "port"), repository, worker, permissionTimeout);
+        Objects.requireNonNull(port, "port");
+    }
+
+    private PlayerSettlementReviewService(Plugin plugin, Supplier<? extends IdempotentSettlementPort> ports,
+                                          SettlementSagaRepository repository, PersistentWorker worker,
+                                          Duration permissionTimeout) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
-        this.port = Objects.requireNonNull(port, "port");
+        this.ports = Objects.requireNonNull(ports, "ports");
         this.repository = Objects.requireNonNull(repository, "repository");
         this.worker = Objects.requireNonNull(worker, "worker");
         permissionNanos = permissionNanos(permissionTimeout);
@@ -107,6 +122,7 @@ public final class PlayerSettlementReviewService implements AutoCloseable {
     }
 
     @Override public void close() { shutdown(Duration.ofSeconds(5), Duration.ofSeconds(1)); }
+    public boolean isStopped() { return worker.isStopped(); }
 
     public static final class Submission {
         private final Job job;
@@ -146,6 +162,7 @@ public final class PlayerSettlementReviewService implements AutoCloseable {
             Throwable failure = null;
             try {
                 requireActive();
+                var port = Objects.requireNonNull(ports.get(), "review provider");
                 review = new SettlementReviewCoordinator(this, port, guardedRepository()).reconcile(request, tick);
             } catch (RuntimeException | Error unavailable) { failure = unavailable; }
             finally {
