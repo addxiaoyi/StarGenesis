@@ -70,5 +70,6 @@
   ],
   "archive": "editor-checkpoints-20261128/inventory.json",
   "audit": "editor-checkpoints-20261128-audit.json",
-  "audit_command": "python3 -B docs/evidence/p11/editor-checkpoints-20261128/audit_evidence.py docs/evidence/p11/editor-checkpoints-20261128"
+  "audit_command": "python3 -B docs/evidence/p11/editor-checkpoints-20261128/audit_evidence.py docs/evidence/p11/editor-checkpoints-20261128",
+  "node_artifact_correction": "The node-checks.py driver set STARGENESIS_PLUGIN_JAR, but both Node tests read SGDESIGN_VALIDATOR_JAR. The 85 passing tests per Java runtime remain valid; the logs do not establish separate Java 21/25 artifact coverage. With the default environment, both runs read the final Java 25 target JAR. Original logs and archived driver remain unchanged. The program-execution-20261128 batch explicitly pins SGDESIGN_JAVA and SGDESIGN_VALIDATOR_JAR in each recorded command."
 }

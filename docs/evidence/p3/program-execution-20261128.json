@@ -1,0 +1,357 @@
+{
+  "phase": "P3 program execution allocation and immutable results",
+  "date": "2026-11-28",
+  "base_commit": "a1c899b",
+  "scope": "Local implementation, packaged equivalence, automated Paper/Folia debugger regression, and shared-host synthetic measurements. This does not complete external acceptance or all phases.",
+  "production_changes": [
+    "Use validated instruction indexes to read a session-local value array instead of stream/list construction and node-ID hash lookup.",
+    "Lazily retain one immutable execution result until execution, failure, or completion changes the state. Existing returned views stay immutable; failed execution still clears current pending commands."
+  ],
+  "source_files": [
+    "stargenesis-design/src/main/java/dev/stargenesis/design/ProgramExecutionSession.java"
+  ],
+  "artifacts": {
+    "java21": "70154312ca30f71f92d22add0e182feb9423a4dfbb810b774ab14712e8b031b2",
+    "java25": "028d4553e47c3ae65f118c2b1d4698ff081aaf7a160a4d41c63fd6d6de32781c"
+  },
+  "baseline_artifacts": {
+    "java21": "b222f97f0d889706c7af2745044a7cd76969b1880d581c902e6d930b27fafb3b",
+    "java25": "d51b6b2e6be3a3250ee06aebd3872359faaa88b5357e272fb7322dd152e4d3ea"
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/design/ProgramExecutionSession$1.class",
+        "dev/stargenesis/design/ProgramExecutionSession.class"
+      ],
+      "nested_instructions_identical": true
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/design/ProgramExecutionSession$1.class",
+        "dev/stargenesis/design/ProgramExecutionSession.class"
+      ],
+      "nested_instructions_identical": true
+    }
+  },
+  "validation": {
+    "new_java_tests": 5,
+    "baseline_tests": {
+      "tests": 5,
+      "failures": 4,
+      "errors": 0,
+      "interpretation": "All four failures are assertSame assertions for the new result-reuse contract. They do not establish preexisting functional defects."
+    },
+    "focused_tests": 42,
+    "junit_each_jdk": {
+      "tests": 1252,
+      "suites": 124,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "node_each_jdk": {
+      "tests": 85,
+      "passed": 85,
+      "failed": 0,
+      "artifact_binding": "Every command explicitly records SGDESIGN_JAVA and SGDESIGN_VALIDATOR_JAR for the corresponding archived Java 21/25 plugin hash."
+    },
+    "python_tests": 32,
+    "module_boundaries": "passed",
+    "packaged_equivalence": {
+      "fixtures": 12,
+      "artifacts": 4,
+      "output_records": 48,
+      "byte_identical": true,
+      "operations": 25,
+      "modes": [
+        "continue",
+        "step",
+        "breakpoints"
+      ],
+      "snapshot_views_per_artifact": 1416,
+      "coverage": "64/256-node arithmetic chains with reversed source ordering, budget exhaustion, all operations, and seven arithmetic failures after an emitted WAIT. Fixed operation results and retained snapshot prefixes independently checked."
+    },
+    "runtime_each_server": {
+      "java": 21,
+      "platforms": [
+        "Paper",
+        "Folia"
+      ],
+      "checks": 18,
+      "clients": 2,
+      "operators": 0,
+      "owned_sigkill": 1,
+      "normal_exit": 1,
+      "script": "scripts/program_debug_smoke.mjs",
+      "script_unchanged": true,
+      "node_edits": false,
+      "coverage": "Breakpoint and step execution, 47-node paging, arithmetic failure clears pending actions, storage failure/retry, stale preview rejection, and crash/restart recovery."
+    },
+    "independent_replay": {
+      "player_records": 10,
+      "grid_hashes": 20,
+      "replayed_frames": 16,
+      "corresponding_paper_folia_bytes_identical": true
+    }
+  },
+  "measurement": {
+    "jvms": 48,
+    "rounds": 240,
+    "jvms_per_case": 3,
+    "order": "Alternating baseline/current order across repetitions. All builds, Node checks, equivalence probes, and runtime checks finished before measurements.",
+    "execution": {
+      "warmup": 8000,
+      "rounds": 5,
+      "iterations_per_round": 2000
+    },
+    "result": {
+      "warmup": 50000,
+      "rounds": 5,
+      "iterations_per_round": 20000,
+      "state": "Completed session with warmed result cache."
+    },
+    "statistic": "Median of 15 per-round means for each input/mode/artifact. Decimal KB = 1000 bytes.",
+    "scope": "Shared host synthetic measurements. Compilation, world creation, UI, persistence, replay, scheduling and network excluded. Result-only measurements use a completed session with a warmed cache. Builds/runtime/signing checks finished before this script. Three JVMs per input/mode/artifact; baseline/current order alternated.",
+    "query_timing_limit": "Cached query timings include the loop, mode dispatch and volatile observation; they are not whole-server latency.",
+    "summary": [
+      {
+        "java": "java21",
+        "instructions": 64,
+        "mode": "execution",
+        "variant": "baseline",
+        "rounds": 15,
+        "ns_median": 5269.1325,
+        "bytes_median": 35224.0
+      },
+      {
+        "java": "java21",
+        "instructions": 64,
+        "mode": "execution",
+        "variant": "current",
+        "rounds": 15,
+        "ns_median": 3005.546,
+        "bytes_median": 16120.0
+      },
+      {
+        "java": "java21",
+        "instructions": 64,
+        "mode": "result",
+        "variant": "baseline",
+        "rounds": 15,
+        "ns_median": 178.73575,
+        "bytes_median": 648.0
+      },
+      {
+        "java": "java21",
+        "instructions": 64,
+        "mode": "result",
+        "variant": "current",
+        "rounds": 15,
+        "ns_median": 19.09585,
+        "bytes_median": 0.0
+      },
+      {
+        "java": "java21",
+        "instructions": 256,
+        "mode": "execution",
+        "variant": "baseline",
+        "rounds": 15,
+        "ns_median": 17348.103,
+        "bytes_median": 135586.56
+      },
+      {
+        "java": "java21",
+        "instructions": 256,
+        "mode": "execution",
+        "variant": "current",
+        "rounds": 15,
+        "ns_median": 7951.842,
+        "bytes_median": 58848.996
+      },
+      {
+        "java": "java21",
+        "instructions": 256,
+        "mode": "result",
+        "variant": "baseline",
+        "rounds": 15,
+        "ns_median": 308.83715,
+        "bytes_median": 2184.0
+      },
+      {
+        "java": "java21",
+        "instructions": 256,
+        "mode": "result",
+        "variant": "current",
+        "rounds": 15,
+        "ns_median": 18.34345,
+        "bytes_median": 0.0
+      },
+      {
+        "java": "java25",
+        "instructions": 64,
+        "mode": "execution",
+        "variant": "baseline",
+        "rounds": 15,
+        "ns_median": 4961.726,
+        "bytes_median": 33688.0
+      },
+      {
+        "java": "java25",
+        "instructions": 64,
+        "mode": "execution",
+        "variant": "current",
+        "rounds": 15,
+        "ns_median": 3018.6555,
+        "bytes_median": 16048.0
+      },
+      {
+        "java": "java25",
+        "instructions": 64,
+        "mode": "result",
+        "variant": "baseline",
+        "rounds": 15,
+        "ns_median": 72.84835,
+        "bytes_median": 648.0
+      },
+      {
+        "java": "java25",
+        "instructions": 64,
+        "mode": "result",
+        "variant": "current",
+        "rounds": 15,
+        "ns_median": 7.6053,
+        "bytes_median": 0.0
+      },
+      {
+        "java": "java25",
+        "instructions": 256,
+        "mode": "execution",
+        "variant": "baseline",
+        "rounds": 15,
+        "ns_median": 15636.0985,
+        "bytes_median": 129416.928
+      },
+      {
+        "java": "java25",
+        "instructions": 256,
+        "mode": "execution",
+        "variant": "current",
+        "rounds": 15,
+        "ns_median": 7613.703,
+        "bytes_median": 58776.068
+      },
+      {
+        "java": "java25",
+        "instructions": 256,
+        "mode": "result",
+        "variant": "baseline",
+        "rounds": 15,
+        "ns_median": 253.73515,
+        "bytes_median": 2184.0
+      },
+      {
+        "java": "java25",
+        "instructions": 256,
+        "mode": "result",
+        "variant": "current",
+        "rounds": 15,
+        "ns_median": 8.2164,
+        "bytes_median": 0.0
+      }
+    ]
+  },
+  "processes": {
+    "observed_utc": "2026-11-28T12:20:04.403958+00:00",
+    "pids": [
+      371680,
+      371715,
+      371755,
+      372828,
+      374385,
+      377290,
+      377570,
+      377573,
+      384746,
+      386272,
+      386282,
+      386784,
+      387370,
+      387378,
+      387924,
+      387925,
+      387949,
+      388037,
+      388150,
+      388268,
+      395777,
+      404253,
+      404451,
+      404497,
+      404551,
+      404576,
+      404602,
+      404623,
+      404648,
+      404674,
+      404694,
+      404718,
+      404738,
+      404764,
+      404789,
+      404813,
+      404839,
+      404869,
+      404896,
+      404940,
+      404960,
+      404984,
+      405006,
+      405037,
+      405062,
+      405084,
+      405113,
+      405138,
+      405164,
+      405191,
+      405219,
+      405244,
+      405268,
+      405290,
+      405311,
+      405336,
+      405359,
+      405384,
+      405409,
+      405434,
+      405459,
+      405484,
+      405511,
+      405537,
+      405562,
+      405583,
+      405604,
+      405631,
+      405684
+    ],
+    "live_recorded_pids": [],
+    "all_exited": true
+  },
+  "previous_evidence_correction": {
+    "batch": "p11/editor-checkpoints-20261128",
+    "issue": "The previous Node driver set STARGENESIS_PLUGIN_JAR; the tests read SGDESIGN_VALIDATOR_JAR. Passing tests remain valid for both Java runtimes, but the original commands cannot establish separate artifact coverage. With the default environment both used the final Java 25 target JAR.",
+    "resolution": "Preserved previous raw logs and scripts; appended the attribution limitation to the previous summary. Current commands explicitly bind both the JDK and its plugin JAR. The earlier program-boundaries batch already used the correct variables and is unaffected."
+  },
+  "limitations": [
+    "Shared host and automated offline clients; no real-player, organization-signing, dedicated-hardware, physical-power-loss or production acceptance.",
+    "No new cross-server, etcd, full transport-matrix or long-duration benchmarks in this batch. Earlier measurements are not transferred to these artifact hashes.",
+    "Published StarCore atomic transfer API and external acceptance resources remain unavailable. Real settlement remains disabled; no push, tag, deployment or publication."
+  ],
+  "archive": "program-execution-20261128/inventory.json",
+  "audit": "program-execution-20261128-audit.json",
+  "audit_command": "python3 -B docs/evidence/p3/program-execution-20261128/audit_evidence.py docs/evidence/p3/program-execution-20261128"
+}

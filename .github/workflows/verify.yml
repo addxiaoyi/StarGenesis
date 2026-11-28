@@ -53,7 +53,7 @@ jobs:
             .work/arena-cluster-read-fence/*.probe.stderr
             .work/arena-cluster-read-fence/etcd/*.log
       - name: Compile runtime recovery fixtures against the packaged plugin
-        run: javac -cp "$STARGENESIS_PLUGIN_JAR" -d .work/recovery-fixtures scripts/fixtures/ArenaRecoveryFixtures.java scripts/fixtures/DesignExchangeFixtures.java scripts/fixtures/EditorCheckpointProbe.java
+        run: javac -cp "$STARGENESIS_PLUGIN_JAR" -d .work/recovery-fixtures scripts/fixtures/ArenaRecoveryFixtures.java scripts/fixtures/DesignExchangeFixtures.java scripts/fixtures/EditorCheckpointProbe.java scripts/fixtures/ProgramExecutionProbe.java
       - name: Generate aggregate CycloneDX SBOM
         run: sh mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DskipTests
       - uses: actions/upload-artifact@v4

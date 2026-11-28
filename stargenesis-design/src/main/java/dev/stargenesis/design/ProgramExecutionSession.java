@@ -4,7 +4,6 @@ import dev.stargenesis.api.sim.AgentId;
 import dev.stargenesis.api.sim.StepInput;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +14,8 @@ public final class ProgramExecutionSession {
     private final TypedProgram program;
     private final ProgramWorldView snapshot;
     private final AgentId actor;
-    private final Map<String, ProgramValue> values = new HashMap<>();
+    // TypedProgram validates that every input points to an earlier instruction of the required type.
+    private final ProgramValue[] values;
     private final List<StepInput.Command> commands = new ArrayList<>();
     private final List<ProgramDebugEvent> trace = new ArrayList<>();
     private final Set<String> breakpoints = new HashSet<>();
@@ -24,9 +24,11 @@ public final class ProgramExecutionSession {
     private boolean complete;
     private String status = "READY";
     private String bypassBreakpoint;
+    private ProgramExecutionResult currentResult;
 
     public ProgramExecutionSession(TypedProgram program, ProgramWorldView snapshot, AgentId actor) {
         this.program = java.util.Objects.requireNonNull(program, "program");
+        values = new ProgramValue[program.instructions().size()];
         this.snapshot = java.util.Objects.requireNonNull(snapshot, "snapshot");
         this.actor = java.util.Objects.requireNonNull(actor, "actor");
         if (!snapshot.agents().containsKey(actor))
@@ -64,17 +66,20 @@ public final class ProgramExecutionSession {
     }
 
     public ProgramExecutionResult result() {
-        return new ProgramExecutionResult(commands, trace, executed, complete, status);
+        if (currentResult == null)
+            currentResult = new ProgramExecutionResult(commands, trace, executed, complete, status);
+        return currentResult;
     }
 
     private ProgramDebugEvent executeNext() {
+        currentResult = null;
         if (executed >= program.maxInstructionsPerStep()) return fail("INSTRUCTION_BUDGET_EXHAUSTED");
         if (nextInstruction >= program.instructions().size()) return finish();
         TypedProgram.Instruction instruction = program.instructions().get(nextInstruction);
         List<StepInput.Command> emitted = new ArrayList<>(1);
         try {
             ProgramValue output = evaluate(instruction, emitted);
-            if (instruction.outputType() != Program.ValueType.NONE) values.put(instruction.id(), output);
+            if (instruction.outputType() != Program.ValueType.NONE) values[nextInstruction] = output;
             commands.addAll(emitted);
             int index = nextInstruction++;
             executed++;
@@ -93,45 +98,46 @@ public final class ProgramExecutionSession {
     }
 
     private ProgramValue evaluate(TypedProgram.Instruction instruction, List<StepInput.Command> emitted) {
-        List<ProgramValue> inputs = instruction.inputs().stream()
-                .map(index -> values.get(program.instructions().get(index).id())).toList();
-        if (instruction.operation() == Program.Operation.EQUAL && inputs.get(0).type() != inputs.get(1).type())
+        List<Integer> inputs = instruction.inputs();
+        ProgramValue first = inputs.isEmpty() ? null : values[inputs.getFirst()];
+        ProgramValue second = inputs.size() < 2 ? null : values[inputs.get(1)];
+        if (instruction.operation() == Program.Operation.EQUAL && first.type() != second.type())
             throw new IllegalArgumentException("Equality operands must have the same type");
         return switch (instruction.operation()) {
             case SENSE -> sense(instruction.parameters().get("field"));
             case CONSTANT -> constant(instruction.outputType(), instruction.parameters().get("value"));
             case VECTOR -> new ProgramValue.VectorValue(integerParameter(instruction, "dx"), integerParameter(instruction, "dy"));
-            case VECTOR_SELECT -> vectorSelect(instruction, inputs.getFirst());
-            case COMPARE -> compare(instruction, integer(inputs.getFirst()));
-            case AND -> new ProgramValue.BooleanValue(bool(inputs.get(0)) && bool(inputs.get(1)));
-            case OR -> new ProgramValue.BooleanValue(bool(inputs.get(0)) || bool(inputs.get(1)));
-            case XOR -> new ProgramValue.BooleanValue(bool(inputs.get(0)) ^ bool(inputs.get(1)));
-            case NOT -> new ProgramValue.BooleanValue(!bool(inputs.getFirst()));
-            case EQUAL -> new ProgramValue.BooleanValue(inputs.get(0).equals(inputs.get(1)));
-            case ADD -> new ProgramValue.IntegerValue(Math.addExact(integer(inputs.get(0)), integer(inputs.get(1))));
-            case SUBTRACT -> new ProgramValue.IntegerValue(Math.subtractExact(integer(inputs.get(0)), integer(inputs.get(1))));
-            case MULTIPLY -> new ProgramValue.IntegerValue(Math.multiplyExact(integer(inputs.get(0)), integer(inputs.get(1))));
-            case DIVIDE -> divide(inputs.get(0), inputs.get(1));
-            case REMAINDER -> remainder(inputs.get(0), inputs.get(1));
-            case MIN -> new ProgramValue.IntegerValue(Math.min(integer(inputs.get(0)), integer(inputs.get(1))));
-            case MAX -> new ProgramValue.IntegerValue(Math.max(integer(inputs.get(0)), integer(inputs.get(1))));
-            case ABS -> new ProgramValue.IntegerValue(Math.absExact(integer(inputs.getFirst())));
-            case NEGATE -> new ProgramValue.IntegerValue(Math.negateExact(integer(inputs.getFirst())));
-            case CLAMP -> new ProgramValue.IntegerValue(Math.clamp(integer(inputs.getFirst()),
+            case VECTOR_SELECT -> vectorSelect(instruction, first);
+            case COMPARE -> compare(instruction, integer(first));
+            case AND -> new ProgramValue.BooleanValue(bool(first) && bool(second));
+            case OR -> new ProgramValue.BooleanValue(bool(first) || bool(second));
+            case XOR -> new ProgramValue.BooleanValue(bool(first) ^ bool(second));
+            case NOT -> new ProgramValue.BooleanValue(!bool(first));
+            case EQUAL -> new ProgramValue.BooleanValue(first.equals(second));
+            case ADD -> new ProgramValue.IntegerValue(Math.addExact(integer(first), integer(second)));
+            case SUBTRACT -> new ProgramValue.IntegerValue(Math.subtractExact(integer(first), integer(second)));
+            case MULTIPLY -> new ProgramValue.IntegerValue(Math.multiplyExact(integer(first), integer(second)));
+            case DIVIDE -> divide(first, second);
+            case REMAINDER -> remainder(first, second);
+            case MIN -> new ProgramValue.IntegerValue(Math.min(integer(first), integer(second)));
+            case MAX -> new ProgramValue.IntegerValue(Math.max(integer(first), integer(second)));
+            case ABS -> new ProgramValue.IntegerValue(Math.absExact(integer(first)));
+            case NEGATE -> new ProgramValue.IntegerValue(Math.negateExact(integer(first)));
+            case CLAMP -> new ProgramValue.IntegerValue(Math.clamp(integer(first),
                     integer(instruction, "min"), integer(instruction, "max")));
-            case SELECT -> new ProgramValue.IntegerValue(bool(inputs.getFirst())
+            case SELECT -> new ProgramValue.IntegerValue(bool(first)
                     ? integer(instruction, "true_value") : integer(instruction, "false_value"));
             case MOVE -> {
-                ProgramValue.VectorValue direction = vector(inputs.getFirst());
+                ProgramValue.VectorValue direction = vector(first);
                 emit(instruction, emitted, "move", Map.of("dx", (long) direction.dx(), "dy", (long) direction.dy()));
                 yield new ProgramValue.None();
             }
             case HARVEST -> {
-                if (resource(inputs.getFirst()) > 0) emit(instruction, emitted, "gather", Map.of());
+                if (resource(first) > 0) emit(instruction, emitted, "gather", Map.of());
                 yield new ProgramValue.None();
             }
             case DEPOSIT -> {
-                long amount = resource(inputs.getFirst());
+                long amount = resource(first);
                 if (amount > 0) emit(instruction, emitted, "deposit", Map.of("amount", amount));
                 yield new ProgramValue.None();
             }
@@ -217,6 +223,7 @@ public final class ProgramExecutionSession {
     }
 
     private ProgramDebugEvent fail(String reason) {
+        currentResult = null;
         commands.clear();
         complete = true;
         status = reason;
@@ -226,6 +233,7 @@ public final class ProgramExecutionSession {
     }
 
     private ProgramDebugEvent finish() {
+        currentResult = null;
         complete = true;
         status = "COMPLETED";
         ProgramDebugEvent event = event(nextInstruction, "", "", "", List.of(), status);
