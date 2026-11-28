@@ -16,7 +16,7 @@
 
 独立审计重算 666 本地和 16 复制检查点，核对 64 查询页与 26 名册视图；本地 43 包 HMAC 验证后脱敏临时配置。969 份载荷在 cwd `/` 首次审计通过，79 个记录 PID 均退出。复核：`python3 -B docs/evidence/p8/arena-outbox-worker-20261128/audit_evidence.py docs/evidence/p8/arena-outbox-worker-20261128`。见[证据摘要](evidence/p8/arena-outbox-worker-20261128.json)。
 
-最新构件 `.work/arena-outbox-worker-20261128/java21|java25/plugin.jar`：Java 21 SHA-256 `ae6dec79040d38c37a41124b8f96e92f891fec10c7a27989e2d9d656c3acad28`，Java 25 `c6b5eceef55df6b3270efc0313c40fe6ed53a0aeb1acb29948d33d28ed929b2a`。最终 Java 21 定向 clean test 后，target 已放回同一已验证 Java 21 JAR，见 `target-artifact.json`。所有驱动结束，无待观察句柄，**不要重跑已完成的驱动**。没有部署、推送或发布。
+最新构件 `.work/arena-outbox-worker-20261128/java21|java25/plugin.jar`：Java 21 SHA-256 `ae6dec79040d38c37a41124b8f96e92f891fec10c7a27989e2d9d656c3acad28`，Java 25 `c6b5eceef55df6b3270efc0313c40fe6ed53a0aeb1acb29948d33d28ed929b2a`。最终 Java 21 定向 clean test 后，target 已放回同一已验证 Java 21 JAR，见 `target-artifact.json`。所有驱动结束，无待观察句柄，**不要重跑已完成的驱动**。没有部署、推送或发布。归档保留已执行脚本；提交整理仅删除新场景脚本末尾一个空白行，前后哈希及差异见证据摘要。
 
 三个源发件箱均已后台化。下一项先检查玩家持久存储和协议目标收件的线程边界；PDC 迁移、Inventory 及玩家线程归属须明确处理，不能直接把 Bukkit 操作搬进 worker。用户已确认暂时没有外部验收资源，不重复追问。合成延迟只证明调度隔离；真人、专用硬件、组织身份、机器故障、StarCore 已发布原子 API 仍待验收。真实结算保持关闭，总目标 active。
 

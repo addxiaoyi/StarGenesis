@@ -179,4 +179,3 @@ export async function testArenaOutboxWorker(context) {
     return { source, target }
   } finally { source.removeListener('messagestr', listener) }
 }
-
