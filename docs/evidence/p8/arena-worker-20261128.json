@@ -1,0 +1,292 @@
+{
+  "phase": "P8",
+  "change": "Isolate arena persistence on one bounded owner worker and confirm commit/callback shutdown",
+  "date_utc": "2026-11-28T15:40:51.387507+00:00",
+  "baseline_commit": "d2a0c14a8d86add85aa8b0362ffd0bc037941bc7",
+  "production_changes": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaMatchService.java",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java"
+  ],
+  "behavior": [
+    "Local/static and clustered restore, queries, mutations and turn expiry share one bounded owner worker. Slow storage no longer occupies the global scheduler.",
+    "Durable state precedes visibility and successful replies. Global callbacks use immutable participant sets; actor admission remains held until callback delivery or rejection.",
+    "Closing stops admission and queued changes, suppresses late replies, waits up to five seconds for an admitted commit and running callbacks, and reports an unconfirmed exit.",
+    "Unexpected worker runtime/linkage failures fence further access until restart rather than replace the owner thread."
+  ],
+  "builds": {
+    "java21": {
+      "junit": {
+        "tests": 1267,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 126
+      },
+      "plugin_sha256": "7270adbdfc0a778a50d22af04f6e9b4effce1d7598b6751f1dd7009efe841830"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1267,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 126
+      },
+      "plugin_sha256": "6b8213d4c31be910d3ad4cbd32d1ee341e15f0c4a739d0d2fb5002b3e151f822"
+    }
+  },
+  "tests": {
+    "focused": 70,
+    "new_worker": 9,
+    "python": 32,
+    "module_boundaries": true,
+    "script_syntax": true,
+    "baseline_worker_failures": 2
+  },
+  "runtime": {
+    "paper": {
+      "checks": 17,
+      "normal_exits": 2,
+      "owned_crashes": 0,
+      "checkpoints": 5,
+      "passed": true,
+      "result": "payload.tar.gz:paper-result.json"
+    },
+    "folia": {
+      "checks": 17,
+      "normal_exits": 2,
+      "owned_crashes": 0,
+      "checkpoints": 5,
+      "passed": true,
+      "result": "payload.tar.gz:folia-result.json"
+    },
+    "recovery-paper": {
+      "checks": 50,
+      "normal_exits": 1,
+      "owned_crashes": 3,
+      "checkpoints": 6,
+      "passed": true,
+      "result": "payload.tar.gz:recovery-paper-result.json"
+    },
+    "recovery-folia": {
+      "checks": 50,
+      "normal_exits": 1,
+      "owned_crashes": 3,
+      "checkpoints": 6,
+      "passed": true,
+      "result": "payload.tar.gz:recovery-folia-result.json"
+    },
+    "lobby-paper": {
+      "checks": 24,
+      "normal_exits": 2,
+      "owned_crashes": 0,
+      "checkpoints": 10,
+      "passed": true,
+      "result": "payload.tar.gz:lobby-paper-result.json"
+    },
+    "lobby-folia": {
+      "checks": 24,
+      "normal_exits": 2,
+      "owned_crashes": 0,
+      "checkpoints": 10,
+      "passed": true,
+      "result": "payload.tar.gz:lobby-folia-result.json"
+    },
+    "peer-paper": {
+      "checks": 37,
+      "backends_and_proxy_exited": true,
+      "passed": true,
+      "result": "payload.tar.gz:peer-paper-result.json"
+    },
+    "peer-final-folia": {
+      "checks": 37,
+      "backends_and_proxy_exited": true,
+      "passed": true,
+      "result": "payload.tar.gz:peer-final-folia-result.json"
+    },
+    "cluster-paper": {
+      "checks": 30,
+      "backends_and_proxy_exited": true,
+      "passed": true,
+      "result": "payload.tar.gz:cluster-paper-result.json"
+    },
+    "cluster-folia": {
+      "checks": 30,
+      "backends_and_proxy_exited": true,
+      "passed": true,
+      "result": "payload.tar.gz:cluster-folia-result.json"
+    }
+  },
+  "successful_runtime_checks": 316,
+  "harness": {
+    "worker_option": "scripts/arena_match_recovery_smoke.mjs --worker-only",
+    "delays_ms": [
+      2000,
+      31500,
+      2000
+    ],
+    "clients_per_local_run": 5,
+    "clients": "Non-operator offline clients; not human acceptance",
+    "storage_fixture": "Trusted console-only diagnostic plugin defines a bounded FileOperations delay gate in the production classloader; all writes delegate to real filesystem operations. Bytecode resource uses .bin. No diagnostic class is shipped in the production JAR.",
+    "query_fixture": "Synthetic 256-room catalog and 64-seat roster are created on the arena owner worker; queries use actual Velocity peer commands.",
+    "cluster": "Two actual backends, Velocity and three mTLS etcd members per run. Partition, takeover, ambiguous commit, retries, expiry and owned process crash use the existing cluster harness.",
+    "script_versions": {
+      "peer-paper": "pre-pacing/arena_proxy_smoke_scenario.mjs",
+      "peer-final-folia": "source/scripts/arena_proxy_smoke_scenario.mjs",
+      "cluster-paper": "source/scripts/arena_cluster_runtime.mjs",
+      "cluster-folia": "source/scripts/arena_cluster_runtime.mjs"
+    }
+  },
+  "retained_failures": [
+    {
+      "run": "baseline-tests",
+      "result": "Two original regressions fail on d2a0c14: slow I/O blocks the global scheduler; close returns while an admitted commit is pending."
+    },
+    {
+      "run": "baseline-paper",
+      "result": "Initial diagnostic .class resource was unavailable after Paper processing; fixture enable failed and zero checks completed. Corrected packaging to .bin; original fixture and logs retained. Normal server exit."
+    },
+    {
+      "run": "baseline-final-paper",
+      "result": "With the final script, five checks complete, two explicitly fail (worker ownership and heartbeat ordering); 31.5-second global blocking then triggers a real client timeout after 30000ms. Not a completed 17-check baseline. Normal server exit."
+    },
+    {
+      "run": "peer-folia",
+      "result": "First ordinary Folia query run fails on the one-second remote command throttle. Client-send pacing could compress server acceptance intervals, and an unobserved response rejection skipped the harness final result. Command/logs/checkpoints retained; no final result JSON; a process scan found no matching owned JVM left. Pacing now starts after completion and Promise.all observes enqueue and response failures. Fresh peer-final-folia passes all 37 checks without changing the production JAR."
+    },
+    {
+      "run": "audit-first",
+      "result": "Independent audit incorrectly compared the cluster scenario digest to the ordinary peer scenario. Corrected to arena_cluster_runtime.mjs, matching the runner. Original audit source and traceback retained; corrected portable audit passes."
+    }
+  ],
+  "independent_audit": {
+    "passed": true,
+    "payload_files": 1139,
+    "maven_tests_per_jdk": 1267,
+    "focused_tests": 70,
+    "new_worker_tests": 9,
+    "python_tests": 32,
+    "baseline_worker_test_failures": 2,
+    "decoded_and_rehashed_local_checkpoints": 846,
+    "decoded_and_rehashed_replicated_checkpoints": 16,
+    "query_pages": 64,
+    "roster_views": 26,
+    "decoded_cluster_packets": 6,
+    "independent_hmac_verification": false,
+    "runtime": {
+      "paper": {
+        "checks": 17,
+        "normal_exits": 2,
+        "owned_crashes": 0,
+        "checkpoints": 5
+      },
+      "folia": {
+        "checks": 17,
+        "normal_exits": 2,
+        "owned_crashes": 0,
+        "checkpoints": 5
+      },
+      "recovery-paper": {
+        "checks": 50,
+        "normal_exits": 1,
+        "owned_crashes": 3,
+        "checkpoints": 6
+      },
+      "recovery-folia": {
+        "checks": 50,
+        "normal_exits": 1,
+        "owned_crashes": 3,
+        "checkpoints": 6
+      },
+      "lobby-paper": {
+        "checks": 24,
+        "normal_exits": 2,
+        "owned_crashes": 0,
+        "checkpoints": 10
+      },
+      "lobby-folia": {
+        "checks": 24,
+        "normal_exits": 2,
+        "owned_crashes": 0,
+        "checkpoints": 10
+      },
+      "peer-paper": {
+        "checks": 37,
+        "backends_and_proxy_exited": true
+      },
+      "peer-final-folia": {
+        "checks": 37,
+        "backends_and_proxy_exited": true
+      },
+      "cluster-paper": {
+        "checks": 30,
+        "backends_and_proxy_exited": true
+      },
+      "cluster-folia": {
+        "checks": 30,
+        "backends_and_proxy_exited": true
+      }
+    },
+    "temporary_credentials_absent": true,
+    "recorded_processes_exited": 66
+  },
+  "artifact_diff": {
+    "java21": {
+      "added": [
+        "dev/stargenesis/paper/ArenaMatchService$1.class"
+      ],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/ArenaMatchService$Environment.class",
+        "dev/stargenesis/paper/ArenaMatchService$PendingRoom.class",
+        "dev/stargenesis/paper/ArenaMatchService.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/ArenaMatchService$Environment.class": true,
+        "dev/stargenesis/paper/ArenaMatchService$PendingRoom.class": true
+      }
+    },
+    "java25": {
+      "added": [
+        "dev/stargenesis/paper/ArenaMatchService$1.class"
+      ],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/ArenaMatchService$Environment.class",
+        "dev/stargenesis/paper/ArenaMatchService$PendingRoom.class",
+        "dev/stargenesis/paper/ArenaMatchService.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/ArenaMatchService$Environment.class": true,
+        "dev/stargenesis/paper/ArenaMatchService$PendingRoom.class": true
+      }
+    }
+  },
+  "archive": {
+    "directory": "docs/evidence/p8/arena-worker-20261128",
+    "inventory": "inventory.json",
+    "payload": "payload.tar.gz",
+    "audit": "audit_evidence.py",
+    "audit_result": "arena-worker-20261128-audit.json",
+    "payload_files": 1139,
+    "payload_bytes": 706571,
+    "payload_sha256": "63897e0079d5df739441b1167813ad448b7774e8ad91cb3048af275ef7a239f7"
+  },
+  "credentials": {
+    "redacted_config_values": 10,
+    "distinct_temporary_credentials_checked": 5,
+    "checked_payload_files": 1139,
+    "credential_matches": [],
+    "private_key_files": []
+  },
+  "limits": [
+    "Synthetic bounded storage stalls establish scheduler isolation and ordering, not latency/throughput or target-hardware performance.",
+    "Java 21 runs Paper/Folia; Java 25 has full build/tests but no additional runtime run in this batch.",
+    "Independent archive audit reconstructs room/design hashes and packet fields; it does not independently verify HMAC because temporary relay credentials are redacted. Runtime requests used the production authenticated relay.",
+    "SIGKILL targets owned JVMs; injected filesystem and network faults are not machine power loss or dedicated hardware acceptance.",
+    "No new full endurance, release, real-player, organization-identity, key-recovery or third-party publisher acceptance.",
+    "Real settlement remains disabled. P9 still needs a fixed published upstream atomic-transfer API and production adapter. All stages remain incomplete."
+  ]
+}

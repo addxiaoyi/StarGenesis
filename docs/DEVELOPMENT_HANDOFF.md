@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的竞技入座重试批次
+## 当前已完成的竞技后台存储批次
+
+工作目录 `.work/arena-worker-20261128`，基线 `d2a0c14`。生产改动为 `ArenaMatchService` 和 `StarGenesisPlugin`：本地与集群的恢复、查询、变更和超时共用有界工作线程，维护任务合并；房间世界始终由同一线程访问。持久提交后才更新内存并回到全局调度器回复。准入配额直到回复完成或调度拒绝才释放，参与者通知携带不可变集合。关闭后排队变更不执行、迟到回调不投递；已开始的提交不被中断，最多等五秒确认工作线程和正在执行的回调退出。未确认退出记录关闭不完整；意外运行时/链接故障暂停服务直到重启，避免更换线程破坏房间所有权。
+
+新增 `ArenaMatchWorkerTest` 九项，原持久化与入座重试用例适配异步完成；定向 70、Java 21/25 全仓各 1,267、Python 32、边界及语法通过。两个 JAR 新增匿名 executor 类，改变服务与插件；Environment/PendingRoom 的指令与常量反汇编相同。诊断类不在生产 JAR 中。
+
+`arena_match_recovery_smoke.mjs --worker-only` 在 Java 21 Paper/Folia 各通过 17 项。受信控制台夹具通过生产类加载器安装有界 FileOperations 延迟门，实际写入仍委托文件系统，延迟 2 / 31.5 / 2 秒。每端五名非 OP 离线客户端，记录 revision 0 → 1 → 2 → 3，正常停服等待提交后重启仍为 3，最终删除；全局心跳先于存储释放，回复在全局线程，过期换座不改变房间。慢存储仍会延迟后续竞技请求，这不是目标硬件性能验收。
+
+同一 Java 21 构件另完成 Paper/Folia 恢复与准入各 50 项（每端三次自有 SIGKILL、一次正常退出）、入座重试各 24 项（两次正常退出）、Velocity 普通查询各 37 项及 mTLS etcd 集群各 30 项，成功场景合计 316 项。普通查询使用 256 个合成房间、64 席位名册和真实代理命令；集群覆盖分区接管、限额/过期、提交结果不确定、原请求重试和重启。仅操作自有 JVM/etcd，全部已退出。
+
+保留的失败：旧代码两项服务回归失败。首轮旧 Paper 的 `.class` 诊断资源不可用，零项检查；改为 `.bin` 后，旧构件同最终脚本完成五项、两项明确失败，31.5 秒全局阻塞导致真实客户端 30 秒超时，不能计作完整 17 项基线。首次普通 Folia 跨服在第 12 页触发一秒限流，并因未观察的响应 rejection 缺少最终结果 JSON；日志、命令退出 1 和检查点保留，进程核查无匹配遗留 JVM。`arena_proxy_smoke_scenario.mjs` 改为回复后计时并用 Promise.all 同时观察排队与响应错误，新目录 `peer-final-folia` 的 37 项通过。Paper 使用 `pre-pacing/` 快照，集群实际使用独立 `arena_cluster_runtime.mjs`；生产 JAR 未因脚本修正改变。
+
+便携审计重算 846 份本地和 16 份复制房间记录，核对 64 页查询、26 份名册及六个集群请求字段。计数包含失败运行和合成房间；临时凭据已脱敏，不把离线字段解码说成独立 HMAC 验证。初次审计误用普通跨服脚本摘要比较集群，原源码/错误保留，按实际 runner 引用修正后通过。1,139 份载荷在 cwd `/` 审计通过，66 个记录进程退出。
+
+最新构件 `.work/arena-worker-20261128/java21|java25/plugin.jar`，Java 21 SHA-256 `7270adbdfc0a778a50d22af04f6e9b4effce1d7598b6751f1dd7009efe841830`，Java 25 `6b8213d4c31be910d3ad4cbd32d1ee341e15f0c4a739d0d2fb5002b3e151f822`。所有构建、实服和代理任务均结束，无待观察句柄，不重跑成功场景。复核：`python3 -B docs/evidence/p8/arena-worker-20261128/audit_evidence.py docs/evidence/p8/arena-worker-20261128`；见[证据摘要](evidence/p8/arena-worker-20261128.json)。本批未做新长测、真实玩家、机器断电或正式发布；真实结算关闭，全部阶段仍未完成。
+
+## 已完成的前一竞技入座重试批次
 
 工作目录 `.work/arena-join-retry-20261128`，基线 `80cee47`。生产仅 `ArenaMatchService.joinNow`：调用原有入座校验与候选变更后，只在房间版本变化时持久保存。重复加入同席位不再重写存档；真实换座继续先提交后发布。候选复制仍保留，未宣称分配或延迟优化。
 
@@ -398,7 +414,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/arena-join-retry-20261128/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/arena-worker-20261128/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 

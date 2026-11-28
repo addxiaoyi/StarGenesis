@@ -131,23 +131,32 @@ class ArenaJoinRetryTest {
                     (player, message) -> notifications.add(message), logger, clock::get);
             service = new ArenaMatchService(releases, store, new ArenaNetworkPolicy("local", ""), null, environment);
             service.start();
-            Runnable restore = queue.poll(10, TimeUnit.SECONDS);
-            assertNotNull(restore);
-            restore.run();
+            List<String> restored = new ArrayList<>();
+            service.status(ROOM, new UUID(0, 999), restored::add);
+            awaitReply(restored);
+            assertTrue(restored.getFirst().contains("revision " + room.revision()));
             operations.calls = 0;
         }
 
-        String join(boolean relayed, String slot, long revision) {
+        String join(boolean relayed, String slot, long revision) throws InterruptedException {
             clock.addAndGet(1_000_000_000L);
             List<String> replies = new ArrayList<>();
             if (relayed) service.executeRelayed(HOST, ArenaRelayCommand.parse(
                     List.of("join", ROOM.toString(), Long.toString(revision), slot)),
                     System.currentTimeMillis() + 30_000, replies::add);
             else service.join(ROOM, HOST, slot, replies::add);
-            Runnable task;
-            while ((task = queue.poll()) != null) task.run();
+            awaitReply(replies);
             assertEquals(1, replies.size());
             return replies.getFirst();
+        }
+
+        private void awaitReply(List<String> replies) throws InterruptedException {
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (replies.isEmpty()) {
+                Runnable task = queue.poll(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+                assertNotNull(task, "Arena worker did not deliver the reply");
+                task.run();
+            }
         }
 
         byte[] bytes() throws IOException { return Files.readAllBytes(directory.resolve("arena-matches/" + ROOM + ".match")); }

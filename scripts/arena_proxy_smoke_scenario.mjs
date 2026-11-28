@@ -26,7 +26,8 @@ export async function testArenaRelay(context) {
   }
   async function local(bot, command, expected) {
     await pace(bot)
-    return commandReply(bot, `/genesis arena ${command}`, expected)
+    try { return await commandReply(bot, `/genesis arena ${command}`, expected) }
+    finally { nextCommand.set(bot.username, Date.now() + 1_150) }
   }
   async function enqueue(bot, command) {
     await pace(bot)
@@ -50,10 +51,12 @@ export async function testArenaRelay(context) {
   }
   async function remote(bot, command, expected) {
     const response = waitForMessage(bot, message => message.startsWith('远程竞技结果 | ') && message.includes(expected), command)
-    const queued = await enqueue(bot, command)
-    const message = await response
-    assert.ok(!existsSync(queued.path), 'Response removes source outbox record')
-    return { ...queued, message }
+    try {
+      // Observe both failures immediately, including a rejected source command with no outbox acknowledgement.
+      const [queued, message] = await Promise.all([enqueue(bot, command), response])
+      assert.ok(!existsSync(queued.path), 'Response removes source outbox record')
+      return { ...queued, message }
+    } finally { nextCommand.set(bot.username, Date.now() + 1_150) }
   }
   async function replay(bot, saved, expected) {
     assert.ok(saved.packet, 'Captured exact signed request before acknowledgement deletion')

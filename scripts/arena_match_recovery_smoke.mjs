@@ -21,12 +21,13 @@ const { values: args } = parseArgs({ options: {
   'admission-checks': { type: 'boolean', default: false },
   'storage-access-checks': { type: 'boolean', default: false },
   'lobby-retry-only': { type: 'boolean', default: false },
+  'worker-only': { type: 'boolean', default: false },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/arena_match_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
-    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--admission-checks] [--storage-access-checks] [--lobby-retry-only]')
+    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--admission-checks] [--storage-access-checks] [--lobby-retry-only | --worker-only]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
@@ -34,6 +35,8 @@ for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'di
 assert.ok(['paper', 'folia'].includes(args.kind))
 assert.ok(!args['lobby-retry-only'] || (!args['admission-checks'] && !args['storage-access-checks']),
   'The lobby retry scenario runs separately from admission and storage-access scenarios')
+assert.ok(!args['worker-only'] || (!args['admission-checks'] && !args['storage-access-checks'] && !args['lobby-retry-only']),
+  'The storage-worker scenario runs separately')
 assert.ok(process.platform !== 'win32' && process.getuid?.() !== 0, 'Write faults require a non-root POSIX user')
 assert.match(readFileSync(resolve(args.eula), 'utf8'), /^eula=true\s*$/m, 'Supply an accepted eula.txt')
 const directory = resolve(args.directory)
@@ -364,10 +367,101 @@ async function lobbyRetryChecks() {
   if (!result.passed) process.exitCode = 1
 }
 
+async function workerChecks() {
+  result.phase = 'P8 arena storage worker isolation, expiry and shutdown'
+  result.scope = 'Five offline clients, an isolated console-only storage-delay fixture, real filesystem commits and '
+    + 'global scheduler heartbeats. Delays are synthetic and bounded to 31.5 seconds. No target-hardware performance '
+    + 'or physical fault acceptance. One normal stop during an admitted seat change and one normal restart/stop.'
+  const save = name => {
+    const decoded = decodeRoom()
+    result.checkpoints[name] = decoded
+    mkdirSync(join(directory, 'room-checkpoints'), { recursive: true })
+    copyFileSync(roomPath, join(directory, 'room-checkpoints', `${name}.match`))
+    return decoded
+  }
+  const consoleCommand = text => { appendFileSync(commandLog, `CONSOLE > ${text}\n`); server.stdin.write(text + '\n') }
+  const observe = (name, value) => { checks[name] = Boolean(value); writeBenchmarkResult(resultPath, result) }
+  const arm = async (label, millis) => {
+    consoleCommand(`arenaworker arm ${label} ${millis}`)
+    await until(() => output.includes(`SGARENAWORKER ARMED ${label}`), 'armed ' + label)
+  }
+  const created = save('created')
+  await arm('slow', 2_000)
+  consoleCommand(`arenaworker join slow ${roomId} ${players[0]} red:1`)
+  await until(() => output.includes('SGARENAWORKER HELD slow'), 'slow storage entered')
+  check('admitted_change_not_visible_before_commit', fileHash(roomPath) === created.file_sha256
+    && !output.includes('SGARENAWORKER REPLY slow'))
+  consoleCommand('arenaworker heartbeat slow')
+  await until(() => output.includes('SGARENAWORKER REPLY slow') && output.includes('SGARENAWORKER HEARTBEAT slow'), 'slow commit reply')
+  observe('slow_storage_uses_worker', output.includes('SGARENAWORKER HELD slow global=false thread=StarGenesis-arena-storage'))
+  observe('global_heartbeat_runs_during_slow_storage', output.indexOf('SGARENAWORKER HEARTBEAT slow') < output.indexOf('SGARENAWORKER RELEASED slow'))
+  check('slow_commit_reply_uses_global_scheduler', output.includes('SGARENAWORKER REPLY slow global=true | 已加入竞技房间'))
+  check('slow_commit_applies_once', save('first_join').revision === 1)
+  await arm('expiry', 31_500)
+  consoleCommand(`arenaworker pair expiry ${roomId} ${players[1]} red:2 ${players[0]} blue:1`)
+  await until(() => output.includes('SGARENAWORKER HELD expiry'), 'expiry storage entered')
+  consoleCommand('arenaworker heartbeat expiry')
+  await until(() => output.includes('SGARENAWORKER REPLY expiry-second'), 'expired queued join', 40_000)
+  observe('expiry_storage_uses_worker', output.includes('SGARENAWORKER HELD expiry global=false thread=StarGenesis-arena-storage'))
+  observe('global_heartbeat_runs_during_expiry_wait', output.indexOf('SGARENAWORKER HEARTBEAT expiry') < output.indexOf('SGARENAWORKER RELEASED expiry')
+    && output.includes('SGARENAWORKER HEARTBEAT expiry global=true'))
+  check('admitted_change_finishes_after_long_storage', output.includes('SGARENAWORKER REPLY expiry-first global=true | 已加入竞技房间'))
+  check('queued_change_expires_before_mutation', output.includes('SGARENAWORKER REPLY expiry-second global=true | 竞技请求在队列中已过期'))
+  const expired = save('after_expiry')
+  check('expiry_preserves_first_commit_and_original_host_seat', expired.revision === 2 && expired.seats['red:1'] === players[0]
+    && expired.seats['red:2'] === players[1] && !('blue:1' in expired.seats))
+  await arm('shutdown', 2_000)
+  consoleCommand(`arenaworker join shutdown ${roomId} ${players[0]} blue:1`)
+  await until(() => output.includes('SGARENAWORKER HELD shutdown'), 'shutdown storage entered')
+  await stopServer()
+  const stopped = save('after_shutdown')
+  check('shutdown_waits_for_committed_seat', stopped.revision === 3 && stopped.seats['blue:1'] === players[0] && !('red:1' in stopped.seats))
+  const log = readFileSync(serverLog, 'utf8')
+  check('clean_shutdown_follows_storage_release', log.indexOf('StarGenesis stopped cleanly') > log.indexOf('SGARENAWORKER RELEASED shutdown'))
+  observe('shutdown_suppresses_late_reply', !log.includes('SGARENAWORKER REPLY shutdown'))
+  await startServer()
+  await command(0, `match ${roomId}`, message => message.includes('你的座位 blue:1') && message.includes('revision 3'))
+  check('shutdown_commit_restores_on_its_worker', save('recovered').file_sha256 === stopped.file_sha256)
+  await command(0, `stop ${roomId}`, '竞技房间已停止并删除')
+  check('delete_removes_record', !existsSync(roomPath))
+  check('real_settlement_disabled', /allow-real-settlement:\s*false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
+  await stopServer()
+  check('two_normal_lifecycles_completed', result.lifecycles.length === 2
+    && result.lifecycles.every(run => run.ready && run.exit_code === 0 && run.signal === null))
+  result.passed = Object.values(checks).every(Boolean)
+  if (!result.passed) process.exitCode = 1
+}
+
 async function runScenario() {
   mkdirSync(data, { recursive: true })
   writeBenchmarkResult(resultPath, result)
   copyFileSync(pluginJar, join(directory, 'plugins', 'StarGenesis.jar'))
+  if (args['worker-only']) {
+    const sources = fileURLToPath(new URL('./fixtures/arena-worker/', import.meta.url))
+    const classes = join(directory, 'worker-fixture-classes')
+    mkdirSync(classes)
+    const libraries = []
+    function jars(path) {
+      for (const entry of readdirSync(path, { withFileTypes: true })) {
+        const child = join(path, entry.name)
+        if (entry.isDirectory()) jars(child)
+        else if (entry.name.endsWith('.jar')) libraries.push(child)
+      }
+    }
+    jars(join(runtime, 'libraries'))
+    const compile = spawnSync(join(dirname(java), 'javac'), ['--release', '21', '-proc:none', '-cp',
+      [pluginJar, ...libraries].join(':'), '-d', classes, join(sources, 'ArenaWorkerFixture.java'),
+      join(sources, 'ArenaStorageGate.java')], { encoding: 'utf8' })
+    assert.equal(compile.status, 0, compile.stderr)
+    mkdirSync(join(classes, 'gate'))
+    renameSync(join(classes, 'dev/stargenesis/paper/ArenaStorageGate.class'), join(classes, 'gate/ArenaStorageGate.bin'))
+    copyFileSync(join(sources, 'plugin.yml'), join(classes, 'plugin.yml'))
+    const fixture = join(directory, 'plugins/SgArenaWorkerFixture.jar')
+    const archive = spawnSync(join(dirname(java), 'jar'), ['--create', '--file', fixture, '-C', classes, '.'], { encoding: 'utf8' })
+    assert.equal(archive.status, 0, archive.stderr)
+    result.worker_fixture = { jar_sha256: fileHash(fixture), sources: Object.fromEntries(
+      ['ArenaStorageGate.java', 'ArenaWorkerFixture.java', 'plugin.yml'].map(name => [name, fileHash(join(sources, name))])) }
+  }
   if (args['admission-checks']) {
     const sources = fileURLToPath(new URL('./fixtures/arena-input/', import.meta.url))
     const classes = join(directory, 'input-fixture-classes')
@@ -415,6 +509,7 @@ async function runScenario() {
   roomPath = join(roomDirectory, `${roomId}.match`)
   result.room_id = roomId
   if (args['lobby-retry-only']) return lobbyRetryChecks()
+  if (args['worker-only']) return workerChecks()
   await unchangedCommand('incomplete_roster_cannot_start', 0, `ready ${roomId}`, 'All slots, including one for the host, must be filled')
   for (let index = 0; index < slots.length; index++) await command(index, `join ${roomId} ${slots[index]}`, '已加入竞技房间')
   check('uuid_seats_and_published_release_persist', checkpoint('lobby', 0, []).started === false)

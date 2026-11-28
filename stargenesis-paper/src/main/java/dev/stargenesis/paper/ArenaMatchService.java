@@ -18,7 +18,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -37,13 +36,18 @@ final class ArenaMatchService {
     private final ArenaNetworkPolicy networkPolicy;
     private final ArenaClusterStore cluster;
     private final PlayerRequestGate requests;
-    private final java.util.concurrent.ThreadPoolExecutor clusterWorker;
+    private final java.util.concurrent.ThreadPoolExecutor worker;
+    private final java.util.Set<PlayerRequestGate.Permit> pendingRequests = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Object lifecycle = new Object();
     private final java.util.concurrent.atomic.AtomicBoolean maintenanceQueued = new java.util.concurrent.atomic.AtomicBoolean();
     private long lastClusterWarning;
     private final Map<UUID, ArenaRoom> rooms = new HashMap<>();
     private volatile String restoreError;
     private volatile boolean restored;
     private volatile boolean closing;
+    private volatile boolean cleanupComplete;
+    private boolean started;
+    private int runningCallbacks;
     private volatile java.util.function.BiConsumer<UUID, String> remoteNotifications = (player, message) -> { };
 
     ArenaMatchService(JavaPlugin plugin, PublishedDesignStore releases, ArenaNetworkPolicy networkPolicy) {
@@ -64,34 +68,71 @@ final class ArenaMatchService {
         requests = new PlayerRequestGate(environment.clock());
         this.networkPolicy = Objects.requireNonNull(networkPolicy);
         cluster = clusterSettings == null ? null : new ArenaClusterStore(clusterSettings);
-        clusterWorker = cluster == null ? null : new java.util.concurrent.ThreadPoolExecutor(1, 1, 0,
+        worker = new java.util.concurrent.ThreadPoolExecutor(1, 1, 0,
                 java.util.concurrent.TimeUnit.MILLISECONDS, new java.util.concurrent.ArrayBlockingQueue<>(256),
-                Thread.ofPlatform().daemon().name("StarGenesis-arena-cluster").factory(),
-                new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
+                Thread.ofPlatform().daemon().name(cluster == null ? "StarGenesis-arena-storage" : "StarGenesis-arena-cluster").factory(),
+                new java.util.concurrent.ThreadPoolExecutor.AbortPolicy()) {
+            @Override protected void terminated() {
+                try {
+                    if (cluster != null) {
+                        networkPolicy.updateCluster("", false);
+                        cluster.close();
+                    }
+                    rooms.clear();
+                    cleanupComplete = true;
+                } catch (RuntimeException failure) {
+                    environment.logger().log(java.util.logging.Level.SEVERE, "Arena worker cleanup failed", failure);
+                }
+            }
+        };
     }
 
     void start() {
-        if (cluster != null) {
-            clusterWorker.execute(() -> {
-                try { networkPolicy.requireStoredRoomsAllowed(store.loadAll().size()); restored = true; }
-                catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-                    restoreError = failure.getMessage(); restored = true;
-                    environment.logger().severe("Cannot enable arena cluster with local room state: " + restoreError);
+        synchronized (lifecycle) {
+            if (started || closing) return;
+            started = true;
+            executeWorker(() -> {
+                if (closing) return;
+                if (cluster != null) {
+                    try { networkPolicy.requireStoredRoomsAllowed(store.loadAll().size()); restored = true; }
+                    catch (IOException | IllegalArgumentException | IllegalStateException failure) {
+                        restoreError = failure.getMessage(); restored = true;
+                        environment.logger().severe("Cannot enable arena cluster with local room state: " + restoreError);
+                    }
+                } else {
+                    try { restore(readPendingRooms(), null); }
+                    catch (RuntimeException failure) { restore(null, failure); }
                 }
             });
-            environment.maintenance().accept(() -> {
-                if (closing || !maintenanceQueued.compareAndSet(false, true)) return;
-                try { clusterWorker.execute(() -> {
-                    try { if (restoreError == null && !closing) { refreshCluster(); expireTurns(); } }
-                    catch (IOException failure) { clusterUnavailable(failure); }
-                    finally { maintenanceQueued.set(false); }
-                }); } catch (java.util.concurrent.RejectedExecutionException ignored) { maintenanceQueued.set(false); }
-            });
-            return;
         }
-        CompletableFuture.supplyAsync(this::readPendingRooms).whenComplete((pending, failure) ->
-                environment.scheduler().accept(() -> restore(pending, failure)));
-        environment.maintenance().accept(this::expireTurns);
+        environment.maintenance().accept(() -> {
+            if (closing || !maintenanceQueued.compareAndSet(false, true)) return;
+            try { executeWorker(() -> {
+                try {
+                    if (restoreError == null && !closing) {
+                        if (cluster != null) refreshCluster();
+                        expireTurns();
+                    }
+                } catch (IOException failure) { clusterUnavailable(failure); }
+                finally { maintenanceQueued.set(false); }
+            }); } catch (java.util.concurrent.RejectedExecutionException ignored) { maintenanceQueued.set(false); }
+        });
+    }
+
+    private void executeWorker(Runnable work) {
+        worker.execute(() -> {
+            try { work.run(); }
+            catch (RuntimeException | LinkageError failure) {
+                // Replacing this thread would invalidate every world's owner. Keep it alive and fence further work.
+                workerFailed(failure);
+            }
+        });
+    }
+
+    private void workerFailed(Throwable failure) {
+        restoreError = "Arena worker failed; restart and inspect the saved rooms";
+        restored = true;
+        environment.logger().log(java.util.logging.Level.SEVERE, restoreError, failure);
     }
 
     void setRemoteNotifications(java.util.function.BiConsumer<UUID, String> notifications) {
@@ -238,15 +279,33 @@ final class ArenaMatchService {
         return "竞技房间已停止并删除。";
     }
 
-    void closeAll() {
-        closing = true;
-        requests.close();
-        if (clusterWorker != null) {
-            networkPolicy.updateCluster("", false);
-            clusterWorker.getQueue().clear();
-            clusterWorker.execute(() -> { networkPolicy.updateCluster("", false); cluster.close(); });
-            clusterWorker.shutdown();
+    boolean closeAll() {
+        synchronized (lifecycle) {
+            closing = true;
+            requests.close();
+            if (cluster != null) networkPolicy.updateCluster("", false);
+            // Never interrupt an admitted commit. Queued operations observe closing before touching rooms.
+            worker.shutdown();
+            pendingRequests.forEach(this::release);
         }
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        try {
+            if (worker.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS) && cleanupComplete) {
+                synchronized (lifecycle) {
+                    while (runningCallbacks != 0) {
+                        long remaining = deadline - System.nanoTime();
+                        if (remaining <= 0) break;
+                        java.util.concurrent.TimeUnit.NANOSECONDS.timedWait(lifecycle, remaining);
+                    }
+                    if (runningCallbacks == 0) return true;
+                }
+            }
+            environment.logger().severe("Arena storage worker or callback exit was not confirmed; inspect saved rooms before restart");
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            environment.logger().severe("Interrupted while waiting for the arena storage worker to stop");
+        }
+        return false;
     }
 
     private void refreshCluster() throws IOException {
@@ -256,7 +315,7 @@ final class ArenaMatchService {
             rooms.clear(); rooms.putAll(recovered);
             environment.logger().info("Arena cluster takeover | server=" + networkPolicy.serverId() + " | rooms=" + rooms.size());
         } else if (!cluster.ownsRooms()) rooms.clear();
-        networkPolicy.updateCluster(cluster.owner(), cluster.ownsRooms());
+        networkPolicy.updateCluster(closing ? "" : cluster.owner(), !closing && cluster.ownsRooms());
         restored = true;
     }
 
@@ -295,6 +354,7 @@ final class ArenaMatchService {
     }
 
     private void restore(List<PendingRoom> pending, Throwable loadFailure) {
+        if (closing) return;
         try {
             if (loadFailure != null) {
                 Throwable cause = loadFailure.getCause() == null ? loadFailure : loadFailure.getCause();
@@ -334,6 +394,7 @@ final class ArenaMatchService {
         }
         long now = environment.clock().getAsLong();
         for (ArenaRoom room : List.copyOf(rooms.values())) {
+            if (closing) break;
             if (!room.due(now)) continue;
             try {
                 ArenaRoom updated = room.copy();
@@ -404,11 +465,15 @@ final class ArenaMatchService {
             reply.accept(relayed ? null : "竞技请求过于频繁或队列繁忙，请稍后重试。");
             return;
         }
+        pendingRequests.add(permit);
         long enqueued = environment.clock().getAsLong();
         Runnable work = () -> {
-            try (permit) {
+            boolean dispatched = false;
+            try {
+                if (closing) return;
                 if (environment.clock().getAsLong() - enqueued >= 30_000_000_000L) {
-                    callback(() -> reply.accept("竞技请求在队列中已过期，请查询房间状态后重试。"));
+                    callback(() -> reply.accept("竞技请求在队列中已过期，请查询房间状态后重试。"), () -> release(permit));
+                    dispatched = true;
                     return;
                 }
                 String message;
@@ -440,33 +505,62 @@ final class ArenaMatchService {
                         message = "竞技操作未完成：" + failure.getMessage();
                     }
                 }
-                if (cluster == null) reply.accept(message);
-                else { String completed = message; callback(() -> reply.accept(completed)); }
-            }
+                String completed = message;
+                callback(() -> reply.accept(completed), () -> release(permit));
+                dispatched = true;
+            } catch (RuntimeException | LinkageError failure) {
+                workerFailed(failure);
+                callback(() -> reply.accept(relayed ? null : "竞技房间服务发生内部错误；请检查存档并重启后查询房间状态。"),
+                        () -> release(permit));
+                dispatched = true;
+            } finally { if (!dispatched) release(permit); }
         };
         try {
-            if (clusterWorker == null) environment.scheduler().accept(work);
-            else clusterWorker.execute(work);
-        } catch (java.util.concurrent.RejectedExecutionException | org.bukkit.plugin.IllegalPluginAccessException failure) {
-            permit.close();
+            executeWorker(work);
+        } catch (java.util.concurrent.RejectedExecutionException failure) {
+            release(permit);
             reply.accept(relayed ? null : "竞技请求队列繁忙或服务正在关闭，请稍后重试。");
         }
     }
 
+    private void release(PlayerRequestGate.Permit permit) {
+        permit.close();
+        pendingRequests.remove(permit);
+    }
+
     private void callback(Runnable work) {
-        if (!closing) {
-            try { environment.scheduler().accept(() -> { if (!closing) work.run(); }); }
-            catch (org.bukkit.plugin.IllegalPluginAccessException ignored) { /* Plugin stopped during IO completion. */ }
-        }
+        callback(work, () -> { });
+    }
+
+    private void callback(Runnable work, Runnable finished) {
+        boolean scheduled = false;
+        try {
+            if (!closing) {
+                environment.scheduler().accept(() -> {
+                    synchronized (lifecycle) {
+                        if (closing) { finished.run(); return; }
+                        runningCallbacks++;
+                    }
+                    try { work.run(); }
+                    finally {
+                        finished.run();
+                        synchronized (lifecycle) { runningCallbacks--; lifecycle.notifyAll(); }
+                    }
+                });
+                scheduled = true;
+            }
+        } catch (java.util.concurrent.RejectedExecutionException | org.bukkit.plugin.IllegalPluginAccessException ignored) {
+            // Plugin stopped during IO completion; release admission even when no reply can be delivered.
+        } finally { if (!scheduled) finished.run(); }
     }
 
     private void notifyParticipants(ArenaRoom room, UUID caller, String message) {
-        if (cluster != null) { callback(() -> notifyParticipantsNow(room, caller, message)); return; }
-        notifyParticipantsNow(room, caller, message);
+        var participants = room.participants();
+        callback(() -> notifyParticipantsNow(participants, caller, message));
     }
 
-    private void notifyParticipantsNow(ArenaRoom room, UUID caller, String message) {
-        for (UUID playerId : room.participants()) {
+    private void notifyParticipantsNow(java.util.Set<UUID> participants, UUID caller, String message) {
+        for (UUID playerId : participants) {
             if (playerId.equals(caller)) continue;
             remoteNotifications.accept(playerId, message);
             environment.notification().accept(playerId, message);

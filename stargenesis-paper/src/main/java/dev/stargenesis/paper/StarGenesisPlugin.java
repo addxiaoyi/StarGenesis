@@ -1108,12 +1108,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         importedDesigns = null;
         designLibrary = null;
         signedDesignImports = null;
-        if (arenaMatches != null) arenaMatches.closeAll();
+        boolean arenaStopped = arenaMatches == null || arenaMatches.closeAll();
         arenaMatches = null;
         arenaRulesetMenu = null;
-        if (settlementStopped)
+        if (settlementStopped && arenaStopped)
             getLogger().info("StarGenesis stopped cleanly; no workers, entity projections or settlement jobs remain.");
-        else getLogger().severe("StarGenesis shutdown is incomplete: settlement storage worker or callback exit was not confirmed.");
+        else getLogger().severe("StarGenesis shutdown is incomplete: settlement or arena storage worker/callback exit was not confirmed.");
     }
 
     private static UUID parseArenaRoomId(String value) {

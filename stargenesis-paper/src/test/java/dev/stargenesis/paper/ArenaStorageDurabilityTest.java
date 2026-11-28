@@ -66,8 +66,7 @@ class ArenaStorageDurabilityTest {
         ArenaMatchService service = new ArenaMatchService(releases, store,
                 new ArenaNetworkPolicy("local", ""), null, environment);
         service.start();
-        Runnable restore = queue.poll(10, TimeUnit.SECONDS);
-        assertNotNull(restore); restore.run();
+        drain(service, queue);
         service.setRemoteNotifications((player, message) -> notifications.add(message));
         operations.armed = true;
         long commitTime = change == Change.TIMEOUT ? 31_000_000_000L : 2_000_000_000L;
@@ -84,7 +83,7 @@ class ArenaStorageDurabilityTest {
             case STOP -> service.stop(ROOM, HOST, messages::add);
             case HOST_LEAVE -> service.leave(ROOM, HOST, messages::add);
         }
-        drain(queue);
+        drain(service, queue);
         assertTrue(operations.triggered, messages.toString());
         if (change != Change.TIMEOUT) {
             assertTrue(messages.getLast().contains("结果待确认"));
@@ -107,13 +106,13 @@ class ArenaStorageDurabilityTest {
                 () -> service.createRoom(GUEST, original.release(), messages::add),
                 () -> service.act(ROOM, HOST, 0, Action.WAIT, messages::add),
                 () -> service.stop(OTHER, new UUID(0, 90), messages::add))) {
-            clock.addAndGet(1_000_000_000L); messages.clear(); action.run(); drain(queue);
+            clock.addAndGet(1_000_000_000L); messages.clear(); action.run(); drain(service, queue);
             assertEquals(1, messages.size()); assertTrue(messages.getFirst().contains("存储已暂停"));
         }
         clock.addAndGet(1_000_000_000L); messages.clear();
         service.executeRelayed(HOST, ArenaRelayCommand.parse(List.of("match", ROOM.toString())),
                 System.currentTimeMillis() + 30_000, messages::add);
-        drain(queue);
+        drain(service, queue);
         assertEquals(1, messages.size()); assertNull(messages.getFirst(), "The source retains its unacknowledged request");
         int calls = operations.calls;
         clock.addAndGet(100_000_000_000L);
@@ -278,9 +277,15 @@ class ArenaStorageDurabilityTest {
         }
     }
 
-    private static void drain(LinkedBlockingQueue<Runnable> queue) {
-        Runnable action;
-        while ((action = queue.poll()) != null) action.run();
+    private static void drain(ArenaMatchService service, LinkedBlockingQueue<Runnable> queue) throws InterruptedException {
+        AtomicBoolean completed = new AtomicBoolean();
+        service.status(ROOM, new UUID(0, 999), ignored -> completed.set(true));
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!completed.get()) {
+            Runnable action = queue.poll(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+            assertNotNull(action, "Arena worker did not complete its preceding requests");
+            action.run();
+        }
     }
 
     private Map<String, String> snapshot() throws IOException {

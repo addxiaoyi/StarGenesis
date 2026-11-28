@@ -50,7 +50,7 @@ public final class ArenaInputFixture extends JavaPlugin {
                 field.setAccessible(true);
                 Object service = field.get(genesis);
                 var status = method(service.getClass(), "status", UUID.class, UUID.class, Consumer.class);
-                // Local operations enqueue for a later global tick: all four permits stay held here.
+                // Replies return on a later global tick, retaining all four admission permits here.
                 for (int i = 0; i < 4; i++) status.invoke(service, room, actor, output(sender, "accepted-" + i));
                 var action = Class.forName("dev.stargenesis.sim.ArenaMatchWorld$Action", true, genesis.getClass().getClassLoader());
                 var act = method(service.getClass(), "act", UUID.class, UUID.class, long.class, action, Consumer.class);
@@ -72,10 +72,9 @@ public final class ArenaInputFixture extends JavaPlugin {
     /** Populate only an empty isolated local room service; all normal queries still use production commands. */
     private boolean queryFixtures(CommandSender sender, String[] args) {
         if (args.length != 1 || !args[0].equals("seed")) return false;
-        getServer().getGlobalRegionScheduler().execute(this, () -> {
+        withRoomWorker(sender, (genesis, service) -> {
             try {
-                Object genesis = getServer().getPluginManager().getPlugin("StarGenesis");
-                Object service = field(genesis, "arenaMatches"), releases = field(service, "releases");
+                Object releases = field(service, "releases");
                 @SuppressWarnings("unchecked") Map<UUID, Object> rooms = (Map<UUID, Object>) field(service, "rooms");
                 if (field(service, "cluster") != null || !rooms.isEmpty())
                     throw new IllegalStateException("Query fixtures require an empty non-cluster room service");
@@ -126,6 +125,19 @@ public final class ArenaInputFixture extends JavaPlugin {
             }
         });
         return true;
+    }
+
+    private void withRoomWorker(CommandSender sender, java.util.function.BiConsumer<JavaPlugin, Object> action) {
+        getServer().getGlobalRegionScheduler().execute(this, () -> {
+            try {
+                JavaPlugin genesis = (JavaPlugin) getServer().getPluginManager().getPlugin("StarGenesis");
+                Object service = field(genesis, "arenaMatches");
+                ((java.util.concurrent.Executor) field(service, "worker")).execute(() -> action.accept(genesis, service));
+            } catch (Exception failure) {
+                sender.sendMessage("SGVIEWS failed | " + failure);
+                getLogger().log(java.util.logging.Level.SEVERE, "Query worker fixture failed", failure);
+            }
+        });
     }
 
     private boolean submission(CommandSender sender, String[] args) {
