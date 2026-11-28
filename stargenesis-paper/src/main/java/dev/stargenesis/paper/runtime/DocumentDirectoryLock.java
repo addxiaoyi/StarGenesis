@@ -42,28 +42,34 @@ public final class DocumentDirectoryLock {
             if (!active.equals(identity)) throw new IOException("Cannot nest a different document directory lock");
             return action.run();
         }
-        synchronized (monitor) {
-            // Reject same-thread reentry from a foreign classloader before opening another descriptor:
-            // closing that descriptor could release this JVM's existing POSIX lock.
-            String token = UUID.randomUUID().toString();
-            if (System.getProperties().putIfAbsent(processKey, token) != null)
-                throw new IOException("Document directory is already owned by another runtime in this JVM");
-            try {
-                Path file = canonical.resolve(".documents.lock");
-                if (Files.exists(file, LinkOption.NOFOLLOW_LINKS)
-                        && !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
-                    throw new IOException("Document lock is not a regular file");
-                try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE,
-                        StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
-                     FileLock ignored = channel.lock()) {
-                    ACTIVE.set(identity);
-                    try { return action.run(); }
-                    finally { ACTIVE.remove(); }
-                } catch (OverlappingFileLockException overlap) {
-                    throw new IOException("Document directory is already locked", overlap);
-                }
-            } finally { System.getProperties().remove(processKey, token); }
-        }
+        // Reject foreign same-thread nesting before waiting for another directory monitor or
+        // opening another descriptor; closing it could release this JVM's existing POSIX lock.
+        var reservations = System.getProperties();
+        String threadKey = "dev.stargenesis.documents.thread:" + Thread.currentThread().threadId();
+        String token = UUID.randomUUID().toString();
+        if (reservations.putIfAbsent(threadKey, token) != null)
+            throw new IOException("Cannot nest document access from another runtime");
+        try {
+            synchronized (monitor) {
+                if (reservations.putIfAbsent(processKey, token) != null)
+                    throw new IOException("Document directory is already owned by another runtime in this JVM");
+                try {
+                    Path file = canonical.resolve(".documents.lock");
+                    if (Files.exists(file, LinkOption.NOFOLLOW_LINKS)
+                            && !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
+                        throw new IOException("Document lock is not a regular file");
+                    try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE,
+                            StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+                         FileLock ignored = channel.lock()) {
+                        ACTIVE.set(identity);
+                        try { return action.run(); }
+                        finally { ACTIVE.remove(); }
+                    } catch (OverlappingFileLockException overlap) {
+                        throw new IOException("Document directory is already locked", overlap);
+                    }
+                } finally { reservations.remove(processKey, token); }
+            }
+        } finally { reservations.remove(threadKey, token); }
     }
 
     private static void requireDirectory(Path path) throws IOException {

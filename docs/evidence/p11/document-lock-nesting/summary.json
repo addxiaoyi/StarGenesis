@@ -1,0 +1,42 @@
+{
+  "recordedAt": "2026-11-28T02:22:35.381783+00:00",
+  "baseCommit": "fc1f9f652f9f04f007bab8265922b86aa578369a",
+  "newTests": 4,
+  "selectedSuites": [
+    "dev.stargenesis.paper.runtime.DocumentLockNestingTest",
+    "dev.stargenesis.paper.runtime.DocumentDirectoryLockTest",
+    "dev.stargenesis.paper.blueprint.BlueprintStoreTest",
+    "dev.stargenesis.paper.blueprint.BlueprintStoreConcurrencyTest",
+    "dev.stargenesis.paper.program.ProgramStoreTest",
+    "dev.stargenesis.paper.program.ProgramStoreConcurrencyTest",
+    "dev.stargenesis.paper.arena.ArenaRulesetStoreTest",
+    "dev.stargenesis.paper.arena.ArenaRulesetStoreConcurrencyTest",
+    "dev.stargenesis.paper.design.SignedDesignPackageStoreTest",
+    "dev.stargenesis.paper.design.SignedDesignPackageStoreConcurrencyTest"
+  ],
+  "testsPerJdk": 72,
+  "reportsPerJdk": 10,
+  "archivedReports": 21,
+  "sourceInputs": 319,
+  "sourceSha256": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/runtime/DocumentDirectoryLock.java": "311a888329c40092062b2cd4df057668420f90ae80b4363b19c1d03ad0805dc1",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/runtime/DocumentLockNestingTest.java": "1330527f5ccf7278b465bc012aa146bac4cd2b52caaa911105ef9deeb5b73ef5"
+  },
+  "exactTestCasesMatchAcrossJdks": true,
+  "oldImplementation": {
+    "tests": 2,
+    "failures": 2,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 1,
+    "scope": "Original DocumentDirectoryLock at parent commit plus final four new cases. Two selected regressions fail: foreign same-thread access admits a second directory; foreign nested access waits for another owner instead of rejecting before that monitor."
+  },
+  "change": "Reserve the calling thread across classloaders before waiting for any document directory monitor or opening its descriptor. Release this reservation on every exit. Same-runtime same-directory reentry, existing striped monitors, per-directory ownership markers and .documents.lock protocol remain.",
+  "limits": [
+    "Both Windows Microsoft JDK21/25 independently compile five base modules and run72 relevant tests/10 suites. Original68 case identities preserved plus4 new. No fresh full default test run.",
+    "Existing DocumentDirectoryLockTest starts independent JVMs for lock lifetime checks. These Windows observations do not prove POSIX behavior or actual plugin hot reload. No Linux CI was pushed or run here.",
+    "This enforces the existing no-cross-directory-nesting contract across classloaders. It does not coordinate different lock families, protect against external lock/directory replacement, guarantee fairness, or enable mixed old/new implementations within one JVM.",
+    "Serial192MiB Maven heap/128MiB metaspace;1000MiB physical+commit,256MiB disk,no other Java process at admission. No candidate,optional bridge,server,real assets or acceptance;user deferred those.",
+    "Module boundaries passed. Python/Node production sources unchanged;their tests not rerun. Default942 tests/107 suites and optional986/111 are future inventory expectations only."
+  ]
+}
