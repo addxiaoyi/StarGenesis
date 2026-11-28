@@ -1,0 +1,507 @@
+{
+  "phase": "P5 age-safe genome edits and terminal catalog migration",
+  "created_at_utc": "2026-11-28T10:04:25.858768+00:00",
+  "source_base_commit": "3fa125a23c085bda90e9aa07a4afb60fba045720",
+  "source_sha256": {
+    "stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java": "3053c72ee1a9b7c913129bbffe7b4f919a3a74d78e469b6ed9b7d39827c57262",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/EcosystemMenu.java": "842e4d0472170fe9f35bf18e903a185fc8a43887ed929079ded02dab228ece71",
+    "stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyEditingBoundaryTest.java": "f41cfb154a115f77b5662f6233cab5127a095fff6a750c77c3b9aa4e3e3d35e9",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/EcologyTerminalMigrationTest.java": "3ba3304c83c2de50e0a30cb9c598d8f183a456f6f59a3e6a308ed807d7dd2451",
+    "scripts/fixtures/EcologyEditingProbe.java": "a57f6bc59bffaf132472d3cbbbef843bbc44850446cf48fef10bae4f13c4e1dc",
+    "scripts/ecology_population_smoke.mjs": "b17fd900f47026833ad6b3af4de5717a3914569fcb52dd0be04d89dba7cccf0b",
+    "docs/ECOLOGY_ENGINE.md": "4205021e6772b9af765ebaf5212022b44481940c2c0cb0f7bd07b71353b1faeb"
+  },
+  "baseline_plugin_sha256": {
+    "java21": "bfb570e18a3e723c0273a39a6c642bc08823aa340a058f17190b6a372573b6aa",
+    "java25": "47e8e750b803b3c321d984e6f70cee77b19097df5d3a3e5b28b20f1cce5b59b7"
+  },
+  "builds": {
+    "java21": {
+      "junit": {
+        "tests": 1215,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 117
+      },
+      "plugin_sha256": "e5a6674c967b2fac983bf946974cb873f120e9b15fad96de23ca79ee67264b7a"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1215,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 117
+      },
+      "plugin_sha256": "1f1f3213dde3813c37a2f6221d0c706633563c33f2e405a2d9de701ef4f032ce"
+    }
+  },
+  "new_junit_tests": 6,
+  "changes": [
+    "Lifespan decrement is clamped above the current organism age; valid edits retain their prior output.",
+    "The private menu shows the lower bound imposed by current age and maturity.",
+    "Zero-stock catalog installation can normalize a terminal world; gameplay edits and steps remain bounded."
+  ],
+  "checks": {
+    "focused": 27,
+    "junit_per_jdk": 1215,
+    "python": 32,
+    "boundaries": "pass",
+    "node_syntax": "pass",
+    "runtime_java21": {
+      "paper": 27,
+      "folia": 27
+    },
+    "independently_rehashed_checkpoints": 49,
+    "matching_runtime_checkpoint_pairs": 16,
+    "same_inputs_against_old_and_both_new_artifacts": true,
+    "all_population_habitat_energy_fields_preserved_by_terminal_migration": true
+  },
+  "verification_history": {
+    "baseline_junit": {
+      "tests": 4,
+      "failures": 2,
+      "errors": 1,
+      "skipped": 0,
+      "paper_module": "Skipped after sim dependency failure; no initial paper result claimed."
+    },
+    "baseline_artifact": "Both the lifespan recovery defect and terminal catalog failure reproduced.",
+    "final_builds_and_runtime": "Passed on first candidate runs."
+  },
+  "limitations": [
+    "Runtime migration inputs use v4 encoding with an empty legacy catalog; this batch does not test every historical PDC import format.",
+    "Offline clients and owned-process SIGKILL do not prove human usability or machine power-loss durability.",
+    "No new performance measurements; previous artifact performance results are not reassigned to these JAR hashes.",
+    "External acceptance and a pinned published StarCore atomic API remain unavailable; all-stage completion is not claimed.",
+    "No remote push, publication or real settlement. Plugin JARs remain local and are bound by their hashes."
+  ],
+  "recorded_process_count": 24,
+  "files": {
+    "additional-checks.json": {
+      "sha256": "6825f9e9a30c85ac69fa553c8b65bcb215e9e55a107315ea21c5059c0271567a",
+      "bytes": 646
+    },
+    "archive.py": {
+      "sha256": "523555c6103ab06ab41790a245992b7c6796a851ff9b24019bc828ce5217d0b1",
+      "bytes": 7794
+    },
+    "audit_evidence.py": {
+      "sha256": "a7e7d15a8bfd4a2c9f949e42fe0ef185dffafa4de5fe7d8a2d7664f1d5951bf5",
+      "bytes": 6928
+    },
+    "baseline/TEST-dev.stargenesis.sim.EcologyEditingBoundaryTest.xml": {
+      "sha256": "fc971922d30e842d5bd3c17a49ece2d2df41f6daf6db91c33fa9c9ed2da69595",
+      "bytes": 27264
+    },
+    "baseline/dev.stargenesis.sim.EcologyEditingBoundaryTest.log": {
+      "sha256": "2575c41156502cd217c6a484773c511f6fbaed83f0e6326f931d625a08141af8",
+      "bytes": 11889
+    },
+    "baseline/fixtures/aged.checkpoint": {
+      "sha256": "8ee80a8477e57143c1c5556c792ddf2120b5b58031aafdfc0f92145ecf31ac64",
+      "bytes": 2222
+    },
+    "baseline/fixtures/boundary.checkpoint": {
+      "sha256": "21cffc3f1ffebbb60497cf356f2a61de67a3f685c06f5d246e03b1cf3a65248e",
+      "bytes": 2222
+    },
+    "baseline/fixtures/terminal-legacy.checkpoint": {
+      "sha256": "ed81b13fd6bbd810fce14481bca6cd691ea3a8d966be980440b8b60e56988ca1",
+      "bytes": 2173
+    },
+    "baseline/prepare.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "baseline/probe.ndjson": {
+      "sha256": "a334b673021d1ed9754473eb304da0bdf94f677fdd654dbaabbec99fa0811d69",
+      "bytes": 176
+    },
+    "baseline-probe-commands.json": {
+      "sha256": "a45bcff50d97cbd536931363b31cbb6d87a3a980f300bd9d5b0efe590a2c35d4",
+      "bytes": 1743
+    },
+    "baseline-probe-compile.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "baseline-regression-command.json": {
+      "sha256": "f395bffd306695d7cd9f769fdddb0e08edda60989cafcf98e6867e0ec8568d25",
+      "bytes": 289
+    },
+    "baseline-regression.log": {
+      "sha256": "e60b5a253c0e7b9012c3d6f2984ed8e0babc87b8e9970232c13674fe06df653e",
+      "bytes": 28243
+    },
+    "boundaries.log": {
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+      "bytes": 89
+    },
+    "build-commands.json": {
+      "sha256": "d1aac435d0e7f67edd044c1f26254f366247b148501dc9e1d70f130dd35e18d6",
+      "bytes": 623
+    },
+    "build.py": {
+      "sha256": "2bc65179e1eda9da38c6dd384726654f87fae5b253d1c7afc31e15e145b3727f",
+      "bytes": 1721
+    },
+    "candidate-probe-commands.json": {
+      "sha256": "433fb8fa348bf6f356c39a7f35e23c567809c3c26cbde46dc5e99036250783aa",
+      "bytes": 1247
+    },
+    "changed-jar-entries.json": {
+      "sha256": "9ef269470717688a3986eac12c9b93c19e3681303922a6461f857fb65d9018d8",
+      "bytes": 483
+    },
+    "changes.patch": {
+      "sha256": "01ad059903160c682375bdd89eee91a937327727c5e03ea78222c86c1f97a5ee",
+      "bytes": 39492
+    },
+    "ecology_review.py": {
+      "sha256": "a20e5a833a6bb9cbf151f08f270cff358d268f5595ede7e6c1255441b2749d3b",
+      "bytes": 10219
+    },
+    "focused-command.json": {
+      "sha256": "8245349ddd64363ed7c01373f4d5e16164dde57f4d5935364fc239272b06def8",
+      "bytes": 353
+    },
+    "focused.log": {
+      "sha256": "f83d471bc90ddd120b3c34984dae3fa32cc4aeb55267756b2c7ef1eea526f6e6",
+      "bytes": 10387
+    },
+    "folia-runtime.json": {
+      "sha256": "d1b342030605db6d9fa3db2dd3dc14fa0e0419b3631e1fe55689cfe150487d55",
+      "bytes": 17375
+    },
+    "folia-worker.log": {
+      "sha256": "95af42a59f39fdc3e1462de1f98b56638ff33218cfabf3dcd3135e3526b37971",
+      "bytes": 323
+    },
+    "java21/build.json": {
+      "sha256": "0886103171980f070b8cc7dc8e36e31ec8eb88b9b0e3cb6c13067fd8e803b989",
+      "bytes": 199
+    },
+    "java21/fixtures/aged.checkpoint": {
+      "sha256": "8ee80a8477e57143c1c5556c792ddf2120b5b58031aafdfc0f92145ecf31ac64",
+      "bytes": 2222
+    },
+    "java21/fixtures/boundary.checkpoint": {
+      "sha256": "21cffc3f1ffebbb60497cf356f2a61de67a3f685c06f5d246e03b1cf3a65248e",
+      "bytes": 2222
+    },
+    "java21/fixtures/repeated.checkpoint": {
+      "sha256": "21cffc3f1ffebbb60497cf356f2a61de67a3f685c06f5d246e03b1cf3a65248e",
+      "bytes": 2222
+    },
+    "java21/fixtures/terminal-legacy.checkpoint": {
+      "sha256": "ed81b13fd6bbd810fce14481bca6cd691ea3a8d966be980440b8b60e56988ca1",
+      "bytes": 2173
+    },
+    "java21/fixtures/terminal-migrated.checkpoint": {
+      "sha256": "ed499b24a950c5563b3ff10de7625066356c1b9fbea12a6a9a2a1ddca39f5184",
+      "bytes": 2398
+    },
+    "java21/probe.ndjson": {
+      "sha256": "a581c628311eae66dc9681d25cf467e9f2a433be185785884c679b58a521fac9",
+      "bytes": 74
+    },
+    "java21/reports.tar.gz": {
+      "sha256": "798577786f9d114b0284f3dc3feb65a6d81a9c0ff87b35081c76fd24deb8a8e9",
+      "bytes": 68738
+    },
+    "java21/verify.log": {
+      "sha256": "050539a0c9f7f61f70bb22267a5d83487717dac5d509fa4b58658dcc8dff996c",
+      "bytes": 37877
+    },
+    "java25/build.json": {
+      "sha256": "fb1a45094b2238eea4c77e60c5dca705ce4f70f9aab1325e6faad834b1edeb70",
+      "bytes": 199
+    },
+    "java25/fixtures/aged.checkpoint": {
+      "sha256": "8ee80a8477e57143c1c5556c792ddf2120b5b58031aafdfc0f92145ecf31ac64",
+      "bytes": 2222
+    },
+    "java25/fixtures/boundary.checkpoint": {
+      "sha256": "21cffc3f1ffebbb60497cf356f2a61de67a3f685c06f5d246e03b1cf3a65248e",
+      "bytes": 2222
+    },
+    "java25/fixtures/repeated.checkpoint": {
+      "sha256": "21cffc3f1ffebbb60497cf356f2a61de67a3f685c06f5d246e03b1cf3a65248e",
+      "bytes": 2222
+    },
+    "java25/fixtures/terminal-legacy.checkpoint": {
+      "sha256": "ed81b13fd6bbd810fce14481bca6cd691ea3a8d966be980440b8b60e56988ca1",
+      "bytes": 2173
+    },
+    "java25/fixtures/terminal-migrated.checkpoint": {
+      "sha256": "ed499b24a950c5563b3ff10de7625066356c1b9fbea12a6a9a2a1ddca39f5184",
+      "bytes": 2398
+    },
+    "java25/probe.ndjson": {
+      "sha256": "a581c628311eae66dc9681d25cf467e9f2a433be185785884c679b58a521fac9",
+      "bytes": 74
+    },
+    "java25/reports.tar.gz": {
+      "sha256": "415c974b64d6b8695ac67b825784c0fed9215d56b264fd0c1b8f880ebae7c4c0",
+      "bytes": 68951
+    },
+    "java25/verify.log": {
+      "sha256": "77568dc4c3a2d12c9973ba198cb8176251bbfb0abe8fc0fce6c0aa2defbec1dd",
+      "bytes": 37397
+    },
+    "node-syntax.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "paper-runtime.json": {
+      "sha256": "df4aab09068ddba3d386a3b9ddb94206e12c5f7a11e8ce8fe009a669f41eca73",
+      "bytes": 17376
+    },
+    "paper-worker.log": {
+      "sha256": "08382c7bd375c465b4a55fd61577b0f6f70634c9534f0d9e1eaaa180832c2582",
+      "bytes": 323
+    },
+    "plan.json": {
+      "sha256": "56bd2d7b5d07e7e1669c18c0b360295651b3a18230f1025cba27438d2c5535f4",
+      "bytes": 462
+    },
+    "previous/docs/DEVELOPMENT_HANDOFF.md": {
+      "sha256": "3d8aa1ca6feaa4d2f6bd4078f2a66d01e613471bfb5576a8d49d864ce0d91680",
+      "bytes": 39597
+    },
+    "previous/docs/ECOLOGY_ENGINE.md": {
+      "sha256": "1be7e42bf884cfc08f74f6c0de24eab8194e460e4f88f009ab6228a4351d5810",
+      "bytes": 19831
+    },
+    "previous/docs/PHASE_STATUS.md": {
+      "sha256": "11bb81b2460e94fe646a550592bf9eb4445141a1caf12aab833ab153db0ed223",
+      "bytes": 25426
+    },
+    "previous/scripts/ecology_population_smoke.mjs": {
+      "sha256": "0e9007c3d69c80a2cd9dc16d5cb4401a8e4bb220794b16e0ed310f5c5987f47e",
+      "bytes": 13696
+    },
+    "previous/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcosystemMenu.java": {
+      "sha256": "6a35d57c1b1fe45408aef4891b3ae25b42cce1d12937c0f35c57ea9a80bd50ad",
+      "bytes": 16679
+    },
+    "previous/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java": {
+      "sha256": "b49d8105578027467dcc3b06256c4387be35b3ef8e191a570e9c2ccd535820e3",
+      "bytes": 33366
+    },
+    "process-exits.json": {
+      "sha256": "83ade8da699144413f1c2aecc18cb25033a64854a4cf12e1678b8c6dc50bdd33",
+      "bytes": 403
+    },
+    "python.log": {
+      "sha256": "f78fa11bcd516fcff08ef1a565ce7fe872b189236f4af2f2970ac1f45338269a",
+      "bytes": 5627
+    },
+    "runtime-commands.json": {
+      "sha256": "402edfb96cd99b368f67061461cb79d3e3123161b22c46211af49f508bc13cdc",
+      "bytes": 1908
+    },
+    "runtime-folia/checkpoints/before-extinction.state": {
+      "sha256": "edd1427f3ce6e04697b70e80cfe66b371c9e2e91f453454b4eded3411175e446",
+      "bytes": 2144
+    },
+    "runtime-folia/checkpoints/declined.state": {
+      "sha256": "c6f0b1098133afb451c291d6cec59c69a95800e018b65bc298ae902144f024c6",
+      "bytes": 2144
+    },
+    "runtime-folia/checkpoints/edited.state": {
+      "sha256": "ace0c44af9b12d490a920a79ef330f1880ca9f3db343e74f0bcb944461ff2702",
+      "bytes": 2188
+    },
+    "runtime-folia/checkpoints/extinct.state": {
+      "sha256": "0a6e5071622c6fdff66b272ad8f34cfa8bdb6a01d194595c73191b5bc897c88c",
+      "bytes": 2056
+    },
+    "runtime-folia/checkpoints/initial.state": {
+      "sha256": "b4f646aff21fd69fa448d70a74ba825028d5b4f33e67f3a8b3a217630776497c",
+      "bytes": 2188
+    },
+    "runtime-folia/checkpoints/recovered.state": {
+      "sha256": "0a6e5071622c6fdff66b272ad8f34cfa8bdb6a01d194595c73191b5bc897c88c",
+      "bytes": 2056
+    },
+    "runtime-folia/checkpoints/reset-step.state": {
+      "sha256": "ff45621980722dba60131c93f31a58cac7422d487b9b518b94b38f88bf915118",
+      "bytes": 2188
+    },
+    "runtime-folia/checkpoints/reset.state": {
+      "sha256": "b4f646aff21fd69fa448d70a74ba825028d5b4f33e67f3a8b3a217630776497c",
+      "bytes": 2188
+    },
+    "runtime-folia/commands.log": {
+      "sha256": "ade52d192a951be0dc18892fb6c3a570d3049d82865c78c4292e069a94cc2d5e",
+      "bytes": 2089
+    },
+    "runtime-folia/editing-checkpoints/aged-input.state": {
+      "sha256": "a25748aee5d635abc1e3fc69b8600d62f7459298034e7d952d972a34c1c1f8b2",
+      "bytes": 2320
+    },
+    "runtime-folia/editing-checkpoints/aged-next-step.state": {
+      "sha256": "3caaf0fb9f4d24f8b21df252eabdd0073ae348a57aecc93f32da3ac8a5f9fb99",
+      "bytes": 2276
+    },
+    "runtime-folia/editing-checkpoints/lifespan-floor.state": {
+      "sha256": "e3b96a063e1d93b9540a1e70262073c0c0493c296c77fc37f1598c1ebb77e2de",
+      "bytes": 2320
+    },
+    "runtime-folia/editing-checkpoints/lifespan-recovered.state": {
+      "sha256": "e3b96a063e1d93b9540a1e70262073c0c0493c296c77fc37f1598c1ebb77e2de",
+      "bytes": 2320
+    },
+    "runtime-folia/editing-checkpoints/lifespan-repeat.state": {
+      "sha256": "e3b96a063e1d93b9540a1e70262073c0c0493c296c77fc37f1598c1ebb77e2de",
+      "bytes": 2320
+    },
+    "runtime-folia/editing-checkpoints/terminal-input.state": {
+      "sha256": "ee6bbd03f7141422d96c5022edbdfe55bddc836275ae83a1e407266c2ca2e132",
+      "bytes": 2403
+    },
+    "runtime-folia/editing-checkpoints/terminal-migrated.state": {
+      "sha256": "00f8786df78e8e49ebd7ae206a0cdaf51cefb9696e8ae5eb7b00a5848cabb124",
+      "bytes": 2628
+    },
+    "runtime-folia/editing-checkpoints/terminal-recovered.state": {
+      "sha256": "00f8786df78e8e49ebd7ae206a0cdaf51cefb9696e8ae5eb7b00a5848cabb124",
+      "bytes": 2628
+    },
+    "runtime-folia/editing-fixtures/aged.checkpoint": {
+      "sha256": "17e6d740fa4d9b12337239b2baa93640de9acc2c4e4bf0018a99ed644c123d72",
+      "bytes": 2222
+    },
+    "runtime-folia/editing-fixtures/terminal-legacy.checkpoint": {
+      "sha256": "c271c3bdc876d1da2c7e6457e520d2a9c1e2e6fd142bdde3c597797eccb87b6f",
+      "bytes": 2305
+    },
+    "runtime-folia/editing-fixtures.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "runtime-folia/server.log": {
+      "sha256": "9a55728bad5688f9eff0a22434b2f0849918acffb9975b252056a83a6dc16408",
+      "bytes": 29826
+    },
+    "runtime-paper/checkpoints/before-extinction.state": {
+      "sha256": "edd1427f3ce6e04697b70e80cfe66b371c9e2e91f453454b4eded3411175e446",
+      "bytes": 2144
+    },
+    "runtime-paper/checkpoints/declined.state": {
+      "sha256": "c6f0b1098133afb451c291d6cec59c69a95800e018b65bc298ae902144f024c6",
+      "bytes": 2144
+    },
+    "runtime-paper/checkpoints/edited.state": {
+      "sha256": "ace0c44af9b12d490a920a79ef330f1880ca9f3db343e74f0bcb944461ff2702",
+      "bytes": 2188
+    },
+    "runtime-paper/checkpoints/extinct.state": {
+      "sha256": "0a6e5071622c6fdff66b272ad8f34cfa8bdb6a01d194595c73191b5bc897c88c",
+      "bytes": 2056
+    },
+    "runtime-paper/checkpoints/initial.state": {
+      "sha256": "b4f646aff21fd69fa448d70a74ba825028d5b4f33e67f3a8b3a217630776497c",
+      "bytes": 2188
+    },
+    "runtime-paper/checkpoints/recovered.state": {
+      "sha256": "0a6e5071622c6fdff66b272ad8f34cfa8bdb6a01d194595c73191b5bc897c88c",
+      "bytes": 2056
+    },
+    "runtime-paper/checkpoints/reset-step.state": {
+      "sha256": "ff45621980722dba60131c93f31a58cac7422d487b9b518b94b38f88bf915118",
+      "bytes": 2188
+    },
+    "runtime-paper/checkpoints/reset.state": {
+      "sha256": "b4f646aff21fd69fa448d70a74ba825028d5b4f33e67f3a8b3a217630776497c",
+      "bytes": 2188
+    },
+    "runtime-paper/commands.log": {
+      "sha256": "ade52d192a951be0dc18892fb6c3a570d3049d82865c78c4292e069a94cc2d5e",
+      "bytes": 2089
+    },
+    "runtime-paper/editing-checkpoints/aged-input.state": {
+      "sha256": "a25748aee5d635abc1e3fc69b8600d62f7459298034e7d952d972a34c1c1f8b2",
+      "bytes": 2320
+    },
+    "runtime-paper/editing-checkpoints/aged-next-step.state": {
+      "sha256": "3caaf0fb9f4d24f8b21df252eabdd0073ae348a57aecc93f32da3ac8a5f9fb99",
+      "bytes": 2276
+    },
+    "runtime-paper/editing-checkpoints/lifespan-floor.state": {
+      "sha256": "e3b96a063e1d93b9540a1e70262073c0c0493c296c77fc37f1598c1ebb77e2de",
+      "bytes": 2320
+    },
+    "runtime-paper/editing-checkpoints/lifespan-recovered.state": {
+      "sha256": "e3b96a063e1d93b9540a1e70262073c0c0493c296c77fc37f1598c1ebb77e2de",
+      "bytes": 2320
+    },
+    "runtime-paper/editing-checkpoints/lifespan-repeat.state": {
+      "sha256": "e3b96a063e1d93b9540a1e70262073c0c0493c296c77fc37f1598c1ebb77e2de",
+      "bytes": 2320
+    },
+    "runtime-paper/editing-checkpoints/terminal-input.state": {
+      "sha256": "ee6bbd03f7141422d96c5022edbdfe55bddc836275ae83a1e407266c2ca2e132",
+      "bytes": 2403
+    },
+    "runtime-paper/editing-checkpoints/terminal-migrated.state": {
+      "sha256": "00f8786df78e8e49ebd7ae206a0cdaf51cefb9696e8ae5eb7b00a5848cabb124",
+      "bytes": 2628
+    },
+    "runtime-paper/editing-checkpoints/terminal-recovered.state": {
+      "sha256": "00f8786df78e8e49ebd7ae206a0cdaf51cefb9696e8ae5eb7b00a5848cabb124",
+      "bytes": 2628
+    },
+    "runtime-paper/editing-fixtures/aged.checkpoint": {
+      "sha256": "17e6d740fa4d9b12337239b2baa93640de9acc2c4e4bf0018a99ed644c123d72",
+      "bytes": 2222
+    },
+    "runtime-paper/editing-fixtures/terminal-legacy.checkpoint": {
+      "sha256": "c271c3bdc876d1da2c7e6457e520d2a9c1e2e6fd142bdde3c597797eccb87b6f",
+      "bytes": 2305
+    },
+    "runtime-paper/editing-fixtures.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "runtime-paper/server.log": {
+      "sha256": "27b7356dcb0b0ac166b10bae8f8f8584f6b970b8381adb9bce3814e8dced0d6f",
+      "bytes": 29855
+    },
+    "runtime.py": {
+      "sha256": "87600c1da4efce7ab7e12b189c1b0db86c4958de7accec070401d34bbf3907e2",
+      "bytes": 1248
+    },
+    "source/docs/ECOLOGY_ENGINE.md": {
+      "sha256": "4205021e6772b9af765ebaf5212022b44481940c2c0cb0f7bd07b71353b1faeb",
+      "bytes": 20395
+    },
+    "source/scripts/ecology_population_smoke.mjs": {
+      "sha256": "b17fd900f47026833ad6b3af4de5717a3914569fcb52dd0be04d89dba7cccf0b",
+      "bytes": 19391
+    },
+    "source/scripts/fixtures/EcologyEditingProbe.java": {
+      "sha256": "a57f6bc59bffaf132472d3cbbbef843bbc44850446cf48fef10bae4f13c4e1dc",
+      "bytes": 3528
+    },
+    "source/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcosystemMenu.java": {
+      "sha256": "842e4d0472170fe9f35bf18e903a185fc8a43887ed929079ded02dab228ece71",
+      "bytes": 16978
+    },
+    "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/EcologyTerminalMigrationTest.java": {
+      "sha256": "3ba3304c83c2de50e0a30cb9c598d8f183a456f6f59a3e6a308ed807d7dd2451",
+      "bytes": 3806
+    },
+    "source/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java": {
+      "sha256": "3053c72ee1a9b7c913129bbffe7b4f919a3a74d78e469b6ed9b7d39827c57262",
+      "bytes": 33631
+    },
+    "source/stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyEditingBoundaryTest.java": {
+      "sha256": "f41cfb154a115f77b5662f6233cab5127a095fff6a750c77c3b9aa4e3e3d35e9",
+      "bytes": 6023
+    }
+  },
+  "file_count": 106
+}

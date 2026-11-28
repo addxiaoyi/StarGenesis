@@ -1,0 +1,183 @@
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] StarGenesis                                                        [pom]
+[INFO] stargenesis-api                                                    [jar]
+[INFO] stargenesis-design                                                 [jar]
+[INFO] stargenesis-sim                                                    [jar]
+[INFO] StarGenesis Integration Contracts                                  [jar]
+[INFO] stargenesis-paper                                                  [jar]
+[INFO] 
+[INFO] -----------------< dev.stargenesis:stargenesis-parent >-----------------
+[INFO] Building StarGenesis 4.0.0-SNAPSHOT                                [1/6]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] ------------------< dev.stargenesis:stargenesis-api >-------------------
+[INFO] Building stargenesis-api 4.0.0-SNAPSHOT                            [2/6]
+[INFO]   from stargenesis-api/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ stargenesis-api ---
+[INFO] skip non existing resourceDirectory /home/add/stargenesis/stargenesis-api/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ stargenesis-api ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ stargenesis-api ---
+[INFO] skip non existing resourceDirectory /home/add/stargenesis/stargenesis-api/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ stargenesis-api ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ stargenesis-api ---
+[INFO] 
+[INFO] -----------------< dev.stargenesis:stargenesis-design >-----------------
+[INFO] Building stargenesis-design 4.0.0-SNAPSHOT                         [3/6]
+[INFO]   from stargenesis-design/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ stargenesis-design ---
+[INFO] Copying 13 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ stargenesis-design ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ stargenesis-design ---
+[INFO] Copying 2 resources from src/test/resources to target/test-classes
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ stargenesis-design ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ stargenesis-design ---
+[INFO] 
+[INFO] ------------------< dev.stargenesis:stargenesis-sim >-------------------
+[INFO] Building stargenesis-sim 4.0.0-SNAPSHOT                            [4/6]
+[INFO]   from stargenesis-sim/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ stargenesis-sim ---
+[INFO] skip non existing resourceDirectory /home/add/stargenesis/stargenesis-sim/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ stargenesis-sim ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ stargenesis-sim ---
+[INFO] skip non existing resourceDirectory /home/add/stargenesis/stargenesis-sim/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ stargenesis-sim ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 15 source files with javac [debug release 21] to target/test-classes
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ stargenesis-sim ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running dev.stargenesis.sim.EcologyEditingBoundaryTest
+[ERROR] Tests run: 4, Failures: 2, Errors: 1, Skipped: 0, Time elapsed: 0.094 s <<< FAILURE! -- in dev.stargenesis.sim.EcologyEditingBoundaryTest
+[ERROR] dev.stargenesis.sim.EcologyEditingBoundaryTest.shorteningLifespanStopsAboveCurrentAgeAndKeepsEveryCheckpointRecoverable -- Time elapsed: 0.071 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <EcologyCheckpoint[settings=EcologySettings[worldId=edit-boundary, seed=1, maxPopulation=1, maxSteps=10, initialNutrient=0, decompositionPerStep=0, reproductionEnergy=100, energyInputPerStep=0, mutationPermille=0, founders=[EcologyFounder[genome=EcologyGenome[energyPerFood=1, maintenanceEnergy=1, lifespanTicks=5, maturityTicks=1], initialEnergy=100]], reactionSpecies=[], matterReactions=[], initialReactionInventory={}], snapshot=EcologySnapshot[engineVersion=ecology/4, worldId=edit-boundary, seed=1, tick=3, nutrient=0, waste=0, organisms=[EcologyOrganism[id=0, genome=EcologyGenome[energyPerFood=1, maintenanceEnergy=1, lifespanTicks=4, maturityTicks=1], age=3, energy=97, habitatCell=0]], reactionInventory={}, habitatCells=[EcologyHabitatCell[id=0, nutrient=0, waste=0], EcologyHabitatCell[id=1, nutrient=0, waste=0], EcologyHabitatCell[id=2, nutrient=0, waste=0], EcologyHabitatCell[id=3, nutrient=0, waste=0], EcologyHabitatCell[id=4, nutrient=0, waste=0], EcologyHabitatCell[id=5, nutrient=0, waste=0], EcologyHabitatCell[id=6, nutrient=0, waste=0], EcologyHabitatCell[id=7, nutrient=0, waste=0], EcologyHabitatCell[id=8, nutrient=0, waste=0], EcologyHabitatCell[id=9, nutrient=0, waste=0], EcologyHabitatCell[id=10, nutrient=0, waste=0], EcologyHabitatCell[id=11, nutrient=0, waste=0], EcologyHabitatCell[id=12, nutrient=0, waste=0], EcologyHabitatCell[id=13, nutrient=0, waste=0], EcologyHabitatCell[id=14, nutrient=0, waste=0], EcologyHabitatCell[id=15, nutrient=0, waste=0], EcologyHabitatCell[id=16, nutrient=0, waste=0], EcologyHabitatCell[id=17, nutrient=0, waste=0], EcologyHabitatCell[id=18, nutrient=0, waste=0], EcologyHabitatCell[id=19, nutrient=0, waste=0], EcologyHabitatCell[id=20, nutrient=0, waste=0], EcologyHabitatCell[id=21, nutrient=0, waste=0], EcologyHabitatCell[id=22, nutrient=0, waste=0], EcologyHabitatCell[id=23, nutrient=0, waste=0], EcologyHabitatCell[id=24, nutrient=0, waste=0], EcologyHabitatCell[id=25, nutrient=0, waste=0], EcologyHabitatCell[id=26, nutrient=0, waste=0], EcologyHabitatCell[id=27, nutrient=0, waste=0], EcologyHabitatCell[id=28, nutrient=0, waste=0], EcologyHabitatCell[id=29, nutrient=0, waste=0], EcologyHabitatCell[id=30, nutrient=0, waste=0], EcologyHabitatCell[id=31, nutrient=0, waste=0], EcologyHabitatCell[id=32, nutrient=0, waste=0], EcologyHabitatCell[id=33, nutrient=0, waste=0], EcologyHabitatCell[id=34, nutrient=0, waste=0], EcologyHabitatCell[id=35, nutrient=0, waste=0], EcologyHabitatCell[id=36, nutrient=0, waste=0], EcologyHabitatCell[id=37, nutrient=0, waste=0], EcologyHabitatCell[id=38, nutrient=0, waste=0], EcologyHabitatCell[id=39, nutrient=0, waste=0], EcologyHabitatCell[id=40, nutrient=0, waste=0], EcologyHabitatCell[id=41, nutrient=0, waste=0], EcologyHabitatCell[id=42, nutrient=0, waste=0], EcologyHabitatCell[id=43, nutrient=0, waste=0], EcologyHabitatCell[id=44, nutrient=0, waste=0], EcologyHabitatCell[id=45, nutrient=0, waste=0], EcologyHabitatCell[id=46, nutrient=0, waste=0], EcologyHabitatCell[id=47, nutrient=0, waste=0], EcologyHabitatCell[id=48, nutrient=0, waste=0], EcologyHabitatCell[id=49, nutrient=0, waste=0], EcologyHabitatCell[id=50, nutrient=0, waste=0], EcologyHabitatCell[id=51, nutrient=0, waste=0], EcologyHabitatCell[id=52, nutrient=0, waste=0], EcologyHabitatCell[id=53, nutrient=0, waste=0], EcologyHabitatCell[id=54, nutrient=0, waste=0], EcologyHabitatCell[id=55, nutrient=0, waste=0], EcologyHabitatCell[id=56, nutrient=0, waste=0], EcologyHabitatCell[id=57, nutrient=0, waste=0], EcologyHabitatCell[id=58, nutrient=0, waste=0], EcologyHabitatCell[id=59, nutrient=0, waste=0], EcologyHabitatCell[id=60, nutrient=0, waste=0], EcologyHabitatCell[id=61, nutrient=0, waste=0], EcologyHabitatCell[id=62, nutrient=0, waste=0], EcologyHabitatCell[id=63, nutrient=0, waste=0]], statistics=EcologyStatistics[population=1, speciesCount=1, meanEnergy=97, meanAssimilationPermille=1000, births=0, deaths=0, foodConsumed=0, decomposed=0, conservedMatter=1, availableEnergy=0, energyInput=0, organismEnergy=97, heatReleased=3, conservedEnergy=100], stateHash=f23945e4e76f818676fa060c299e0db0d3b4efddb4df63f06e72ab32565695c4], energyBaseline=100]> but was: <EcologyCheckpoint[settings=EcologySettings[worldId=edit-boundary, seed=1, maxPopulation=1, maxSteps=10, initialNutrient=0, decompositionPerStep=0, reproductionEnergy=100, energyInputPerStep=0, mutationPermille=0, founders=[EcologyFounder[genome=EcologyGenome[energyPerFood=1, maintenanceEnergy=1, lifespanTicks=5, maturityTicks=1], initialEnergy=100]], reactionSpecies=[], matterReactions=[], initialReactionInventory={}], snapshot=EcologySnapshot[engineVersion=ecology/4, worldId=edit-boundary, seed=1, tick=3, nutrient=0, waste=0, organisms=[EcologyOrganism[id=0, genome=EcologyGenome[energyPerFood=1, maintenanceEnergy=1, lifespanTicks=3, maturityTicks=1], age=3, energy=97, habitatCell=0]], reactionInventory={}, habitatCells=[EcologyHabitatCell[id=0, nutrient=0, waste=0], EcologyHabitatCell[id=1, nutrient=0, waste=0], EcologyHabitatCell[id=2, nutrient=0, waste=0], EcologyHabitatCell[id=3, nutrient=0, waste=0], EcologyHabitatCell[id=4, nutrient=0, waste=0], EcologyHabitatCell[id=5, nutrient=0, waste=0], EcologyHabitatCell[id=6, nutrient=0, waste=0], EcologyHabitatCell[id=7, nutrient=0, waste=0], EcologyHabitatCell[id=8, nutrient=0, waste=0], EcologyHabitatCell[id=9, nutrient=0, waste=0], EcologyHabitatCell[id=10, nutrient=0, waste=0], EcologyHabitatCell[id=11, nutrient=0, waste=0], EcologyHabitatCell[id=12, nutrient=0, waste=0], EcologyHabitatCell[id=13, nutrient=0, waste=0], EcologyHabitatCell[id=14, nutrient=0, waste=0], EcologyHabitatCell[id=15, nutrient=0, waste=0], EcologyHabitatCell[id=16, nutrient=0, waste=0], EcologyHabitatCell[id=17, nutrient=0, waste=0], EcologyHabitatCell[id=18, nutrient=0, waste=0], EcologyHabitatCell[id=19, nutrient=0, waste=0], EcologyHabitatCell[id=20, nutrient=0, waste=0], EcologyHabitatCell[id=21, nutrient=0, waste=0], EcologyHabitatCell[id=22, nutrient=0, waste=0], EcologyHabitatCell[id=23, nutrient=0, waste=0], EcologyHabitatCell[id=24, nutrient=0, waste=0], EcologyHabitatCell[id=25, nutrient=0, waste=0], EcologyHabitatCell[id=26, nutrient=0, waste=0], EcologyHabitatCell[id=27, nutrient=0, waste=0], EcologyHabitatCell[id=28, nutrient=0, waste=0], EcologyHabitatCell[id=29, nutrient=0, waste=0], EcologyHabitatCell[id=30, nutrient=0, waste=0], EcologyHabitatCell[id=31, nutrient=0, waste=0], EcologyHabitatCell[id=32, nutrient=0, waste=0], EcologyHabitatCell[id=33, nutrient=0, waste=0], EcologyHabitatCell[id=34, nutrient=0, waste=0], EcologyHabitatCell[id=35, nutrient=0, waste=0], EcologyHabitatCell[id=36, nutrient=0, waste=0], EcologyHabitatCell[id=37, nutrient=0, waste=0], EcologyHabitatCell[id=38, nutrient=0, waste=0], EcologyHabitatCell[id=39, nutrient=0, waste=0], EcologyHabitatCell[id=40, nutrient=0, waste=0], EcologyHabitatCell[id=41, nutrient=0, waste=0], EcologyHabitatCell[id=42, nutrient=0, waste=0], EcologyHabitatCell[id=43, nutrient=0, waste=0], EcologyHabitatCell[id=44, nutrient=0, waste=0], EcologyHabitatCell[id=45, nutrient=0, waste=0], EcologyHabitatCell[id=46, nutrient=0, waste=0], EcologyHabitatCell[id=47, nutrient=0, waste=0], EcologyHabitatCell[id=48, nutrient=0, waste=0], EcologyHabitatCell[id=49, nutrient=0, waste=0], EcologyHabitatCell[id=50, nutrient=0, waste=0], EcologyHabitatCell[id=51, nutrient=0, waste=0], EcologyHabitatCell[id=52, nutrient=0, waste=0], EcologyHabitatCell[id=53, nutrient=0, waste=0], EcologyHabitatCell[id=54, nutrient=0, waste=0], EcologyHabitatCell[id=55, nutrient=0, waste=0], EcologyHabitatCell[id=56, nutrient=0, waste=0], EcologyHabitatCell[id=57, nutrient=0, waste=0], EcologyHabitatCell[id=58, nutrient=0, waste=0], EcologyHabitatCell[id=59, nutrient=0, waste=0], EcologyHabitatCell[id=60, nutrient=0, waste=0], EcologyHabitatCell[id=61, nutrient=0, waste=0], EcologyHabitatCell[id=62, nutrient=0, waste=0], EcologyHabitatCell[id=63, nutrient=0, waste=0]], statistics=EcologyStatistics[population=1, speciesCount=1, meanEnergy=97, meanAssimilationPermille=1000, births=0, deaths=0, foodConsumed=0, decomposed=0, conservedMatter=1, availableEnergy=0, energyInput=0, organismEnergy=97, heatReleased=3, conservedEnergy=100], stateHash=a911f8c1ba1e2ffc2e3ed159ceb302b0a0a70eef03c6b6c4e6de1ffbd3d0e8df], energyBaseline=100]>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+	at dev.stargenesis.sim.EcologyEditingBoundaryTest.shorteningLifespanStopsAboveCurrentAgeAndKeepsEveryCheckpointRecoverable(EcologyEditingBoundaryTest.java:32)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] dev.stargenesis.sim.EcologyEditingBoundaryTest.emptyCatalogMigrationAfterLastStepPreservesStateAndDoesNotReopenEditing -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.IllegalStateException: Ecology step budget exhausted
+	at dev.stargenesis.sim.EcologyWorld.requireEditable(EcologyWorld.java:437)
+	at dev.stargenesis.sim.EcologyWorld.installReactionCatalog(EcologyWorld.java:317)
+	at dev.stargenesis.sim.EcologyEditingBoundaryTest.emptyCatalogMigrationAfterLastStepPreservesStateAndDoesNotReopenEditing(EcologyEditingBoundaryTest.java:70)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] dev.stargenesis.sim.EcologyEditingBoundaryTest.invalidTerminalCatalogIsAtomicAndThreadAndClosedChecksStillApply -- Time elapsed: 0.003 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <java.lang.IllegalArgumentException> but was: <java.lang.IllegalStateException>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+	at dev.stargenesis.sim.EcologyEditingBoundaryTest.invalidTerminalCatalogIsAtomicAndThreadAndClosedChecksStillApply(EcologyEditingBoundaryTest.java:97)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.IllegalStateException: Ecology step budget exhausted
+	at dev.stargenesis.sim.EcologyWorld.requireEditable(EcologyWorld.java:437)
+	at dev.stargenesis.sim.EcologyWorld.installReactionCatalog(EcologyWorld.java:317)
+	at dev.stargenesis.sim.EcologyEditingBoundaryTest.lambda$invalidTerminalCatalogIsAtomicAndThreadAndClosedChecksStillApply$9(EcologyEditingBoundaryTest.java:97)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+	... 6 more
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   EcologyEditingBoundaryTest.invalidTerminalCatalogIsAtomicAndThreadAndClosedChecksStillApply:97 Unexpected exception type thrown, expected: <java.lang.IllegalArgumentException> but was: <java.lang.IllegalStateException>
+[ERROR]   EcologyEditingBoundaryTest.shorteningLifespanStopsAboveCurrentAgeAndKeepsEveryCheckpointRecoverable:32 expected: <EcologyCheckpoint[settings=EcologySettings[worldId=edit-boundary, seed=1, maxPopulation=1, maxSteps=10, initialNutrient=0, decompositionPerStep=0, reproductionEnergy=100, energyInputPerStep=0, mutationPermille=0, founders=[EcologyFounder[genome=EcologyGenome[energyPerFood=1, maintenanceEnergy=1, lifespanTicks=5, maturityTicks=1], initialEnergy=100]], reactionSpecies=[], matterReactions=[], initialReactionInventory={}], snapshot=EcologySnapshot[engineVersion=ecology/4, worldId=edit-boundary, seed=1, tick=3, nutrient=0, waste=0, organisms=[EcologyOrganism[id=0, genome=EcologyGenome[energyPerFood=1, maintenanceEnergy=1, lifespanTicks=4, maturityTicks=1], age=3, energy=97, habitatCell=0]], reactionInventory={}, habitatCells=[EcologyHabitatCell[id=0, nutrient=0, waste=0], EcologyHabitatCell[id=1, nutrient=0, waste=0], EcologyHabitatCell[id=2, nutrient=0, waste=0], EcologyHabitatCell[id=3, nutrient=0, waste=0], EcologyHabitatCell[id=4, nutrient=0, waste=0], EcologyHabitatCell[id=5, nutrient=0, waste=0], EcologyHabitatCell[id=6, nutrient=0, waste=0], EcologyHabitatCell[id=7, nutrient=0, waste=0], EcologyHabitatCell[id=8, nutrient=0, waste=0], EcologyHabitatCell[id=9, nutrient=0, waste=0], EcologyHabitatCell[id=10, nutrient=0, waste=0], EcologyHabitatCell[id=11, nutrient=0, waste=0], EcologyHabitatCell[id=12, nutrient=0, waste=0], EcologyHabitatCell[id=13, nutrient=0, waste=0], EcologyHabitatCell[id=14, nutrient=0, waste=0], EcologyHabitatCell[id=15, nutrient=0, waste=0], EcologyHabitatCell[id=16, nutrient=0, waste=0], EcologyHabitatCell[id=17, nutrient=0, waste=0], EcologyHabitatCell[id=18, nutrient=0, waste=0], EcologyHabitatCell[id=19, nutrient=0, waste=0], EcologyHabitatCell[id=20, nutrient=0, waste=0], EcologyHabitatCell[id=21, nutrient=0, waste=0], EcologyHabitatCell[id=22, nutrient=0, waste=0], EcologyHabitatCell[id=23, nutrient=0, waste=0], EcologyHabitatCell[id=24, nutrient=0, waste=0], EcologyHabitatCell[id=25, nutrient=0, waste=0], EcologyHabitatCell[id=26, nutrient=0, waste=0], EcologyHabitatCell[id=27, nutrient=0, waste=0], EcologyHabitatCell[id=28, nutrient=0, waste=0], EcologyHabitatCell[id=29, nutrient=0, waste=0], EcologyHabitatCell[id=30, nutrient=0, waste=0], EcologyHabitatCell[id=31, nutrient=0, waste=0], EcologyHabitatCell[id=32, nutrient=0, waste=0], EcologyHabitatCell[id=33, nutrient=0, waste=0], EcologyHabitatCell[id=34, nutrient=0, waste=0], EcologyHabitatCell[id=35, nutrient=0, waste=0], EcologyHabitatCell[id=36, nutrient=0, waste=0], EcologyHabitatCell[id=37, nutrient=0, waste=0], EcologyHabitatCell[id=38, nutrient=0, waste=0], EcologyHabitatCell[id=39, nutrient=0, waste=0], EcologyHabitatCell[id=40, nutrient=0, waste=0], EcologyHabitatCell[id=41, nutrient=0, waste=0], EcologyHabitatCell[id=42, nutrient=0, waste=0], EcologyHabitatCell[id=43, nutrient=0, waste=0], EcologyHabitatCell[id=44, nutrient=0, waste=0], EcologyHabitatCell[id=45, nutrient=0, waste=0], EcologyHabitatCell[id=46, nutrient=0, waste=0], EcologyHabitatCell[id=47, nutrient=0, waste=0], EcologyHabitatCell[id=48, nutrient=0, waste=0], EcologyHabitatCell[id=49, nutrient=0, waste=0], EcologyHabitatCell[id=50, nutrient=0, waste=0], EcologyHabitatCell[id=51, nutrient=0, waste=0], EcologyHabitatCell[id=52, nutrient=0, waste=0], EcologyHabitatCell[id=53, nutrient=0, waste=0], EcologyHabitatCell[id=54, nutrient=0, waste=0], EcologyHabitatCell[id=55, nutrient=0, waste=0], EcologyHabitatCell[id=56, nutrient=0, waste=0], EcologyHabitatCell[id=57, nutrient=0, waste=0], EcologyHabitatCell[id=58, nutrient=0, waste=0], EcologyHabitatCell[id=59, nutrient=0, waste=0], EcologyHabitatCell[id=60, nutrient=0, waste=0], EcologyHabitatCell[id=61, nutrient=0, waste=0], EcologyHabitatCell[id=62, nutrient=0, waste=0], EcologyHabitatCell[id=63, nutrient=0, waste=0]], statistics=EcologyStatistics[population=1, speciesCount=1, meanEnergy=97, meanAssimilationPermille=1000, births=0, deaths=0, foodConsumed=0, decomposed=0, conservedMatter=1, availableEnergy=0, energyInput=0, organismEnergy=97, heatReleased=3, conservedEnergy=100], stateHash=f23945e4e76f818676fa060c299e0db0d3b4efddb4df63f06e72ab32565695c4], energyBaseline=100]> but was: <EcologyCheckpoint[settings=EcologySettings[worldId=edit-boundary, seed=1, maxPopulation=1, maxSteps=10, initialNutrient=0, decompositionPerStep=0, reproductionEnergy=100, energyInputPerStep=0, mutationPermille=0, founders=[EcologyFounder[genome=EcologyGenome[energyPerFood=1, maintenanceEnergy=1, lifespanTicks=5, maturityTicks=1], initialEnergy=100]], reactionSpecies=[], matterReactions=[], initialReactionInventory={}], snapshot=EcologySnapshot[engineVersion=ecology/4, worldId=edit-boundary, seed=1, tick=3, nutrient=0, waste=0, organisms=[EcologyOrganism[id=0, genome=EcologyGenome[energyPerFood=1, maintenanceEnergy=1, lifespanTicks=3, maturityTicks=1], age=3, energy=97, habitatCell=0]], reactionInventory={}, habitatCells=[EcologyHabitatCell[id=0, nutrient=0, waste=0], EcologyHabitatCell[id=1, nutrient=0, waste=0], EcologyHabitatCell[id=2, nutrient=0, waste=0], EcologyHabitatCell[id=3, nutrient=0, waste=0], EcologyHabitatCell[id=4, nutrient=0, waste=0], EcologyHabitatCell[id=5, nutrient=0, waste=0], EcologyHabitatCell[id=6, nutrient=0, waste=0], EcologyHabitatCell[id=7, nutrient=0, waste=0], EcologyHabitatCell[id=8, nutrient=0, waste=0], EcologyHabitatCell[id=9, nutrient=0, waste=0], EcologyHabitatCell[id=10, nutrient=0, waste=0], EcologyHabitatCell[id=11, nutrient=0, waste=0], EcologyHabitatCell[id=12, nutrient=0, waste=0], EcologyHabitatCell[id=13, nutrient=0, waste=0], EcologyHabitatCell[id=14, nutrient=0, waste=0], EcologyHabitatCell[id=15, nutrient=0, waste=0], EcologyHabitatCell[id=16, nutrient=0, waste=0], EcologyHabitatCell[id=17, nutrient=0, waste=0], EcologyHabitatCell[id=18, nutrient=0, waste=0], EcologyHabitatCell[id=19, nutrient=0, waste=0], EcologyHabitatCell[id=20, nutrient=0, waste=0], EcologyHabitatCell[id=21, nutrient=0, waste=0], EcologyHabitatCell[id=22, nutrient=0, waste=0], EcologyHabitatCell[id=23, nutrient=0, waste=0], EcologyHabitatCell[id=24, nutrient=0, waste=0], EcologyHabitatCell[id=25, nutrient=0, waste=0], EcologyHabitatCell[id=26, nutrient=0, waste=0], EcologyHabitatCell[id=27, nutrient=0, waste=0], EcologyHabitatCell[id=28, nutrient=0, waste=0], EcologyHabitatCell[id=29, nutrient=0, waste=0], EcologyHabitatCell[id=30, nutrient=0, waste=0], EcologyHabitatCell[id=31, nutrient=0, waste=0], EcologyHabitatCell[id=32, nutrient=0, waste=0], EcologyHabitatCell[id=33, nutrient=0, waste=0], EcologyHabitatCell[id=34, nutrient=0, waste=0], EcologyHabitatCell[id=35, nutrient=0, waste=0], EcologyHabitatCell[id=36, nutrient=0, waste=0], EcologyHabitatCell[id=37, nutrient=0, waste=0], EcologyHabitatCell[id=38, nutrient=0, waste=0], EcologyHabitatCell[id=39, nutrient=0, waste=0], EcologyHabitatCell[id=40, nutrient=0, waste=0], EcologyHabitatCell[id=41, nutrient=0, waste=0], EcologyHabitatCell[id=42, nutrient=0, waste=0], EcologyHabitatCell[id=43, nutrient=0, waste=0], EcologyHabitatCell[id=44, nutrient=0, waste=0], EcologyHabitatCell[id=45, nutrient=0, waste=0], EcologyHabitatCell[id=46, nutrient=0, waste=0], EcologyHabitatCell[id=47, nutrient=0, waste=0], EcologyHabitatCell[id=48, nutrient=0, waste=0], EcologyHabitatCell[id=49, nutrient=0, waste=0], EcologyHabitatCell[id=50, nutrient=0, waste=0], EcologyHabitatCell[id=51, nutrient=0, waste=0], EcologyHabitatCell[id=52, nutrient=0, waste=0], EcologyHabitatCell[id=53, nutrient=0, waste=0], EcologyHabitatCell[id=54, nutrient=0, waste=0], EcologyHabitatCell[id=55, nutrient=0, waste=0], EcologyHabitatCell[id=56, nutrient=0, waste=0], EcologyHabitatCell[id=57, nutrient=0, waste=0], EcologyHabitatCell[id=58, nutrient=0, waste=0], EcologyHabitatCell[id=59, nutrient=0, waste=0], EcologyHabitatCell[id=60, nutrient=0, waste=0], EcologyHabitatCell[id=61, nutrient=0, waste=0], EcologyHabitatCell[id=62, nutrient=0, waste=0], EcologyHabitatCell[id=63, nutrient=0, waste=0]], statistics=EcologyStatistics[population=1, speciesCount=1, meanEnergy=97, meanAssimilationPermille=1000, births=0, deaths=0, foodConsumed=0, decomposed=0, conservedMatter=1, availableEnergy=0, energyInput=0, organismEnergy=97, heatReleased=3, conservedEnergy=100], stateHash=a911f8c1ba1e2ffc2e3ed159ceb302b0a0a70eef03c6b6c4e6de1ffbd3d0e8df], energyBaseline=100]>
+[ERROR] Errors: 
+[ERROR]   EcologyEditingBoundaryTest.emptyCatalogMigrationAfterLastStepPreservesStateAndDoesNotReopenEditing:70 » IllegalState Ecology step budget exhausted
+[INFO] 
+[ERROR] Tests run: 4, Failures: 2, Errors: 1, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --------------< dev.stargenesis:stargenesis-integrations >--------------
+[INFO] Building StarGenesis Integration Contracts 4.0.0-SNAPSHOT          [5/6]
+[INFO]   from stargenesis-integrations/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ stargenesis-integrations ---
+[INFO] skip non existing resourceDirectory /home/add/stargenesis/stargenesis-integrations/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ stargenesis-integrations ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ stargenesis-integrations ---
+[INFO] skip non existing resourceDirectory /home/add/stargenesis/stargenesis-integrations/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ stargenesis-integrations ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ stargenesis-integrations ---
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Skipping stargenesis-paper
+[INFO] This project has been banned from the build due to previous failures.
+[INFO] ------------------------------------------------------------------------
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for StarGenesis 4.0.0-SNAPSHOT:
+[INFO] 
+[INFO] StarGenesis ........................................ SUCCESS [  0.001 s]
+[INFO] stargenesis-api .................................... SUCCESS [  0.375 s]
+[INFO] stargenesis-design ................................. SUCCESS [  0.049 s]
+[INFO] stargenesis-sim .................................... FAILURE [  1.376 s]
+[INFO] StarGenesis Integration Contracts .................. SUCCESS [  0.013 s]
+[INFO] stargenesis-paper .................................. SKIPPED
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  1.922 s
+[INFO] Finished at: 2026-11-28T09:57:20Z
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.3:test (default-test) on project stargenesis-sim: There are test failures.
+[ERROR] 
+[ERROR] See /home/add/stargenesis/stargenesis-sim/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+[ERROR] 
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -rf :stargenesis-sim

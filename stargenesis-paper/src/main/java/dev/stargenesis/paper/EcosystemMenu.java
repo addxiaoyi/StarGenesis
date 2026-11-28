@@ -279,8 +279,12 @@ final class EcosystemMenu implements Listener {
             case 3 -> Material.AMETHYST_SHARD;
             default -> throw new IllegalArgumentException("Unknown ecology gene slot");
         };
-        return item(material, title + " " + value,
-                List.of("个体 " + selected.id(), "左键增加，右键减少"));
+        List<String> instructions = new ArrayList<>(List.of("个体 " + selected.id(), "左键增加，右键减少"));
+        if (slot - FIRST_GENE_SLOT == 2) {
+            long minimum = Math.max(selected.age() + 1, selected.genome().maturityTicks() + 1L);
+            instructions.add("当前寿命下限 " + minimum + "，须高于年龄和成熟期");
+        }
+        return item(material, title + " " + value, instructions);
     }
 
     private static ItemStack item(Material material, String title, List<String> lore) {

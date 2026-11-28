@@ -2,7 +2,19 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的生态人口恢复批次
+## 当前已完成的生态编辑边界批次
+
+生产改动为 `EcologyWorld` 与 `EcosystemMenu`：寿命编辑在当前年龄加一处夹断，不生成无法恢复的存活个体；菜单显示年龄/成熟期形成的动态下限。缺失反应目录的终态会话允许安装零库存目录，保留全部人口、栖息地及能量计数，终态推进和普通编辑仍拒绝。上一批记录的两个代码审查候选已复现并修复。
+
+新增 6 项回归；旧代码模拟模块 4 项有 2 个断言失败、1 个错误，Paper 模块未执行，保留原始记录。修复后定向 27 项、双 JDK 各 1,215 项、Python 32、边界及脚本语法通过。`EcologyEditingProbe` 使用相同旧 JAR 生成的输入直接对照：旧版在寿命越界后拒绝检查点、在终态恢复时拒绝目录安装，新双 JDK 均通过；原有有效缩短结果和新双 JDK 的迁移结果逐字节一致。
+
+已有 `scripts/ecology_population_smoke.mjs` 增加可选 `--editing-boundaries`，继续执行前批种群场景，再用明确的私有夹具验证年龄 6/寿命 8 的边界以及无目录的 3,000 步终态。Java 21 Paper/Folia 各 27 项通过，每端两次自有 JVM SIGKILL 和一次正常退出。16 对实服检查点跨端相同；独立 Python 重算 49 份检查点，确认迁移不改变全部人口/能量/物质计数、边界重试不变、下一步正常死亡。夹具是 v4 空目录状态，不宣称本批实服执行了所有旧格式 PDC 导入。
+
+本批工作目录 `.work/ecology-editing-20261128`，最终插件在 `java21|java25/plugin.jar`；旧插件保存在 `baseline/`。构建、实服、独立夹具和审计已结束，不重跑。生产 JAR 只有上述两类和各自嵌套类不同；未新跑性能测量或 Node 全套。可复核归档见[证据清单](evidence/p5/ecology-editing-20261128.json)，真实结算保持关闭，外部阶段验收仍未完成。
+
+106 文件归档已在 cwd `/` 完成便携审计，24 个记录进程均已退出。复核命令：`python3 -B docs/evidence/p5/ecology-editing-20261128/audit_evidence.py docs/evidence/p5/ecology-editing-20261128`。
+
+## 已完成的前一生态人口恢复批次
 
 生产修改为 `EcologyWorld`、`EcologyCheckpointCodec` 和 `EcologySession`：当前格式及 v1–v3 迁移的总个体数包含创始种群，死亡数可超过后续出生数，合法下降/灭绝状态可以保存。人口不匹配、负数/溢出、计数预算、守恒与哈希仍拒绝。个人面板查询复用已验证不可变快照并保留身份检查，步骤与哈希布局不变。
 
@@ -12,7 +24,7 @@
 
 快照查询分配从初态 27.4 KB、24 个体 41.0 KB 降至 0 B。原始连续操作诊断存在预热不对等且与实服重叠，保留在 `initial-diagnostic/`；最终 `measurement-isolated.json` 是每操作独立 JVM，含新旧交替顺序、三个 JVM/操作/输入及更长预热，名字不表示主机隔离。恢复/推进分配保持同量级，未声称性能改善。构建、实服、测量和审计都已结束，不重跑；所有原始失败、对照及审核源见[证据清单](evidence/p5/ecology-population-20261128.json)。真实结算关闭，外部验收和已发布原子 API 仍缺，目标保持未完成。
 
-后续代码审查候选（尚未复现）：已存活个体缩短寿命时的年龄边界，以及达到步数上限的旧会话安装空反应目录时的迁移边界。
+该批留下的年龄编辑和终态目录迁移候选已在上方后续批次验证并修复。
 
 本批 219 文件归档审计已通过，72 个记录进程均已退出。归档脚本首次因字符串引号错误在执行前退出，修正后才创建归档；记录于 `archive-preflight.json`，未重跑构建、实服或测量。便携复核命令：`python3 -B docs/evidence/p5/ecology-population-20261128/audit_archive.py docs/evidence/p5/ecology-population-20261128.json`。
 
@@ -206,7 +218,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/ecology-population-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/ecology-editing-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 

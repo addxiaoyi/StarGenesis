@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import net from 'node:net'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { captureBenchmarkServerIo, cleanupBenchmarkResources, monitorBenchmarkBot, waitForBenchmarkBot, writeBenchmarkResult } from './server_benchmark.mjs'
@@ -14,7 +14,8 @@ import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_hel
 const { values: args } = parseArgs({ options: {
   kind: { type: 'string' }, java: { type: 'string' }, 'server-jar': { type: 'string' },
   'plugin-jar': { type: 'string' }, 'runtime-directory': { type: 'string' }, directory: { type: 'string' },
-  result: { type: 'string' }, eula: { type: 'string' }, 'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
+  result: { type: 'string' }, eula: { type: 'string' }, 'editing-boundaries': { type: 'boolean', default: false },
+  'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
 } })
 for (const key of ['kind', 'java', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula']) assert.ok(args[key], `Missing --${key}`)
 assert.ok(['paper', 'folia'].includes(args.kind))
@@ -39,6 +40,7 @@ const result = { phase: 'P5 ecology population decline and terminal recovery', k
     + 'Real ecology menu edits induce founder deaths; write failure precedes retry and terminal persistence. '
     + 'Only the owned test JVM is killed. No human, physical power-loss or performance acceptance.' }
 result.java = `${javaVersion.stdout}${javaVersion.stderr}`.trim()
+result.editing_boundaries = args['editing-boundaries']
 const sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms))
 let server, monitor, bots = [], output = '', closing = false, failure, port, deniedMode
 function fail(error) { if (!closing) failure ??= error }
@@ -123,6 +125,79 @@ async function weaken(bot, organismSlot) {
   }
 }
 
+function installEcologyCheckpoint(who, encoded) {
+  const parts = []
+  const int = value => { const bytes = Buffer.alloc(4); bytes.writeInt32BE(value); parts.push(bytes) }
+  const utf = value => { const bytes = Buffer.from(value), length = Buffer.alloc(2); length.writeUInt16BE(bytes.length); parts.push(length, bytes) }
+  int(0x53475053); int(1); parts.push(Buffer.from(owners[who].replaceAll('-', ''), 'hex'))
+  utf('ecology'); int(1); utf('ecosystem-checkpoint-v4'); int(encoded.length); parts.push(encoded)
+  const payload = Buffer.concat(parts)
+  writeFileSync(recordPath('ecology', who), Buffer.concat([payload, createHash('sha256').update(payload).digest()]))
+}
+
+function captureEditing(name, who) {
+  const bytes = readFileSync(recordPath('ecology', who))
+  result.editing_checkpoints[name] = { owner: owners[who], sha256: sha(bytes) }
+  writeFileSync(join(directory, 'editing-checkpoints', `${name}.state`), bytes)
+}
+
+async function editingBoundaries() {
+  result.editing_checkpoints = {}; result.fixture_processes = []
+  result.scope += ' Optional editing checks seed an aged organism and a v4 checkpoint with a legacy empty reaction catalog in private test records.'
+  const fixtures = join(directory, 'editing-fixtures'), classes = join(directory, 'editing-classes')
+  mkdirSync(fixtures); mkdirSync(classes); mkdirSync(join(directory, 'editing-checkpoints'))
+  const source = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'EcologyEditingProbe.java')
+  for (const [executable, arguments_] of [
+    [join(dirname(java), 'javac'), ['-cp', pluginJar, '-d', classes, source]],
+    [java, ['-cp', `${classes}${delimiter}${pluginJar}`, 'dev.stargenesis.paper.EcologyEditingProbe', 'prepare', ...owners, fixtures]]
+  ]) {
+    const run = spawnSync(executable, arguments_, { encoding: 'utf8', timeout: 30000 })
+    result.fixture_processes.push({ command: [executable, ...arguments_], pid: run.pid, exit_code: run.status })
+    appendFileSync(join(directory, 'editing-fixtures.log'), `${run.stdout ?? ''}${run.stderr ?? ''}`)
+    assert.equal(run.status, 0, String(run.error ?? run.stderr))
+  }
+  for (const bot of bots) if (bot.currentWindow) bot.closeWindow(bot.currentWindow)
+  installEcologyCheckpoint(0, readFileSync(join(fixtures, 'aged.checkpoint'))); captureEditing('aged-input', 0)
+  installEcologyCheckpoint(1, readFileSync(join(fixtures, 'terminal-legacy.checkpoint'))); captureEditing('terminal-input', 1)
+  let owner = bots[0], peer = bots[1]
+  await open(owner, 'ecosystem', '封闭生态实验室'); await click(owner, 9)
+  check('lifespan_menu_explains_age_floor', textAt(owner, 47).includes('寿命 8') && textAt(owner, 47).includes('当前寿命下限 7'))
+  const aged = recordHash()
+  deniedMode = statSync(dirname(recordPath())).mode & 0o777; chmodSync(dirname(recordPath()), 0o555)
+  try { await click(owner, 47, '基因编辑未应用', 1) } finally { restoreWrites() }
+  check('failed_lifespan_save_preserves_previous_genome', recordHash() === aged && textAt(owner, 47).includes('寿命 8'))
+  await click(owner, 47, undefined, 1); captureEditing('lifespan-floor', 0)
+  const floor = recordHash()
+  check('lifespan_retry_commits_valid_shortening', textAt(owner, 47).includes('寿命 7') && floor !== aged)
+  const beforeMessages = owner.messages.length
+  for (let i = 0; i < 3; i++) await click(owner, 47, undefined, 1)
+  captureEditing('lifespan-repeat', 0)
+  check('lifespan_floor_is_noop_without_save_errors', recordHash() === floor
+    && !owner.messages.slice(beforeMessages).some(message => message.includes('未应用')))
+  await click(owner, 47); assert.ok(textAt(owner, 47).includes('寿命 8'))
+  await click(owner, 47, undefined, 1)
+  check('lifespan_can_be_increased_and_returned_to_floor', recordHash() === floor)
+  await open(peer, 'ecosystem', '封闭生态实验室'); captureEditing('terminal-migrated', 1)
+  const terminal = recordHash('ecology', 1)
+  check('terminal_legacy_opens_and_installs_catalog', textAt(peer, 0).includes('生态步 3000') && textAt(peer, 49).includes('生态已结束'))
+  await click(peer, 49, '生态步未保存')
+  check('migrated_terminal_cannot_advance', recordHash('ecology', 1) === terminal)
+  await click(peer, 50)
+  check('migrated_terminal_recipe_catalog_is_visible', JSON.stringify(peer.currentWindow.title).includes('生态配方工坊')
+    && textAt(peer, 0).includes('ecology:biomass') && textAt(peer, 27).includes('ecology:nutrient'))
+  await click(peer, 49, '配方未保存')
+  check('migrated_terminal_cannot_add_recipe', recordHash('ecology', 1) === terminal)
+  await stopServer(true); await startServer(); owner = bots[0]; peer = bots[1]
+  await open(owner, 'ecosystem', '封闭生态实验室'); await click(owner, 9); captureEditing('lifespan-recovered', 0)
+  await open(peer, 'ecosystem', '封闭生态实验室'); captureEditing('terminal-recovered', 1)
+  check('age_floor_and_terminal_migration_survive_crash', recordHash() === floor
+    && recordHash('ecology', 1) === terminal && textAt(owner, 47).includes('寿命 7') && textAt(peer, 0).includes('生态步 3000'))
+  await click(owner, 49); captureEditing('aged-next-step', 0)
+  check('natural_death_happens_on_next_step', textAt(owner, 0).includes('生态步 7')
+    && !owner.currentWindow.slots.slice(9, 45).some(item => inventoryItemText(item).startsWith('个体 0\n')))
+  check('peer_terminal_stays_unchanged_after_owner_step', recordHash('ecology', 1) === terminal)
+}
+
 try {
   mkdirSync(data, { recursive: true }); mkdirSync(join(directory, 'checkpoints')); writeBenchmarkResult(resultPath, result)
   copyFileSync(resolve(args.eula), join(directory, 'eula.txt'))
@@ -171,8 +246,9 @@ try {
   check('reset_can_advance_and_save', textAt(owner, 0).includes('生态步 1'))
   check('peer_state_is_unchanged', recordHash('ecology', 1) === peer)
   check('real_settlement_remains_disabled', /allow-real-settlement:\s*false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
-  await stopServer(); check('owned_lifecycles_exit', result.lifecycles.length === 2
-    && result.lifecycles[0].signal === 'SIGKILL' && result.lifecycles[1].exit_code === 0)
+  if (args['editing-boundaries']) await editingBoundaries()
+  await stopServer(); check('owned_lifecycles_exit', result.lifecycles.length === (args['editing-boundaries'] ? 3 : 2)
+    && result.lifecycles.slice(0, -1).every(run => run.signal === 'SIGKILL') && result.lifecycles.at(-1).exit_code === 0)
   result.passed = Object.values(result.checks).every(Boolean)
 } catch (error) { result.error = error.stack ?? String(error); process.exitCode = 1 }
 finally {

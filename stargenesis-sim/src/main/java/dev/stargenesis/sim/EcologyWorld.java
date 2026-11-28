@@ -300,7 +300,9 @@ public final class EcologyWorld implements AutoCloseable {
         if (tick >= settings.maxSteps()) throw new IllegalStateException("Ecology step budget exhausted");
         MutableOrganism organism = organisms.get(organismId);
         if (organism == null) throw new IllegalArgumentException("Unknown or extinct ecology organism");
-        organism.genome = organism.genome.withAdjustedTrait(trait, direction);
+        EcologyGenome adjusted = organism.genome.withAdjustedTrait(trait, direction);
+        // Edits do not advance time or kill an organism. Clamp lifespan at its current age plus one.
+        if (adjusted.lifespanTicks() > organism.age) organism.genome = adjusted;
     }
 
     public void addReaction(MatterReaction reaction) {
@@ -312,9 +314,9 @@ public final class EcologyWorld implements AutoCloseable {
         replaceReactionNetwork(reactions);
     }
 
+    /** Installs a missing catalog with zero inventory, including when migrating a finished world. */
     public void installReactionCatalog(List<MatterSpecies> species) {
         requireOpen();
-        requireEditable();
         if (!settings.reactionSpecies().isEmpty() || !settings.matterReactions().isEmpty()
                 || reactionInventory.values().stream().anyMatch(amount -> amount != 0)) {
             throw new IllegalStateException("An ecology reaction catalog is already installed");

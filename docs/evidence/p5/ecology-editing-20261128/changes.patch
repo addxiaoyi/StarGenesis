@@ -1,0 +1,516 @@
+diff --git a/docs/DEVELOPMENT_HANDOFF.md b/docs/DEVELOPMENT_HANDOFF.md
+index b5a5be9..50a8708 100644
+--- a/docs/DEVELOPMENT_HANDOFF.md
++++ b/docs/DEVELOPMENT_HANDOFF.md
+@@ -2,7 +2,19 @@
+ 
+ 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
+ 
+-## 当前已完成的生态人口恢复批次
++## 当前已完成的生态编辑边界批次
++
++生产改动为 `EcologyWorld` 与 `EcosystemMenu`：寿命编辑在当前年龄加一处夹断，不生成无法恢复的存活个体；菜单显示年龄/成熟期形成的动态下限。缺失反应目录的终态会话允许安装零库存目录，保留全部人口、栖息地及能量计数，终态推进和普通编辑仍拒绝。上一批记录的两个代码审查候选已复现并修复。
++
++新增 6 项回归；旧代码模拟模块 4 项有 2 个断言失败、1 个错误，Paper 模块未执行，保留原始记录。修复后定向 27 项、双 JDK 各 1,215 项、Python 32、边界及脚本语法通过。`EcologyEditingProbe` 使用相同旧 JAR 生成的输入直接对照：旧版在寿命越界后拒绝检查点、在终态恢复时拒绝目录安装，新双 JDK 均通过；原有有效缩短结果和新双 JDK 的迁移结果逐字节一致。
++
++已有 `scripts/ecology_population_smoke.mjs` 增加可选 `--editing-boundaries`，继续执行前批种群场景，再用明确的私有夹具验证年龄 6/寿命 8 的边界以及无目录的 3,000 步终态。Java 21 Paper/Folia 各 27 项通过，每端两次自有 JVM SIGKILL 和一次正常退出。16 对实服检查点跨端相同；独立 Python 重算 49 份检查点，确认迁移不改变全部人口/能量/物质计数、边界重试不变、下一步正常死亡。夹具是 v4 空目录状态，不宣称本批实服执行了所有旧格式 PDC 导入。
++
++本批工作目录 `.work/ecology-editing-20261128`，最终插件在 `java21|java25/plugin.jar`；旧插件保存在 `baseline/`。构建、实服、独立夹具和审计已结束，不重跑。生产 JAR 只有上述两类和各自嵌套类不同；未新跑性能测量或 Node 全套。可复核归档见[证据清单](evidence/p5/ecology-editing-20261128.json)，真实结算保持关闭，外部阶段验收仍未完成。
++
++106 文件归档已在 cwd `/` 完成便携审计，24 个记录进程均已退出。复核命令：`python3 -B docs/evidence/p5/ecology-editing-20261128/audit_evidence.py docs/evidence/p5/ecology-editing-20261128`。
++
++## 已完成的前一生态人口恢复批次
+ 
+ 生产修改为 `EcologyWorld`、`EcologyCheckpointCodec` 和 `EcologySession`：当前格式及 v1–v3 迁移的总个体数包含创始种群，死亡数可超过后续出生数，合法下降/灭绝状态可以保存。人口不匹配、负数/溢出、计数预算、守恒与哈希仍拒绝。个人面板查询复用已验证不可变快照并保留身份检查，步骤与哈希布局不变。
+ 
+@@ -12,7 +24,7 @@
+ 
+ 快照查询分配从初态 27.4 KB、24 个体 41.0 KB 降至 0 B。原始连续操作诊断存在预热不对等且与实服重叠，保留在 `initial-diagnostic/`；最终 `measurement-isolated.json` 是每操作独立 JVM，含新旧交替顺序、三个 JVM/操作/输入及更长预热，名字不表示主机隔离。恢复/推进分配保持同量级，未声称性能改善。构建、实服、测量和审计都已结束，不重跑；所有原始失败、对照及审核源见[证据清单](evidence/p5/ecology-population-20261128.json)。真实结算关闭，外部验收和已发布原子 API 仍缺，目标保持未完成。
+ 
+-后续代码审查候选（尚未复现）：已存活个体缩短寿命时的年龄边界，以及达到步数上限的旧会话安装空反应目录时的迁移边界。
++该批留下的年龄编辑和终态目录迁移候选已在上方后续批次验证并修复。
+ 
+ 本批 219 文件归档审计已通过，72 个记录进程均已退出。归档脚本首次因字符串引号错误在执行前退出，修正后才创建归档；记录于 `archive-preflight.json`，未重跑构建、实服或测量。便携复核命令：`python3 -B docs/evidence/p5/ecology-population-20261128/audit_archive.py docs/evidence/p5/ecology-population-20261128.json`。
+ 
+@@ -206,7 +218,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
+ - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
+ - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
+ - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
+-- 最新插件在 `.work/ecology-population-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
++- 最新插件在 `.work/ecology-editing-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
+ - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
+ - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
+ 
+diff --git a/docs/ECOLOGY_ENGINE.md b/docs/ECOLOGY_ENGINE.md
+index 7bfd293..36772c2 100644
+--- a/docs/ECOLOGY_ENGINE.md
++++ b/docs/ECOLOGY_ENGINE.md
+@@ -59,6 +59,8 @@ Paper 生态会话提供固定目录 `ecology:biomass`、`ecology:detritus`、`e
+ 
+ 人口恢复按 `founders.size() + births - deaths == organismCount` 校验；创始个体也会死亡，累计死亡可以超过后续出生数。v1–v4 均允许合法的种群下降和灭绝检查点，仍拒绝死亡超过已产生个体数、人口不匹配、计数越界及守恒或哈希错误。灭绝状态可保存和再次打开，后续推进被拒绝，玩家可通过重置创建新生态。个人会话的快照查询在检查玩家身份后直接返回已验证的不可变快照；创建、恢复和每次变更仍负责验证，旧快照不随后续编辑或推进改变。
+ 
++存活个体的寿命编辑下限为 `max(age + 1, maturityTicks + 1)`；再次减少只停留在该边界，不能产生年龄已达到寿命的活动个体，也不会提前推进时间或触发死亡。菜单显示该动态下限；下一步仍按正常老化规则处理。达到步数上限且没有反应目录的旧会话，可以安装零库存目录并保存迁移结果，人口、逐格物质和能量账本保持原值。该安装只补齐缺失目录，不允许替换已有目录，也不解除推进、基因编辑或增删配方的步数上限。
++
+ `EcologyCheckpointCodec` 使用大端二进制格式、magic、格式版本 4 和 UTF-8 严格解码，编码大小最多 65,536 字节。v4 保存全部 64 格的营养/废料库存和个体栖息地位置。解码拒绝未知版本、越界计数、尾随数据、非法配方、任一账本不守恒、统计不匹配或哈希不匹配。v3 解码器先按旧状态规则验证 `ecology/3` 哈希，再把原有全局库存和个体映射到兼容格 0；v2 解码器先按旧状态规则验证 `ecology/2` 哈希，保留能量基线、可用能量、累计输入和散失热后迁移；v1 解码器先验证 `ecology/1` 哈希，然后把旧存档当前所有个体的储能总和作为新能量基线，旧格式未记录的可用能量、累计输入和散失热从零开始。Paper/Folia 首次把旧 PDC 字段导入独立 `ecology.state` 文件，随后将恢复结果写入 v4 字段；旧 PDC 和旧格式字段保留为迁移来源，解码失败不覆盖原数据。哈希用于状态完整性验证，不是作者签名或防止拥有数据写入权限的服务端管理员伪造状态。
+ 
+ `/genesis ecosystem` 提供个人 Inventory 面板。玩家选择一个个体后，可在四项基因按钮上左键增加、右键减少一个单位；玩家编辑在边界夹断，不改变当前物质总量，也不推进逻辑步。配方工坊的每个物质槽可循环选择物种或置空，Shift 左键/右键增减计量系数；最多编辑两侧各 16 个物质槽，并在保存时合并重复物种、验证总质量。玩家可调整每步触发上限、循环选择并删除已保存反应；配方编辑与生态步都写入同一玩家检查点。单次步进按钮推进一个逻辑步，检查点按玩家 UUID 绑定并原子写入其 `ecology.state` 文件。`/genesis ecosystem reset` 创建新生态。个人检查点的 Paper/Folia 离线流程已验证迁移、保存失败重试和进程崩溃恢复，见 [PLAYER_STATE_STORAGE.md](PLAYER_STATE_STORAGE.md)；真人体验、长周期耐久性及机器断电验收仍待完成。当前面板不访问世界方块或真实物品库存。
+diff --git a/docs/PHASE_STATUS.md b/docs/PHASE_STATUS.md
+index a1d6b29..761ed9e 100644
+--- a/docs/PHASE_STATUS.md
++++ b/docs/PHASE_STATUS.md
+@@ -4,7 +4,17 @@
+ 
+ 此页只记录当前结论。逐批开发、历史构件与原始失败记录见 [阶段历史](PHASE_HISTORY_20261127.md) 和 `evidence/`；历史结果不转授后来构件。环境、运行任务与接续命令见 [开发交接](DEVELOPMENT_HANDOFF.md)。
+ 
+-## 当前代码改进：生态人口恢复与快照查询
++## 当前代码改进：生态寿命编辑与终态迁移
++
++2026-11-28 修复寿命减少至当前年龄后产生无法恢复检查点的问题。寿命停留在当前年龄与成熟期允许的下限，重复减少不改写模拟状态，菜单显示下限；自然死亡仍发生在下一步。修复达到 3,000 步的旧无目录会话无法打开的问题：允许补装零库存目录，保留人口、物质和能量账本，终态继续拒绝推进和玩法编辑。
++
++新增 **6** 项回归，修复前模拟模块 4 项中 2 个断言失败、1 个错误，Paper 测试因依赖失败未执行；原始报告保留。修复后定向 **27** 项、Java 21/25 全仓各 **1,215** 项、Python **32** 项、模块边界和脚本语法通过。相同输入在旧版分别复现非法个体和步数耗尽异常，在新双 JDK 均可恢复；旧版仍合法的寿命缩短结果保持相同字节。
++
++Java 21 Paper/Folia 各 **27** 项真实菜单流程通过，含寿命下限提示、拒写重试、边界无操作、终态目录/配方检查及进程重启；每端两次自有 JVM SIGKILL 和一次正常退出。**16** 对实服检查点跨端字节一致，连同独立夹具共 **49** 份检查点通过 Python 哈希与守恒重算。生产类差异仅涉及 `EcologyWorld`、`EcosystemMenu` 及各自嵌套类；未新做性能测量，也不转授前一构件性能结论。详见[编辑边界证据](evidence/p5/ecology-editing-20261128.json)。
++
++当前插件 Java 21 SHA-256 `e5a6674c967b2fac983bf946974cb873f120e9b15fad96de23ca79ee67264b7a`，Java 25 `1f1f3213dde3813c37a2f6221d0c706633563c33f2e405a2d9de701ef4f032ce`。
++
++## 前一生态人口恢复与快照查询改进
+ 
+ 2026-11-28 修复 v1–v4 生态恢复误要求出生数不少于死亡数的问题。人口等式计入创始种群，创始个体死亡、种群下降及灭绝终态均可保存和恢复；计数边界、非法人口、物质/能量守恒及哈希校验继续有效。个人生态查询直接读取已验证的不可变快照，保留每次读取的玩家身份检查。
+ 
+@@ -14,7 +24,7 @@
+ 
+ 个人快照查询的本机单次分配，初态 **27,400 B → 0 B**、24 个体状态 **41,008 B → 0 B**。每种操作单独启动三个 JVM，新旧顺序交替；快照预热 30,000 次、五轮各 5,000 次，其余操作预热 3,000 次、五轮各 500 次，统计为每轮均值中位数。快照耗时约 13.49/15.27 μs 降至 22.62/29.27 ns，后者主要为查询与测量循环开销；恢复/推进作为对照，不声称改善。首轮与实服重叠且预热不均的诊断保留，最终对照在本任务构建和实服结束后运行；仍为共享主机、无磁盘或网络，不替代 P11 验收。详见[生态恢复证据](evidence/p5/ecology-population-20261128.json)。
+ 
+-当前插件 Java 21 SHA-256 `bfb570e18a3e723c0273a39a6c642bc08823aa340a058f17190b6a372573b6aa`，Java 25 `47e8e750b803b3c321d984e6f70cee77b19097df5d3a3e5b28b20f1cce5b59b7`。
++该批插件 Java 21 SHA-256 `bfb570e18a3e723c0273a39a6c642bc08823aa340a058f17190b6a372573b6aa`，Java 25 `47e8e750b803b3c321d984e6f70cee77b19097df5d3a3e5b28b20f1cce5b59b7`。
+ 
+ ## 前一网格状态哈希改进
+ 
+diff --git a/scripts/ecology_population_smoke.mjs b/scripts/ecology_population_smoke.mjs
+index e83a90f..4cb4713 100644
+--- a/scripts/ecology_population_smoke.mjs
++++ b/scripts/ecology_population_smoke.mjs
+@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
+ import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+ import { createRequire } from 'node:module'
+ import net from 'node:net'
+-import { dirname, join, resolve } from 'node:path'
++import { delimiter, dirname, join, resolve } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+ import { parseArgs } from 'node:util'
+ import { captureBenchmarkServerIo, cleanupBenchmarkResources, monitorBenchmarkBot, waitForBenchmarkBot, writeBenchmarkResult } from './server_benchmark.mjs'
+@@ -14,7 +14,8 @@ import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_hel
+ const { values: args } = parseArgs({ options: {
+   kind: { type: 'string' }, java: { type: 'string' }, 'server-jar': { type: 'string' },
+   'plugin-jar': { type: 'string' }, 'runtime-directory': { type: 'string' }, directory: { type: 'string' },
+-  result: { type: 'string' }, eula: { type: 'string' }, 'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
++  result: { type: 'string' }, eula: { type: 'string' }, 'editing-boundaries': { type: 'boolean', default: false },
++  'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
+ } })
+ for (const key of ['kind', 'java', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula']) assert.ok(args[key], `Missing --${key}`)
+ assert.ok(['paper', 'folia'].includes(args.kind))
+@@ -39,6 +40,7 @@ const result = { phase: 'P5 ecology population decline and terminal recovery', k
+     + 'Real ecology menu edits induce founder deaths; write failure precedes retry and terminal persistence. '
+     + 'Only the owned test JVM is killed. No human, physical power-loss or performance acceptance.' }
+ result.java = `${javaVersion.stdout}${javaVersion.stderr}`.trim()
++result.editing_boundaries = args['editing-boundaries']
+ const sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms))
+ let server, monitor, bots = [], output = '', closing = false, failure, port, deniedMode
+ function fail(error) { if (!closing) failure ??= error }
+@@ -123,6 +125,79 @@ async function weaken(bot, organismSlot) {
+   }
+ }
+ 
++function installEcologyCheckpoint(who, encoded) {
++  const parts = []
++  const int = value => { const bytes = Buffer.alloc(4); bytes.writeInt32BE(value); parts.push(bytes) }
++  const utf = value => { const bytes = Buffer.from(value), length = Buffer.alloc(2); length.writeUInt16BE(bytes.length); parts.push(length, bytes) }
++  int(0x53475053); int(1); parts.push(Buffer.from(owners[who].replaceAll('-', ''), 'hex'))
++  utf('ecology'); int(1); utf('ecosystem-checkpoint-v4'); int(encoded.length); parts.push(encoded)
++  const payload = Buffer.concat(parts)
++  writeFileSync(recordPath('ecology', who), Buffer.concat([payload, createHash('sha256').update(payload).digest()]))
++}
++
++function captureEditing(name, who) {
++  const bytes = readFileSync(recordPath('ecology', who))
++  result.editing_checkpoints[name] = { owner: owners[who], sha256: sha(bytes) }
++  writeFileSync(join(directory, 'editing-checkpoints', `${name}.state`), bytes)
++}
++
++async function editingBoundaries() {
++  result.editing_checkpoints = {}; result.fixture_processes = []
++  result.scope += ' Optional editing checks seed an aged organism and a v4 checkpoint with a legacy empty reaction catalog in private test records.'
++  const fixtures = join(directory, 'editing-fixtures'), classes = join(directory, 'editing-classes')
++  mkdirSync(fixtures); mkdirSync(classes); mkdirSync(join(directory, 'editing-checkpoints'))
++  const source = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'EcologyEditingProbe.java')
++  for (const [executable, arguments_] of [
++    [join(dirname(java), 'javac'), ['-cp', pluginJar, '-d', classes, source]],
++    [java, ['-cp', `${classes}${delimiter}${pluginJar}`, 'dev.stargenesis.paper.EcologyEditingProbe', 'prepare', ...owners, fixtures]]
++  ]) {
++    const run = spawnSync(executable, arguments_, { encoding: 'utf8', timeout: 30000 })
++    result.fixture_processes.push({ command: [executable, ...arguments_], pid: run.pid, exit_code: run.status })
++    appendFileSync(join(directory, 'editing-fixtures.log'), `${run.stdout ?? ''}${run.stderr ?? ''}`)
++    assert.equal(run.status, 0, String(run.error ?? run.stderr))
++  }
++  for (const bot of bots) if (bot.currentWindow) bot.closeWindow(bot.currentWindow)
++  installEcologyCheckpoint(0, readFileSync(join(fixtures, 'aged.checkpoint'))); captureEditing('aged-input', 0)
++  installEcologyCheckpoint(1, readFileSync(join(fixtures, 'terminal-legacy.checkpoint'))); captureEditing('terminal-input', 1)
++  let owner = bots[0], peer = bots[1]
++  await open(owner, 'ecosystem', '封闭生态实验室'); await click(owner, 9)
++  check('lifespan_menu_explains_age_floor', textAt(owner, 47).includes('寿命 8') && textAt(owner, 47).includes('当前寿命下限 7'))
++  const aged = recordHash()
++  deniedMode = statSync(dirname(recordPath())).mode & 0o777; chmodSync(dirname(recordPath()), 0o555)
++  try { await click(owner, 47, '基因编辑未应用', 1) } finally { restoreWrites() }
++  check('failed_lifespan_save_preserves_previous_genome', recordHash() === aged && textAt(owner, 47).includes('寿命 8'))
++  await click(owner, 47, undefined, 1); captureEditing('lifespan-floor', 0)
++  const floor = recordHash()
++  check('lifespan_retry_commits_valid_shortening', textAt(owner, 47).includes('寿命 7') && floor !== aged)
++  const beforeMessages = owner.messages.length
++  for (let i = 0; i < 3; i++) await click(owner, 47, undefined, 1)
++  captureEditing('lifespan-repeat', 0)
++  check('lifespan_floor_is_noop_without_save_errors', recordHash() === floor
++    && !owner.messages.slice(beforeMessages).some(message => message.includes('未应用')))
++  await click(owner, 47); assert.ok(textAt(owner, 47).includes('寿命 8'))
++  await click(owner, 47, undefined, 1)
++  check('lifespan_can_be_increased_and_returned_to_floor', recordHash() === floor)
++  await open(peer, 'ecosystem', '封闭生态实验室'); captureEditing('terminal-migrated', 1)
++  const terminal = recordHash('ecology', 1)
++  check('terminal_legacy_opens_and_installs_catalog', textAt(peer, 0).includes('生态步 3000') && textAt(peer, 49).includes('生态已结束'))
++  await click(peer, 49, '生态步未保存')
++  check('migrated_terminal_cannot_advance', recordHash('ecology', 1) === terminal)
++  await click(peer, 50)
++  check('migrated_terminal_recipe_catalog_is_visible', JSON.stringify(peer.currentWindow.title).includes('生态配方工坊')
++    && textAt(peer, 0).includes('ecology:biomass') && textAt(peer, 27).includes('ecology:nutrient'))
++  await click(peer, 49, '配方未保存')
++  check('migrated_terminal_cannot_add_recipe', recordHash('ecology', 1) === terminal)
++  await stopServer(true); await startServer(); owner = bots[0]; peer = bots[1]
++  await open(owner, 'ecosystem', '封闭生态实验室'); await click(owner, 9); captureEditing('lifespan-recovered', 0)
++  await open(peer, 'ecosystem', '封闭生态实验室'); captureEditing('terminal-recovered', 1)
++  check('age_floor_and_terminal_migration_survive_crash', recordHash() === floor
++    && recordHash('ecology', 1) === terminal && textAt(owner, 47).includes('寿命 7') && textAt(peer, 0).includes('生态步 3000'))
++  await click(owner, 49); captureEditing('aged-next-step', 0)
++  check('natural_death_happens_on_next_step', textAt(owner, 0).includes('生态步 7')
++    && !owner.currentWindow.slots.slice(9, 45).some(item => inventoryItemText(item).startsWith('个体 0\n')))
++  check('peer_terminal_stays_unchanged_after_owner_step', recordHash('ecology', 1) === terminal)
++}
++
+ try {
+   mkdirSync(data, { recursive: true }); mkdirSync(join(directory, 'checkpoints')); writeBenchmarkResult(resultPath, result)
+   copyFileSync(resolve(args.eula), join(directory, 'eula.txt'))
+@@ -171,8 +246,9 @@ try {
+   check('reset_can_advance_and_save', textAt(owner, 0).includes('生态步 1'))
+   check('peer_state_is_unchanged', recordHash('ecology', 1) === peer)
+   check('real_settlement_remains_disabled', /allow-real-settlement:\s*false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
+-  await stopServer(); check('owned_lifecycles_exit', result.lifecycles.length === 2
+-    && result.lifecycles[0].signal === 'SIGKILL' && result.lifecycles[1].exit_code === 0)
++  if (args['editing-boundaries']) await editingBoundaries()
++  await stopServer(); check('owned_lifecycles_exit', result.lifecycles.length === (args['editing-boundaries'] ? 3 : 2)
++    && result.lifecycles.slice(0, -1).every(run => run.signal === 'SIGKILL') && result.lifecycles.at(-1).exit_code === 0)
+   result.passed = Object.values(result.checks).every(Boolean)
+ } catch (error) { result.error = error.stack ?? String(error); process.exitCode = 1 }
+ finally {
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcosystemMenu.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcosystemMenu.java
+index 66d6d35..f356e0e 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcosystemMenu.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcosystemMenu.java
+@@ -279,8 +279,12 @@ final class EcosystemMenu implements Listener {
+             case 3 -> Material.AMETHYST_SHARD;
+             default -> throw new IllegalArgumentException("Unknown ecology gene slot");
+         };
+-        return item(material, title + " " + value,
+-                List.of("个体 " + selected.id(), "左键增加，右键减少"));
++        List<String> instructions = new ArrayList<>(List.of("个体 " + selected.id(), "左键增加，右键减少"));
++        if (slot - FIRST_GENE_SLOT == 2) {
++            long minimum = Math.max(selected.age() + 1, selected.genome().maturityTicks() + 1L);
++            instructions.add("当前寿命下限 " + minimum + "，须高于年龄和成熟期");
++        }
++        return item(material, title + " " + value, instructions);
+     }
+ 
+     private static ItemStack item(Material material, String title, List<String> lore) {
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java
+index a01a7da..c780a7f 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java
+@@ -300,7 +300,9 @@ public final class EcologyWorld implements AutoCloseable {
+         if (tick >= settings.maxSteps()) throw new IllegalStateException("Ecology step budget exhausted");
+         MutableOrganism organism = organisms.get(organismId);
+         if (organism == null) throw new IllegalArgumentException("Unknown or extinct ecology organism");
+-        organism.genome = organism.genome.withAdjustedTrait(trait, direction);
++        EcologyGenome adjusted = organism.genome.withAdjustedTrait(trait, direction);
++        // Edits do not advance time or kill an organism. Clamp lifespan at its current age plus one.
++        if (adjusted.lifespanTicks() > organism.age) organism.genome = adjusted;
+     }
+ 
+     public void addReaction(MatterReaction reaction) {
+@@ -312,9 +314,9 @@ public final class EcologyWorld implements AutoCloseable {
+         replaceReactionNetwork(reactions);
+     }
+ 
++    /** Installs a missing catalog with zero inventory, including when migrating a finished world. */
+     public void installReactionCatalog(List<MatterSpecies> species) {
+         requireOpen();
+-        requireEditable();
+         if (!settings.reactionSpecies().isEmpty() || !settings.matterReactions().isEmpty()
+                 || reactionInventory.values().stream().anyMatch(amount -> amount != 0)) {
+             throw new IllegalStateException("An ecology reaction catalog is already installed");
+diff --git a/stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyEditingBoundaryTest.java b/stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyEditingBoundaryTest.java
+new file mode 100644
+index 0000000..4c71767
+--- /dev/null
++++ b/stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyEditingBoundaryTest.java
+@@ -0,0 +1,110 @@
++package dev.stargenesis.sim;
++
++import dev.stargenesis.api.design.DesignId;
++import org.junit.jupiter.api.Test;
++
++import java.util.List;
++import java.util.Map;
++import java.util.concurrent.ExecutionException;
++import java.util.concurrent.Executors;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++class EcologyEditingBoundaryTest {
++    private static EcologySettings settings(long maxSteps) {
++        return new EcologySettings("edit-boundary", 1, 1, maxSteps, 0, 0, 100, 0, 0,
++                List.of(new EcologyFounder(new EcologyGenome(1, 1, 5, 1), 100)));
++    }
++
++    @Test
++    void shorteningLifespanStopsAboveCurrentAgeAndKeepsEveryCheckpointRecoverable() {
++        try (EcologyWorld world = new EcologyWorld(settings(10))) {
++            for (int i = 0; i < 3; i++) world.step();
++            var before = world.snapshot();
++            world.editGenome(0, 2, -1);
++            var shortened = world.checkpoint();
++            assertEquals(4, shortened.snapshot().organisms().getFirst().genome().lifespanTicks());
++            assertEquals(before.statistics(), shortened.snapshot().statistics());
++            assertEquals(before.tick(), shortened.snapshot().tick());
++            assertNotEquals(before.stateHash(), shortened.snapshot().stateHash());
++            for (int attempt = 0; attempt < 3; attempt++) {
++                world.editGenome(0, 2, -1);
++                assertEquals(shortened, world.checkpoint());
++                assertEquals(shortened, EcologyCheckpointCodec.decode(EcologyCheckpointCodec.encode(world.checkpoint())));
++            }
++            world.editGenome(0, 2, 1);
++            assertEquals(5, world.snapshot().organisms().getFirst().genome().lifespanTicks());
++            world.editGenome(0, 2, -1);
++            assertEquals(shortened, world.checkpoint());
++            try (EcologyWorld restored = EcologyWorld.restore(shortened)) {
++                assertEquals(world.step(), restored.step());
++                assertTrue(world.snapshot().organisms().isEmpty());
++                assertEquals(world.checkpoint(), EcologyCheckpointCodec.decode(EcologyCheckpointCodec.encode(world.checkpoint())));
++            }
++        }
++    }
++
++    @Test
++    void invalidGenomeEditDoesNotChangeStateAndMaturityStillLimitsLifespan() {
++        try (EcologyWorld world = new EcologyWorld(settings(10))) {
++            world.editGenome(0, 3, 1);
++            world.editGenome(0, 3, 1);
++            world.editGenome(0, 2, -1);
++            var checkpoint = world.checkpoint();
++            world.editGenome(0, 2, -1);
++            assertEquals(checkpoint, world.checkpoint());
++            assertThrows(IllegalArgumentException.class, () -> world.editGenome(0, 2, 0));
++            assertThrows(IllegalArgumentException.class, () -> world.editGenome(0, 4, -1));
++            assertThrows(IllegalArgumentException.class, () -> world.editGenome(99, 2, -1));
++            assertEquals(checkpoint, world.checkpoint());
++        }
++    }
++
++    @Test
++    void emptyCatalogMigrationAfterLastStepPreservesStateAndDoesNotReopenEditing() {
++        try (EcologyWorld world = new EcologyWorld(settings(1))) {
++            assertTrue(world.step().terminal());
++            var before = world.snapshot();
++            var species = List.of(new MatterSpecies(new DesignId("test:source"), 1),
++                    new MatterSpecies(new DesignId("test:target"), 1));
++            world.installReactionCatalog(species);
++            var migrated = world.checkpoint();
++            assertEquals(before.statistics(), migrated.snapshot().statistics());
++            assertEquals(before.organisms(), migrated.snapshot().organisms());
++            assertEquals(before.habitatCells(), migrated.snapshot().habitatCells());
++            assertEquals(before.tick(), migrated.snapshot().tick());
++            assertTrue(migrated.settings().initialReactionInventory().values().stream().allMatch(amount -> amount == 0));
++            assertTrue(migrated.snapshot().reactionInventory().values().stream().allMatch(amount -> amount == 0));
++            assertEquals(migrated, EcologyCheckpointCodec.decode(EcologyCheckpointCodec.encode(migrated)));
++            var reaction = new MatterReaction(new DesignId("test:convert"), Map.of(species.get(0).id(), 1),
++                    Map.of(species.get(1).id(), 1), 1);
++            assertThrows(IllegalStateException.class, world::step);
++            assertThrows(IllegalStateException.class, () -> world.editGenome(0, 0, 1));
++            assertThrows(IllegalStateException.class, () -> world.addReaction(reaction));
++            assertThrows(IllegalStateException.class, () -> world.removeReaction(reaction.id()));
++            assertThrows(IllegalStateException.class, () -> world.installReactionCatalog(species));
++            assertEquals(migrated, world.checkpoint());
++        }
++    }
++
++    @Test
++    void invalidTerminalCatalogIsAtomicAndThreadAndClosedChecksStillApply() throws Exception {
++        EcologyWorld world = new EcologyWorld(settings(1));
++        var species = List.of(new MatterSpecies(EcologyWorld.EDIBLE_MATTER_ID, 1));
++        try (world; var executor = Executors.newSingleThreadExecutor()) {
++            world.step();
++            var terminal = world.checkpoint();
++            assertThrows(IllegalArgumentException.class, () -> world.installReactionCatalog(
++                    List.of(new MatterSpecies(EcologyWorld.EDIBLE_MATTER_ID, 2))));
++            assertThrows(IllegalArgumentException.class, () -> world.installReactionCatalog(
++                    List.of(species.getFirst(), species.getFirst())));
++            assertEquals(terminal, world.checkpoint());
++            var failure = assertThrows(ExecutionException.class,
++                    () -> executor.submit(() -> world.installReactionCatalog(species)).get());
++            assertInstanceOf(IllegalStateException.class, failure.getCause());
++            assertEquals(terminal, world.checkpoint());
++            world.installReactionCatalog(species);
++        }
++        assertThrows(IllegalStateException.class, () -> world.installReactionCatalog(species));
++    }
++}
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/EcologyTerminalMigrationTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/EcologyTerminalMigrationTest.java
+new file mode 100644
+index 0000000..f516270
+--- /dev/null
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/EcologyTerminalMigrationTest.java
+@@ -0,0 +1,70 @@
++package dev.stargenesis.paper;
++
++import dev.stargenesis.api.design.DesignId;
++import dev.stargenesis.sim.*;
++import org.junit.jupiter.api.Test;
++
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++class EcologyTerminalMigrationTest {
++    private static final UUID OWNER = new UUID(0, 113);
++
++    @Test
++    void sessionLifespanFloorCanBeSavedAndRepeatedWithoutPoisoningTheCheckpoint() {
++        var session = EcologySession.start(OWNER);
++        byte[] aged;
++        try (var world = EcologyWorld.restore(EcologyCheckpointCodec.decode(session.encodeCheckpoint(OWNER)))) {
++            for (int i = 0; i < 41; i++) world.editGenome(0, 2, -1);
++            for (int i = 0; i < 6; i++) world.step();
++            aged = EcologyCheckpointCodec.encode(world.checkpoint());
++        }
++        var resumed = EcologySession.resume(OWNER, aged);
++        assertEquals(6, resumed.snapshot(OWNER).organisms().getFirst().age());
++        resumed.editGenome(OWNER, 0, 2, -1);
++        assertArrayEquals(aged, resumed.encodeCheckpoint(OWNER));
++        resumed.editGenome(OWNER, 0, 2, 1);
++        assertEquals(8, resumed.snapshot(OWNER).organisms().getFirst().genome().lifespanTicks());
++        resumed.editGenome(OWNER, 0, 2, -1);
++        assertArrayEquals(aged, resumed.encodeCheckpoint(OWNER));
++        assertEquals(resumed.step(OWNER), EcologySession.resume(OWNER, aged).step(OWNER));
++    }
++
++    @Test
++    void terminalLegacyCatalogUpgradesOnceAndRetainsTheFinalPopulationAndLedgers() {
++        var current = EcologySession.start(OWNER).settings(OWNER);
++        var legacy = current.withReactionNetwork(List.of(), List.of(), Map.of());
++        EcologyCheckpoint before;
++        try (var world = new EcologyWorld(legacy)) {
++            // Keep one original founder alive to reach the configured 3,000-step limit deterministically.
++            for (int i = 48; i < 3001; i++) world.editGenome(0, 2, 1);
++            for (int i = 4; i < 3000; i++) world.editGenome(0, 3, 1);
++            for (int i = 0; i < legacy.maxSteps(); i++) world.step();
++            before = world.checkpoint();
++        }
++        assertEquals(3000, before.snapshot().tick());
++        byte[] original = EcologyCheckpointCodec.encode(before);
++        var resumed = EcologySession.resume(OWNER, original);
++        var after = resumed.snapshot(OWNER);
++        assertEquals(before.snapshot().statistics(), after.statistics());
++        assertEquals(before.snapshot().organisms(), after.organisms());
++        assertEquals(before.snapshot().habitatCells(), after.habitatCells());
++        assertEquals(before.snapshot().tick(), after.tick());
++        assertEquals(current.reactionSpecies(), resumed.settings(OWNER).reactionSpecies());
++        assertTrue(after.reactionInventory().values().stream().allMatch(value -> value == 0));
++        assertTrue(resumed.settings(OWNER).initialReactionInventory().values().stream().allMatch(value -> value == 0));
++        byte[] migrated = resumed.encodeCheckpoint(OWNER);
++        assertArrayEquals(migrated, EcologySession.resume(OWNER, migrated).encodeCheckpoint(OWNER));
++        assertThrows(IllegalStateException.class, () -> resumed.step(OWNER));
++        assertThrows(IllegalStateException.class, () -> resumed.editGenome(OWNER, 0, 0, 1));
++        assertThrows(IllegalStateException.class, () -> resumed.addReaction(OWNER, new MatterReaction(
++                new DesignId("test:feed"), Map.of(new DesignId("ecology:biomass"), 1),
++                Map.of(EcologyWorld.EDIBLE_MATTER_ID, 2), 1)));
++        assertArrayEquals(migrated, resumed.encodeCheckpoint(OWNER));
++        assertThrows(IllegalArgumentException.class, () -> EcologySession.resume(new UUID(0, 114), original));
++        assertArrayEquals(original, EcologyCheckpointCodec.encode(before));
++    }
++}
+diff --git a/scripts/fixtures/EcologyEditingProbe.java b/scripts/fixtures/EcologyEditingProbe.java
+new file mode 100644
+index 0000000..1b86e73
+--- /dev/null
++++ b/scripts/fixtures/EcologyEditingProbe.java
+@@ -0,0 +1,62 @@
++package dev.stargenesis.paper;
++
++import dev.stargenesis.sim.*;
++
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.Arrays;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++
++/** Identical input generation and recovery checks for old/new plugin JARs and private runtime fixtures. */
++public final class EcologyEditingProbe {
++    public static void main(String[] args) throws Exception {
++        if (args.length != 4 || !(args[0].equals("prepare") || args[0].equals("verify")))
++            throw new IllegalArgumentException("prepare|verify OWNER_UUID PEER_UUID DIRECTORY");
++        UUID owner = UUID.fromString(args[1]), peer = UUID.fromString(args[2]);
++        Path directory = Path.of(args[3]); Files.createDirectories(directory);
++        if (args[0].equals("prepare")) {
++            try (var world = EcologyWorld.restore(EcologyCheckpointCodec.decode(
++                    EcologySession.start(owner).encodeCheckpoint(owner)))) {
++                for (int i = 0; i < 40; i++) world.editGenome(0, 2, -1);
++                for (int i = 0; i < 6; i++) world.step();
++                Files.write(directory.resolve("aged.checkpoint"), EcologyCheckpointCodec.encode(world.checkpoint()));
++            }
++            var settings = EcologySession.start(peer).settings(peer).withReactionNetwork(List.of(), List.of(), Map.of());
++            try (var world = new EcologyWorld(settings)) {
++                for (int i = 48; i < 3001; i++) world.editGenome(0, 2, 1);
++                for (int i = 4; i < 3000; i++) world.editGenome(0, 3, 1);
++                for (int i = 0; i < 3000; i++) world.step();
++                Files.write(directory.resolve("terminal-legacy.checkpoint"), EcologyCheckpointCodec.encode(world.checkpoint()));
++            }
++            return;
++        }
++        var aged = EcologyCheckpointCodec.decode(Files.readAllBytes(directory.resolve("aged.checkpoint")));
++        try (var world = EcologyWorld.restore(aged)) {
++            world.editGenome(0, 2, -1);
++            byte[] boundary = EcologyCheckpointCodec.encode(world.checkpoint());
++            Files.write(directory.resolve("boundary.checkpoint"), boundary);
++            world.editGenome(0, 2, -1);
++            try {
++                byte[] repeated = EcologyCheckpointCodec.encode(world.checkpoint());
++                if (!Arrays.equals(boundary, repeated)) throw new AssertionError("Boundary changes the saved state");
++                Files.write(directory.resolve("repeated.checkpoint"), repeated);
++                System.out.println("{\"lifespan_boundary_recoverable\":true}");
++            } catch (IllegalArgumentException failure) {
++                System.out.println("{\"lifespan_boundary_recoverable\":false,\"reason\":\"" + failure.getMessage() + "\"}");
++            }
++        }
++        var legacy = Files.readAllBytes(directory.resolve("terminal-legacy.checkpoint"));
++        try {
++            var migrated = EcologySession.resume(peer, legacy);
++            byte[] bytes = migrated.encodeCheckpoint(peer);
++            if (!Arrays.equals(bytes, EcologySession.resume(peer, bytes).encodeCheckpoint(peer)))
++                throw new AssertionError("Repeated migration changed bytes");
++            Files.write(directory.resolve("terminal-migrated.checkpoint"), bytes);
++            System.out.println("{\"terminal_catalog_migrated\":true}");
++        } catch (IllegalStateException failure) {
++            System.out.println("{\"terminal_catalog_migrated\":false,\"reason\":\"" + failure.getMessage() + "\"}");
++        }
++    }
++}
