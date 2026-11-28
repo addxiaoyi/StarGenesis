@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的工厂源发件箱批次
+## 当前已完成的协议源发件箱批次
+
+工作目录 `.work/protocol-outbox-worker-20261128`，基线 `023d06a`。新增 `ProtocolRelayOutboxService`，`ProtocolNetworkService` 将保存、扫描、验签、回执删除和过期清理交给有界 worker；传输与反馈在全局调度器执行，最多 256 个未结束任务，共享准入保留至回调结束。合并扫描与重复 ACK，优先最久未尝试包，删除前核对原身份、peer 和字节。协议收件回执不要求发送者仍在线；删除后的掉线或故障仍可能丢失聊天反馈，不宣称聊天 exactly-once。关闭等待已开始的提交，取消排队操作，抑制迟到回调，并汇总 worker/callback 退出结果。
+
+新增并发测试 17，定向 133；Java 21/25 全仓各 1,320；Python 32、边界与脚本语法通过。旧 Paper 同脚本完整 30 项，保存/扫描/ACK 删除/过期清理的八项隔离检查失败，正常退出。初次新 Paper 组合完成 95 项后等待成功 ACK 超时，原因是诊断 pair 的载荷漏写 `8:` 字段长度前缀，目标正确拒绝。保留 `first-source/`、原包、日志及结果；修正后专项 Paper 34 项和组合 Paper/Folia 各 104 项均通过，共 242 项。组合每端各一次自有目标 SIGKILL、一次源正常重启；三次成功运行共有 12 次正常 JVM 退出与两次受控崩溃。
+
+终稿另修正关闭中断日志误写的 factory 通道名。保留全套回归构件 `java21|java25/plugin.jar` 和 `verified-source/`；终稿构件在 `final-java21|final-java25/plugin.jar`，两端重新打包并各跑 17 项并发测试。包条目与反汇编比较确认只改变 `ProtocolRelayOutboxService` 的该日志常量；没有重跑已成功的全仓或实服流程，不能声称终稿具有独立实跑记录。
+
+独立解码 236 份收件箱记录，核对保存/删除时序、回执绑定、重复投递去重、队列过期无新消息及重启只恢复已提交包；58 个包的 HMAC 在临时配置下本地验证，公开配置已脱敏。410 份载荷在 cwd `/` 首次审计通过，44 个记录进程退出，诊断插件不在生产 JAR 中。所有驱动均结束，无待观察句柄，**不要重跑已完成驱动**。复核：`python3 -B docs/evidence/p4/protocol-outbox-worker-20261128/audit_evidence.py docs/evidence/p4/protocol-outbox-worker-20261128`，见[证据摘要](evidence/p4/protocol-outbox-worker-20261128.json)。
+
+终稿 Java 21 SHA-256 `b3fd966b2c97f08f99c1a91a02dd40296820f8079396021a3ed23aa53bc2339f`，Java 25 `67d430a1a5b3f85c7e3cdacd9a6b88f992a336bb9e570af08223fba6eda04634`。完整回归构件摘要分别为 `9925e1faa690f7977df0d6b5d4f1302c873ec72451d89064cf1ffb8eadc98f4a`、`e8f19fc891d8d0232909b0e7c916af627846c54b2bd6862c1143648e4a7f3021`。没有部署、推送或发布；真实结算保持关闭。
+
+下一项可核查 `ArenaCommandRelayService` 的源保存/扫描/响应删除：这些仍访问全局线程磁盘，且包含集群重定向与本地接管逻辑，不能机械照搬协议 worker。玩家收件存储也未在本批迁移。用户已经确认没有外部验收资源，不重复追问；合成慢存储证明调度隔离，不能替代目标硬件性能或真人、组织身份、机器故障、上游原子 API 验收。总目标仍 active。
+
+## 已完成的前一工厂源发件箱批次
 
 工作目录 `.work/factory-outbox-worker-20261128`，基线 `1abff3c`。新增 `FactoryRelayOutboxService`；`FactoryCommandRelayService` 将保存、扫描与回执删除委派给它。`ProtocolNetworkService` 提供共享准入和事件更新的连接快照；`PeerCommandOutboxStore` 的暂停检查不再锁住文件操作，`RelayStoragePaths` 暂停标记为 volatile。插件汇总源 worker 的关闭结果。最多 256 个未结束回调任务，扫描合并与响应去重，配额覆盖回调；最久未尝试优先派发，避免饥饿。删除前核对源包字节、peer、玩家和连接，保持持久删除后才反馈。
 

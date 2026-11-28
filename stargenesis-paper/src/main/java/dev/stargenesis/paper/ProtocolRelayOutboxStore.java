@@ -77,7 +77,7 @@ final class ProtocolRelayOutboxStore {
         return storagePaths.removeRecord(recordPath(messageId));
     }
 
-    synchronized boolean isPaused() { return storagePaths.isPaused(); }
+    boolean isPaused() { return storagePaths.isPaused(); }
 
     private void ensureDirectory() throws IOException {
         storagePaths.ensureDirectories();

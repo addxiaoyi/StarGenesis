@@ -28,19 +28,19 @@ import java.util.function.Supplier;
 final class ProtocolNetworkService implements PluginMessageListener {
     private static final String BUNGEE_CHANNEL = ProtocolRelayProxyFrame.BUNGEE_CHANNEL;
     private static final long MESSAGE_TTL_STEPS = 1_200;
-    private static final long RELAY_RETRY_MILLIS = 5_000;
 
     private final JavaPlugin plugin;
     private final ProtocolInboxStore inboxStore;
     private final UUID sessionId = UUID.randomUUID();
     private final ProtocolRelaySettings relaySettings;
     private final ProtocolRelayOutboxStore relayOutbox;
+    private final ProtocolRelayOutboxService source;
+    private final ProtocolRelayOutboxService.Transport outbound;
     private final Map<AgentId, Player> onlinePlayers = new HashMap<>();
     private final Set<UUID> connectedRelayPlayers = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private volatile boolean stopped;
     private final Map<MessageIdentity, String> senderNames = new HashMap<>();
     private final Set<AgentId> flushing = new HashSet<>();
-    private final Map<UUID, Long> lastRelayAttempts = new HashMap<>();
     private final RelayIngressQueue relayIngress = new RelayIngressQueue();
     private final PlayerRequestGate relaySubmissions = new PlayerRequestGate();
     private final ProtocolTaskQueues tasks = new ProtocolTaskQueues();
@@ -54,6 +54,14 @@ final class ProtocolNetworkService implements PluginMessageListener {
         this.inboxStore = inboxStore;
         this.relaySettings = relaySettings;
         relayOutbox = relaySettings.enabled() ? new ProtocolRelayOutboxStore(plugin.getDataFolder().toPath()) : null;
+        source = relayOutbox == null ? null : new ProtocolRelayOutboxService(relayOutbox, relaySettings,
+                work -> plugin.getServer().getGlobalRegionScheduler().execute(plugin, work),
+                (message, failure) -> plugin.getLogger().log(java.util.logging.Level.WARNING, message, failure));
+        outbound = new ProtocolRelayOutboxService.Transport() {
+            @Override public boolean available() { return onlinePlayers.values().stream().anyMatch(Player::isOnline); }
+            @Override public boolean forward(String target, byte[] packet) { return forwardTrustedServer(target, packet); }
+            @Override public void feedback(UUID actor, String message) { sendTo(new AgentId(actor), message); }
+        };
     }
 
     void start(BiPredicate<Player, ProtocolRelayPacket> relayReceiver) {
@@ -67,15 +75,16 @@ final class ProtocolNetworkService implements PluginMessageListener {
         plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin, task -> tick(), 20, 20);
     }
 
-    void stop() {
+    boolean stop() {
         stopped = true;
         connectedRelayPlayers.clear();
         relayIngress.close();
         relaySubmissions.close();
         tasks.close();
-        if (!relaySettings.enabled()) return;
+        if (!relaySettings.enabled()) return true;
         plugin.getServer().getMessenger().unregisterIncomingPluginChannel(plugin, BUNGEE_CHANNEL, this);
         plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
+        return source.close();
     }
 
     void setFactoryCommandRelay(FactoryCommandRelayService relay) {
@@ -182,24 +191,8 @@ final class ProtocolNetworkService implements PluginMessageListener {
             throw new IllegalArgumentException("Equipped protocol chip does not authorize this relay");
         if (!relaySettings.trustedServers().contains(targetServer))
             throw new IllegalArgumentException("Target server is not in the trusted relay list");
-        submitRelay(senderId, () -> {
-            long now = System.currentTimeMillis();
-            UUID messageId = UUID.randomUUID();
-            ProtocolRelayPacket packet;
-            try {
-                packet = new ProtocolRelayPacket(relaySettings.serverId(), targetServer, messageId,
-                        senderId, senderName, recipientId, protocolId, payload, now,
-                        Math.addExact(now, ProtocolRelayPacketCodec.MAX_LIFETIME_MILLIS));
-                relayOutbox.save(messageId, ProtocolRelayPacketCodec.encode(packet, relaySettings.secretFor(targetServer)));
-            } catch (IllegalArgumentException | IllegalStateException | IOException failure) {
-                sendTo(new AgentId(senderId), RelayStoragePaths.failureMessage("跨服协议消息未能排队：", failure));
-                if (failure instanceof RelayStoragePaths.CommitUncertainException)
-                    plugin.getLogger().log(java.util.logging.Level.WARNING, "Protocol relay outbox paused", failure);
-                return;
-            }
-            sendTo(new AgentId(senderId), "跨服协议消息已进入持久发件箱，等待目标服务器确认。");
-            dispatchPendingRelays();
-        }, rejected);
+        source.save(new ProtocolRelayOutboxService.Submission(UUID.randomUUID(), senderId, senderName,
+                recipientId, targetServer, protocolId, payload), relaySubmissions.tryAcquire(senderId), rejected, outbound);
     }
 
     PlayerRequestGate.Permit acquireRelaySubmission(UUID actor) { return relaySubmissions.tryAcquire(actor); }
@@ -343,70 +336,10 @@ final class ProtocolNetworkService implements PluginMessageListener {
             warnRejectedRelay("Rejected cross-server protocol acknowledgement: " + failure.getMessage());
             return;
         }
-        try {
-            ProtocolRelayOutboxStore.PendingRelay pending = relayOutbox.load(acknowledgement.messageId()).orElse(null);
-            if (pending == null) return;
-            ProtocolRelayPacket packet = decodePending(pending);
-            if (!packet.sourceServer().equals(relaySettings.serverId())
-                    || !packet.targetServer().equals(acknowledgement.sourceServer())) return;
-            try { relayOutbox.remove(acknowledgement.messageId()); }
-            catch (RelayStoragePaths.CommitUncertainException failure) {
-                sendTo(new AgentId(packet.senderId()), RelayStoragePaths.failureMessage("", failure));
-                throw failure;
-            }
-            lastRelayAttempts.remove(acknowledgement.messageId());
-            sendTo(new AgentId(packet.senderId()), acknowledgement.accepted()
-                    ? "跨服协议消息已写入目标收件箱。" : "目标服务器拒绝了跨服协议消息。");
-        } catch (IOException | IllegalArgumentException failure) {
-            plugin.getLogger().warning("Could not acknowledge cross-server protocol packet: " + failure.getMessage());
-        }
+        source.receiveAcknowledgement(acknowledgement, outbound);
     }
 
-    private void dispatchPendingRelays() {
-        if (relayOutbox.isPaused()) return;
-        List<Player> carriers = onlinePlayers.values().stream().filter(Player::isOnline)
-                .sorted(Comparator.comparing(player -> player.getUniqueId().toString())).toList();
-        if (carriers.isEmpty()) return;
-        final List<ProtocolRelayOutboxStore.PendingRelay> pending;
-        try {
-            pending = relayOutbox.loadAll();
-        } catch (IOException failure) {
-            plugin.getLogger().warning("Could not read cross-server protocol outbox: " + failure.getMessage());
-            return;
-        }
-        long now = System.currentTimeMillis();
-        for (ProtocolRelayOutboxStore.PendingRelay record : pending) {
-            if (relayOutbox.isPaused()) return;
-            if (now - lastRelayAttempts.getOrDefault(record.messageId(), 0L) < RELAY_RETRY_MILLIS) continue;
-            try {
-                ProtocolRelayPacket packet = decodePending(record);
-                if (sendForward(packet.targetServer(), record.packet(), carriers.get(0)))
-                    lastRelayAttempts.put(record.messageId(), now);
-            } catch (IllegalArgumentException expiredOrInvalid) {
-                try {
-                    relayOutbox.remove(record.messageId());
-                    lastRelayAttempts.remove(record.messageId());
-                } catch (IOException failure) {
-                    plugin.getLogger().warning("Could not remove expired relay packet: " + failure.getMessage());
-                }
-            }
-        }
-    }
-
-    private ProtocolRelayPacket decodePending(ProtocolRelayOutboxStore.PendingRelay record) {
-        for (String target : relaySettings.trustedServers()) {
-            try {
-                ProtocolRelayPacket packet = ProtocolRelayPacketCodec.decode(record.packet(), relaySettings.secretFor(target),
-                        target, Set.of(relaySettings.serverId()), System.currentTimeMillis());
-                if (!packet.messageId().equals(record.messageId()))
-                    throw new IllegalArgumentException("Outbox identity does not match its signed packet");
-                return packet;
-            } catch (IllegalArgumentException ignored) {
-                // Try the next configured destination. Invalid or expired records are removed if none match.
-            }
-        }
-        throw new IllegalArgumentException("Relay packet is invalid or expired");
-    }
+    private void dispatchPendingRelays() { if (!stopped && source != null) source.dispatch(outbound); }
 
     boolean forwardTrustedServer(String targetServer, byte[] payload) {
         if (!relaySettings.enabled() || !relaySettings.trustedServers().contains(targetServer)) return false;

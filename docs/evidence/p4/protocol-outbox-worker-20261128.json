@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-28",
+  "phase": "P4",
+  "scope": "Protocol source outbox background persistence, fair retries, acknowledgement and shutdown",
+  "base_commit": "023d06a18921fa611a72f18a413fa19af9a0cf68",
+  "work_directory": ".work/protocol-outbox-worker-20261128",
+  "production_changes": [
+    "A bounded single worker owns source save, scan, packet authentication, acknowledgement deletion and expired/invalid cleanup. Transport and feedback use the global scheduler.",
+    "Shared submission permits remain reserved through callback completion/rejection. Queued operations expire before storage; each packet keeps the lifetime assigned when its admitted save starts.",
+    "Scans and duplicate acknowledgements coalesce. Least recently attempted packets dispatch first; delayed scan callbacks cannot send expired packets.",
+    "Acknowledgements validate the original peer and packet identity, check unchanged bytes before deletion, and only then report success. Recipient acknowledgement remains valid when the sender goes offline.",
+    "Lock-free pause checks keep global scheduling independent of storage. Uncertain commits and unexpected worker failures stop further processing.",
+    "Shutdown cancels queued operations, suppresses late callbacks, and waits up to five seconds for admitted work/callbacks; incomplete shutdown is reported by the plugin."
+  ],
+  "validation": {
+    "full_junit_tests_per_jdk_before_diagnostic_correction": 1320,
+    "focused_tests": 133,
+    "new_concurrency_tests": 17,
+    "final_focused_tests_per_jdk": 17,
+    "python_tests": 32,
+    "runtime": {
+      "worker-paper": {
+        "checks": 34,
+        "normal_exits": 4,
+        "owned_crashes": 0
+      },
+      "proxy-corrected-paper": {
+        "checks": 104,
+        "normal_exits": 4,
+        "owned_crashes": 1
+      },
+      "proxy-folia": {
+        "checks": 104,
+        "normal_exits": 4,
+        "owned_crashes": 1
+      }
+    },
+    "runtime_checks": 242,
+    "independently_decoded_inbox_records": 236,
+    "temporary_packet_hmac_checks": 58,
+    "recorded_pids_exited": 44
+  },
+  "baseline": {
+    "checks": 30,
+    "failed_checks": 8,
+    "complete_run": true,
+    "normal_cleanup": true,
+    "observations": [
+      "Save blocks the global heartbeat",
+      "Directory scan blocks the global heartbeat",
+      "Acknowledgement deletion blocks the global heartbeat",
+      "Expiry cleanup blocks the global heartbeat"
+    ]
+  },
+  "retained_corrections": [
+    "Initial runtime diagnostic pair used sequence=2:92, omitting the production 8: field-name length prefix. Target correctly rejected it; 95 completed checks passed before the expected-ack timeout. Original source, fixture hash, packet and logs remain archived.",
+    "The corrected fixture passed a separate 34-check Paper worker scenario, followed by 104-check complete Paper and Folia proxy scenarios. No production logic changed for this correction.",
+    "Final code review corrected factory to protocol in the interrupted-shutdown diagnostic. Each JDK rebuilt with 17 focused concurrency tests. Packaged-entry and disassembly comparisons show the sole change from the full-suite/runtime artifacts is that log string; final artifacts did not repeat runtime or full-suite runs."
+  ],
+  "runtime_artifact_sha256": {
+    "java21": "9925e1faa690f7977df0d6b5d4f1302c873ec72451d89064cf1ffb8eadc98f4a",
+    "java25": "e8f19fc891d8d0232909b0e7c916af627846c54b2bd6862c1143648e4a7f3021"
+  },
+  "final_artifact_sha256": {
+    "java21": "b3fd966b2c97f08f99c1a91a02dd40296820f8079396021a3ed23aa53bc2339f",
+    "java25": "67d430a1a5b3f85c7e3cdacd9a6b88f992a336bb9e570af08223fba6eda04634"
+  },
+  "archive": {
+    "path": "docs/evidence/p4/protocol-outbox-worker-20261128",
+    "payload_files": 410,
+    "inventory": "inventory.json",
+    "portable_audit": "audit_evidence.py",
+    "checkpoint_decoder": "protocol_review.py"
+  },
+  "limitations": [
+    "Automated offline clients on a shared Linux host. Synthetic delays prove scheduler isolation, not target-hardware throughput/latency or human acceptance.",
+    "Source completion follows durable acknowledgement removal; offline senders or a failure after deletion may miss chat feedback. Check authoritative recipient state; this is not exactly-once notification.",
+    "Arena source outbox and player recipient storage scheduling were not migrated in this change. Startup checks remain synchronous.",
+    "Packet HMACs were verified locally against temporary runtime keys; published evidence redacts keys and independently verifies packet fields, checkpoint digests and receipt bindings.",
+    "Real settlement is disabled. Human testing, dedicated infrastructure, organization identity, physical failure validation and a published StarCore atomic transfer API remain open."
+  ],
+  "goal_complete": false,
+  "real_settlement_enabled": false
+}
