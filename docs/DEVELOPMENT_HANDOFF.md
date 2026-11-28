@@ -2,7 +2,19 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的工厂组织菜单生命周期批次
+## 当前已完成的共享生态菜单生命周期批次
+
+工作目录 `.work/shared-menu-lifecycle-20261128`，基线 `b950bab`。生产仅 `SharedEcologyMenu`：首次打开和后续刷新都捕获原 Inventory，在玩家调度器上核对它是否仍打开；过期成功/失败不影响后来界面。刷新前若已离开原菜单则不提交查询，当前导航请求设置 busy，失败解除等待。关闭统一在忙碌拦截前处理，权限检查仍先执行。提交给服务的命令继续完成并向玩家反馈，不因关闭而撤销。
+
+旧 Java 21 Paper 完整执行 35 项，汇总 13 项产品行为失败。新 Java 21 Paper/Folia 各首次通过 35 项，三次使用完全相同的脚本和诊断源码，没有运行重试或脚本修正。新 `shared_menu_lifecycle_smoke.mjs` 验证初次打开覆盖、旧错误反馈、三条导航路径、关闭/权限撤销、两次真实超时、拒写重试、成员移除与旧步数拒绝。受信控制台夹具包装生产 scheduler，最多暂存四个任务，每次运行实际暂存/释放 12 个，保留原调度器、准入与 30 秒期限。
+
+双 JDK 全仓各 1,252、Python 32、边界和语法通过。三次重复导航点击和两次已离开菜单的命令回调，其额外查询分别由旧版 1 次降至新两端 0 次；这些是实际调度计数，没有耗时或分配结论。每端两名非 OP 离线客户端，各正常退出一次；没有本轮 SIGKILL、重启或长测。
+
+独立审计解码 33 份共享组并重算全部 v4 生态哈希，核对组 UUID/seed、成员列表、物质和能量守恒及只读/拒写保留。各运行最后为第 5 步、物质 227、能量 124；组 ID 和种子由正常创建分别产生，未宣称跨运行存档相同。JAR 仅菜单、Screen、SharedHolder 不同，两个嵌套类指令/常量一致。106 份载荷在 cwd `/` 审计通过，17 个记录进程退出。
+
+最新构件 `.work/shared-menu-lifecycle-20261128/java21|java25/plugin.jar`，Java 21 SHA-256 `b67194a56e22e2a2088282878a11f2d229928d8fbf16a406f540489759dba1f9`，Java 25 `abbd8e61f6d6fc3ea68a9e5e2c485de6f64368801e4d44e4b93fbc741ac826a6`。本批构建、复现和实服均结束，不重启。复核：`python3 -B docs/evidence/p5/shared-menu-lifecycle-20261128/audit_evidence.py docs/evidence/p5/shared-menu-lifecycle-20261128`；见[证据摘要](evidence/p5/shared-menu-lifecycle-20261128.json)。本轮未覆盖工厂菜单首次打开回调，后续可用独立复现继续检查。没有签名/mTLS、跨服/集群或外部验收；真实结算关闭，总目标未完成。
+
+## 已完成的前一工厂组织菜单生命周期批次
 
 工作目录 `.work/factory-menu-lifecycle-20261128`，基线 `50dab86`。生产仅 `FactoryOrganizationMenu`：成员操作后的刷新携带原 holder，成功与拒绝回调都在玩家调度器上核对它是否仍打开；旧结果不再打开/关闭后来的界面，旧拒绝不解锁新 holder。当前拒绝仍解除等待并提示重试。权限检查和关闭按钮先于忙碌拦截；关闭不取消工厂服务中的操作。显式首次打开语义保持原状。
 
@@ -362,7 +374,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/arena-editor-interactions-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/shared-menu-lifecycle-20261128/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 

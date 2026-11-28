@@ -52,15 +52,18 @@ final class SharedEcologyMenu implements Listener {
     public void onClick(InventoryClickEvent event) {
         if (!(event.getView().getTopInventory().getHolder() instanceof SharedHolder holder)) return;
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player) || !holder.playerId.equals(player.getUniqueId())
-                || holder.busy) return;
+        if (!(event.getWhoClicked() instanceof Player player) || !holder.playerId.equals(player.getUniqueId())) return;
         if (!player.hasPermission("stargenesis.ecosystem")) {
             player.closeInventory();
             return;
         }
-        if (!storageAvailable(player)) return;
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
+        if (slot == CLOSE_SLOT) {
+            player.closeInventory();
+            return;
+        }
+        if (holder.busy || !storageAvailable(player)) return;
         switch (holder.screen) {
             case GROUPS -> clickGroups(player, holder, slot);
             case GROUP -> clickGroup(player, holder, slot);
@@ -74,9 +77,7 @@ final class SharedEcologyMenu implements Listener {
     }
 
     private void clickGroups(Player player, SharedHolder holder, int slot) {
-        if (slot == CLOSE_SLOT) {
-            player.closeInventory();
-        } else if (slot == PREVIOUS_PAGE_SLOT && holder.page > 0) {
+        if (slot == PREVIOUS_PAGE_SLOT && holder.page > 0) {
             openGroups(player, holder.view, holder.page - 1);
         } else if (slot == NEXT_PAGE_SLOT && holder.page + 1 < pageCount(holder.view.groups().size(), GROUP_SLOTS)) {
             openGroups(player, holder.view, holder.page + 1);
@@ -97,9 +98,7 @@ final class SharedEcologyMenu implements Listener {
             refresh(player, null, holder.groupListPage, holder);
             return;
         }
-        if (slot == CLOSE_SLOT) {
-            player.closeInventory();
-        } else if (slot == BACK_SLOT) {
+        if (slot == BACK_SLOT) {
             refresh(player, null, holder.groupListPage, holder);
         } else if (slot == PREVIOUS_PAGE_SLOT && holder.page > 0) {
             openGroup(player, holder.view, group, holder.groupListPage, holder.page - 1);
@@ -130,9 +129,7 @@ final class SharedEcologyMenu implements Listener {
     }
 
     private void clickDisbandConfirmation(Player player, SharedHolder holder, int slot) {
-        if (slot == CLOSE_SLOT) {
-            player.closeInventory();
-        } else if (slot == BACK_SLOT) {
+        if (slot == BACK_SLOT) {
             refresh(player, holder.groupId, holder.groupListPage, holder);
         } else if (slot == 22) {
             executeAndRefresh(player, holder, new String[] {"disband", holder.groupId.toString()}, holder.groupId);
@@ -165,8 +162,11 @@ final class SharedEcologyMenu implements Listener {
     }
 
     private void refresh(Player player, UUID selectedGroupId, int groupListPage, SharedHolder expected) {
+        Inventory origin = expected == null ? player.getOpenInventory().getTopInventory() : expected.getInventory();
+        if (!isOpen(player, origin)) return;
+        if (expected != null) expected.busy = true;
         service.inspect(player.getUniqueId(), view -> onPlayer(player, () -> {
-            if (expected != null && !isOpen(player, expected)) return;
+            if (!isOpen(player, origin)) return;
             if (!player.hasPermission("stargenesis.ecosystem")) {
                 player.closeInventory();
                 return;
@@ -180,10 +180,8 @@ final class SharedEcologyMenu implements Listener {
             if (selected == null) openGroups(player, view, groupListPage);
             else openGroup(player, view, selected, groupListPage, 0);
         }), message -> onPlayer(player, () -> {
-            if (expected != null) {
-                if (!isOpen(player, expected)) return;
-                expected.busy = false;
-            }
+            if (!isOpen(player, origin)) return;
+            if (expected != null) expected.busy = false;
             player.sendMessage(Component.text(message));
         }));
     }
@@ -332,8 +330,8 @@ final class SharedEcologyMenu implements Listener {
                 .findFirst().orElse(null);
     }
 
-    private boolean isOpen(Player player, SharedHolder holder) {
-        return player.getOpenInventory().getTopInventory().getHolder() == holder;
+    private boolean isOpen(Player player, Inventory inventory) {
+        return player.getOpenInventory().getTopInventory() == inventory;
     }
 
     private void onPlayer(Player player, Runnable action) {

@@ -1,0 +1,136 @@
+{
+  "phase": "P5 shared ecology menu request lifecycle",
+  "date": "2026-11-28",
+  "base_commit": "b950babadf34614f44887ff0a9315f762645b6d2",
+  "source_files": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/SharedEcologyMenu.java"
+  ],
+  "changes": [
+    "Capture the originating Inventory for initial opens and subsequent refreshes; only apply success or rejection while that Inventory remains open.",
+    "Mark the current holder busy before navigation inspections, so repeated group selection, Back and cancel-disband clicks cannot submit additional work.",
+    "Skip post-command inspection when the originating menu has already been left, while still reporting the command result.",
+    "Handle permission checks and Close before the busy guard; pending service operations retain their original commit semantics."
+  ],
+  "preserved_contracts": [
+    "Membership and expected-tick validation, serialized shared service execution, bounded admission and the real 30-second queue expiration.",
+    "Durable save before publishing state. Failed current-holder navigation releases that holder for a direct retry; failed writes preserve the old group.",
+    "Closing a menu does not cancel or roll back a submitted step. Confirmed command outcomes are still sent to the player. Real settlement remains disabled."
+  ],
+  "artifacts": {
+    "java21": "b67194a56e22e2a2088282878a11f2d229928d8fbf16a406f540489759dba1f9",
+    "java25": "abbd8e61f6d6fc3ea68a9e5e2c485de6f64368801e4d44e4b93fbc741ac826a6"
+  },
+  "baseline_artifacts": {
+    "java21": "4991394b295de0104d1f202c0839b5b3c9d1775e88c5c861704c319d4f677d8b",
+    "java25": "ad79b50217836f80bd117de720f6bc19303c81b4b5666741a9935d8040b782d4"
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/SharedEcologyMenu$Screen.class",
+        "dev/stargenesis/paper/SharedEcologyMenu$SharedHolder.class",
+        "dev/stargenesis/paper/SharedEcologyMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/SharedEcologyMenu$Screen.class": true,
+        "dev/stargenesis/paper/SharedEcologyMenu$SharedHolder.class": true
+      }
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/SharedEcologyMenu$Screen.class",
+        "dev/stargenesis/paper/SharedEcologyMenu$SharedHolder.class",
+        "dev/stargenesis/paper/SharedEcologyMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/SharedEcologyMenu$Screen.class": true,
+        "dev/stargenesis/paper/SharedEcologyMenu$SharedHolder.class": true
+      }
+    }
+  },
+  "baseline_observation": {
+    "platform": "Java 21 Paper",
+    "checks": 35,
+    "failed_checks": [
+      "back_duplicate_click_does_not_schedule",
+      "back_locks_while_loading",
+      "cancel-disband_duplicate_click_does_not_schedule",
+      "cancel-disband_locks_while_loading",
+      "close_button_works_during_command",
+      "close_button_works_during_post_command_refresh",
+      "detached_close_does_not_schedule_unused_inspection",
+      "detached_switch_does_not_schedule_unused_inspection",
+      "initial_stale_permission_check_does_not_close_later_menu",
+      "initial_stale_rejection_does_not_send_retry",
+      "initial_success_does_not_replace_later_menu",
+      "select_duplicate_click_does_not_schedule",
+      "select_locks_while_loading"
+    ],
+    "lifecycle": "All checks completed; aggregate assertion failed with 13 demonstrated behavior failures. Owned server exited normally.",
+    "harness": "Baseline and both fixed runs use byte-identical script and diagnostic sources. No script correction or runtime rerun."
+  },
+  "validation": {
+    "junit_each_jdk": {
+      "tests": 1252,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 124
+    },
+    "new_java_tests": 0,
+    "python_tests": 32,
+    "module_boundaries": "passed",
+    "script_syntax": "passed",
+    "runtime_each_server": {
+      "java": 21,
+      "platforms": [
+        "Paper",
+        "Folia"
+      ],
+      "checks": 35,
+      "clients": 2,
+      "operators": 0,
+      "held_tasks": 12,
+      "real_expiration_checks": 2,
+      "normal_exits": 1,
+      "scope": "Console-only trusted diagnostic plugin wraps the shared ecology scheduler and holds up to four tasks. Releases use the original global scheduler, admission and real expiry. Ordinary client commands and menu clicks create and mutate the group. Permission revocation is diagnostic; write rejection uses POSIX chmod. No humans, machine power loss, restart or external acceptance."
+    },
+    "independently_decoded_groups": 33,
+    "independently_rehashed_ecologies": 33,
+    "final_tick_each_run": 5,
+    "conserved_matter_each_run": 227,
+    "conserved_energy_each_run": 124,
+    "recorded_processes_exited": 17,
+    "payload_files": 106
+  },
+  "request_count_observations": {
+    "cases": [
+      "select",
+      "back",
+      "cancel-disband",
+      "command-close",
+      "command-switch"
+    ],
+    "baseline_additional_requests_each": 1,
+    "fixed_additional_requests_each": 0,
+    "measurement": "Count accepted requests at the trusted scheduler wrapper. Three repeated navigation clicks and two detached post-command refreshes each stop scheduling one unused request. No latency/allocation claim."
+  },
+  "evidence": {
+    "inventory": "shared-menu-lifecycle-20261128/inventory.json",
+    "payload": "shared-menu-lifecycle-20261128/payload.tar.gz",
+    "audit_script": "shared-menu-lifecycle-20261128/audit_evidence.py",
+    "audit_result": "shared-menu-lifecycle-20261128-audit.json",
+    "portable_command": "python3 -B docs/evidence/p5/shared-menu-lifecycle-20261128/audit_evidence.py docs/evidence/p5/shared-menu-lifecycle-20261128",
+    "verified_from_cwd": "/"
+  },
+  "limitations": [
+    "Group IDs and seeds are generated by normal creation separately for each run. No cross-run byte-identity claim; record hashes, state invariants and within-run preservation are independently verified.",
+    "No latency, allocation, full-server performance, signing/mTLS, proxy/cluster, endurance, restart, machine power-loss or human acceptance.",
+    "This batch changes only the shared ecology menu. Factory initial-open semantics are not covered by these tests.",
+    "No push, tag, deployment or publication. Real settlement stays disabled; external resources and the fixed published P9 atomic API remain unavailable."
+  ]
+}
