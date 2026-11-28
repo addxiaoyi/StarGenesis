@@ -1,0 +1,150 @@
+{
+  "phase": "P2 assembly navigation and commit boundaries",
+  "date": "2026-11-28",
+  "base_commit": "19b92e4",
+  "source_files": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/BlueprintAssemblyMenu.java"
+  ],
+  "changes": [
+    "Handle layer navigation, informational/unused toolbar buttons, wrong-cell hints, completed-cell clicks and closing without reconstructing or persisting the assembly session. At a layer boundary, avoid unnecessary redraws.",
+    "Only correct placement and explicit restart submit a candidate checkpoint. Replace the live session and center the view only after persistence succeeds; preserve the original progress and view on failure."
+  ],
+  "preserved_contracts": [
+    "Existing blueprint authorization, deterministic assembly order, checkpoint format, and explicit reset when the saved blueprint changes.",
+    "Candidate progress remains private until persistence succeeds. No Minecraft world/inventory or real settlement is modified."
+  ],
+  "artifacts": {
+    "java21": "7961f09b7249ed7ac344c321eb8ee031e4ce1ae5132a305e47355a25bf81d369",
+    "java25": "a81e296c8ce25f85ee1c9f9494eb2611ee1925a2d767fbec549d583019ca5e7f"
+  },
+  "baseline_artifacts": {
+    "java21": "70154312ca30f71f92d22add0e182feb9423a4dfbb810b774ab14712e8b031b2",
+    "java25": "028d4553e47c3ae65f118c2b1d4698ff081aaf7a160a4d41c63fd6d6de32781c"
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/BlueprintAssemblyMenu$AssemblyHolder.class",
+        "dev/stargenesis/paper/BlueprintAssemblyMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/BlueprintAssemblyMenu$AssemblyHolder.class": true
+      }
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/BlueprintAssemblyMenu$AssemblyHolder.class",
+        "dev/stargenesis/paper/BlueprintAssemblyMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/BlueprintAssemblyMenu$AssemblyHolder.class": true
+      }
+    }
+  },
+  "baseline_observation": {
+    "platform": "Java 21 Paper",
+    "runtime_result": "baseline-paper-result.json",
+    "requirement_failed": "navigation_remains_available_when_storage_is_read_only",
+    "unchanged_content_replacements": 5,
+    "fault": "When the owned player-state directory was not writable, layer navigation emitted a storage error and reset the visible layer to the next component.",
+    "exit": "Owned server exited normally after recording the failure.",
+    "preparation_failure": "The first invocation pointed Mineflayer at the nonexistent uppercase /home/add/StarGenesis/.work/arena-e2e. It exited before creating a server process. The correct .work/arena-e2e path was used in a separately recorded invocation.",
+    "script_history": "The exact baseline script is retained as baseline-script.mjs. Final regression additionally records the complete before/after view for denied placement/restart and navigates off the target layer before denied restart."
+  },
+  "validation": {
+    "junit_each_jdk": {
+      "tests": 1252,
+      "suites": 124,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "new_java_tests": 0,
+    "python_tests": 32,
+    "module_boundaries": "passed",
+    "script_syntax": "passed",
+    "runtime_each_server": {
+      "java": 21,
+      "platforms": [
+        "Paper",
+        "Folia"
+      ],
+      "checks": 22,
+      "clients": 2,
+      "operators": 0,
+      "unchanged_view_actions": 82,
+      "denied_mutations": 2,
+      "owned_sigkill": 1,
+      "normal_exit": 1,
+      "coverage": [
+        "Read-only layer navigation, close, informational/unused buttons, wrong-coordinate hints, completed clicks, and reopening existing progress.",
+        "Both -16/+16 layer bounds and repeated boundary clicks.",
+        "Denied placement and restart keep checkpoint bytes, file metadata, and the complete view; retry succeeds.",
+        "Owned-process crash recovers confirmed progress and centers the next component.",
+        "Saved blueprint changes require explicit reset; the new shape can complete."
+      ]
+    },
+    "independent_audit": {
+      "passed": true,
+      "payload_files": 85,
+      "junit_per_jdk": 1252,
+      "python_tests": 32,
+      "runtime_checks_per_server": 22,
+      "unchanged_view_actions_per_server": 82,
+      "failed_mutations_per_server": 2,
+      "baseline_unnecessary_replacements": 5,
+      "player_records": 28,
+      "assembly_checkpoints": 20,
+      "verified_design_instances": 44,
+      "corresponding_current_player_records": 12
+    }
+  },
+  "performance_evidence": {
+    "kind": "Observed player-state file replacements, not timing or allocation benchmarks.",
+    "baseline_five_writable_view_actions": {
+      "content_changes": 0,
+      "file_replacements": 5
+    },
+    "current_each_server": {
+      "view_actions": 82,
+      "content_changes": 0,
+      "inode_changes": 0,
+      "mtime_changes": 0,
+      "ctime_changes": 0
+    },
+    "limit": "Functional fault injection and file observations on a shared host. This does not measure whole-server latency or satisfy dedicated-hardware performance acceptance."
+  },
+  "processes": {
+    "observed_utc": "2026-11-28T12:41:33.965155+00:00",
+    "pids": [
+      428807,
+      432915,
+      432923,
+      434539,
+      436753,
+      437780,
+      437781,
+      437782,
+      439308,
+      439316,
+      440056,
+      441049,
+      441061,
+      441895
+    ],
+    "live_recorded_pids": [],
+    "all_exited": true
+  },
+  "limitations": [
+    "Automated non-operator offline clients are not real-player acceptance; SIGKILL is not physical power-loss acceptance.",
+    "No new Node signing/mTLS suite, cross-server, etcd, full transport-matrix or long-duration measurements in this batch. Prior benchmark conclusions are not transferred to these artifact hashes.",
+    "Published StarCore atomic transfer API and external acceptance resources remain unavailable. Real settlement remains disabled. No push, tag, deployment, publication, or completion of all phases."
+  ],
+  "archive": "assembly-navigation-20261128/inventory.json",
+  "audit": "assembly-navigation-20261128-audit.json",
+  "audit_command": "python3 -B docs/evidence/p2/assembly-navigation-20261128/audit_evidence.py docs/evidence/p2/assembly-navigation-20261128"
+}

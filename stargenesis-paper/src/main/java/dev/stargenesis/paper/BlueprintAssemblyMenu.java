@@ -83,22 +83,52 @@ final class BlueprintAssemblyMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
-        BlueprintAssemblySession committed = holder.session;
+        if (slot == CLOSE) {
+            player.closeInventory();
+            return;
+        }
+        if (slot == LAYER_DOWN || slot == LAYER_UP) {
+            int layer = Math.clamp(holder.layer + (slot == LAYER_DOWN ? -1 : 1), -16, 16);
+            if (layer != holder.layer) {
+                holder.layer = layer;
+                inventory.setContents(render(holder));
+            }
+            return;
+        }
+        if (slot >= CELLS && slot != RESTART) return;
+        if (slot < CELLS) {
+            Blueprint.Component target = holder.session.nextComponent();
+            if (target == null) {
+                player.sendMessage(Component.text("蓝图装配已经完成。"));
+                return;
+            }
+            int x = holder.centerX + slot % WIDTH - WIDTH / 2;
+            int y = holder.centerY + slot / WIDTH - HEIGHT / 2;
+            if (target.x() != x || target.y() != y || target.z() != holder.layer) {
+                player.sendMessage(Component.text("下一组件位于 " + target.x() + ", " + target.y() + ", " + target.z()));
+                return;
+            }
+        }
         try {
-            holder.session = BlueprintAssemblySession.resume(player.getUniqueId(),
-                    committed.encodeCheckpoint(codec), codec, catalog, budget);
-            if (slot < CELLS) placeAt(player, holder, slot);
-            else activate(player, holder, slot);
-            persist(player, holder.session);
-            if (slot < CELLS && holder.session.placedCount() > committed.placedCount()) {
-                player.sendMessage(Component.text(holder.session.complete()
-                        ? "虚拟装配完成，共 " + holder.session.totalComponents() + " 个模块。"
-                        : "已装配 " + holder.session.placedCount() + "/" + holder.session.totalComponents() + "。"));
-            } else if (slot == RESTART) player.sendMessage(Component.text("已从蓝图核心重新开始虚拟装配。"));
+            BlueprintAssemblySession candidate;
+            if (slot == RESTART) {
+                Blueprint saved = editor.loadSaved(player);
+                if (saved == null) throw new IllegalStateException("No saved blueprint is available");
+                candidate = BlueprintAssemblySession.start(player.getUniqueId(), saved, catalog, budget);
+            } else {
+                candidate = BlueprintAssemblySession.resume(player.getUniqueId(),
+                        holder.session.encodeCheckpoint(codec), codec, catalog, budget);
+                candidate.placeNextAt(holder.centerX + slot % WIDTH - WIDTH / 2,
+                        holder.centerY + slot / WIDTH - HEIGHT / 2, holder.layer);
+            }
+            persist(player, candidate);
+            holder.session = candidate;
+            centerOnNext(holder);
+            player.sendMessage(Component.text(slot == RESTART ? "已从蓝图核心重新开始虚拟装配。"
+                    : candidate.complete() ? "虚拟装配完成，共 " + candidate.totalComponents() + " 个模块。"
+                    : "已装配 " + candidate.placedCount() + "/" + candidate.totalComponents() + "。"));
             inventory.setContents(render(holder));
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            holder.session = committed;
-            centerOnNext(holder);
             player.sendMessage(Component.text(PlayerStateStore.failureMessage("装配步骤未完成：", failure)));
             inventory.setContents(render(holder));
         }
@@ -126,33 +156,6 @@ final class BlueprintAssemblyMenu implements Listener {
         BlueprintAssemblySession created = BlueprintAssemblySession.start(player.getUniqueId(), saved, catalog, budget);
         persist(player, created);
         return created;
-    }
-
-    private void placeAt(Player player, AssemblyHolder holder, int slot) {
-        Blueprint.Component target = holder.session.nextComponent();
-        if (target == null) {
-            player.sendMessage(Component.text("蓝图装配已经完成。"));
-            return;
-        }
-        int x = holder.centerX + slot % WIDTH - WIDTH / 2;
-        int y = holder.centerY + slot / WIDTH - HEIGHT / 2;
-        if (target.x() != x || target.y() != y || target.z() != holder.layer) {
-            player.sendMessage(Component.text("下一组件位于 " + target.x() + ", " + target.y() + ", " + target.z()));
-            return;
-        }
-        holder.session.placeNextAt(x, y, holder.layer);
-        centerOnNext(holder);
-    }
-
-    private void activate(Player player, AssemblyHolder holder, int slot) {
-        if (slot == LAYER_DOWN) holder.layer = Math.max(-16, holder.layer - 1);
-        else if (slot == LAYER_UP) holder.layer = Math.min(16, holder.layer + 1);
-        else if (slot == RESTART) {
-            Blueprint saved = editor.loadSaved(player);
-            if (saved == null) throw new IllegalStateException("No saved blueprint is available");
-            holder.session = BlueprintAssemblySession.start(player.getUniqueId(), saved, catalog, budget);
-            centerOnNext(holder);
-        } else if (slot == CLOSE) player.closeInventory();
     }
 
     private static void centerOnNext(AssemblyHolder holder) {
