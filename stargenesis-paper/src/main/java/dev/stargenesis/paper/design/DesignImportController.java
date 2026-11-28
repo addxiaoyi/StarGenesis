@@ -12,23 +12,34 @@ import java.util.UUID;
 import java.util.ArrayList;
 import dev.stargenesis.api.design.DesignDocument;
 import dev.stargenesis.api.design.DesignId;
+import dev.stargenesis.design.DesignCodec;
+import dev.stargenesis.paper.blueprint.BlueprintStore;
 
 /** Player entry to an administrator-staged, trusted-key signed design import inbox. */
 public final class DesignImportController implements AutoCloseable {
     public static final String PERMISSION = "stargenesis.import";
+    static final String BLUEPRINT_PERMISSION = "stargenesis.blueprint";
     private static final int MAX_PAGES = DesignCommandOutput.pages(SignedDesignPackageStore.MAX_IMPORTS_PER_PLAYER);
-    private static final String USAGE = "/genesis design list [page] | install <packageName> | inspect <namespace:id> | result <uuid>";
+    private static final String USAGE = "/genesis design list [page] | install <packageName> | inspect <namespace:id> | clone-blueprint <source-id> <new-id> | result <uuid>";
     private static final String INVALID = "设计参数无效，请检查包名、完整设计 ID 和页码（1–" + MAX_PAGES + "）。";
     private final Access store;
     private final DesignCommandRuntime runtime;
+    private final SignedBlueprintImportService blueprints;
 
     public static DesignImportController open(Plugin plugin, Path dataDirectory) throws IOException {
         var store = new SignedDesignPackageStore(dataDirectory);
+        var blueprints = blueprintImports(dataDirectory, store);
         return new DesignImportController(access(store), DesignCommandRuntime.open(plugin,
-                dataDirectory.resolve(".import-commands"), PERMISSION, "/genesis design"));
+                dataDirectory.resolve(".import-commands"), PERMISSION, "/genesis design"), blueprints);
     }
     /** Synchronous adapter for offline callers; the plugin uses open. */
-    public DesignImportController(Path dataDirectory) throws IOException { this(new SignedDesignPackageStore(dataDirectory)); }
+    public DesignImportController(Path dataDirectory) throws IOException { this(dataDirectory, new SignedDesignPackageStore(dataDirectory)); }
+    private DesignImportController(Path dataDirectory, SignedDesignPackageStore store) throws IOException {
+        this(access(store), null, blueprintImports(dataDirectory, store));
+    }
+    private static SignedBlueprintImportService blueprintImports(Path dataDirectory, SignedDesignPackageStore store) throws IOException {
+        return new SignedBlueprintImportService(store, new BlueprintStore(dataDirectory.resolve("blueprints"), new DesignCodec()));
+    }
     DesignImportController(SignedDesignPackageStore store) { this(access(store)); }
     private static Access access(SignedDesignPackageStore store) {
         return new Access() {
@@ -39,7 +50,10 @@ public final class DesignImportController implements AutoCloseable {
     }
     DesignImportController(Access store) { this(store, null); }
     DesignImportController(Access store, DesignCommandRuntime runtime) {
-        this.store = Objects.requireNonNull(store); this.runtime = runtime;
+        this(store, runtime, null);
+    }
+    DesignImportController(Access store, DesignCommandRuntime runtime, SignedBlueprintImportService blueprints) {
+        this.store = Objects.requireNonNull(store); this.runtime = runtime; this.blueprints = blueprints;
     }
 
     public boolean handle(Player player, String[] args) {
@@ -85,6 +99,25 @@ public final class DesignImportController implements AutoCloseable {
                 });
                 return true;
             }
+            if (args.length == 3 && args[0].equalsIgnoreCase("clone-blueprint") && blueprints != null) {
+                if (!authorized(player, BLUEPRINT_PERMISSION)) {
+                    send(player, List.of("StarGenesis: permission denied (" + BLUEPRINT_PERMISSION + ")"));
+                    return true;
+                }
+                UUID owner = player.getUniqueId();
+                var sourceId = new DesignId(args[1]);
+                var targetId = new DesignId(args[2]);
+                if (sourceId.equals(targetId)) throw new IllegalArgumentException("Clone must use a new design ID");
+                Operation operation = () -> {
+                    var saved = blueprints.cloneBlueprint(owner, sourceId, targetId);
+                    return List.of("已保存私有蓝图 " + saved.metadata().id().value() + " · hash=" + saved.metadata().hash(),
+                            "编辑：/genesis blueprint open " + saved.metadata().id().value());
+                };
+                if (runtime == null) {
+                    if (authorized(player, PERMISSION) && authorized(player, BLUEPRINT_PERMISSION)) send(player, perform(operation));
+                } else send(player, runtime.submit(player, BLUEPRINT_PERMISSION, () -> perform(operation)));
+                return true;
+            }
         } catch (IllegalArgumentException invalid) { send(player, List.of(INVALID)); return true; }
         send(player, List.of(USAGE, "只能导入管理员暂存且由受信 Ed25519 公钥验证的签名设计。"));
         return true;
@@ -128,6 +161,7 @@ public final class DesignImportController implements AutoCloseable {
         if (args.length == 1) {
             var options = new ArrayList<String>();
             if (canImport) options.addAll(runtime == null ? List.of("list", "install", "inspect") : List.of("list", "install", "inspect", "result"));
+            if (canImport && blueprints != null && authorized(sender, BLUEPRINT_PERMISSION)) options.add("clone-blueprint");
             if (authorized(sender, PublisherTrustController.PERMISSION)) options.add("publishers");
             return DesignCommandOutput.complete(options, args[0]);
         }

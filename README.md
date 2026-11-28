@@ -268,13 +268,15 @@ P8 已把公开 ArenaRuleset 接入双队领地比赛。两队各邀请至少两
 
 P9 settlement saga 已定义显式授权 permit、credits/item 双腿、稳定幂等 operation key 查询、补偿退款和不确定结果的人工复核状态。Paper 在同一 saga 的排他锁内完成查询、授权、外部调用及状态保存，防止并发过期恢复与尚未返回的付款/交付冲突；revision 继续防覆盖。新写入固定原请求和 permit，拒绝跳过交易步骤或重开终局；同请求的重复 begin 在过期后仍可返回已存状态，但不能创建新交易。真实文件写盘失败后仍先查询外部幂等结果，再恢复或退款。接入要求和本地跨进程锁验证命令见 `docs/SETTLEMENT_PROVIDER_CONTRACT.md`。当前 StarCore 公开转账没有外部幂等键，TransactionFabric 不执行钱包/物品副作用，所以没有注册真实结算 adapter，生产扣款与物品交付继续关闭。
 
-旧v1/v2结算记录可通过代码级`SettlementBindingMigrationCoordinator`显式迁移：独立策略须认证原文件哈希、完整交易与原始资产权威/幂等历史的关联，仓库原子保存schema-v4绑定和审计，保留原状态、revision、permit及全部复核历史。该API没有默认授权策略或玩家迁移命令，真实可信证据仍待接入；64 KiB预算不足时拒绝，旧版本不能读取v4。详见[旧档绑定迁移合同](docs/SETTLEMENT_PROVIDER_CONTRACT.md#显式旧档绑定迁移-api)。
+旧v1/v2结算记录可通过`SettlementBindingMigrationCoordinator`及默认关闭的玩家`migrate`命令显式迁移：独立策略须认证原文件哈希、完整交易与原始资产权威/幂等历史的关联，仓库原子保存schema-v4绑定和审计，保留原状态、revision、permit及全部复核历史。迁移需要独立权限和指定外部策略，没有默认授权策略；64 KiB预算不足时拒绝，旧版本不能读取v4。详见[旧档绑定迁移合同](docs/SETTLEMENT_PROVIDER_CONTRACT.md#显式旧档绑定迁移-api)及[迁移命令](docs/SETTLEMENT_MIGRATION_COMMANDS.md)。
 
 管理员可用 `/genesis settlement inspect <saga-uuid>` 查看已保存的结算快照，`reviews <saga-uuid> [page]`分页查看审核历史，`review <saga-uuid> <review-uuid>`查看单条证据。权限为`stargenesis.settlement.inspect`（默认OP）；数据来自`plugins/StarGenesis/settlements`，后台读取，不查询或变更外部资产。玩家/本地控制台稍后接收结果；RCON及其他调用者再次执行同一命令领取结果。最多32项在途查询，10秒过期，每行返回前重新检查权限。旧档缺少原始绑定时明确显示`UNBOUND_LEGACY`，不会采用当前provider补认。命令与测试范围见[结算诊断合同](docs/SETTLEMENT_PROVIDER_CONTRACT.md#已保存记录的诊断命令)。
 
 管理员还可用 `/genesis settlement migration <saga-uuid>` 查看已保存的旧档绑定迁移审计，包括原文件哈希、迁移前状态、审核员及授权证据；`inspect`会显示已有迁移编号。此命令复用只读诊断权限、后台worker和逐行权限检查，查询结果不重验当前迁移策略，也不会执行迁移。
 
 复核协议持续核验原审核授权，撤权或证据替换时保留原状态与历史。Paper玩家权限策略检查身份、会话和区域线程，`stargenesis.settlement.review`默认false。后台复核服务已接插件启停和默认关闭的`reconcile`命令，显式选择提供方后只查询三项外部历史、保存复核记录，不能执行扣款、交付或退款。请求/结果受32项总量和每玩家8项限制；结果绑定原连接，玩家用`reconcile-result`领取，重复领取不重复操作。`reconcile-cancel`请求取消且保留真实提交结果；30秒开始期限覆盖排队/锁等待，取消任务实际离开队列前仍占额度。配置、完整参数、历史重试和provider注册失效规则见[复核命令](docs/SETTLEMENT_REVIEW_COMMANDS.md)。真实provider与实际故障验收仍待完成，查看诊断不会取得审核权，真实资产执行保持关闭。
+
+默认关闭的玩家结算执行入口已提供`begin/advance`，要求独立执行权限、精确指定的资产provider和交易策略。每次推进携带revision，历史恢复保留原请求、permit和绑定；没有内置真实资产provider或交易策略，详见[结算执行命令](docs/SETTLEMENT_EXECUTION_COMMANDS.md)。
 
 P10 signed design import 使用 Ed25519 envelope。管理员先把 publisher 的 X.509 PEM 公钥暂存到 `publisher-inbox`，再用 OP 命令显式加入信任列表；签名包放入固定 inbox，玩家导入到自己的私有目录：
 
@@ -291,6 +293,8 @@ plugins/StarGenesis/design-inbox/starter_pack.json
 ```
 
 导入会校验 keyId 信任、签名、design SHA-256 和 schema version，不自动执行或迁移内容。没有管理员配置的受信公钥时不会接受任何包。签名不自动授予 Arena 发布、资产或世界修改权限。
+
+蓝图可用 `/genesis design clone-blueprint <source-id> <new-id>` 显式复制到自己的私有编辑库，之后用 `blueprint open <new-id>` 编辑。命令同时要求导入和蓝图权限，重验签名、当前信任与来源的读取/克隆许可，保留签署方及原设计哈希等来源信息；原依赖声明保留，不自动解析或执行。新建会遵守蓝图库额度并拒绝覆盖已有目标，不改动当前编辑会话。已验证来源与目的保存之间没有原子撤销租约，完成副本作为独立蓝图保留，详见[签名蓝图克隆](docs/SIGNED_BLUEPRINT_CLONING.md)。
 
 两个`list [page]`命令默认显示第1页，每页最多8条，显示总页数及下一页命令。页码从1开始，不接受前导零、小数或额外参数；公钥列表支持旧库的516页上限，个人库最多8页。每页最多10行、每行最多512个Unicode字符；存档中的格式控制字符会替换为普通空格，原始文件保持不变。每行发送前重新检查对应权限，读取期间或回复中途撤权会停止输出；补全仅返回当前权限允许的固定命令及前8页建议，不枚举公钥或个人设计。
 

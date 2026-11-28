@@ -39,6 +39,107 @@ import static org.junit.jupiter.api.Assertions.*;
 class DesignCommandRuntimeTest {
     @TempDir Path directory;
 
+    @Test void signedCloneRunsOnWorkerAndPollingReturnsTheSavedOutcomeWithoutAnotherCopy() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "design-a");
+            f.manual = true;
+            String[] args = {"clone-blueprint", "player:design-a", "player:copy"};
+            String token = f.playerCommand(args);
+            args[1] = "player:missing"; args[2] = "player:changed";
+            assertEquals(0, f.operations.get());
+            f.fire(f.next()); f.idle(); f.fire(f.next());
+            assertEquals(1, f.operations.get());
+            assertEquals("player:copy", f.blueprints.list(OWNER).getFirst().metadata().id().value());
+            assertTrue(f.blueprints.list(OTHER).isEmpty());
+            var before = savedData(directory);
+            assertTrue(f.pollPlayer(token).getFirst().contains("已保存私有蓝图"));
+            f.pollPlayer(token);
+            assertEquals(before, savedData(directory));
+            assertEquals(1, f.operations.get());
+        }
+    }
+
+    @Test void cloneAdmissionChecksBlueprintPermissionAndConsumesNoReceiptWhenDenied() throws Exception {
+        try (var f = new Fixture(directory, true, 1, Duration.ofSeconds(5), System::nanoTime)) {
+            f.importStore.install(OWNER, "design-a");
+            f.onRegion(() -> f.blueprintAllowed = false);
+            assertEquals("", f.playerCommand("clone-blueprint", "player:design-a", "player:copy"));
+            assertEquals(0, f.operations.get());
+            assertTrue(f.onRegion(() -> f.runtime.submit(f.player, DesignImportController.BLUEPRINT_PERMISSION, () -> List.of("unused"))).isEmpty());
+            f.onRegion(() -> f.blueprintAllowed = true);
+            assertFalse(f.playerCommand("clone-blueprint", "player:design-a", "player:copy").isEmpty());
+            f.idle();
+            assertEquals(1, f.blueprints.list(OWNER).size());
+        }
+    }
+
+    @Test void queuedCloneCannotEnterStorageAfterEitherPermissionIsWithdrawn() throws Exception {
+        for (boolean withdrawBlueprint : List.of(false, true)) {
+            try (var f = new Fixture(directory.resolve(Boolean.toString(withdrawBlueprint)), true)) {
+                f.importStore.install(OWNER, "design-a");
+                f.manual = true;
+                String token = f.playerCommand("clone-blueprint", "player:design-a", "player:copy");
+                var check = f.next();
+                f.onRegion(() -> { if (withdrawBlueprint) f.blueprintAllowed = false; else f.allowed = false; });
+                f.fire(check); f.idle();
+                assertEquals(0, f.operations.get());
+                assertTrue(f.blueprints.list(OWNER).isEmpty());
+                f.onRegion(() -> f.allowed = true);
+                assertTrue(f.pollPlayer(token).getFirst().contains("尚未开始"));
+            }
+        }
+    }
+
+    @Test void publisherRevokedWhileCloneIsQueuedIsRejectedByTheActualStore() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "design-a"); f.manual = true;
+            String token = f.playerCommand("clone-blueprint", "player:design-a", "player:copy");
+            var check = f.next(); f.trustStore.revoke(KEY, "revoked while queued");
+            f.fire(check); f.idle();
+            assertEquals(1, f.operations.get());
+            assertTrue(f.blueprints.list(OWNER).isEmpty());
+            assertTrue(f.pollPlayer(token).getFirst().contains("未确认完成"));
+        }
+    }
+
+    @Test void blueprintPermissionWithdrawalInsideStorageKeepsCommittedResultUnderImportPermission() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "design-a"); f.manual = true;
+            String token = f.playerCommand("clone-blueprint", "player:design-a", "player:copy");
+            f.beforeStorage = () -> f.onRegion(() -> f.blueprintAllowed = false);
+            f.fire(f.next()); f.idle();
+            assertEquals(1, f.blueprints.list(OWNER).size());
+            // Editor permission gates the operation; the existing import permission owns its receipt.
+            assertTrue(f.pollPlayer(token).getFirst().contains("已保存私有蓝图"));
+            f.onRegion(() -> f.allowed = false);
+            assertTrue(f.pollPlayer(token).isEmpty());
+            assertEquals(1, f.operations.get());
+        }
+    }
+
+    @Test void cloneSourceAndReceiptStayBoundToTheOriginalPlayerConnection() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "design-a"); f.manual = true;
+            String token = f.playerCommand("clone-blueprint", "player:design-a", "player:copy");
+            var check = f.next(); f.onRegion(() -> f.player = f.newPlayer());
+            f.fire(check); f.idle();
+            assertEquals(0, f.operations.get());
+            assertTrue(f.blueprints.list(OWNER).isEmpty());
+            assertTrue(f.pollPlayer(token).getFirst().contains("不属于"));
+        }
+    }
+
+    @Test void additionalOperationPermissionAlsoAppliesToExplicitRconConfirmation() throws Exception {
+        try (var f = new Fixture(directory, false)) {
+            String queued = f.onGlobal(() -> f.runtime.submit(f.remote, DesignImportController.BLUEPRINT_PERMISSION,
+                    () -> { f.operations.incrementAndGet(); return List.of("unexpected"); })).getFirst();
+            String token = queued.substring(queued.lastIndexOf(' ') + 1);
+            f.onGlobal(() -> f.blueprintAllowed = false);
+            until(() -> f.pollRemote(f.remote, token).getFirst().contains("尚未开始"));
+            assertEquals(0, f.operations.get());
+        }
+    }
+
     @Test void actualInstallRunsOffRegionAndCapturedArgumentsAndOwnerRemainStable() throws Exception {
         try (var f = new Fixture(directory, true)) {
             var entered = new CountDownLatch(1);
@@ -629,7 +730,7 @@ class DesignCommandRuntimeTest {
         private final List<Callback> callbacks = new CopyOnWriteArrayList<>();
         private final BlockingQueue<Callback> pending = new LinkedBlockingQueue<>();
         private final AtomicInteger operations = new AtomicInteger();
-        private volatile boolean enabled = true, online = true, allowed = true, sameServer = true, manual, failSend;
+        private volatile boolean enabled = true, online = true, allowed = true, blueprintAllowed = true, sameServer = true, manual, failSend;
         private volatile String scheduleMode = "normal";
         private volatile Runnable beforeStorage = () -> { }, afterStorage = () -> { }, onSend = () -> { };
         private volatile IOException storageFailure;
@@ -641,6 +742,7 @@ class DesignCommandRuntimeTest {
         private final Plugin plugin;
         private final EntityScheduler entityScheduler;
         private final SignedDesignPackageStore importStore;
+        private final dev.stargenesis.paper.blueprint.BlueprintStore blueprints;
         private final PublisherKeyStore trustStore;
         private final Path leasePath;
         private final PersistentWorker worker;
@@ -682,6 +784,7 @@ class DesignCommandRuntimeTest {
             Files.createDirectories(directory.resolve("publisher-inbox"));
             Files.writeString(directory.resolve("publisher-inbox/incoming.pub"), pem(keys));
             importStore = new SignedDesignPackageStore(directory);
+            blueprints = new dev.stargenesis.paper.blueprint.BlueprintStore(directory.resolve("blueprints"), new dev.stargenesis.design.DesignCodec());
             trustStore = new PublisherKeyStore(directory.resolve("trusted-publishers"));
             leasePath = directory.resolve(importing ? ".import-commands" : ".publisher-commands");
             worker = PersistentWorker.commands("test-design-command-worker", leasePath, capacity);
@@ -695,7 +798,8 @@ class DesignCommandRuntimeTest {
                 public SignedDesignPackageStore.Imported install(UUID owner, String alias) throws IOException {
                     storage(); var result = importStore.install(owner, alias); afterStorage.run(); return result;
                 }
-            }, runtime);
+            }, runtime, new SignedBlueprintImportService((owner, id) -> { storage(); return importStore.loadVerified(owner, id); },
+                    copy -> { var saved = blueprints.save(copy.metadata().author(), copy, ""); afterStorage.run(); return saved; }));
             publishers = new PublisherTrustController(new PublisherTrustController.Access() {
                 public List<PublisherKeyStore.PublisherEntry> listEntries() throws IOException { storage(); return trustStore.listEntries(); }
                 public PublisherKeyStore.PublisherEntry addFromInbox(String key, String alias) throws IOException { storage(); return trustStore.addFromInbox(key, alias); }
@@ -747,7 +851,10 @@ class DesignCommandRuntimeTest {
         }
         private Object senderCall(String method, Object[] args) {
             return switch (method) {
-                case "hasPermission" -> { assertTrue(List.of(DesignImportController.PERMISSION, PublisherTrustController.PERMISSION).contains(args[0])); yield allowed; }
+                case "hasPermission" -> {
+                    assertTrue(List.of(DesignImportController.PERMISSION, PublisherTrustController.PERMISSION, DesignImportController.BLUEPRINT_PERMISSION).contains(args[0]));
+                    yield DesignImportController.BLUEPRINT_PERMISSION.equals(args[0]) ? blueprintAllowed : allowed;
+                }
                 case "sendMessage" -> {
                     if (failSend) throw new IllegalStateException("Closed response buffer");
                     messages.add((String) args[0]); onSend.run(); yield null;

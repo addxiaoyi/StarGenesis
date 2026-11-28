@@ -106,14 +106,19 @@ final class DesignCommandRuntime {
     }
 
     List<String> submit(CommandSender sender, Supplier<List<String>> operation) {
+        return submit(sender, null, operation);
+    }
+
+    /** Additional permission gates admission and entry to storage; receipts retain the base permission. */
+    List<String> submit(CommandSender sender, String operationPermission, Supplier<List<String>> operation) {
         Objects.requireNonNull(operation);
-        if (!authorized(sender)) return List.of();
+        if (!authorized(sender) || operationPermission != null && !authorized(sender, operationPermission)) return List.of();
         expire();
         Target target;
         try { target = target(sender); }
         catch (RuntimeException | LinkageError unavailable) { return List.of(BUSY); }
-        if (!authorized(sender)) return List.of();
-        var job = new Job(target, operation);
+        if (!authorized(sender) || operationPermission != null && !authorized(sender, operationPermission)) return List.of();
+        var job = new Job(target, operationPermission, operation);
         synchronized (admission) {
             if (closed || jobs.size() >= capacity) return List.of(BUSY);
             int callerLimit = Math.min(capacity, MAX_RECEIPTS_PER_CALLER);
@@ -147,7 +152,8 @@ final class DesignCommandRuntime {
         if (!authorized(sender)) return List.of();
         if (job.target == null) {
             var check = job.waiting.get();
-            if (check != null) check.grant(() -> authorized(sender));
+            if (check != null) check.grant(() -> authorized(sender)
+                    && (job.operationPermission == null || authorized(sender, job.operationPermission)));
         }
         var result = job.result;
         return result == null ? List.of(PENDING) : result;
@@ -182,7 +188,11 @@ final class DesignCommandRuntime {
         private Target(CommandSender sender, Bucket bucket) { this.sender = sender; this.bucket = bucket; }
         abstract boolean context();
         abstract ScheduledTask schedule(Runnable action, Runnable retired);
-        boolean authorized() { return context() && sender.hasPermission(permission) && context(); }
+        boolean authorized() { return authorized(null); }
+        boolean authorized(String operationPermission) {
+            return context() && sender.hasPermission(permission)
+                    && (operationPermission == null || sender.hasPermission(operationPermission)) && context();
+        }
     }
 
     private enum Origin { PLAYER, CONSOLE, RCON }
@@ -218,6 +228,7 @@ final class DesignCommandRuntime {
         private final long submittedAt = clock.getAsLong();
         private final Target target;
         private final Bucket bucket;
+        private final String operationPermission;
         private Supplier<List<String>> operation;
         private final AtomicReference<Check> waiting = new AtomicReference<>();
         private final AtomicReference<ScheduledTask> response = new AtomicReference<>();
@@ -225,8 +236,8 @@ final class DesignCommandRuntime {
         private volatile boolean started, finished;
         private volatile List<String> result;
         private long completedAt;
-        private Job(Target target, Supplier<List<String>> operation) {
-            this.target = target; this.operation = operation;
+        private Job(Target target, String operationPermission, Supplier<List<String>> operation) {
+            this.target = target; this.operationPermission = operationPermission; this.operation = operation;
             bucket = target == null ? new Bucket(Origin.RCON, null) : target.bucket;
         }
         private long remaining() { return queueNanos - (clock.getAsLong() - submittedAt); }
@@ -261,7 +272,7 @@ final class DesignCommandRuntime {
             try {
                 if (!ready()) return false;
                 if (target != null) {
-                    var task = target.schedule(() -> check.grant(target::authorized), check::retire);
+                    var task = target.schedule(() -> check.grant(() -> target.authorized(operationPermission)), check::retire);
                     if (task == null) return false;
                     check.task.set(task);
                     if (check.retired.get() || !ready()) { cancel(task); return false; }

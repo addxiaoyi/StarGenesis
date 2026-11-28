@@ -13,6 +13,78 @@ class DesignImportControllerTest {
     @TempDir Path root;
     private final Sender sender = new Sender();
 
+    @Test void signedCloneCommandCreatesAnEditorDocumentWithoutOpeningOrReplacingAWorkspace() throws Exception {
+        imports(root, 1);
+        var controller = new DesignImportController(root);
+        controller.handle(sender.player, new String[]{"clone-blueprint", "player:design-00", "player:copy"});
+        var blueprints = new dev.stargenesis.paper.blueprint.BlueprintStore(root.resolve("blueprints"), new dev.stargenesis.design.DesignCodec());
+        var saved = blueprints.load(OWNER, new dev.stargenesis.api.design.DesignId("player:copy")).orElseThrow();
+        assertEquals(OWNER, saved.metadata().author());
+        assertTrue(sender.messages.getFirst().contains("已保存私有蓝图 player:copy"));
+        assertEquals("编辑：/genesis blueprint open player:copy", sender.messages.getLast());
+        assertTrue(controller.complete(sender.player, new String[]{"clone"}).contains("clone-blueprint"));
+    }
+
+    @Test void signedCloneRequiresBothImportAndBlueprintPermissionsBeforeReadingTheSource() throws Exception {
+        var access = new ImportAccess(null);
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+        var service = new SignedBlueprintImportService((owner, id) -> { reads.incrementAndGet(); throw new IOException("Must not read"); },
+                copy -> { fail("Must not save"); return null; });
+        var controller = new DesignImportController(access, null, service);
+        sender.blueprints = false;
+        controller.handle(sender.player, new String[]{"clone-blueprint", "player:source", "player:copy"});
+        assertTrue(sender.messages.getLast().contains("stargenesis.blueprint"));
+        assertTrue(controller.complete(sender.player, new String[]{"clone"}).isEmpty());
+        sender.blueprints = true; sender.imports = false;
+        controller.handle(sender.player, new String[]{"clone-blueprint", "player:source", "player:copy"});
+        assertTrue(sender.messages.getLast().contains("stargenesis.import"));
+        assertTrue(controller.complete(sender.player, new String[]{"clone"}).isEmpty());
+        assertEquals(0, reads.get());
+        assertEquals(0, access.calls());
+    }
+
+    @Test void malformedCloneArgumentsNeverReachImportStorage() {
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+        var service = new SignedBlueprintImportService((owner, id) -> { reads.incrementAndGet(); throw new IOException("Must not read"); },
+                copy -> { fail("Must not save"); return null; });
+        var controller = new DesignImportController(new ImportAccess(null), null, service);
+        for (var args : List.of(new String[]{"clone-blueprint"}, new String[]{"clone-blueprint", "player:source"},
+                new String[]{"clone-blueprint", "../source", "player:copy"},
+                new String[]{"clone-blueprint", "player:source", "../copy"},
+                new String[]{"clone-blueprint", "player:source", "player:source"},
+                new String[]{"clone-blueprint", "player:source", "player:copy", OTHER.toString()}))
+            controller.handle(sender.player, args);
+        assertEquals(0, reads.get());
+        assertTrue(controller.complete(sender.console, new String[]{"clone"}).isEmpty());
+        assertTrue(controller.complete(sender.player, new String[]{"clone-blueprint", ""}).isEmpty());
+    }
+
+    @Test void cloneFailureDoesNotLeakPathsOrSignedPayloads() {
+        var service = new SignedBlueprintImportService((owner, id) -> { throw new IOException("C:/private/secret signed payload"); },
+                copy -> { fail("Must not save"); return null; });
+        new DesignImportController(new ImportAccess(null), null, service).handle(sender.player,
+                new String[]{"clone-blueprint", "player:source", "player:copy"});
+        assertEquals(1, sender.messages.size());
+        assertFalse(sender.messages.getFirst().contains("secret"));
+        assertFalse(sender.messages.getFirst().contains("payload"));
+        safeLines(sender.messages);
+    }
+
+    @Test void failedCloneReplyDoesNotRepeatOrOverwriteTheSavedDocument() throws Exception {
+        imports(root, 1);
+        var controller = new DesignImportController(root);
+        sender.failSend = true;
+        controller.handle(sender.player, new String[]{"clone-blueprint", "player:design-00", "player:copy"});
+        assertEquals(1, sender.sendCalls);
+        var blueprints = new dev.stargenesis.paper.blueprint.BlueprintStore(root.resolve("blueprints"), new dev.stargenesis.design.DesignCodec());
+        assertEquals(1, blueprints.list(OWNER).size());
+        var before = savedData(root);
+        sender.failSend = false;
+        controller.handle(sender.player, new String[]{"clone-blueprint", "player:design-00", "player:copy"});
+        assertEquals(before, savedData(root));
+        assertFalse(sender.messages.getLast().contains("已保存"));
+    }
+
     @Test void defaultListIsBoundedToEightEntries() throws Exception {
         var controller = new DesignImportController(imports(root, 19));
         controller.handle(sender.player, new String[]{"list"});

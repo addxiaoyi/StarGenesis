@@ -1,6 +1,6 @@
 # 签名设计命令后台执行
 
-插件通过 `DesignImportController.open` 和 `PublisherTrustController.open` 打开两个串行存储 worker。`design list/inspect/install` 和 `design publishers list/add/revoke/migrate-history` 的文件枚举、JSON 解析、验签、目录锁等待及写入均在 worker 上执行。玩家命令入口只校验参数、获取当前 UUID 并提交不可变参数；补全只提供固定子命令/页码，不枚举文件或结果编号。启动时打开目录和仓库仍同步完成。
+插件通过 `DesignImportController.open` 和 `PublisherTrustController.open` 打开两个串行存储 worker。`design list/inspect/install/clone-blueprint` 和 `design publishers list/add/revoke/migrate-history` 的文件枚举、JSON 解析、验签、目录锁等待及写入均在 worker 上执行。玩家命令入口只校验参数、获取当前 UUID 并提交不可变参数；补全只提供固定子命令/页码，不枚举文件或结果编号。启动时打开目录和仓库仍同步完成。
 
 每个 worker 最多保留32个请求，包括排队、正在执行、待自动回复以及已经完成但可领取的结果。同一玩家UUID最多占8项，重连不能重置额度；本地控制台独占一个8项额度，全部RCON调用共享另一个8项额度，更换sender对象不能新增额度。准入检查与占槽在同一临界区完成。未进入存储的请求最多排队30秒，执行前权限等待最多5秒；完成或取消的结果保留60秒，领取和自动回复不会提前释放额度，过期清理在后续提交/领取时执行。正在存储的操作持续占槽，不能因排队期限或结果保留时间而被移除。每个结果最多10行，每行清理格式控制字符并限制512个Unicode字符。命令参数累计最多1024个UTF-16字符，防止队列保留无界输入。
 
@@ -24,6 +24,8 @@ RCON每次命令的响应缓冲只在当次调用中使用，不保留旧sender�
 ## 授权、关闭和验证边界
 
 玩家权限在所属EntityScheduler执行前复核，核对在线状态、原连接、服务器实例及区域线程；控制台使用GlobalRegionScheduler。每条自动/领取回复前再次检查权限和当前上下文。拒绝、空调度结果、退役、重复/迟到回调、权限等待超时与插件停用均不能让排队请求进入存储。
+
+`clone-blueprint` 在提交和执行前同时要求导入与蓝图权限；其结果仍归属原导入权限。签名来源和克隆许可在worker读取时验证，目标按新建规则保存，命令不会打开或替换编辑会话。目标已存在时重试拒绝覆盖；具体许可、来源与撤销边界见 [签名蓝图克隆](SIGNED_BLUEPRINT_CLONING.md)。
 
 权限检查是进入存储前的快照，并非覆盖目录锁等待/文件提交的原子授权lease。请求已经进入存储后可能在撤权或关闭期间完成写入；系统保留其实际结果，不宣称已回滚，也不自动重做。信任撤销仍按仓库每次读取的验证规则执行，领取历史成功结果不会重新授权已撤销的包。
 

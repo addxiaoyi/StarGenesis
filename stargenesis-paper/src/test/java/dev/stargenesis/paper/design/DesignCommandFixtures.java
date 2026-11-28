@@ -33,7 +33,7 @@ final class DesignCommandFixtures {
 
     static final class Sender {
         final List<String> messages = new ArrayList<>();
-        boolean imports = true, publishers = true, failPermission, failSend;
+        boolean imports = true, publishers = true, blueprints = true, failPermission, failSend;
         int sendCalls;
         UUID owner = OWNER;
         Runnable afterMessage = () -> { };
@@ -49,6 +49,7 @@ final class DesignCommandFixtures {
                         yield switch ((String) args[0]) {
                             case "stargenesis.import" -> imports;
                             case "stargenesis.publishers" -> publishers;
+                            case "stargenesis.blueprint" -> blueprints;
                             default -> throw new AssertionError("Unexpected permission: " + args[0]);
                         };
                     }

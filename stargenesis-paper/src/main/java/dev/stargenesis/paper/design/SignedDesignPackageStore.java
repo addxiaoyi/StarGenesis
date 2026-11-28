@@ -123,6 +123,11 @@ public final class SignedDesignPackageStore {
     }
 
     public DesignDocument load(UUID owner, DesignId id) throws IOException {
+        return loadVerified(owner, id).document();
+    }
+
+    /** One immutable envelope snapshot, reverified against current publisher trust under the import lock. */
+    public SignedDesignCodec.ImportedDesign loadVerified(UUID owner, DesignId id) throws IOException {
         return directoryLock.execute(() -> {
             Path file = path(owner, id);
             Imported saved = read(file);
@@ -130,7 +135,7 @@ public final class SignedDesignPackageStore {
         });
     }
 
-    private DesignDocument verifyAgain(UUID owner, Path file, Imported saved) throws IOException {
+    private SignedDesignCodec.ImportedDesign verifyAgain(UUID owner, Path file, Imported saved) throws IOException {
         if (saved == null || saved.schemaVersion() != 1)
             throw new IOException("Unsupported imported design schema");
         try {
@@ -143,7 +148,7 @@ public final class SignedDesignPackageStore {
                 throw new IOException("Imported design manifest does not match its signed document");
             if (!path(owner, saved.id()).equals(file))
                 throw new IOException("Imported design path does not match its signed identity");
-            return verified.document();
+            return verified;
         } catch (DesignValidationException invalid) { throw new IOException("Imported signature or trust root is invalid", invalid); }
     }
 
