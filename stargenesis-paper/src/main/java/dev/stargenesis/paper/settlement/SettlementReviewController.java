@@ -24,8 +24,8 @@ public final class SettlementReviewController implements AutoCloseable {
     public static final String PERMISSION = PlayerSettlementReviewAuthorizer.PERMISSION;
     private static final int CAPACITY = 32, PER_PLAYER = 8;
     private static final long RETENTION_NANOS = Duration.ofSeconds(60).toNanos();
-    private static final List<String> COMMANDS = List.of("review-status", "reconcile", "reconcile-result");
-    private static final String USAGE = "/genesis settlement reconcile <saga-uuid> <review-uuid> <revision> <logical-tick> <case> | reconcile-result <receipt-uuid> | review-status";
+    private static final List<String> COMMANDS = List.of("review-status", "reconcile", "reconcile-result", "reconcile-cancel");
+    private static final String USAGE = "/genesis settlement reconcile <saga-uuid> <review-uuid> <revision> <logical-tick> <case> | reconcile-result <receipt-uuid> | reconcile-cancel <receipt-uuid> | review-status";
     private static final String UNKNOWN = "复核结果编号无效、已过期或不属于当前连接。";
     private static final String FAILED = "复核未确认完成；请查看已保存的审核记录，重试时保留原审核 ID 和请求参数。";
     private final Plugin plugin;
@@ -99,6 +99,8 @@ public final class SettlementReviewController implements AutoCloseable {
                 send(player, List.of("结算复核入口已启用；仅查询外部历史并保存复核记录，真实资产执行仍关闭。"));
             } else if (action.equals("reconcile-result") && args.length == 2) {
                 send(player, poll(player, uuid(args[1])));
+            } else if (action.equals("reconcile-cancel") && args.length == 2) {
+                send(player, cancel(player, uuid(args[1])));
             } else if (action.equals("reconcile") && args.length >= 6) {
                 UUID owner = player.getUniqueId();
                 var request = new SettlementReviewRequest(uuid(args[2]), uuid(args[1]), owner,
@@ -124,7 +126,8 @@ public final class SettlementReviewController implements AutoCloseable {
             receipts.put(receipt.id, receipt);
         }
         try {
-            var submitted = service.submit(player, request, tick);
+            var submitted = service.submit(player, request, tick, clock);
+            synchronized (admission) { receipt.submission = submitted; }
             submitted.result().whenComplete((review, failure) -> {
                 synchronized (admission) {
                     receipt.lines = failure == null ? List.of(
@@ -155,10 +158,25 @@ public final class SettlementReviewController implements AutoCloseable {
         }
     }
 
-    /** Called under admission. Running/queued requests retain their slots until actual completion. */
+    private List<String> cancel(Player player, UUID id) {
+        PlayerSettlementReviewService.Submission submitted;
+        synchronized (admission) {
+            expire();
+            var receipt = receipts.get(id);
+            if (closed || receipt == null || receipt.player != player || !receipt.owner.equals(player.getUniqueId()))
+                return List.of(UNKNOWN);
+            submitted = receipt.submission;
+        }
+        // Completion callbacks acquire admission; never invoke cancellation while holding it.
+        if (submitted != null) submitted.cancel();
+        return List.of("已请求取消复核；请领取同一结果编号确认结果。已进入保存步骤的复核仍可能完成。");
+    }
+
+    /** Called under admission. A cancelled result does not release a runnable still in the worker queue. */
     private void expire() {
         long now = clock.getAsLong();
-        receipts.values().removeIf(receipt -> receipt.lines != null && now - receipt.completedAt >= RETENTION_NANOS);
+        receipts.values().removeIf(receipt -> receipt.lines != null && now - receipt.completedAt >= RETENTION_NANOS
+                && receipt.submission != null && receipt.submission.isDrained());
     }
 
     private boolean current(Player player, UUID id) {
@@ -203,6 +221,7 @@ public final class SettlementReviewController implements AutoCloseable {
     private static final class Receipt {
         private final UUID id = UUID.randomUUID(), owner;
         private final Player player;
+        private PlayerSettlementReviewService.Submission submission;
         private List<String> lines;
         private long completedAt;
         private Receipt(Player player, UUID owner) {

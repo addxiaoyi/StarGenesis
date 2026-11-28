@@ -19,7 +19,7 @@ class SettlementControllerTest {
             var commands = SettlementController.open(f.plugin, directory, new SettlementReviewController.Settings(true, "FixtureEconomy"));
             try {
                 assertFalse(commands.isStopped());
-                assertEquals(List.of("review-status", "reconcile", "reconcile-result"),
+                assertEquals(List.of("review-status", "reconcile", "reconcile-result", "reconcile-cancel"),
                         f.onRegion(() -> commands.complete(f.player, new String[]{""})));
                 f.onRegion(() -> commands.handle(f.player, new String[]{"review-status"}));
                 assertTrue(f.messages.getLast().contains("入口已启用"));
@@ -35,6 +35,9 @@ class SettlementControllerTest {
                 }
                 assertEquals(review, f.store.reviews(ID).getFirst().request().reviewId());
                 assertTrue(f.messages.getLast().contains("没有执行")); assertEquals(3, f.queries.get());
+                f.onRegion(() -> commands.handle(f.player, new String[]{"reconcile-cancel", receipt.toString()}));
+                assertTrue(f.messages.getLast().contains("已请求取消"));
+                assertEquals(3, f.queries.get()); assertEquals(1, f.store.reviews(ID).size());
             } finally { commands.close(); }
             assertTrue(commands.isStopped());
             try (var reopened = SettlementController.open(f.plugin, directory, new SettlementReviewController.Settings(true, "FixtureEconomy"))) {
@@ -67,6 +70,8 @@ class SettlementControllerTest {
             assertEquals(size, f.messages.size());
             f.allowed = true;
             f.onRegion(() -> commands.handle(f.player, f.request(UUID.randomUUID(), "1", "200", "disabled")));
+            assertTrue(f.messages.getLast().contains("未启用"));
+            f.onRegion(() -> commands.handle(f.player, new String[]{"reconcile-cancel", UUID.randomUUID().toString()}));
             assertTrue(f.messages.getLast().contains("未启用"));
             assertEquals(0, f.lookups.get()); assertArrayEquals(original, f.bytes());
         }

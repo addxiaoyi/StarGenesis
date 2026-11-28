@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -309,6 +310,92 @@ class PlayerSettlementReviewServiceTest {
             assertEquals(0, f.loads.get());
             assertEquals(0, f.descriptors.get());
             f.unchanged(original, 0);
+        }
+    }
+
+    @Test void startDeadlineIncludesSagaLockWaitAndExpiresBeforeAnyRecordRead() throws Exception {
+        try (var f = new Fixture(directory)) {
+            byte[] original = f.bytes(); var clock = new AtomicLong();
+            var submitted = f.store.withExclusiveSaga(ID, () -> {
+                var waiting = f.onRegion(() -> f.service.submit(f.player, REQUEST, 200, clock::get));
+                await(f.lockAttempt);
+                assertEquals(0, f.loads.get());
+                clock.set(Duration.ofSeconds(30).toNanos());
+                return waiting;
+            });
+            assertInstanceOf(CancellationException.class, failure(submitted));
+            assertEquals(0, f.loads.get()); assertEquals(0, f.descriptors.get());
+            f.unchanged(original, 0);
+            success(f.submit());
+        }
+    }
+
+    @Test void startDeadlineUsesElapsedTimeAcrossNanoTimeWrap() throws Exception {
+        try (var f = new Fixture(directory)) {
+            f.manual = true; byte[] original = f.bytes();
+            var running = f.submit(); f.nextCheck();
+            var clock = new AtomicLong(Long.MAX_VALUE - Duration.ofSeconds(10).toNanos());
+            var queued = f.onRegion(() -> f.service.submit(f.player, REQUEST, 200, clock::get));
+            clock.addAndGet(Duration.ofSeconds(30).toNanos());
+            assertTrue(running.cancel());
+            assertInstanceOf(SecurityException.class, failure(running));
+            assertInstanceOf(CancellationException.class, failure(queued));
+            assertEquals(1, f.loads.get()); assertEquals(1, f.scheduled.size());
+            f.unchanged(original, 0);
+        }
+    }
+
+    @Test void cancelledResultDoesNotReportDrainedUntilTheQueuedRunnableIsConsumed() throws Exception {
+        try (var f = new Fixture(directory)) {
+            var entered = new CountDownLatch(1); var release = new CountDownLatch(1);
+            f.onQuery = () -> { entered.countDown(); awaitIgnoringInterrupt(release); };
+            var running = f.submit(); PlayerSettlementReviewService.Submission queued;
+            try {
+                await(entered); queued = f.submit();
+                assertTrue(queued.cancel());
+                assertInstanceOf(CancellationException.class, failure(queued));
+                assertFalse(queued.isDrained()); assertFalse(running.isDrained());
+            } finally { release.countDown(); }
+            success(running);
+            success(f.submit());
+            assertTrue(queued.isDrained()); assertTrue(running.isDrained());
+            assertEquals(1, f.commits.get()); assertEquals(3, f.queries.get());
+        }
+    }
+
+    @Test void discardedCancelledRunnableIsDrainedOnlyAfterWorkerActuallyStops() throws Exception {
+        try (var f = new Fixture(directory)) {
+            var entered = new CountDownLatch(1); var release = new CountDownLatch(1);
+            f.onQuery = () -> { entered.countDown(); awaitIgnoringInterrupt(release); };
+            var running = f.submit(); PlayerSettlementReviewService.Submission queued;
+            try {
+                await(entered); queued = f.submit();
+                var stopped = f.service.shutdown(Duration.ZERO, Duration.ofMillis(20));
+                assertFalse(stopped.complete()); assertEquals(1, stopped.cancelledTasks());
+                assertInstanceOf(CancellationException.class, failure(queued));
+                assertFalse(queued.isDrained()); assertFalse(running.isDrained());
+            } finally { release.countDown(); }
+            assertInstanceOf(SecurityException.class, failure(running));
+            assertTrue(f.service.shutdown(Duration.ofSeconds(2), Duration.ZERO).complete());
+            assertTrue(queued.isDrained()); assertTrue(running.isDrained());
+            assertEquals(0, f.commits.get()); assertEquals(1, f.queries.get());
+        }
+    }
+
+    @Test void inlineCompletionDoesNotReleaseDrainedStateBeforeItReturns() throws Exception {
+        try (var f = new Fixture(directory)) {
+            f.manual = true;
+            var submitted = f.submit(); var check = f.nextCheck();
+            var entered = new CountDownLatch(1); var release = new CountDownLatch(1);
+            var callback = submitted.result().thenRun(() -> { entered.countDown(); awaitIgnoringInterrupt(release); });
+            try {
+                f.manual = false; f.onRegion(check::run); await(entered);
+                assertFalse(submitted.isDrained());
+                assertFalse(submitted.cancel());
+            } finally { release.countDown(); }
+            callback.toCompletableFuture().get(5, TimeUnit.SECONDS);
+            success(f.submit());
+            assertTrue(submitted.isDrained()); assertEquals(1, f.commits.get());
         }
     }
 

@@ -1,0 +1,133 @@
+{
+  "recordedAt": "2026-11-28T02:50:56.904415+00:00",
+  "baseCommit": "1594e672456291c88692a01b3c4712d8f1a51912",
+  "newTests": 16,
+  "selectedSuites": [
+    "dev.stargenesis.integrations.SettlementAuthorityBindingTest",
+    "dev.stargenesis.integrations.SettlementAuthorityCoordinatorTest",
+    "dev.stargenesis.integrations.SettlementRecoveryLifecycleTest",
+    "dev.stargenesis.integrations.SettlementReviewContractTest",
+    "dev.stargenesis.integrations.SettlementSagaCoordinatorTest",
+    "dev.stargenesis.paper.PluginDescriptorTest",
+    "dev.stargenesis.paper.runtime.PersistentWorkerTest",
+    "dev.stargenesis.paper.settlement.FileSettlementSagaRepositoryTest",
+    "dev.stargenesis.paper.settlement.PlayerSettlementReviewAuthorizerTest",
+    "dev.stargenesis.paper.settlement.PlayerSettlementReviewServiceTest",
+    "dev.stargenesis.paper.settlement.RegisteredSettlementReviewPortTest",
+    "dev.stargenesis.paper.settlement.SettlementAuthorityRepositoryTest",
+    "dev.stargenesis.paper.settlement.SettlementConcurrencyTest",
+    "dev.stargenesis.paper.settlement.SettlementControllerTest",
+    "dev.stargenesis.paper.settlement.SettlementDiagnosticsControllerTest",
+    "dev.stargenesis.paper.settlement.SettlementDiagnosticsRuntimeTest",
+    "dev.stargenesis.paper.settlement.SettlementFileLockTest",
+    "dev.stargenesis.paper.settlement.SettlementInspectionTest",
+    "dev.stargenesis.paper.settlement.SettlementRepositoryIntegrityTest",
+    "dev.stargenesis.paper.settlement.SettlementReviewAuthorizationLifecycleTest",
+    "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+    "dev.stargenesis.paper.settlement.SettlementReviewControllerTest",
+    "dev.stargenesis.paper.settlement.SettlementReviewRecoveryTest"
+  ],
+  "testsPerJdk": 274,
+  "reportsPerJdk": 23,
+  "archivedReports": 47,
+  "sourceInputs": 327,
+  "sourceSha256": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/settlement/PlayerSettlementReviewService.java": "3fcba042d31b190b1abdd741e9b2ce7f66ca66f2cc10df7f29e5a298e8a39da2",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/settlement/SettlementReviewController.java": "ae8c5f7c865cabddb76e02f836f5a918a06dc57d44c264a03635953ffa86d540",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/settlement/PlayerSettlementReviewServiceTest.java": "60ff3e13c036ea715b31e10a43a660a090a66d27172b95ab097385f544996d76",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/settlement/SettlementControllerTest.java": "40a3af1d38587acb35d9a4065199c729a720922b9eda43e392018b0e8e25e617",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/settlement/SettlementReviewCancellationTest.java": "821eaf29ce919f6304951b846f6435d2019df4a531b3bbe280448227a395845e",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/settlement/SettlementReviewControllerTest.java": "fb0cd500c7ce6c55d24daf2675c8dac8d5a362acc17a0ab90507537921b4e842"
+  },
+  "exactTestCasesMatchAcrossJdks": true,
+  "existingCasesPreserved": 258,
+  "newTestCases": [
+    [
+      "dev.stargenesis.paper.settlement.PlayerSettlementReviewServiceTest",
+      "cancelledResultDoesNotReportDrainedUntilTheQueuedRunnableIsConsumed"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.PlayerSettlementReviewServiceTest",
+      "discardedCancelledRunnableIsDrainedOnlyAfterWorkerActuallyStops"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.PlayerSettlementReviewServiceTest",
+      "inlineCompletionDoesNotReleaseDrainedStateBeforeItReturns"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.PlayerSettlementReviewServiceTest",
+      "startDeadlineIncludesSagaLockWaitAndExpiresBeforeAnyRecordRead"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.PlayerSettlementReviewServiceTest",
+      "startDeadlineUsesElapsedTimeAcrossNanoTimeWrap"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "cancellationPermissionCallbackReplacingConnectionFailsClosed"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "cancelledQueuedReceiptsKeepQuotaUntilWorkerConsumesThem"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "commandCancelsQueuedRetryInsteadOfReturningSavedSuccess"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "completedReviewCancellationKeepsItsSavedSuccessAndRetentionDeadline"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "malformedCancellationCannotCancelQueuedWork"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "otherPlayerAndReplacementConnectionCannotCancelOriginalReceipt"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "queuedRetryCanStartOneNanosecondBeforeDeadline"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "queuedRetryExpiresAtStartDeadlineInsteadOfReturningSavedSuccess"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "runningQueryCancellationWaitsForExitAndPreservesOriginalDocument"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "startedReviewCanFinishAfterTheStartDeadlineWithoutPolling"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "unauthorizedOfflineAndWrongRegionCancellationCannotAffectQueuedWork"
+    ]
+  ],
+  "negativeTestCases": [
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "commandCancelsQueuedRetryInsteadOfReturningSavedSuccess"
+    ],
+    [
+      "dev.stargenesis.paper.settlement.SettlementReviewCancellationTest",
+      "queuedRetryExpiresAtStartDeadlineInsteadOfReturningSavedSuccess"
+    ]
+  ],
+  "baselineReportArchives": {
+    "docs/evidence/p9/review-entry/final-21/reports.zip": "d48e79a17f0ac2348a9c44334a118aff2c80863211296d8a31928da7bd959088"
+  },
+  "change": "P9 session-bound reconcile-cancel command, monotonic 30-second queue/saga-lock start deadline, and drained-task admission accounting. Running commits keep actual results.",
+  "limits": [
+    "Both Windows JDK21/25 independently compiled five base modules and passed the same274 selected tests/23 suites;258 parent cases preserved plus16 new. No full default or optional profile run.",
+    "Old production exactly matches parent326 inputs. With two new tests only,it failed both queued cancellation and queued start-deadline cases. Negative327 input snapshot preserves the two-case test version;final327 inputs include its expanded11-case suite plus5 service cases.",
+    "Real temporary repository/worker and strict Bukkit/scheduler/registration proxies. No actual Paper/Folia server,real provider,assets,phase acceptance,candidate,release or push.",
+    "Start deadline checks occur when worker advances and after saga lock acquisition;no timer forcibly removes queued work or interrupts a running storage/provider callback. Permission waits keep their existing separate timeout.",
+    "Cancellation does not roll back a commit already entered;the original committed-success race test remains. Completed cancelled receipts retain admission until actual task drain or full worker stop,as well as60-second result retention.",
+    "Serial192MiB heap/128MiB metaspace;1000MiB physical+commit,256MiB disk and zero otherJava admission. Admission deferrals are recorded;other processes are not terminated.",
+    "Module boundary and whitespace checks passed. Python/Node production unchanged and their unit suites not rerun. Default989/111 and all-profile1033/115 are inventory expectations,not fresh results;last full default remains917 at e47ed8d."
+  ]
+}

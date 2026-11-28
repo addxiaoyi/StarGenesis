@@ -146,7 +146,7 @@ class SettlementReviewControllerTest {
             });
             f.controller.handle(console, f.request(UUID.randomUUID(), "1", "200", "case"));
             assertTrue(f.controller.complete(console, new String[]{""}).isEmpty());
-            assertEquals(List.of("review-status", "reconcile", "reconcile-result"),
+            assertEquals(List.of("review-status", "reconcile", "reconcile-result", "reconcile-cancel"),
                     f.onRegion(() -> f.controller.complete(f.player, new String[]{""})));
             assertTrue(f.onRegion(() -> f.controller.complete(f.player, new String[]{"reconcile", ""})).isEmpty());
             f.allowed = false;

@@ -25,10 +25,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /** Bounded region/worker handoff for explicit reconciliation; never applies external asset operations. */
 public final class PlayerSettlementReviewService implements AutoCloseable {
+    private static final long START_NANOS = Duration.ofSeconds(30).toNanos();
     private final Plugin plugin;
     private final Supplier<? extends IdempotentSettlementPort> ports;
     private final SettlementSagaRepository repository;
@@ -81,15 +83,22 @@ public final class PlayerSettlementReviewService implements AutoCloseable {
      * The result has no Bukkit thread affinity: schedule any player feedback on the owning region.
      * Completion continuations can run inline, including during cancellation/shutdown; keep them short.
      * Full/closed queues reject synchronously. Never join the result from a tick/region thread.
+     * A request must enter its saga action within 30 seconds of admission, including queue/lock waits.
+     * This is a start deadline, not an execution timeout or a rollback guarantee.
      */
     public Submission submit(Player player, SettlementReviewRequest request, long logicalTick) {
+        return submit(player, request, logicalTick, System::nanoTime);
+    }
+
+    Submission submit(Player player, SettlementReviewRequest request, long logicalTick, LongSupplier clock) {
         Objects.requireNonNull(request, "request");
+        Objects.requireNonNull(clock, "clock");
         if (logicalTick < 0) throw new IllegalArgumentException("Negative settlement review tick");
         var policy = new PlayerSettlementReviewAuthorizer(plugin, player);
         Job job = null;
         try {
             if (!request.reviewer().equals(player.getUniqueId())) throw new SecurityException("Review requester is not this player");
-            job = new Job(policy, Objects.requireNonNull(player.getScheduler(), "player scheduler"), request, logicalTick);
+            job = new Job(policy, Objects.requireNonNull(player.getScheduler(), "player scheduler"), request, logicalTick, clock);
             synchronized (admission) {
                 if (closed) throw new RejectedExecutionException("Settlement review service is closed");
                 jobs.add(job);
@@ -136,6 +145,13 @@ public final class PlayerSettlementReviewService implements AutoCloseable {
          * means this request was already cancelled or finished. Cancelling a result copy does not cancel work.
          */
         public boolean cancel() { return job.cancel(); }
+
+        /**
+         * True after the queued runnable has been consumed and any worker-side completion has returned,
+         * or after the worker has fully stopped (including tasks discarded during shutdown).
+         * A cancelled result alone does not prove queue capacity has been released.
+         */
+        public boolean isDrained() { return job.drained || job.workerStopped(); }
     }
 
     private final class Job implements Runnable, SettlementReviewAuthorizer {
@@ -143,25 +159,30 @@ public final class PlayerSettlementReviewService implements AutoCloseable {
         private final EntityScheduler scheduler;
         private final SettlementReviewRequest request;
         private final long tick;
+        private final LongSupplier clock;
+        private final long submittedAt;
         private final CompletableFuture<SettlementReview> result = new CompletableFuture<>();
         private final AtomicReference<PermissionCheck> pending = new AtomicReference<>();
         private volatile boolean active = true;
+        private volatile boolean drained;
         private boolean started, finished;
 
-        private Job(PlayerSettlementReviewAuthorizer policy, EntityScheduler scheduler, SettlementReviewRequest request, long tick) {
+        private Job(PlayerSettlementReviewAuthorizer policy, EntityScheduler scheduler, SettlementReviewRequest request, long tick,
+                    LongSupplier clock) {
             this.policy = policy; this.scheduler = scheduler; this.request = request; this.tick = tick;
+            this.clock = clock; submittedAt = clock.getAsLong();
         }
 
         @Override public void run() {
             synchronized (this) {
-                if (finished) return;
+                if (finished) { drained = true; return; }
                 started = true;
             }
             workerThread = Thread.currentThread();
             SettlementReview review = null;
             Throwable failure = null;
             try {
-                requireActive();
+                requireStart();
                 var port = Objects.requireNonNull(ports.get(), "review provider");
                 review = new SettlementReviewCoordinator(this, port, guardedRepository()).reconcile(request, tick);
             } catch (RuntimeException | Error unavailable) { failure = unavailable; }
@@ -171,8 +192,10 @@ public final class PlayerSettlementReviewService implements AutoCloseable {
                 forget();
             }
             // Report actual committed success even if cancellation arrived inside commitReview.
-            if (failure == null) result.complete(review);
-            else result.completeExceptionally(failure);
+            try {
+                if (failure == null) result.complete(review);
+                else result.completeExceptionally(failure);
+            } finally { drained = true; }
             if (failure instanceof Error fatal && !(fatal instanceof LinkageError)) throw fatal;
         }
 
@@ -199,6 +222,13 @@ public final class PlayerSettlementReviewService implements AutoCloseable {
         }
 
         private void forget() { synchronized (admission) { jobs.remove(this); } }
+        private boolean workerStopped() { return worker.isStopped(); }
+
+        private void requireStart() {
+            requireActive();
+            if (clock.getAsLong() - submittedAt >= START_NANOS)
+                throw new CancellationException("Settlement review start deadline exceeded");
+        }
 
         private void requireActive() {
             if (!active || Thread.currentThread().isInterrupted()) throw new SecurityException("Settlement review is no longer active");
@@ -232,8 +262,8 @@ public final class PlayerSettlementReviewService implements AutoCloseable {
         private SettlementSagaRepository guardedRepository() {
             return new SettlementSagaRepository() {
                 @Override public <T> T withExclusiveSaga(UUID id, Supplier<T> action) {
-                    requireActive();
-                    return repository.withExclusiveSaga(id, () -> { requireActive(); return action.get(); });
+                    requireStart();
+                    return repository.withExclusiveSaga(id, () -> { requireStart(); return action.get(); });
                 }
                 @Override public Optional<SettlementSaga> load(UUID id) { requireActive(); return repository.load(id); }
                 @Override public List<SettlementReview> reviews(UUID id) { requireActive(); return repository.reviews(id); }

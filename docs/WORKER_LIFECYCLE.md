@@ -17,6 +17,8 @@ P1实验室、P4无线、P5生态、P6工厂和P8竞技场比赛通过`Persisten
 
 显式启用的P9复核worker持有`settlements/.worker.lock`，由`SettlementController`与诊断worker统一启停；默认关闭时不创建它。初始化复核失败会清理已打开的诊断worker，关闭时先复核再诊断，二者异常清理独立。复核在途provider或磁盘调用未退出时继续持有lease，新实例不能重开同目录；命令结果及取消边界见`SETTLEMENT_REVIEW_COMMANDS.md`。这一新增开发路径未经过实际服务器验收，不改变历史启停证据范围。
 
+复核另有30秒开始期限，覆盖排队和saga锁等待，在读取记录前检查；已开始的存储动作不受此开始期限中断。玩家可按原receipt请求取消，取消与实际提交竞争时仍返回真实落盘结果。取消的排队任务不会立即从worker队列移除，结果保留期结束也须等该任务实际消费或worker完全停止才释放命令额度。
+
 | 服务 | 相对插件数据目录 |
 |---|---|
 | Lab | `labs/lab/.worker.lock` |
