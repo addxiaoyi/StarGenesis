@@ -1,0 +1,99 @@
+{
+  "phase": "P5 shared ecology commit recovery and stale step guards",
+  "kind": "paper",
+  "lifecycle": "completed",
+  "passed": false,
+  "started_at": "2026-11-28T10:52:08.945Z",
+  "checks": {
+    "players_are_not_operators": true,
+    "uuid_roster_and_v4_checkpoint_persist": true,
+    "guest_cannot_read": true,
+    "guest_cannot_step": true,
+    "member_cannot_invite": true,
+    "member_cannot_remove": true,
+    "member_cannot_disband": true,
+    "owner_cannot_leave": true,
+    "owner_cannot_remove_self": true,
+    "missing_tick_rejected": true,
+    "negative_tick_rejected": true,
+    "overflow_tick_rejected": true,
+    "future_tick_rejected": true,
+    "stale_member_menu_does_not_advance": true,
+    "refreshed_member_menu_advances_once": true
+  },
+  "lifecycles": [
+    {
+      "pid": 212892,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null,
+      "clients": {
+        "SgEcoOwner": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgEcoMember": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        },
+        "SgEcoGuest": {
+          "events": [
+            {
+              "event": "end",
+              "reason": "benchmark complete"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "plugin_sha256": "0ef643c907307975d0313063cc5806f0d7ebd3b24772f72349a804499d1c42e7",
+  "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "script_sha256": "81437db4eeb8a2c093d74e65645eabeeba22bd78a6595aebf4cffb46a260c9bb",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "players": [
+    "d39c29c9-f510-3123-901a-68124331b24e",
+    "f664394f-562b-36bf-aa80-b57751f6aedf",
+    "043f8d69-0ee6-397d-961a-d41bbc00d112"
+  ],
+  "checkpoints": {
+    "initial": {
+      "file_sha256": "63afadcc6b38fadcdee2d4937b1e41baa0ad2299f9a36d8624dbb524af24467f",
+      "ecology_sha256": "4cfa709e85d93d8474a3c23570c6a874124b0aaf67531ad05145573750e4b388",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ],
+      "tick": 0,
+      "state_hash": "63be0c65de086ba65f6724918f5461f5c7e6cd4f0b9befd40a027313a41ba2ac"
+    },
+    "first_menu_step": {
+      "file_sha256": "5bc407cba2036da13278028a7ea5625a4a2083574c8515c30840f87e943851b1",
+      "ecology_sha256": "f27905c366cbd38dc573699e4e4ca959358c5f98ab257c3eac8af37d0381cb63",
+      "members": [
+        "d39c29c9-f510-3123-901a-68124331b24e",
+        "f664394f-562b-36bf-aa80-b57751f6aedf"
+      ],
+      "tick": 1,
+      "state_hash": "8ece52536b95f357215a1abce562ad7f9c1cc4b6ab544fddc04d1910963135da"
+    }
+  },
+  "storage_access_checks": false,
+  "query_refresh": true,
+  "requested_fault_seconds": 30,
+  "scope": "Three non-OP offline Minecraft clients on a shared local host. Real commands and Inventory exercise membership, concurrent stale views and step guards. Sustained POSIX directory write denial covers creation, roster, steps and deletion. Four SIGKILLs target only the owned JVM. No human, machine power-loss, isolated-performance or long-term durability acceptance.",
+  "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+  "group_id": "b92483b0-edd7-4419-a9b8-eb8eebbead09",
+  "error": "Error: Timed out: current status and refreshed menu; chats=[[\"共享生态已推进到第 1 步，种群=3。\",\"共享生态 b92483b0-edd7-4419-a9b8-eb8eebbead09 | 步数=1 | 种群=3 | 成员=2/8 | 哈希=8ece52536b95f357215a1abce562ad7f9c1cc4b6ab544fddc04d1910963135da\",\"共享生态 b92483b0-edd7-4419-a9b8-eb8eebbead09 | 步数=2 | 种群=3 | 成员=2/8 | 哈希=45130567d554f1089bcf36eab27c7bc59d212f8fcf67047238ae5013b5b89043\",\"共享生态 b92483b0-edd7-4419-a9b8-eb8eebbead09 | 步数=2 | 种群=3 | 成员=2/8 | 哈希=45130567d554f1089bcf36eab27c7bc59d212f8fcf67047238ae5013b5b89043\",\"共享生态 b92483b0-edd7-4419-a9b8-eb8eebbead09 | 步数=1 | 种群=3 | 成员=2/8 | 哈希=8ece52536b95f357215a1abce562ad7f9c1cc4b6ab544fddc04d1910963135da\"],[\"共享生态操作未完成：Only the ecology group owner can change its roster\",\"共享生态操作未完成：Only the ecology group owner can change its roster\",\"共享生态操作未完成：Only the ecology group owner can change its roster\",\"共享生态操作未完成：共享生态当前步数为 1，请查看最新状态后再推进。旧步数请求未执行。\",\"共享生态已推进到第 2 步，种群=3。\"],[\"SgEcoGuest joined the game\",\"共享生态操作未完成：你不是该共享生态组成员。\",\"共享生态操作未完成：你不是该共享生态组成员。\"]]\n    at until (file:///home/add/stargenesis/scripts/shared_ecology_recovery_smoke.mjs:89:38)\n    at async clickStatus (file:///home/add/stargenesis/scripts/shared_ecology_recovery_smoke.mjs:187:3)\n    at async file:///home/add/stargenesis/scripts/shared_ecology_recovery_smoke.mjs:421:56",
+  "completed_at": "2026-11-28T10:52:55.154Z",
+  "server_log_sha256": "04b61b4791cd379f90bd851f5a161f3e764eac1698ed53f67d2fb7e23c04bd5d",
+  "command_log_sha256": "03656b8a718c3be8e39fe7d51b477a72ed730bad31a3a0173e62ad0c3c8c39ed"
+}

@@ -1,0 +1,177 @@
+{
+  "phase": "P5 shared ecology current status and query allocation",
+  "created_utc": "2026-11-28T11:06:11.837651+00:00",
+  "base_commit": "1a9e1108d408d6ece4c27bc4ee35de828ecb7fb7",
+  "new_java_tests": 3,
+  "focused_tests": 48,
+  "builds": {
+    "java21": {
+      "junit": {
+        "tests": 1233,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 121
+      },
+      "plugin_sha256": "bed74230b07db100aeab5695ffc22a9657fd308afffeda11d77412e3d699c722"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1233,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 121
+      },
+      "plugin_sha256": "0e1dfc7f3eaeb392f9cc8b00b5e26dd5b8b922510a7d39c277b0a37d83d0fef5"
+    }
+  },
+  "python_tests": 32,
+  "module_boundaries": "passed",
+  "baseline_menu_failure": "Observed tick 1 after another member committed tick 2; original failure retained.",
+  "independent_review": {
+    "passed": true,
+    "independently_rehashed_group_checkpoints": 60,
+    "parity_snapshots": 40,
+    "parity_traces": 8,
+    "baseline_stale_status_reproduced": true,
+    "runtime": {
+      "paper": {
+        "checks": 56,
+        "checkpoints": 8,
+        "lifecycles": 5,
+        "failed_attempts": 39,
+        "last_attempt_elapsed_seconds": 29.619
+      },
+      "folia": {
+        "checks": 56,
+        "checkpoints": 8,
+        "lifecycles": 5,
+        "failed_attempts": 36,
+        "last_attempt_elapsed_seconds": 29.45
+      }
+    }
+  },
+  "measurements": {
+    "results": {
+      "starter": {
+        "old21": {
+          "tick": 0,
+          "population": 3,
+          "rounds": 15,
+          "jvms": 3,
+          "median_ns_per_op": 10761.177,
+          "median_bytes_per_op": 27344.228,
+          "min_ns_per_op": 9658.249,
+          "max_ns_per_op": 17136.837
+        },
+        "new21": {
+          "tick": 0,
+          "population": 3,
+          "rounds": 15,
+          "jvms": 3,
+          "median_ns_per_op": 286.814,
+          "median_bytes_per_op": 504.0,
+          "min_ns_per_op": 195.855,
+          "max_ns_per_op": 441.844
+        },
+        "old25": {
+          "tick": 0,
+          "population": 3,
+          "rounds": 15,
+          "jvms": 3,
+          "median_ns_per_op": 10302.422,
+          "median_bytes_per_op": 26984.026,
+          "min_ns_per_op": 9241.718,
+          "max_ns_per_op": 16394.702
+        },
+        "new25": {
+          "tick": 0,
+          "population": 3,
+          "rounds": 15,
+          "jvms": 3,
+          "median_ns_per_op": 249.905,
+          "median_bytes_per_op": 504.0,
+          "min_ns_per_op": 212.543,
+          "max_ns_per_op": 293.627
+        }
+      },
+      "history": {
+        "old21": {
+          "tick": 20,
+          "population": 24,
+          "rounds": 15,
+          "jvms": 3,
+          "median_ns_per_op": 15136.453,
+          "median_bytes_per_op": 41499.696,
+          "min_ns_per_op": 14947.607,
+          "max_ns_per_op": 16352.082
+        },
+        "new21": {
+          "tick": 20,
+          "population": 24,
+          "rounds": 15,
+          "jvms": 3,
+          "median_ns_per_op": 291.592,
+          "median_bytes_per_op": 504.0,
+          "min_ns_per_op": 189.432,
+          "max_ns_per_op": 435.951
+        },
+        "old25": {
+          "tick": 20,
+          "population": 24,
+          "rounds": 15,
+          "jvms": 3,
+          "median_ns_per_op": 14970.252,
+          "median_bytes_per_op": 41264.0,
+          "min_ns_per_op": 14771.867,
+          "max_ns_per_op": 16081.939
+        },
+        "new25": {
+          "tick": 20,
+          "population": 24,
+          "rounds": 15,
+          "jvms": 3,
+          "median_ns_per_op": 258.798,
+          "median_bytes_per_op": 504.0,
+          "min_ns_per_op": 219.019,
+          "max_ns_per_op": 299.379
+        }
+      }
+    },
+    "jvms": 24,
+    "rounds": 120,
+    "warmup_per_jvm": 30000,
+    "iterations_per_round": 10000,
+    "scope": "Sequential independent JVMs on shared host; status command including authorization, UUID parsing, and response string. Admission, scheduler, filesystem setup, network and Inventory rendering are outside measurement. Median of per-round means; not whole-server or target-hardware acceptance."
+  },
+  "jar_comparison": {
+    "java21": {
+      "old_sha256": "0ef643c907307975d0313063cc5806f0d7ebd3b24772f72349a804499d1c42e7",
+      "new_sha256": "bed74230b07db100aeab5695ffc22a9657fd308afffeda11d77412e3d699c722",
+      "changed_entries": [
+        "dev/stargenesis/paper/SharedEcologyCommands.class",
+        "dev/stargenesis/paper/SharedEcologyMenu$Screen.class",
+        "dev/stargenesis/paper/SharedEcologyMenu$SharedHolder.class",
+        "dev/stargenesis/paper/SharedEcologyMenu.class"
+      ],
+      "nested_disassemblies_identical": 2
+    },
+    "java25": {
+      "old_sha256": "c6f0d244b792471ac1ccb3b3688591982532e396902e237c75279fa866561800",
+      "new_sha256": "0e1dfc7f3eaeb392f9cc8b00b5e26dd5b8b922510a7d39c277b0a37d83d0fef5",
+      "changed_entries": [
+        "dev/stargenesis/paper/SharedEcologyCommands.class",
+        "dev/stargenesis/paper/SharedEcologyMenu$Screen.class",
+        "dev/stargenesis/paper/SharedEcologyMenu$SharedHolder.class",
+        "dev/stargenesis/paper/SharedEcologyMenu.class"
+      ],
+      "nested_disassemblies_identical": 2
+    }
+  },
+  "recorded_processes_exited": 52,
+  "files": 681,
+  "inventory_sha256": "e62030f1188f7a8b6da4752fcd0371a28a63abebb28c4e8fff87573241214463",
+  "scope": "Three offline non-OP clients per server, Java 21 Paper/Folia, 30 seconds denied writes each, four owned JVM SIGKILLs and one clean exit each. No optional admission/storage-path matrix rerun, no cluster/Node suite/long benchmark rerun. Query diagnostics are shared-host process measurements. External acceptance remains open; real settlement disabled.",
+  "audit_note": "Initial review incorrectly treated the elapsed time at the last write attempt as the loop duration. The recorded 29.619/29.450 seconds plus the final 600 ms sleep exceed the requested 30 seconds; original records and the audit failure note are retained."
+}

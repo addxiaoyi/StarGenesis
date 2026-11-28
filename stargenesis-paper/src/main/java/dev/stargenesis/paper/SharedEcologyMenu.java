@@ -81,7 +81,7 @@ final class SharedEcologyMenu implements Listener {
         } else if (slot == NEXT_PAGE_SLOT && holder.page + 1 < pageCount(holder.view.groups().size(), GROUP_SLOTS)) {
             openGroups(player, holder.view, holder.page + 1);
         } else if (slot == BACK_SLOT) {
-            mutate(player, holder, new String[] {"create"}, null);
+            executeAndRefresh(player, holder, new String[] {"create"}, null);
         } else if (slot >= FIRST_GROUP_SLOT && slot < FIRST_GROUP_SLOT + GROUP_SLOTS) {
             int index = holder.page * GROUP_SLOTS + slot - FIRST_GROUP_SLOT;
             if (index < holder.view.groups().size()) {
@@ -106,15 +106,15 @@ final class SharedEcologyMenu implements Listener {
         } else if (slot == NEXT_PAGE_SLOT && holder.page + 1 < pageCount(candidates(holder).size(), INVITE_SLOTS)) {
             openGroup(player, holder.view, group, holder.groupListPage, holder.page + 1);
         } else if (slot == 22) {
-            player.sendMessage(Component.text(status(group)));
+            executeAndRefresh(player, holder, new String[] {"status", group.id().toString()}, group.id());
         } else if (slot == 24) {
-            mutate(player, holder, new String[] {"step", group.id().toString(),
+            executeAndRefresh(player, holder, new String[] {"step", group.id().toString(),
                     Long.toString(group.checkpoint().snapshot().tick())}, group.id());
         } else if (slot == LEAVE_SLOT) {
             if (group.ownerId().equals(player.getUniqueId())) {
                 player.sendMessage(Component.text("共享生态组所有者不能离组。"));
             } else {
-                mutate(player, holder, new String[] {"leave", group.id().toString()}, group.id());
+                executeAndRefresh(player, holder, new String[] {"leave", group.id().toString()}, group.id());
             }
         } else if (slot == DISBAND_SLOT) {
             if (group.ownerId().equals(player.getUniqueId())) {
@@ -135,7 +135,7 @@ final class SharedEcologyMenu implements Listener {
         } else if (slot == BACK_SLOT) {
             refresh(player, holder.groupId, holder.groupListPage, holder);
         } else if (slot == 22) {
-            mutate(player, holder, new String[] {"disband", holder.groupId.toString()}, holder.groupId);
+            executeAndRefresh(player, holder, new String[] {"disband", holder.groupId.toString()}, holder.groupId);
         }
     }
 
@@ -144,7 +144,7 @@ final class SharedEcologyMenu implements Listener {
         if (memberIndex >= group.members().size()) return;
         UUID member = group.members().get(memberIndex);
         if (group.ownerId().equals(member)) return;
-        mutate(player, holder, new String[] {"remove", group.id().toString(), member.toString()}, group.id());
+        executeAndRefresh(player, holder, new String[] {"remove", group.id().toString(), member.toString()}, group.id());
     }
 
     private void inviteMember(Player player, SharedHolder holder, EcologyGroupRecord group, int candidateIndex) {
@@ -153,10 +153,10 @@ final class SharedEcologyMenu implements Listener {
         List<SharedEcologyService.OnlineMember> candidates = candidates(holder);
         int index = holder.page * INVITE_SLOTS + candidateIndex;
         if (index >= candidates.size()) return;
-        mutate(player, holder, new String[] {"add", group.id().toString(), candidates.get(index).id().toString()}, group.id());
+        executeAndRefresh(player, holder, new String[] {"add", group.id().toString(), candidates.get(index).id().toString()}, group.id());
     }
 
-    private void mutate(Player player, SharedHolder holder, String[] arguments, UUID selectedGroupId) {
+    private void executeAndRefresh(Player player, SharedHolder holder, String[] arguments, UUID selectedGroupId) {
         holder.busy = true;
         service.execute(player.getUniqueId(), arguments, message -> onPlayer(player, () -> {
             player.sendMessage(Component.text(message));
@@ -325,14 +325,6 @@ final class SharedEcologyMenu implements Listener {
     private static String playerName(UUID playerId, List<SharedEcologyService.OnlineMember> onlineMembers) {
         return onlineMembers.stream().filter(member -> member.id().equals(playerId))
                 .map(SharedEcologyService.OnlineMember::name).findFirst().orElse(playerId.toString());
-    }
-
-    private static String status(EcologyGroupRecord group) {
-        var snapshot = group.checkpoint().snapshot();
-        return "共享生态 " + group.id() + " | 步数=" + snapshot.tick()
-                + " | 种群=" + snapshot.statistics().population()
-                + " | 成员=" + group.members().size() + "/" + EcologyGroupRecord.MAX_MEMBERS
-                + " | 哈希=" + snapshot.stateHash();
     }
 
     private static EcologyGroupRecord group(SharedHolder holder) {

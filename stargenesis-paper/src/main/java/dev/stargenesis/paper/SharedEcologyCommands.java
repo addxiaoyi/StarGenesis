@@ -1,7 +1,6 @@
 package dev.stargenesis.paper;
 
 import dev.stargenesis.sim.EcologyCheckpoint;
-import dev.stargenesis.sim.EcologyCheckpointCodec;
 import dev.stargenesis.sim.EcologySettings;
 import dev.stargenesis.sim.EcologyStepResult;
 import dev.stargenesis.sim.EcologyWorld;
@@ -68,7 +67,6 @@ final class SharedEcologyCommands {
         EcologyGroupRecord created;
         try (EcologyWorld world = new EcologyWorld(settings)) {
             EcologyCheckpoint checkpoint = world.checkpoint();
-            EcologyCheckpointCodec.encode(checkpoint);
             created = new EcologyGroupRecord(groupId, actorId, List.of(actorId), checkpoint);
         }
         store.save(created);
@@ -141,13 +139,12 @@ final class SharedEcologyCommands {
     private String status(UUID actorId, String[] arguments) {
         if (arguments.length != 2) throw new IllegalArgumentException("Usage: /genesis ecosystem share status <group-id>");
         EcologyGroupRecord group = requireMember(actorId, parseUuid(arguments[1]));
-        try (EcologyWorld world = EcologyWorld.restore(group.checkpoint())) {
-            var snapshot = world.snapshot();
-            return "共享生态 " + group.id() + " | 步数=" + snapshot.tick()
-                    + " | 种群=" + snapshot.statistics().population()
-                    + " | 成员=" + group.members().size() + "/" + EcologyGroupRecord.MAX_MEMBERS
-                    + " | 哈希=" + snapshot.stateHash();
-        }
+        // Store admission validates the immutable checkpoint before it enters the group map.
+        var snapshot = group.checkpoint().snapshot();
+        return "共享生态 " + group.id() + " | 步数=" + snapshot.tick()
+                + " | 种群=" + snapshot.statistics().population()
+                + " | 成员=" + group.members().size() + "/" + EcologyGroupRecord.MAX_MEMBERS
+                + " | 哈希=" + snapshot.stateHash();
     }
 
     private String step(UUID actorId, String[] arguments) throws IOException {
@@ -166,7 +163,6 @@ final class SharedEcologyCommands {
         try (EcologyWorld world = EcologyWorld.restore(current.checkpoint())) {
             result = world.step();
             EcologyCheckpoint checkpoint = world.checkpoint();
-            EcologyCheckpointCodec.encode(checkpoint);
             updated = current.withCheckpoint(checkpoint);
         }
         store.save(updated);

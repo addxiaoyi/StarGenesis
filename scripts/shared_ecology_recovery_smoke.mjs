@@ -20,13 +20,14 @@ const { values: args } = parseArgs({ options: {
   result: { type: 'string' }, eula: { type: 'string' },
   'input-admission': { type: 'boolean' },
   'storage-access-checks': { type: 'boolean' },
+  'query-refresh': { type: 'boolean' },
   'fault-seconds': { type: 'string', default: '180' },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/shared_ecology_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
-    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--fault-seconds 180] [--input-admission] [--storage-access-checks]')
+    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--fault-seconds 180] [--input-admission] [--storage-access-checks] [--query-refresh]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
@@ -63,6 +64,7 @@ const result = {
   script_sha256: fileHash(fileURLToPath(import.meta.url)), java: `${version.stdout}${version.stderr}`.trim(),
   players, checkpoints: {},
   storage_access_checks: Boolean(args['storage-access-checks']),
+  query_refresh: Boolean(args['query-refresh']),
   requested_fault_seconds: faultSeconds,
   scope: 'Three non-OP offline Minecraft clients on a shared local host. Real commands and Inventory '
     + 'exercise membership, concurrent stale views and step guards. Sustained POSIX directory write denial '
@@ -174,6 +176,17 @@ async function clickStep(index, expected) {
   await bot.clickWindow(24, 0, 0)
   await until(() => bot.currentWindow && bot.currentWindow !== previous
     && bot.messages.slice(start).some(message => message.includes(expected)), 'menu step and refresh')
+}
+
+async function clickStatus(index, expected) {
+  const bot = bots[index]
+  const previous = bot.currentWindow
+  const start = bot.messages.length
+  appendFileSync(commandLog, `${bot.username} > Inventory slot 22 (refresh status)\n`)
+  await bot.clickWindow(22, 0, 0)
+  await until(() => bot.currentWindow && bot.currentWindow !== previous
+    && bot.messages.slice(start).some(message => message.includes(expected)), 'current status and refreshed menu')
+  return bot.messages.slice(start).find(message => message.includes(expected))
 }
 
 async function inputAdmission() {
@@ -402,6 +415,12 @@ try {
   await clickStep(1, '第 2 步')
   await status(0, 2)
   check('refreshed_member_menu_advances_once')
+  if (args['query-refresh']) {
+    const before = fileHash(groupPath)
+    const current = await status(0, 2)
+    check('status_button_reads_current_tick_and_hash', await clickStatus(0, '步数=2 |') === current)
+    check('status_button_does_not_write_checkpoint', fileHash(groupPath) === before)
+  }
   for (const bot of bots) if (bot.currentWindow) bot.closeWindow(bot.currentWindow)
   const beforeFault = await checkpoint('before_write_fault', 2)
   denyWrites()
@@ -462,9 +481,15 @@ try {
   const reconciled = await checkpoint('response_reconciled', 4)
   check('committed_step_survives_crash_before_using_response', reconciled.file_sha256 === withoutResponse.file_sha256)
   await unchangedCommand('replay_after_crash_does_not_advance', 1, `step ${groupId} 3`, '当前步数为 4')
+  if (args['query-refresh']) await openGroup(1)
   await command(0, `remove ${groupId} ${players[1]}`, '成员数 1/8')
   const removed = await checkpoint('member_removed', 4, [players[0]])
   check('roster_change_preserves_ecology', removed.ecology_sha256 === reconciled.ecology_sha256)
+  if (args['query-refresh']) {
+    await clickStatus(1, '你不是该共享生态组成员')
+    check('removed_member_status_returns_to_group_list', !bots[1].currentWindow.slots[24])
+    check('removed_member_status_preserves_checkpoint', fileHash(groupPath) === removed.file_sha256)
+  }
   await stopServer(true)
   await startServer()
   await status(0, 4, 1)
@@ -485,6 +510,7 @@ try {
   check('alternating_members_and_replays_advance_exactly_twelve_steps')
   await command(1, `leave ${groupId}`, '你已离开')
   await unchangedCommand('successful_leave_revokes_access', 1, `status ${groupId}`, '你不是该共享生态组成员')
+  if (args['query-refresh']) await openGroup(0)
   denyWrites()
   await unchangedCommand('failed_delete_preserves_group_after_restarts', 0, `disband ${groupId}`, '共享生态未保存，旧状态仍有效')
   await status(0, 16, 1)
@@ -497,6 +523,11 @@ try {
   check('unsearchable_directory_does_not_fake_successful_deletion', fileHash(groupPath) === beforeHiddenDelete)
   await command(0, `disband ${groupId}`, '共享生态组及其检查点已删除')
   check('delete_retry_removes_file', !existsSync(groupPath))
+  if (args['query-refresh']) {
+    await clickStatus(0, '共享生态组不存在')
+    check('deleted_group_status_returns_to_group_list', !bots[0].currentWindow.slots[24])
+    check('status_does_not_recreate_deleted_group', !existsSync(groupPath))
+  }
   await stopServer(true)
   await startServer()
   await command(0, 'list', '你还没有加入')

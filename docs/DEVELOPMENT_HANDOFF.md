@@ -2,7 +2,19 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的竞技快照批次
+## 当前已完成的共享生态查询批次
+
+修复共享生态状态按钮读取旧视图：通过命令服务读取最新已提交状态并刷新页面，成员撤权和解散后返回当前组列表。命令查询复用已验证不可变快照；创建/步进移除提前重复编码，完整校验仍在存储层执行，内存只在保存成功后更新。生产改动仅 `SharedEcologyCommands`、`SharedEcologyMenu`。
+
+旧构件 Paper 菜单确实在实际步数 2 时返回 1。新增 `SharedEcologyQueryTest` 三项，定向 48、双 JDK 各 1,233 全仓、Python 32 与模块边界通过。已有 `shared_ecology_recovery_smoke.mjs` 增加可选 `--query-refresh`，Java 21 Paper/Folia 各 56 项通过；各约 30 秒拒写（39/36 次失败）、四次自有 JVM SIGKILL、一次正常退出。状态刷新、移除后拒绝与解散后返回列表均实际操作验证，三名非 OP 离线客户端不是真人。
+
+`SharedEcologyQueryProbe` 使用旧构件生成三个体初态与 24 个体/20 步输入；旧/新双 JDK 共 40 份输出检查点、40 份完整快照和八份命令记录相同。独立 Python 重算 60 份组检查点并检查人口、物质与能量守恒。JAR 只有上述两类及两个菜单嵌套类变化，嵌套类指令/常量反汇编完全相同。
+
+`.work/shared-ecology-query-20261128/java21|java25/plugin.jar` 为本批构件，旧构件在 `baseline/`。24 个独立 JVM、120 轮查询测量，旧/新顺序交替，构建与实服完成后执行；各 JVM 预热 30,000、五轮各 10,000。Java 21 三/24 个体状态查询分配 27.34/41.50 KB → 504 B，耗时 10.76/15.14 μs → 0.287/0.292 μs（轮均值中位数）。包含命令身份检查、UUID 解析和回复字符串，不含准入/调度、磁盘初始化、网络、菜单绘制；共享主机诊断不是目标硬件性能验收。
+
+构建、实服、测量全部结束，不重跑。52 个记录进程已退出，681 文件归档已在 cwd `/` 通过便携审计：[证据清单](evidence/p5/shared-ecology-query-20261128.json)、[结果](evidence/p5/shared-ecology-query-20261128-audit.json)。复核命令 `python3 -B docs/evidence/p5/shared-ecology-query-20261128/audit_evidence.py docs/evidence/p5/shared-ecology-query-20261128`。首轮审计误把末次失败请求的 elapsed_seconds 当作整个循环时长，已按脚本最后 600 ms 等待修正，原记录保留。没有重跑可选准入/路径矩阵、跨服、etcd、Node 全套或长测。真实结算继续关闭；用户暂无外部验收资源，总目标未完成。
+
+## 已完成的前一竞技快照批次
 
 生产改动仅 `ArenaMatchWorld` 的当前不可变快照复用。首次查询懒构建，步进成功后替换，关闭时清理；副本共享旧快照但独立推进。每个世界最多保留一个当前快照。线程/关闭检查、恢复哈希验证及房间提交顺序仍执行。没有修改格式、规则、修订号或命令语义，也不把性能改动描述成旧版行为测试失败。
 
