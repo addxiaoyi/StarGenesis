@@ -1,0 +1,84 @@
+{
+  "recordedAt": "2026-11-28T01:36:39.890360+00:00",
+  "baseCommit": "0cfa51f280562013400f689babe55f7664198fd6",
+  "change": "Explicit migrate-history command reserves revocation capacity for existing legacy active keys, preserving every prior revocation byte and identity. Shared store lock covers validation and atomic marker publication. Existing worker permission and result receipts handle the command.",
+  "newTests": 14,
+  "focused": {
+    "initial": {
+      "tests": 116,
+      "reports": 10,
+      "failures": 1
+    },
+    "retry": {
+      "tests": 1,
+      "reports": 1,
+      "failures": 0
+    },
+    "note": "Initial concurrency test timed out before entering its controlled writer while reading4096 real files. Fixture preparation/completion deadlines increased from10s to60s;100ms lock-blocking assertions retained and contender-start synchronization added. Single-case retry passed; full final917-test matrices include all focused cases."
+  },
+  "java": {
+    "21": {
+      "tests": {
+        "tests": 917,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 105,
+      "passed": true,
+      "validation": "Java21 compiled release21 classes; Java21 core/gameplay use Maven and remaining batches use JUnit Console"
+    },
+    "25": {
+      "tests": {
+        "tests": 917,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 105,
+      "passed": true,
+      "validation": "Runtime test compatibility of Java21-compiled release21 classes with JUnit Console; not Java25 compilation"
+    }
+  },
+  "oldImplementation": {
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 1,
+    "scope": "Original runtime sources plus one new command-level regression. It failed because the active legacy key remained trusted after explicit migration/revocation commands."
+  },
+  "consoleDiscoveryFailure": {
+    "label": "java25-core",
+    "runnerExitCode": 1,
+    "jvmExitCode": null,
+    "testReports": 0,
+    "scope": "Initial direct classpath only added core test-class directories to Paper dependencies; it omitted four test-scoped core dependencies. JUnit discovery failed on com.networknt.schema.JsonSchema before running tests. Preserved log and initial result; the original runner did not persist JVM exit code before asserting a report existed. The retry uses the union of recorded core Surefire test classpaths. No production or test source change."
+  },
+  "archivedSuiteReports": 222,
+  "archivedOriginalReports": 75,
+  "derivedSuiteReports": 153,
+  "reportFormat": "69 original Surefire XML reports plus6 original JUnit engine XML reports; the latter are also grouped into153 class reports, normalizing only a final empty () in zero-argument test names for comparison. Raw originals are retained.",
+  "sourceInputs": 316,
+  "trackedSourceInputsBeforeCommit": 315,
+  "exactTestCasesMatchAcrossJdks": true,
+  "completeDefaultSuiteSourceInventory": true,
+  "sourceSha256": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/design/PublisherKeyStore.java": "eb143651258cfcd5492fd995186bffc1738a2137ed9a558e5412f9719cae30c6",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/design/PublisherTrustController.java": "2475aa1c80e785e5c94a2d8a098269289b821cf6febf3204cba812d7e0cf2655",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/design/DesignCommandFixtures.java": "039fc24aacac795f4e5eaff901221dc52e3eb52cb13620458c5dd47374b74edd",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/design/DesignCommandRuntimeTest.java": "41874d7738f708ccb035e87192fd88cadfc0bed88c0ce26baa4ab2c70e71a943",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/design/PublisherTrustControllerTest.java": "74b3267cbadc80cb141b81444481367637c3e00faf555ebd040d8a7919280444",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/design/PublisherHistoryMigrationTest.java": "d4533652c6423e60f4d4c638b305867d627cd3a48297d717321e0fd6c829b478"
+  },
+  "limits": [
+    "Five base modules only, temporary public keys/files and Bukkit proxies. No actual server, operational trust root, candidate, optional-profile or phase acceptance.",
+    "Migration freezes the original legacy history bytes plus already active key IDs/fingerprints. Total capacity is the existing identity count, at most4128. New identity admission remains4096; no records are removed or IDs reused.",
+    "The v2 reserve marker is local integrity evidence, not an authenticated signature against malicious directory rewrites. Backups must preserve it with the entire trust directory. Older versions do not implement its checks and cannot read more than4096 revoked identities.",
+    "Commands use current pre-storage permission snapshots. An entered write can commit after permission loss/shutdown. Re-polling receipts never executes migration twice.",
+    "Java21 core/gameplay used fresh serial192MiB Maven batches with1000MiB physical/commit admission. Remaining six batches use JUnit Console1.11.4 directly,160MiB heap/96MiB metaspace,750MiB physical/commit admission,256MiB disk and no other Java at admission. Failed admission checks were not test runs.",
+    "All589 compiled files/resources match three independent Java21 compilations of current316 inputs. Dependencies and compiled outputs were hashed before/after every successful direct run; JUnit embedded classes match cached5.11.4/1.11.4 dependencies. Java25 validates runtime compatibility of Java21-compiled release21 classes, not Java25 recompilation or clean verify. Core tests use four additional recorded test dependencies; Paper batches retain their original classpath.",
+    "Two existing radio command test directories were NTFS compressed; all473 files retained identical hashes. No deletion. Before/after free space varies with other host work; compression evidence is archived.",
+    "Module boundaries passed. Python/Node production code was unchanged; their previous suites were not rerun."
+  ]
+}

@@ -199,4 +199,42 @@ class PublisherTrustControllerTest {
         assertTrue(sender.messages.stream().anyMatch(line -> line.startsWith("REVOKED key-00 ")));
         assertEquals(before, savedData(root));
     }
+
+    @Test void migrationRequiresPermissionAndExactSyntaxBeforeAnyStorageAccess() {
+        var access = new TrustAccess(null);
+        var controller = new PublisherTrustController(access);
+        controller.handle(sender.console, new String[]{"migrate-history", "extra"});
+        assertEquals(0, access.calls());
+        assertEquals(List.of("migrate-history"), controller.complete(sender.console, new String[]{"MIG"}));
+        assertEquals(0, access.calls());
+        sender.publishers = false;
+        controller.handle(sender.console, new String[]{"migrate-history"});
+        assertTrue(sender.messages.getLast().contains("permission denied"));
+        assertTrue(controller.complete(sender.console, new String[]{"mig"}).isEmpty());
+        assertEquals(0, access.calls());
+    }
+
+    @Test void successfulMigrationResponseRespectsCurrentPermissionAndDoesNotRepeatTheOperation() {
+        var access = new TrustAccess(null) {
+            @Override public PublisherKeyStore.HistoryCapacity migrateLegacyHistory() {
+                migrations++;
+                sender.publishers = false;
+                return new PublisherKeyStore.HistoryCapacity(true, 4128, 32);
+            }
+        };
+        new PublisherTrustController(access).handle(sender.console, new String[]{"migrate-history"});
+        assertEquals(1, access.migrations);
+        assertTrue(sender.messages.isEmpty());
+    }
+
+    @Test void migrationFailureUsesBoundedErrorWithoutExposingStorageDetails() {
+        var access = new TrustAccess(null);
+        access.failure = new IOException("C:/private/history-reserve.v2.json parser contents");
+        new PublisherTrustController(access).handle(sender.console, new String[]{"migrate-history"});
+        assertEquals(1, access.migrations);
+        assertEquals(1, sender.messages.size());
+        assertFalse(sender.messages.getFirst().contains("private"));
+        assertFalse(sender.messages.getFirst().contains("parser"));
+        safeLines(sender.messages);
+    }
 }

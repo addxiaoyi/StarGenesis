@@ -105,7 +105,7 @@ final class DesignCommandFixtures {
 
     static class TrustAccess implements PublisherTrustController.Access {
         final PublisherKeyStore real;
-        int lists, adds, revokes;
+        int lists, adds, revokes, migrations;
         Runnable afterRead = () -> { };
         IOException failure;
         TrustAccess(PublisherKeyStore real) { this.real = real; }
@@ -120,7 +120,10 @@ final class DesignCommandFixtures {
         public PublisherKeyStore.PublisherEntry revoke(String key, String reason) throws IOException {
             revokes++; if (failure != null) throw failure; return real.revoke(key, reason);
         }
-        int calls() { return lists + adds + revokes; }
+        public PublisherKeyStore.HistoryCapacity migrateLegacyHistory() throws IOException {
+            migrations++; if (failure != null) throw failure; return real.migrateLegacyHistory();
+        }
+        int calls() { return lists + adds + revokes + migrations; }
     }
 
     static class ImportAccess implements DesignImportController.Access {

@@ -94,6 +94,33 @@ class DesignCommandRuntimeTest {
         }
     }
 
+    @Test void historyMigrationUsesTheWorkerAndPollingDoesNotRepeatStorage() throws Exception {
+        try (var f = new Fixture(directory, false)) {
+            String token = f.consoleCommand("migrate-history");
+            until(() -> f.messages.stream().anyMatch(line -> line.contains("无需迁移")));
+            var before = savedData(directory);
+            assertEquals(1, f.operations.get());
+            f.onGlobal(() -> f.runtime.poll(f.console, token));
+            f.onGlobal(() -> f.runtime.poll(f.console, token));
+            assertEquals(1, f.operations.get());
+            assertEquals(before, savedData(directory));
+        }
+    }
+
+    @Test void queuedHistoryMigrationCannotStartAfterPublisherPermissionIsRevoked() throws Exception {
+        try (var f = new Fixture(directory, false)) {
+            f.manual = true;
+            String token = f.consoleCommand("migrate-history");
+            var check = f.next();
+            f.onGlobal(() -> f.allowed = false);
+            f.fire(check); f.idle();
+            assertEquals(0, f.operations.get());
+            assertFalse(Files.exists(directory.resolve("trusted-publishers/history-reserve.v2.json")));
+            f.onGlobal(() -> f.allowed = true);
+            assertTrue(f.onGlobal(() -> f.runtime.poll(f.console, token)).getFirst().contains("尚未开始"));
+        }
+    }
+
     @Test void permissionLossInsideCommitKeepsPersistedOutcomeAndSuppressesAutomaticReply() throws Exception {
         try (var f = new Fixture(directory, true)) {
             f.manual = true;
@@ -673,6 +700,7 @@ class DesignCommandRuntimeTest {
                 public List<PublisherKeyStore.PublisherEntry> listEntries() throws IOException { storage(); return trustStore.listEntries(); }
                 public PublisherKeyStore.PublisherEntry addFromInbox(String key, String alias) throws IOException { storage(); return trustStore.addFromInbox(key, alias); }
                 public PublisherKeyStore.PublisherEntry revoke(String key, String reason) throws IOException { storage(); return trustStore.revoke(key, reason); }
+                public PublisherKeyStore.HistoryCapacity migrateLegacyHistory() throws IOException { storage(); return trustStore.migrateLegacyHistory(); }
             }, runtime);
         }
         private void storage() throws IOException {

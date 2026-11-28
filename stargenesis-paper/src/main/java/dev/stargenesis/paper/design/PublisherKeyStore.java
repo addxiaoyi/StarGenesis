@@ -40,6 +40,8 @@ public final class PublisherKeyStore {
     public static final int MAX_KEYS = 32;
     public static final int MAX_REVOKED_KEYS = 4096;
     private static final int MAX_KEY_FILE_BYTES = 4096;
+    private static final int MAX_HISTORY_FILE_BYTES = 16 * 1024;
+    private static final String HISTORY_FILE = "history-reserve.v2.json";
     private static final String KEY_ID_PATTERN = "[a-z0-9][a-z0-9_.:-]{0,63}";
     private static final String FILE_ALIAS_PATTERN = "[a-z0-9][a-z0-9_.-]{0,63}";
     private static final String REVOCATION_SUFFIX = ".revoked.json";
@@ -83,12 +85,14 @@ public final class PublisherKeyStore {
     }
 
     public Map<String, PublicKey> loadAll() throws IOException {
-        return withTrustLock(this::loadAllLocked);
+        return withTrustLock(() -> loadState().active());
     }
 
-    private Map<String, PublicKey> loadAllLocked() throws IOException {
+    private TrustState loadState() throws IOException {
         checkDirectories();
-        Map<String, RevocationRecord> revoked = loadRevocations();
+        HistoryMigration history = readHistory();
+        var snapshot = loadRevocations(history);
+        Map<String, RevocationRecord> revoked = snapshot.records();
         List<Path> files = listFiles("*.pub", MAX_KEYS + MAX_REVOKED_KEYS + 1);
         Map<String, PublicKey> keys = new TreeMap<>();
         java.util.Set<String> seenIds = new java.util.HashSet<>();
@@ -102,7 +106,20 @@ public final class PublisherKeyStore {
             if (keys.putIfAbsent(keyId, key) != null) throw new IOException("Duplicate publisher key ID " + keyId);
             if (keys.size() > MAX_KEYS) throw new IOException("Publisher key count exceeds its 32-key budget");
         }
-        return Map.copyOf(keys);
+        if (history != null) {
+            var reserved = new TreeMap<String, ReservedKey>();
+            for (var key : history.reservedKeys()) reserved.put(key.keyId(), key);
+            if (!reserved.keySet().containsAll(keys.keySet()))
+                throw new IOException("Migrated publisher history contains an unreserved active identity");
+            for (var key : reserved.values()) {
+                PublicKey active = keys.get(key.keyId());
+                RevocationRecord retired = revoked.get(key.keyId());
+                String actual = active != null ? fingerprint(active) : retired == null ? null : retired.fingerprint();
+                if (!key.fingerprint().equals(actual))
+                    throw new IOException("Migrated publisher identity is missing or its key material changed");
+            }
+        }
+        return new TrustState(Map.copyOf(keys), revoked, history, snapshot.baselineHash());
     }
 
     public PublisherEntry addFromInbox(String keyId, String fileAlias) throws IOException {
@@ -112,13 +129,13 @@ public final class PublisherKeyStore {
     private PublisherEntry addFromInboxLocked(String keyId, String fileAlias) throws IOException {
         requireKeyId(keyId);
         requireFileAlias(fileAlias);
-        checkDirectories();
-        Map<String, RevocationRecord> revoked = loadRevocations();
+        var state = loadState();
+        Map<String, RevocationRecord> revoked = state.revoked();
         if (revoked.containsKey(keyId)) throw new IOException("Revoked publisher key IDs cannot be reused");
 
         Path staged = inbox.resolve(fileAlias + ".pub");
         PublicKey candidate = readPublicKey(staged, keyId);
-        Map<String, PublicKey> active = loadAll();
+        Map<String, PublicKey> active = state.active();
         PublicKey existing = active.get(keyId);
         if (existing != null) {
             if (!MessageDigest.isEqual(existing.getEncoded(), candidate.getEncoded()))
@@ -141,17 +158,18 @@ public final class PublisherKeyStore {
     private PublisherEntry revokeLocked(String keyId, String reason) throws IOException {
         requireKeyId(keyId);
         String checkedReason = validateReason(reason);
-        checkDirectories();
-        Map<String, RevocationRecord> revoked = loadRevocations();
+        var state = loadState();
+        Map<String, RevocationRecord> revoked = state.revoked();
         RevocationRecord existingRevocation = revoked.get(keyId);
         if (existingRevocation != null) {
             removeKeyFiles(keyId);
             return entry(existingRevocation);
         }
-        if (revoked.size() >= MAX_REVOKED_KEYS)
-            throw new IOException("Publisher revocation history has reached its 4096-entry budget");
+        int capacity = state.history() == null ? MAX_REVOKED_KEYS : state.history().capacity();
+        if (revoked.size() >= capacity)
+            throw new IOException("Publisher revocation history has reached its reserved budget");
 
-        PublicKey key = loadAll().get(keyId);
+        PublicKey key = state.active().get(keyId);
         if (key == null) throw new IOException("Publisher key is not currently trusted");
         RevocationRecord record = new RevocationRecord(1, keyId, fingerprint(key), Instant.now().toString(), checkedReason);
         Path target = directory.resolve(keyFileStem(keyId) + REVOCATION_SUFFIX);
@@ -165,28 +183,99 @@ public final class PublisherKeyStore {
     }
 
     private List<PublisherEntry> listEntriesLocked() throws IOException {
-        Map<String, PublicKey> active = loadAll();
-        Map<String, RevocationRecord> revoked = loadRevocations();
+        var state = loadState();
+        Map<String, PublicKey> active = state.active();
+        Map<String, RevocationRecord> revoked = state.revoked();
         List<PublisherEntry> entries = new ArrayList<>();
         active.forEach((keyId, key) -> entries.add(new PublisherEntry(keyId, true, fingerprint(key), "", "")));
         revoked.values().forEach(record -> entries.add(entry(record)));
         return entries.stream().sorted(java.util.Comparator.comparing(PublisherEntry::keyId)).toList();
     }
 
-    private Map<String, RevocationRecord> loadRevocations() throws IOException {
-        List<Path> files = listFiles("*" + REVOCATION_SUFFIX, MAX_REVOKED_KEYS + 1);
-        if (files.size() > MAX_REVOKED_KEYS) throw new IOException("Publisher revocation history exceeds its 4096-entry budget");
+    /** Explicitly reserves enough room to retire the already trusted identities in an overfull legacy store. */
+    public HistoryCapacity migrateLegacyHistory() throws IOException {
+        return withTrustLock(() -> {
+            var state = loadState();
+            if (state.history() != null) return capacity(state.history());
+            int identities = state.active().size() + state.revoked().size();
+            if (identities <= MAX_REVOKED_KEYS) return new HistoryCapacity(false, MAX_REVOKED_KEYS, 0);
+            var reserved = state.active().entrySet().stream().sorted(Map.Entry.comparingByKey())
+                    .map(key -> new ReservedKey(key.getKey(), fingerprint(key.getValue()))).toList();
+            var history = new HistoryMigration(2, state.revoked().size(), state.baselineHash(),
+                    Instant.now().toString(), reserved);
+            byte[] encoded = JSON.writeValueAsBytes(history);
+            if (encoded.length > MAX_HISTORY_FILE_BYTES) throw new IOException("Publisher history migration exceeds its byte budget");
+            entryWriter.write(directory.resolve(HISTORY_FILE), encoded);
+            return capacity(history);
+        });
+    }
+
+    private static HistoryCapacity capacity(HistoryMigration history) {
+        return new HistoryCapacity(true, history.capacity(), history.reservedKeys().size());
+    }
+
+    private HistoryMigration readHistory() throws IOException {
+        Path file = directory.resolve(HISTORY_FILE);
+        if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) return null;
+        var history = JSON.readValue(readSmallFile(file, MAX_HISTORY_FILE_BYTES), HistoryMigration.class);
+        if (history == null || history.schemaVersion() != 2 || history.legacyRevocationCount() < 1
+                || history.legacyRevocationCount() > MAX_REVOKED_KEYS || history.legacyRevocationsHash() == null
+                || !history.legacyRevocationsHash().matches("[0-9a-f]{64}") || history.migratedAt() == null
+                || history.reservedKeys() == null || history.reservedKeys().isEmpty() || history.reservedKeys().size() > MAX_KEYS
+                || history.capacity() <= MAX_REVOKED_KEYS)
+            throw new IOException("Invalid publisher history migration");
+        try { Instant.parse(history.migratedAt()); }
+        catch (DateTimeParseException invalid) { throw new IOException("Invalid publisher migration timestamp", invalid); }
+        String previous = null;
+        for (var key : history.reservedKeys()) {
+            if (key == null || key.keyId() == null || !key.keyId().matches(KEY_ID_PATTERN)
+                    || key.fingerprint() == null || !key.fingerprint().matches("[0-9a-f]{64}")
+                    || previous != null && previous.compareTo(key.keyId()) >= 0)
+                throw new IOException("Invalid publisher migration reserved identity");
+            previous = key.keyId();
+        }
+        return history;
+    }
+
+    private Revocations loadRevocations(HistoryMigration history) throws IOException {
+        int capacity = history == null ? MAX_REVOKED_KEYS : history.capacity();
+        List<Path> files = listFiles("*" + REVOCATION_SUFFIX, capacity + 1);
+        if (files.size() > capacity) throw new IOException("Publisher revocation history exceeds its reserved budget");
+        var reserved = new TreeMap<String, ReservedKey>();
+        if (history != null) for (var key : history.reservedKeys()) reserved.put(key.keyId(), key);
+        var hash = sha256();
+        hash.update("StarGenesis publisher history v2\0".getBytes(StandardCharsets.US_ASCII));
+        int legacyCount = 0;
         Map<String, RevocationRecord> records = new TreeMap<>();
         for (Path file : files) {
             String filename = file.getFileName().toString();
             String stem = filename.substring(0, filename.length() - REVOCATION_SUFFIX.length());
             String fileKeyId = keyIdFromFilename(stem);
-            RevocationRecord record = JSON.readValue(readSmallFile(file), RevocationRecord.class);
+            byte[] bytes = readSmallFile(file);
+            RevocationRecord record = JSON.readValue(bytes, RevocationRecord.class);
             validateRevocation(record, fileKeyId);
             if (records.putIfAbsent(record.keyId(), record) != null)
                 throw new IOException("Duplicate publisher revocation record " + record.keyId());
+            var reservation = reserved.get(fileKeyId);
+            if (reservation != null) {
+                if (!reservation.fingerprint().equals(record.fingerprint()))
+                    throw new IOException("Publisher migrated revocation changes reserved key material");
+            } else {
+                legacyCount++;
+                hashField(hash, filename.getBytes(StandardCharsets.US_ASCII));
+                hashField(hash, bytes);
+            }
         }
-        return Map.copyOf(records);
+        String baselineHash = HexFormat.of().formatHex(hash.digest());
+        if (history != null && (legacyCount != history.legacyRevocationCount()
+                || !baselineHash.equals(history.legacyRevocationsHash())))
+            throw new IOException("Publisher legacy revocation history changed after migration");
+        return new Revocations(Map.copyOf(records), baselineHash);
+    }
+
+    private static void hashField(MessageDigest hash, byte[] bytes) {
+        hash.update(ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array());
+        hash.update(bytes);
     }
 
     private List<Path> listFiles(String glob, int maximum) throws IOException {
@@ -285,7 +374,11 @@ public final class PublisherKeyStore {
     }
 
     private String fingerprint(PublicKey key) {
-        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(key.getEncoded())); }
+        return HexFormat.of().formatHex(sha256().digest(key.getEncoded()));
+    }
+
+    private static MessageDigest sha256() {
+        try { return MessageDigest.getInstance("SHA-256"); }
         catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException("SHA-256 unavailable", impossible); }
     }
 
@@ -327,10 +420,14 @@ public final class PublisherKeyStore {
     }
 
     private byte[] readSmallFile(Path file) throws IOException {
-        rejectSymbolicOrLargeFile(file, MAX_KEY_FILE_BYTES);
+        return readSmallFile(file, MAX_KEY_FILE_BYTES);
+    }
+
+    private byte[] readSmallFile(Path file, int maximumBytes) throws IOException {
+        rejectSymbolicOrLargeFile(file, maximumBytes);
         try (var input = Files.newInputStream(file)) {
-            byte[] bytes = input.readNBytes(MAX_KEY_FILE_BYTES + 1);
-            if (bytes.length > MAX_KEY_FILE_BYTES) throw new IOException("Publisher trust file exceeds its size limit");
+            byte[] bytes = input.readNBytes(maximumBytes + 1);
+            if (bytes.length > maximumBytes) throw new IOException("Publisher trust file exceeds its size limit");
             return bytes;
         }
     }
@@ -369,6 +466,16 @@ public final class PublisherKeyStore {
     }
 
     private record RevocationRecord(int schemaVersion, String keyId, String fingerprint, String revokedAt, String reason) { }
+    private record ReservedKey(String keyId, String fingerprint) { }
+    private record HistoryMigration(int schemaVersion, int legacyRevocationCount, String legacyRevocationsHash,
+                                    String migratedAt, List<ReservedKey> reservedKeys) {
+        int capacity() { return legacyRevocationCount + reservedKeys.size(); }
+    }
+    private record Revocations(Map<String, RevocationRecord> records, String baselineHash) { }
+    private record TrustState(Map<String, PublicKey> active, Map<String, RevocationRecord> revoked,
+                              HistoryMigration history, String baselineHash) { }
+
+    public record HistoryCapacity(boolean migrated, int revocationCapacity, int reservedKeys) { }
 
     @FunctionalInterface
     interface EntryWriter { void write(Path target, byte[] bytes) throws IOException; }
