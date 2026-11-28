@@ -80,7 +80,7 @@ P10 信任库稳定性修复保持PEM、revocation schemaVersion=1和签名格�
 
 P11 `mvnw.cmd -B verify` 运行 CycloneDX Maven Plugin 2.9.1 aggregate goal，输出 CycloneDX 1.6 JSON 到 `target/sbom.json`。该 SBOM 是本构建的组件清单，不等价于第三方源码审计、签名发行或运行时兼容验收。
 
-P10命令后台执行保持签名/公钥/导入存档格式不变，新增 `.publisher-commands/.worker.lock` 和 `.import-commands/.worker.lock`，服务停止但线程未退出时继续持锁。命令先返回随机结果编号，再异步回复；显式 `design result <uuid>` / `design publishers result <uuid>` 只领取原结果，不重复写入。RCON公钥操作需立即轮询返回编号，在worker的5秒权限等待中确认执行；结果保留60秒，编号不落盘，重启后用新查询核对实际存档。完整线程、权限快照和结果能力边界见 `DESIGN_COMMAND_WORKER.md`。
+P10命令后台执行保持签名/公钥/导入存档格式不变，新增 `.publisher-commands/.worker.lock` 和 `.import-commands/.worker.lock`，服务停止但线程未退出时继续持锁。命令先返回随机结果编号，再异步回复；显式 `design result <uuid>` / `design publishers result <uuid>` 只领取原结果，不重复写入。每服务总额度32项，每位玩家UUID、本地控制台及全部RCON各限8项；重连不重置额度，已完成/取消结果领取后仍占槽至过期。RCON公钥操作需立即轮询返回编号，在worker的5秒权限等待中确认执行；结果保留60秒，编号不落盘，重启后用新查询核对实际存档。完整线程、权限快照和结果能力边界见 `DESIGN_COMMAND_WORKER.md`。
 
 ## 后续变更流程
 

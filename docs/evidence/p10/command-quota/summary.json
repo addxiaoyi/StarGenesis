@@ -1,0 +1,59 @@
+{
+  "recordedAt": "2026-11-28T00:22:17.152362+00:00",
+  "baseCommit": "3dd23d11f9214545253544f788173caccfb3ba50",
+  "change": "Bound receipt admission per player UUID, local console and shared RCON origin to8 slots, within32 global slots per service. Admission and reservation share one lock; reconnect cannot reset accounting or read prior-session private receipts.",
+  "newTests": 7,
+  "focused": {
+    "tests": 65,
+    "reports": 3
+  },
+  "java": {
+    "21": {
+      "tests": {
+        "tests": 903,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 104,
+      "passed": true
+    },
+    "25": {
+      "tests": {
+        "tests": 903,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 104,
+      "passed": true
+    }
+  },
+  "oldImplementation": {
+    "tests": 4,
+    "failures": 4,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 1,
+    "scope": "Selected only the first four new quota regressions. The archived test snapshot has an earlier, unselected concurrency test; no old-code concurrency failure is claimed."
+  },
+  "archivedReports": 212,
+  "sourceInputs": 315,
+  "trackedSourceInputs": 315,
+  "exactTestCasesMatchAcrossJdks": true,
+  "completeDefaultSuiteSourceInventory": true,
+  "sourceSha256": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/design/DesignCommandRuntime.java": "37074a169e8f80b84a1c9ef8e0ca862e791b3d7cadcb285363df6c6ea0de2e1e",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/design/DesignCommandRuntimeTest.java": "deec57c14aeef11c2bf809b3ceb59275e16e056a71aa481052a9a19bb585800a"
+  },
+  "limits": [
+    "Five base modules only. Real temporary storage and actual PersistentWorker, strict Bukkit scheduler/sender proxies; no server, RCON service, optional profiles, candidate or acceptance run.",
+    "Every player UUID has8 slots, local console has8 and all RCON invocations share8. Import and publisher services have independent32-slot global capacities.",
+    "Queued, running, cancelled and completed retained receipts all consume quota. Delivery or polling does not release it; finished receipts expire individually after60s. Running storage never expires out of its slot.",
+    "This limits a single caller occupying every global slot; it provides no strict scheduling fairness or disk latency guarantee.",
+    "A reconnect shares its UUID quota but cannot claim a receipt bound to the previous Player connection. RCON receipt authorization continues to require random token possession and current permission.",
+    "Permission remains a snapshot before storage entry. Entered writes may commit after cancellation or shutdown; the actual outcome is retained.",
+    "Fresh serial192MiB JVM batches require1000MiB physical/commit headroom,256MiB disk and no other Java at admission. Failed admission checks are not test runs.",
+    "Module boundary check passed. Python and Node production files were unchanged and their earlier suites were not rerun."
+  ]
+}

@@ -27,6 +27,7 @@ import java.util.function.Supplier;
 
 /** Serial storage operations with bounded, explicit receipts. Polling never submits an operation. */
 final class DesignCommandRuntime {
+    private static final int MAX_RECEIPTS_PER_CALLER = 8;
     private static final String BUSY = "设计命令繁忙或已停止，请稍后重试。";
     private static final String CANCELLED = "请求已失效，尚未开始存储操作；请重新提交原命令。";
     private static final String UNKNOWN = "结果编号无效、已过期或不属于当前会话。";
@@ -115,6 +116,11 @@ final class DesignCommandRuntime {
         var job = new Job(target, operation);
         synchronized (admission) {
             if (closed || jobs.size() >= capacity) return List.of(BUSY);
+            int callerLimit = Math.min(capacity, MAX_RECEIPTS_PER_CALLER);
+            // UUID accounting survives reconnect; all RCON senders share one bucket because
+            // their per-invocation objects cannot identify distinct authenticated operators.
+            if (jobs.values().stream().filter(existing -> existing.bucket.equals(job.bucket)).count() >= callerLimit)
+                return List.of("当前调用者的设计请求/结果额度已满（最多 " + callerLimit + " 项），请等待结果过期后再提交。");
             jobs.put(job.id, job);
             try { worker.execute(job); }
             catch (RuntimeException | LinkageError stopped) { jobs.remove(job.id); return List.of(BUSY); }
@@ -151,7 +157,7 @@ final class DesignCommandRuntime {
         if (sender instanceof Player player) {
             UUID id = player.getUniqueId();
             var scheduler = Objects.requireNonNull(player.getScheduler());
-            return new Target(sender) {
+            return new Target(sender, new Bucket(Origin.PLAYER, id)) {
                 @Override boolean context() { return current(player, id); }
                 @Override ScheduledTask schedule(Runnable action, Runnable retired) {
                     return scheduler.run(plugin, ignored -> action.run(), retired);
@@ -160,7 +166,7 @@ final class DesignCommandRuntime {
         }
         if (sender == server.getConsoleSender()) {
             var scheduler = Objects.requireNonNull(server.getGlobalRegionScheduler());
-            return new Target(sender) {
+            return new Target(sender, new Bucket(Origin.CONSOLE, null)) {
                 @Override boolean context() { return available() && server.isGlobalTickThread() && server.getConsoleSender() == sender; }
                 @Override ScheduledTask schedule(Runnable action, Runnable retired) {
                     return scheduler.run(plugin, ignored -> action.run());
@@ -172,11 +178,15 @@ final class DesignCommandRuntime {
 
     private abstract class Target {
         private final CommandSender sender;
-        private Target(CommandSender sender) { this.sender = sender; }
+        private final Bucket bucket;
+        private Target(CommandSender sender, Bucket bucket) { this.sender = sender; this.bucket = bucket; }
         abstract boolean context();
         abstract ScheduledTask schedule(Runnable action, Runnable retired);
         boolean authorized() { return context() && sender.hasPermission(permission) && context(); }
     }
+
+    private enum Origin { PLAYER, CONSOLE, RCON }
+    private record Bucket(Origin origin, UUID playerId) { }
 
     private void expire() {
         List<Job> snapshot;
@@ -207,6 +217,7 @@ final class DesignCommandRuntime {
         private final UUID id = UUID.randomUUID();
         private final long submittedAt = clock.getAsLong();
         private final Target target;
+        private final Bucket bucket;
         private Supplier<List<String>> operation;
         private final AtomicReference<Check> waiting = new AtomicReference<>();
         private final AtomicReference<ScheduledTask> response = new AtomicReference<>();
@@ -214,7 +225,10 @@ final class DesignCommandRuntime {
         private volatile boolean started, finished;
         private volatile List<String> result;
         private long completedAt;
-        private Job(Target target, Supplier<List<String>> operation) { this.target = target; this.operation = operation; }
+        private Job(Target target, Supplier<List<String>> operation) {
+            this.target = target; this.operation = operation;
+            bucket = target == null ? new Bucket(Origin.RCON, null) : target.bucket;
+        }
         private long remaining() { return queueNanos - (clock.getAsLong() - submittedAt); }
         private boolean ready() { return !finished && available() && remaining() > 0 && !Thread.currentThread().isInterrupted(); }
 

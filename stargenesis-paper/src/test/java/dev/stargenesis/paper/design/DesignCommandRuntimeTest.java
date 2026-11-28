@@ -21,6 +21,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -445,6 +447,134 @@ class DesignCommandRuntimeTest {
         }
     }
 
+    @Test void onePlayerCannotFillAllGlobalReceiptSlotsAndAnotherPlayerCanStillSubmit() throws Exception {
+        try (var f = new Fixture(directory, true, 32, Duration.ofSeconds(5), System::nanoTime)) {
+            f.manual = true;
+            var tokens = new ArrayList<String>();
+            for (int i = 0; i < 8; i++) tokens.add(f.playerCommand("list"));
+            assertTrue(tokens.stream().allMatch(token -> !token.isEmpty()));
+            f.next();
+            assertEquals("", f.playerCommand("list"), "Ninth player request must not reserve another slot");
+            assertTrue(f.messages.getLast().contains("额度"));
+            var other = f.onRegion(() -> f.newPlayer(OTHER));
+            var reply = f.onRegion(() -> f.runtime.submit(other, () -> List.of("other player")));
+            assertTrue(reply.getFirst().contains(" result "));
+            assertEquals(0, f.operations.get());
+        }
+    }
+
+    @Test void reconnectCannotResetPlayerQuotaOrClaimPreviousConnectionReceipts() throws Exception {
+        try (var f = new Fixture(directory, true, 32, Duration.ofSeconds(5), System::nanoTime)) {
+            f.manual = true;
+            String first = f.playerCommand("list");
+            f.next();
+            for (int i = 1; i < 8; i++) assertFalse(f.playerCommand("list").isEmpty());
+            f.onRegion(() -> f.player = f.newPlayer());
+            assertEquals("", f.playerCommand("list"));
+            assertTrue(f.pollPlayer(first).getFirst().contains("不属于"));
+            assertEquals(0, f.operations.get());
+        }
+    }
+
+    @Test void rconSenderReplacementSharesOneQuotaButConsoleAndPlayersKeepSeparateAllowances() throws Exception {
+        try (var f = new Fixture(directory, false, 32, Duration.ofSeconds(5), System::nanoTime)) {
+            f.manual = true;
+            for (int i = 0; i < 8; i++) assertFalse(f.remoteCommand(i % 2 == 0 ? f.remote : f.otherRemote, "list").isEmpty());
+            assertEquals("", f.remoteCommand(f.sender(RemoteConsoleCommandSender.class), "list"));
+            assertTrue(f.messages.getLast().contains("额度"));
+            assertFalse(f.consoleCommand("list").isEmpty());
+            var playerReply = f.onRegion(() -> f.runtime.submit(f.player, () -> List.of("player")));
+            assertTrue(playerReply.getFirst().contains(" result "));
+            assertEquals(0, f.operations.get());
+        }
+    }
+
+    @Test void completedAndDeliveredReceiptsStillCountUntilTheirOwnExpiry() throws Exception {
+        var time = new AtomicLong();
+        try (var f = new Fixture(directory, true, 32, Duration.ofSeconds(5), time::get)) {
+            for (int i = 0; i < 8; i++) {
+                assertFalse(f.playerCommand("list").isEmpty());
+                f.idle(); f.onRegion(() -> { });
+                time.addAndGet(Duration.ofSeconds(1).toNanos());
+            }
+            assertEquals(8, f.operations.get());
+            assertEquals("", f.playerCommand("list"));
+            time.set(Duration.ofSeconds(60).toNanos()); // Only the first result expires.
+            assertFalse(f.playerCommand("list").isEmpty());
+            f.idle(); f.onRegion(() -> { });
+            assertEquals("", f.playerCommand("list"));
+            assertEquals(9, f.operations.get());
+        }
+    }
+
+    @Test void queuedCancellationRetainsQuotaAndAnEnteredWriteCannotExpireOutOfItsSlot() throws Exception {
+        var time = new AtomicLong();
+        try (var f = new Fixture(directory, true, 32, Duration.ofSeconds(5), time::get)) {
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            f.afterStorage = () -> { entered.countDown(); awaitUninterruptibly(release); };
+            String writing;
+            try {
+                writing = f.playerCommand("install", "design-a"); await(entered);
+                for (int i = 0; i < 7; i++) assertFalse(f.playerCommand("list").isEmpty());
+                time.set(Duration.ofSeconds(31).toNanos());
+                assertTrue(f.pollPlayer(writing).getFirst().contains("处理中"));
+                assertEquals("", f.playerCommand("list"));
+                time.set(Duration.ofSeconds(92).toNanos());
+                for (int i = 0; i < 7; i++) assertFalse(f.playerCommand("list").isEmpty());
+                assertEquals("", f.playerCommand("list"));
+            } finally { release.countDown(); }
+            f.idle();
+            assertTrue(f.pollPlayer(writing).getFirst().contains("已导入到个人库"));
+        }
+    }
+
+    @Test void concurrentRconSendersCannotBothConsumeTheLastSharedSlot() throws Exception {
+        try (var f = new Fixture(directory, false, 32, Duration.ofSeconds(5), System::nanoTime)) {
+            for (int i = 0; i < 7; i++) assertFalse(f.remoteCommand(f.remote, "list").isEmpty());
+            var start = new CountDownLatch(1);
+            var callers = Executors.newFixedThreadPool(2);
+            try {
+                var responses = new ArrayList<Future<String>>();
+                for (int i = 0; i < 2; i++) responses.add(callers.submit(() -> {
+                    await(start);
+                    var remote = proxy(RemoteConsoleCommandSender.class, (method, args) -> {
+                        assertEquals("hasPermission", method);
+                        assertEquals(PublisherTrustController.PERMISSION, args[0]);
+                        return true;
+                    });
+                    return f.runtime.submit(remote, () -> List.of("unused")).getFirst();
+                }));
+                start.countDown();
+                int accepted = 0;
+                for (var response : responses) if (response.get(5, TimeUnit.SECONDS).contains(" result ")) accepted++;
+                assertEquals(1, accepted);
+                assertEquals(0, f.operations.get());
+            } finally { shutdown(callers); }
+        }
+    }
+
+    @Test void globalCapacityStillBoundsMultiplePlayerBucketsAndDeniedRequestsConsumeNothing() throws Exception {
+        try (var f = new Fixture(directory, true, 32, Duration.ofSeconds(5), System::nanoTime)) {
+            f.manual = true;
+            f.onRegion(() -> f.allowed = false);
+            f.playerCommand("list");
+            f.onRegion(() -> f.allowed = true);
+            var actors = new ArrayList<Player>();
+            actors.add(f.player);
+            for (int i = 1; i < 5; i++) {
+                UUID id = new UUID(0, 90000 + i);
+                actors.add(f.onRegion(() -> f.newPlayer(id)));
+            }
+            for (int i = 0; i < 4; i++) {
+                var actor = actors.get(i);
+                for (int j = 0; j < 8; j++) assertTrue(f.onRegion(() -> f.runtime.submit(actor, () -> List.of("unused"))).getFirst().contains(" result "));
+            }
+            assertTrue(f.onRegion(() -> f.runtime.submit(actors.get(4), () -> List.of("unused"))).getFirst().contains("繁忙"));
+            assertEquals(0, f.operations.get());
+        }
+    }
+
     private static void until(BooleanSupplier condition) throws InterruptedException {
         long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (!condition.getAsBoolean() && System.nanoTime() < end) Thread.sleep(2);
@@ -477,6 +607,7 @@ class DesignCommandRuntimeTest {
         private volatile Runnable beforeStorage = () -> { }, afterStorage = () -> { }, onSend = () -> { };
         private volatile IOException storageFailure;
         private volatile Player player;
+        private final Map<UUID, Player> otherPlayers = new ConcurrentHashMap<>();
         private final ConsoleCommandSender console;
         private final RemoteConsoleCommandSender remote, otherRemote;
         private final CommandSender unknown;
@@ -509,7 +640,7 @@ class DesignCommandRuntimeTest {
             var server = proxy(Server.class, (method, args) -> switch (method) {
                 case "isOwnedByCurrentRegion" -> Thread.currentThread() == regionThread.get();
                 case "isGlobalTickThread" -> Thread.currentThread() == globalThread.get();
-                case "getPlayer" -> { assertSame(regionThread.get(), Thread.currentThread()); assertEquals(OWNER, args[0]); yield player; }
+                case "getPlayer" -> { assertSame(regionThread.get(), Thread.currentThread()); yield OWNER.equals(args[0]) ? player : otherPlayers.get(args[0]); }
                 case "getConsoleSender" -> console;
                 case "getGlobalRegionScheduler" -> globalScheduler;
                 default -> throw new AssertionError(method);
@@ -565,15 +696,20 @@ class DesignCommandRuntimeTest {
             return call.task;
         }
         private Player newPlayer() {
-            return proxy(Player.class, (method, args) -> {
+            return newPlayer(OWNER);
+        }
+        private Player newPlayer(UUID id) {
+            var created = proxy(Player.class, (method, args) -> {
                 assertSame(regionThread.get(), Thread.currentThread(), "Player called on wrong thread");
                 return switch (method) {
-                    case "getUniqueId" -> OWNER;
+                    case "getUniqueId" -> id;
                     case "getScheduler" -> entityScheduler;
                     case "isOnline" -> online;
                     default -> senderCall(method, args);
                 };
             });
+            if (!id.equals(OWNER)) otherPlayers.put(id, created);
+            return created;
         }
         private <T extends CommandSender> T sender(Class<T> type) {
             return proxy(type, (method, args) -> {
