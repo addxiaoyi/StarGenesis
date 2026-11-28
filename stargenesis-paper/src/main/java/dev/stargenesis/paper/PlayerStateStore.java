@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.function.BiFunction;
 
 /** Accessed only on the player's owning thread. Existing PDC bytes are a one-time import source. */
 final class PlayerStateStore {
@@ -28,6 +30,17 @@ final class PlayerStateStore {
         requireKey(key);
         try { return load(player).get(key.getKey()); }
         catch (IOException failure) { throw unavailable(failure); }
+    }
+
+    /** Invalid persisted contents are a storage failure, not a rejection of the caller's new input. */
+    <T> T get(Player player, NamespacedKey key, BiFunction<byte[], UUID, T> decoder) {
+        byte[] encoded = get(player, key);
+        if (encoded == null) return null;
+        try { return decoder.apply(encoded, player.getUniqueId()); }
+        catch (IllegalArgumentException | IllegalStateException invalid) {
+            throw new UnavailableException("无法保存或读取玩家状态（" + domain + "）：" + invalid.getMessage()
+                    + "；请联系管理员检查存储", new IOException("Invalid saved checkpoint: " + key.getKey(), invalid));
+        }
     }
 
     void set(Player player, NamespacedKey key, byte[] encoded) {

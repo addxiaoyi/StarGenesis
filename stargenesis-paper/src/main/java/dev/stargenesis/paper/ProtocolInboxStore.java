@@ -17,9 +17,8 @@ final class ProtocolInboxStore {
 
     ProtocolInboxCheckpoint load(Player player) {
         UUID owner = player.getUniqueId();
-        byte[] encoded = stateStore.get(player, key);
-        return encoded == null ? ProtocolInboxCheckpoint.empty(owner)
-                : ProtocolInboxCheckpointCodec.decode(encoded, owner);
+        ProtocolInboxCheckpoint checkpoint = stateStore.get(player, key, ProtocolInboxCheckpointCodec::decode);
+        return checkpoint == null ? ProtocolInboxCheckpoint.empty(owner) : checkpoint;
     }
 
     void save(Player player, ProtocolInboxCheckpoint checkpoint) {

@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-28",
+  "phase": "P4",
+  "scope": "Keep protocol source retries when persisted chip or inbox checkpoints cannot be decoded",
+  "base_commit": "48830708be2cd2e65880903e2dbac2f0ae27ef7c",
+  "work_directory": ".work/protocol-checkpoint-retry-20261128",
+  "problem": "A valid player-state envelope containing an invalid inner chip or inbox checkpoint raised an ordinary validation exception. The receiver treated it as an invalid new message, sent a terminal negative acknowledgement, and the source removed the original durable packet.",
+  "production_changes": [
+    "PlayerStateStore offers a decoded read that classifies invalid persisted contents as UnavailableException, retaining the decoder cause and its diagnostic.",
+    "Chip and inbox loads use the decoded read. The existing network receiver withholds terminal acknowledgement on storage unavailability, retaining the original packet and deadline for retry after explicit repair.",
+    "Valid capacity and protocol rejections remain distinct from storage faults. Authoritative files, legacy import rules, durable receipts and checkpoint formats are unchanged."
+  ],
+  "baseline": {
+    "kind": "paper",
+    "checks": 45,
+    "failed_checks": 12,
+    "runtime_error": null,
+    "fault_cases": 4,
+    "fixture_interventions": 4,
+    "details": "Each version/owner fault in chips/inbox caused premature rejection and packet deletion. The fixture records manual restoration of the captured original outbox packet to finish observing repair and replay in the failing baseline."
+  },
+  "validation": {
+    "full_junit_tests_per_jdk": 1346,
+    "final_focused_tests_per_jdk": 21,
+    "new_storage_tests": 6,
+    "initial_focused_tests": 12,
+    "node_helper_tests": 4,
+    "runtime": {
+      "chips-final-folia": {
+        "checks": 26,
+        "artifact": "e74533c26720d629af6508e00a2dce48547fcab46712df671163e1d6849b5763"
+      },
+      "chips-final-paper": {
+        "checks": 26,
+        "artifact": "e74533c26720d629af6508e00a2dce48547fcab46712df671163e1d6849b5763"
+      },
+      "fixed-folia": {
+        "checks": 45,
+        "artifact": "8be57b3d3f31edf0735347b7904fafcc29522e312ddd4b23a643d75c37d3513b"
+      },
+      "fixed-paper": {
+        "checks": 45,
+        "artifact": "8be57b3d3f31edf0735347b7904fafcc29522e312ddd4b23a643d75c37d3513b"
+      },
+      "inbox-final-folia": {
+        "checks": 46,
+        "artifact": "e74533c26720d629af6508e00a2dce48547fcab46712df671163e1d6849b5763"
+      },
+      "inbox-final-paper": {
+        "checks": 46,
+        "artifact": "e74533c26720d629af6508e00a2dce48547fcab46712df671163e1d6849b5763"
+      }
+    },
+    "runtime_checks": 234,
+    "decoded_valid_player_records": 179,
+    "validated_invalid_records": 21,
+    "checkpoint_fault_cases": 12,
+    "temporary_packet_hmac_checks": 12,
+    "recorded_pids_exited": 45
+  },
+  "artifact_provenance": {
+    "full_verification_and_proxy": {
+      "java21": "8be57b3d3f31edf0735347b7904fafcc29522e312ddd4b23a643d75c37d3513b",
+      "java25": "5876e5740d1f26bb671d9e7398df8e845f36d3348e4be5c641ed69292b819017"
+    },
+    "final_diagnostic_and_menu": {
+      "java21": "e74533c26720d629af6508e00a2dce48547fcab46712df671163e1d6849b5763",
+      "java25": "21700caabb2968f152bc6bcc5b7e356ec0d281a59b3d13eee355e88e9c11fc63"
+    },
+    "comparison": "The final change preserves the original decode reason inside UnavailableException. Packaged-entry and disassembly comparisons limit the change to the decoded PlayerStateStore.get method; other methods and nested class instructions/constants match. Final artifacts reran 21 related tests per JDK and all four menu scenarios, without rerunning the full suites or proxy scenarios."
+  },
+  "retained_corrections": [
+    "The initial focused command matched six new tests and six PlayerStateStore tests. Two codec selection patterns omitted Codec and selected no suites. Both complete builds and final 21-test selections include the actual codec suites.",
+    "The first Paper inbox menu run completed 36 checks, then timed out because the new generic storage message hid the original inner-checkpoint reason. Final code preserves that diagnostic; original source, artifacts, test source, logs and result remain retained.",
+    "The first portable audit treated nine deliberately corrupt menu snapshots as valid records. The corrected audit verifies their valid outer envelopes, zero inner magic, rejection, and exact remaining bytes against the known prior checkpoint. It counts these separately with the twelve proxy corruption samples. The original audit and failure log remain retained."
+  ],
+  "archive": {
+    "path": "docs/evidence/p4/protocol-checkpoint-retry-20261128",
+    "payload_files": 389,
+    "inventory": "inventory.json",
+    "portable_audit": "audit_evidence.py",
+    "independent_decoder": "protocol_review.py",
+    "audit_working_directory": "/"
+  },
+  "limitations": [
+    "Retries retain the original 120-second protocol lifetime. Repair after expiry does not renew a packet or guarantee delivery.",
+    "The six successful scenarios use automated offline clients on Paper/Folia and a shared Linux host. They are not human, physical failure or target-hardware performance acceptance.",
+    "This change fixes fault classification. Personal player storage and protocol recipient IO still execute on the player scheduler; their asynchronous migration requires a separate lifecycle and ordering change.",
+    "Packet HMACs were verified locally with temporary peer keys. Published configurations redact credentials; the portable audit independently checks packet fields and stored receipt bindings.",
+    "Real settlement remains disabled; dedicated infrastructure, human players, organization identity, physical failure validation and a published StarCore atomic transfer API are still unavailable."
+  ],
+  "goal_complete": false,
+  "real_settlement_enabled": false
+}

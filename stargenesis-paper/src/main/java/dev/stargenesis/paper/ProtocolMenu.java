@@ -177,14 +177,13 @@ final class ProtocolMenu implements Listener {
     }
 
     ProtocolChipState loadState(Player player) {
-        byte[] encoded = stateStore.get(player, stateKey);
-        if (encoded == null) {
-            ProtocolChipState state = ProtocolChipState.empty(player.getUniqueId());
+        ProtocolChipState state = stateStore.get(player, stateKey, ProtocolChipStateCodec::decode);
+        if (state == null) {
+            state = ProtocolChipState.empty(player.getUniqueId());
             stateStore.set(player, stateKey,
                     ProtocolChipStateCodec.encode(state));
-            return state;
         }
-        return ProtocolChipStateCodec.decode(encoded, player.getUniqueId());
+        return state;
     }
 
     private void send(Player sender, String recipientName, String sequence) {

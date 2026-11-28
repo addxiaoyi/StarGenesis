@@ -6,6 +6,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import net from 'node:net'
 import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
 import { buildArenaOutboxFixture, testArenaOutboxWorker } from './arena_outbox_worker_scenario.mjs'
+import { testProtocolCheckpointFaults } from './protocol_checkpoint_faults_scenario.mjs'
 import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
 import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
 import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
@@ -25,7 +26,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -88,6 +89,7 @@ function parseArguments(arguments_) {
     protocolOutboxOnly: values.has('protocol-outbox-only'),
     protocolOutboxBaseline: values.has('protocol-outbox-baseline'),
     protocolStorageFaults: values.has('protocol-storage-faults'),
+    protocolCheckpointFaults: values.has('protocol-checkpoint-faults'),
     etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
     reuseDirectory: values.has('reuse-directory'),
     playerStateFaults: values.has('player-state-faults'),
@@ -1286,6 +1288,9 @@ async function runProtocolOutboxWorker(source, target, serverADirectory, serverB
 }
 
 async function main() {
+  if (options.protocolCheckpointFaults && (options.factoryOnly || options.arenaOnly || options.reuseDirectory
+      || options.protocolOutboxOnly || process.platform === 'win32' || process.getuid?.() === 0))
+    throw new Error('--protocol-checkpoint-faults requires a fresh non-root POSIX protocol run')
   if (options.arenaOutboxWorker && (!options.arenaOnly || options.arenaCluster || options.reuseDirectory))
     throw new Error('--arena-outbox-worker requires a fresh non-cluster arena run')
   if ((options.arenaOutboxOnly || options.arenaOutboxBaseline) && !options.arenaOutboxWorker)
@@ -1333,6 +1338,7 @@ async function main() {
     throw new Error(`Runtime directory is missing config/paper-global.yml: ${options.runtimeDirectory}`)
 
   result.benchmark_script_sha256 = sha256(resolve(process.argv[1]))
+  if (options.protocolCheckpointFaults) result.protocol_checkpoint_scenario_sha256 = sha256(resolve('scripts/protocol_checkpoint_faults_scenario.mjs'))
   if (options.relayPathChecks) result.relay_path_scenario_sha256 = sha256(resolve('scripts/relay_outbox_path_scenario.mjs'))
   if (options.arenaOnly) result.arena_scenario_sha256 = sha256(resolve(options.arenaCluster
     ? 'scripts/arena_cluster_runtime.mjs' : 'scripts/arena_proxy_smoke_scenario.mjs'))
@@ -1577,6 +1583,8 @@ async function main() {
     },
     clearDelivery: () => commandReply(target, '/genesis protocol inbox clear', '协议收件箱已清空') })
   if (options.playerStateFaults) target = await testPlayerStateFaults(source, target, serverADirectory, serverBDirectory)
+  if (options.protocolCheckpointFaults) await testProtocolCheckpointFaults({ options, result, source, target,
+    serverADirectory, serverBDirectory, commandReply, waitFor, waitForMessage, inboxMessages })
   if (options.protocolOutboxWorker) await runProtocolOutboxWorker(source, target, serverADirectory, serverBDirectory)
 }
 
