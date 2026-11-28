@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的竞技后台存储批次
+## 当前已完成的共享生态后台存储批次
+
+工作目录 `.work/shared-ecology-worker-20261128`，基线 `760d445`。生产改动为 `SharedEcologyService`、`EcologyGroupStore`、`StarGenesisPlugin`。运行命令、存档和组快照由一个有界 worker 串行处理，在线玩家采集与回复回到全局调度器。持久成功后才发布状态，配额保留到回调完成或不能调度。关闭取消排队变更、抑制迟到回调，等待已开始提交和正在执行回调，五秒内不能确认退出则记录关闭不完整。意外工作故障暂停后续访问直至重启。启动恢复仍同步校验，损坏存档仍拒绝启用。
+
+`EcologyGroupStore.requireAvailable` 改为读取 volatile 暂停异常，不再等待文件操作持有的 monitor；菜单在慢存储期间可继续响应，实际文件操作仍同步校验同一暂停标记。组和生态检查点不可变，运行中的 EcologyWorld 仍在同一个 worker 内创建、推进和关闭。新增十项真实并发测试，原准入/持久化/查询测试用独立 dispatcher 保留确定性调度；定向 56、双 JDK 各 1,277、Python 32、边界和语法通过。
+
+同脚本旧 Paper 完成七项，三项明确失败：存储仍在全局线程、心跳与可用性检查等待写入；随后 31.5 秒延迟中成员菜单反馈超时，正常退出。旧三项服务测试为两项断言失败、一项锁等待 TimeoutException，原源码和报告保留。新 `shared_ecology_recovery_smoke.mjs --worker-only` 在 Java 21 Paper/Folia 各首次通过 19 项；控制台诊断门延迟 2 / 31.5 / 2 秒，实际文件操作不变，证明菜单和心跳继续运行、成员移除排队超时、提交后回复与停服中步进恢复。每端三名非 OP 离线客户端、两次正常退出，存档 tick 0 → 1 → 2 → 3，重启仍为 3，最终删除。
+
+同构件恢复回归 `--input-admission --query-refresh --fault-seconds 30` 在 Paper/Folia 各首次通过 63 项，每端三名离线客户端、四次自有 SIGKILL、一次正常退出；覆盖旧步数拒绝、成员撤权、拒写重试、响应对账及重启删除。未改动的共享菜单脚本各首次通过 35 项，每端两名客户端、一次正常退出，保留 12 次控制台暂存任务与两次真实过期。成功实服检查合计 234 项，没有重跑以前已完成的测量批次。
+
+独立审计重算 51 份生态组记录，复核成员与物质/能量守恒，包含旧版失败的残留检查点；不宣称重执行整个生态演化。JAR 仅三类及四个嵌套类不同，嵌套类反汇编指令/常量一致，诊断类不在生产构件中。归档脚本初次把字典字段判断插入列表遍历，未生成载荷；后续审计也因文件缺失退出，均留记录。首次实际审计错误要求精简菜单配置必须含 relay 段，修正为允许默认关闭后通过。202 份载荷在 cwd `/` 审计通过，35 个记录进程退出。
+
+最新构件 `.work/shared-ecology-worker-20261128/java21|java25/plugin.jar`，Java 21 SHA-256 `119e8ef19cb1a7b630d6c1bc951624d28531c3035882e1034e3389a49e8460c4`，Java 25 `5d44030102c3f81ac85c4e177ae645c9fa8fb521ceee417988e668ed3100e13f`。所有构建和实服已结束，无待观察句柄，不重跑。复核：`python3 -B docs/evidence/p5/shared-ecology-worker-20261128/audit_evidence.py docs/evidence/p5/shared-ecology-worker-20261128`；见[证据摘要](evidence/p5/shared-ecology-worker-20261128.json)。本批未跑路径故障矩阵、跨服/集群、新长测或外部验收；合成延迟不代表目标硬件性能，真实结算关闭，总目标未完成。
+
+## 已完成的前一竞技后台存储批次
 
 工作目录 `.work/arena-worker-20261128`，基线 `d2a0c14`。生产改动为 `ArenaMatchService` 和 `StarGenesisPlugin`：本地与集群的恢复、查询、变更和超时共用有界工作线程，维护任务合并；房间世界始终由同一线程访问。持久提交后才更新内存并回到全局调度器回复。准入配额直到回复完成或调度拒绝才释放，参与者通知携带不可变集合。关闭后排队变更不执行、迟到回调不投递；已开始的提交不被中断，最多等五秒确认工作线程和正在执行的回调退出。未确认退出记录关闭不完整；意外运行时/链接故障暂停服务直到重启，避免更换线程破坏房间所有权。
 
@@ -414,7 +428,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/arena-worker-20261128/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/shared-ecology-worker-20261128/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 

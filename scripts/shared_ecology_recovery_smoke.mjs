@@ -21,18 +21,21 @@ const { values: args } = parseArgs({ options: {
   'input-admission': { type: 'boolean' },
   'storage-access-checks': { type: 'boolean' },
   'query-refresh': { type: 'boolean' },
+  'worker-only': { type: 'boolean' },
   'fault-seconds': { type: 'string', default: '180' },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/shared_ecology_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
-    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--fault-seconds 180] [--input-admission] [--storage-access-checks] [--query-refresh]')
+    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--fault-seconds 180] [--input-admission] [--storage-access-checks] [--query-refresh] [--worker-only]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
   assert.ok(args[name], `Missing --${name}`)
 assert.ok(['paper', 'folia'].includes(args.kind))
+assert.ok(!args['worker-only'] || (!args['input-admission'] && !args['storage-access-checks'] && !args['query-refresh']),
+  'The worker scenario runs separately from other optional checks')
 assert.ok(process.platform !== 'win32' && process.getuid?.() !== 0, 'Write faults require a non-root POSIX user')
 assert.match(readFileSync(resolve(args.eula), 'utf8'), /^eula=true\s*$/m, 'Supply an accepted eula.txt')
 const directory = resolve(args.directory)
@@ -347,12 +350,95 @@ async function storageAccessChecks() {
   check('storage_repairs_restore_exact_checkpoint', recovered.file_sha256 === sha(original))
 }
 
-try {
+async function workerChecks() {
+  result.phase = 'P5 shared ecology storage worker, nonblocking availability and shutdown'
+  result.scope = 'Three non-OP offline clients and a trusted console-only bounded storage delay fixture. '
+    + 'Real filesystem commits, global heartbeats and availability probes, actual 30-second request expiry, '
+    + 'normal shutdown during commit and restart. Synthetic delays do not establish target-hardware performance.'
+  const consoleCommand = text => { appendFileSync(commandLog, `CONSOLE > ${text}\n`); server.stdin.write(text + '\n') }
+  const observe = (name, value) => { checks[name] = Boolean(value); writeBenchmarkResult(resultPath, result) }
+  const arm = async (label, delay) => {
+    consoleCommand(`sharedworker arm ${label} ${delay}`)
+    await until(() => output.includes(`SGSHAREDWORKER ARMED ${label}`), 'armed ' + label)
+  }
+  const initial = fileHash(groupPath)
+  await arm('slow', 2_000)
+  consoleCommand(`sharedworker step slow ${players[0]} ${groupId} 0`)
+  await until(() => output.includes('SGSHAREDWORKER HELD slow'), 'slow storage entered')
+  check('admitted_step_not_visible_before_commit', fileHash(groupPath) === initial
+    && !output.includes('SGSHAREDWORKER REPLY slow'))
+  consoleCommand('sharedworker heartbeat slow')
+  consoleCommand('sharedworker available slow')
+  await until(() => output.includes('SGSHAREDWORKER REPLY slow') && output.includes('SGSHAREDWORKER AVAILABLE slow'), 'slow commit reply')
+  observe('slow_storage_uses_worker', output.includes('SGSHAREDWORKER HELD slow global=false thread=StarGenesis-shared-ecology-storage'))
+  observe('global_heartbeat_during_storage', output.indexOf('SGSHAREDWORKER HEARTBEAT slow') < output.indexOf('SGSHAREDWORKER RELEASED slow'))
+  observe('availability_probe_does_not_wait_for_storage', output.indexOf('SGSHAREDWORKER AVAILABLE slow') < output.indexOf('SGSHAREDWORKER RELEASED slow'))
+  check('step_reply_on_global_scheduler', output.includes('SGSHAREDWORKER REPLY slow global=true | 共享生态已推进到第 1 步'))
+  await checkpoint('first_step', 1)
+  await openGroup(1)
+  await arm('expiry', 31_500)
+  consoleCommand(`sharedworker pair expiry ${players[0]} ${groupId} 1 ${players[1]}`)
+  await until(() => output.includes('SGSHAREDWORKER HELD expiry'), 'expiry storage entered')
+  consoleCommand('sharedworker heartbeat expiry')
+  consoleCommand('sharedworker available expiry')
+  const previous = bots[1].currentWindow
+  await bots[1].clickWindow(47, 0, 0)
+  await until(() => bots[1].messages.some(message => message.includes('只有共享生态组所有者可以解散')), 'member menu feedback during storage', 5_000)
+  observe('menu_available_during_storage', bots[1].currentWindow === previous
+    && !output.includes('SGSHAREDWORKER RELEASED expiry'))
+  await until(() => output.includes('SGSHAREDWORKER REPLY expiry-second'), 'expired member change', 40_000)
+  observe('expiry_storage_uses_worker', output.includes('SGSHAREDWORKER HELD expiry global=false thread=StarGenesis-shared-ecology-storage'))
+  observe('global_heartbeat_during_expiry_wait', output.indexOf('SGSHAREDWORKER HEARTBEAT expiry') < output.indexOf('SGSHAREDWORKER RELEASED expiry'))
+  check('admitted_step_completes_after_long_storage', output.includes('SGSHAREDWORKER REPLY expiry-first global=true | 共享生态已推进到第 2 步'))
+  check('queued_member_removal_expires', output.includes('SGSHAREDWORKER REPLY expiry-second global=true | 共享生态请求在队列中已过期'))
+  await checkpoint('after_expiry', 2)
+  await arm('shutdown', 2_000)
+  consoleCommand(`sharedworker step shutdown ${players[0]} ${groupId} 2`)
+  await until(() => output.includes('SGSHAREDWORKER HELD shutdown'), 'shutdown storage entered')
+  await stopServer()
+  const stopped = decodeGroup()
+  result.checkpoints.after_shutdown = stopped
+  copyFileSync(groupPath, join(directory, 'checkpoints/after_shutdown.eco'))
+  const log = readFileSync(serverLog, 'utf8')
+  check('shutdown_waits_for_commit', log.indexOf('StarGenesis stopped cleanly') > log.indexOf('SGSHAREDWORKER RELEASED shutdown'))
+  check('shutdown_suppresses_late_reply', !log.includes('SGSHAREDWORKER REPLY shutdown'))
+  await startServer()
+  const recovered = await checkpoint('recovered', 3)
+  check('shutdown_commit_restored', recovered.file_sha256 === stopped.file_sha256)
+  await command(0, `remove ${groupId} ${players[1]}`, '成员数 1/8')
+  await unchangedCommand('removed_member_cannot_read', 1, `status ${groupId}`, '你不是该共享生态组成员')
+  await command(0, `disband ${groupId}`, '共享生态组及其检查点已删除')
+  check('delete_removes_record', !existsSync(groupPath))
+  check('real_settlement_disabled', /allow-real-settlement:\s*false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
+  await stopServer()
+  check('two_normal_lifecycles', result.lifecycles.length === 2
+    && result.lifecycles.every(run => run.ready && run.exit_code === 0 && run.signal === null))
+  result.passed = Object.values(checks).every(Boolean)
+  if (!result.passed) process.exitCode = 1
+}
+
+async function runScenario() {
   mkdirSync(data, { recursive: true })
   writeBenchmarkResult(resultPath, result)
   copyFileSync(pluginJar, join(directory, 'plugins', 'StarGenesis.jar'))
   copyFileSync(resolve(args.eula), join(directory, 'eula.txt'))
   for (const name of ['cache', 'libraries', 'versions']) cpSync(join(runtime, name), join(directory, name), { recursive: true })
+  if (args['worker-only']) {
+    const sources = resolve('scripts/fixtures/shared-worker'), classes = join(directory, 'worker-fixture-classes')
+    mkdirSync(classes)
+    const compile = spawnSync(join(dirname(java), 'javac'), ['--release', '21', '-proc:none', '-cp',
+      [pluginJar, ...libraryJars(join(runtime, 'libraries'))].join(delimiter), '-d', classes,
+      join(sources, 'SharedWorkerFixture.java'), join(sources, 'EcologyStorageGate.java')], { encoding: 'utf8' })
+    assert.equal(compile.status, 0, compile.stderr)
+    mkdirSync(join(classes, 'gate'))
+    renameSync(join(classes, 'dev/stargenesis/paper/EcologyStorageGate.class'), join(classes, 'gate/EcologyStorageGate.bin'))
+    copyFileSync(join(sources, 'plugin.yml'), join(classes, 'plugin.yml'))
+    const fixture = join(directory, 'plugins/SgSharedWorkerFixture.jar')
+    const archive = spawnSync(join(dirname(java), 'jar'), ['--create', '--file', fixture, '-C', classes, '.'], { encoding: 'utf8' })
+    assert.equal(archive.status, 0, archive.stderr)
+    result.worker_fixture = { jar_sha256: fileHash(fixture), sources: Object.fromEntries(
+      ['SharedWorkerFixture.java', 'EcologyStorageGate.java', 'plugin.yml'].map(name => [name, fileHash(join(sources, name))])) }
+  }
   if (args['input-admission']) {
     const sources = resolve('scripts/fixtures/arena-input'), classes = join(directory, 'input-fixture-classes')
     mkdirSync(classes)
@@ -392,6 +478,7 @@ try {
   await command(0, `add ${groupId} ${players[1]}`, '成员数 2/8')
   const initial = await checkpoint('initial', 0)
   check('uuid_roster_and_v4_checkpoint_persist', initial.members.length === 2)
+  if (args['worker-only']) return workerChecks()
   if (args['storage-access-checks']) await storageAccessChecks()
   await unchangedCommand('guest_cannot_read', 2, `status ${groupId}`, '你不是该共享生态组成员')
   await unchangedCommand('guest_cannot_step', 2, `step ${groupId} 0`, '你不是该共享生态组成员')
@@ -544,6 +631,10 @@ try {
     && ready.slice(-5, -1).every(run => run.signal === 'SIGKILL') && ready.at(-1).exit_code === 0
     && (!args['storage-access-checks'] || ready[0].exit_code === 0))
   result.passed = Object.values(checks).every(Boolean)
+}
+
+try {
+  await runScenario()
 } catch (error) {
   result.error = error.stack ?? String(error)
   process.exitCode = 1

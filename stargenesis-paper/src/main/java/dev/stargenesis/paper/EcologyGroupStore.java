@@ -25,7 +25,7 @@ final class EcologyGroupStore {
     private final Path dataDirectory;
     private final Path directory;
     private final FileOperations operations;
-    private CommitUncertainException uncertainCommit;
+    private volatile CommitUncertainException uncertainCommit;
 
     EcologyGroupStore(Path dataDirectory) {
         this(dataDirectory, new FileOperations());
@@ -37,8 +37,10 @@ final class EcologyGroupStore {
         this.operations = Objects.requireNonNull(operations, "operations");
     }
 
-    synchronized void requireAvailable() throws CommitUncertainException {
-        if (uncertainCommit != null) throw uncertainCommit;
+    void requireAvailable() throws CommitUncertainException {
+        // Menu checks must not wait for a worker holding the storage monitor during a slow commit.
+        CommitUncertainException failure = uncertainCommit;
+        if (failure != null) throw failure;
     }
 
     synchronized List<EcologyGroupRecord> loadAll() throws IOException {

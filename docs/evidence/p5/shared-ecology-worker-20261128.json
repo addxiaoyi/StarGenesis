@@ -1,0 +1,242 @@
+{
+  "phase": "P5",
+  "change": "Move shared ecology runtime storage to a bounded worker and keep menu availability checks nonblocking",
+  "date_utc": "2026-11-28T16:06:39.310388+00:00",
+  "baseline_commit": "760d445e59ed339ae8fc7e6cef838e6e8f3fe867",
+  "production_changes": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/SharedEcologyService.java",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/EcologyGroupStore.java",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java"
+  ],
+  "behavior": [
+    "Shared ecology commands and immutable group inspection serialize on one bounded worker. Online-player snapshots and results use the global scheduler; menus retain their player scheduler.",
+    "Store startup validation remains synchronous and rejects plugin enable on invalid saved state. Runtime state publishes only after persistence succeeds.",
+    "The storage uncertainty flag is volatile. Menu availability checks no longer acquire the monitor held by slow filesystem operations; synchronized mutations still recheck the same flag.",
+    "Actor admission is retained until callback delivery or rejection; queued requests expire at 30 seconds, closing cancels queued changes and suppresses late callbacks.",
+    "Shutdown lets an admitted commit finish, waits up to five seconds for the worker and running callbacks, and reports unconfirmed exit. Unexpected work failures fence further service access until restart."
+  ],
+  "builds": {
+    "java21": {
+      "junit": {
+        "tests": 1277,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 127
+      },
+      "plugin_sha256": "119e8ef19cb1a7b630d6c1bc951624d28531c3035882e1034e3389a49e8460c4"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1277,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 127
+      },
+      "plugin_sha256": "5d44030102c3f81ac85c4e177ae645c9fa8fb521ceee417988e668ed3100e13f"
+    }
+  },
+  "tests": {
+    "new_concurrency_tests": 10,
+    "focused": 56,
+    "python": 32,
+    "boundaries": true,
+    "script_syntax": true
+  },
+  "runtime": {
+    "paper": {
+      "checks": 19,
+      "normal_exits": 2,
+      "owned_crashes": 0,
+      "checkpoints": 5
+    },
+    "folia": {
+      "checks": 19,
+      "normal_exits": 2,
+      "owned_crashes": 0,
+      "checkpoints": 5
+    },
+    "recovery-paper": {
+      "checks": 63,
+      "normal_exits": 1,
+      "owned_crashes": 4,
+      "checkpoints": 8
+    },
+    "recovery-folia": {
+      "checks": 63,
+      "normal_exits": 1,
+      "owned_crashes": 4,
+      "checkpoints": 8
+    },
+    "menu-paper": {
+      "checks": 35,
+      "normal_exits": 1,
+      "owned_crashes": 0,
+      "checkpoints": 10
+    },
+    "menu-folia": {
+      "checks": 35,
+      "normal_exits": 1,
+      "owned_crashes": 0,
+      "checkpoints": 10
+    }
+  },
+  "successful_runtime_checks": 234,
+  "harness": {
+    "worker_script": "scripts/shared_ecology_recovery_smoke.mjs --worker-only",
+    "synthetic_storage_delays_ms": [
+      2000,
+      31500,
+      2000
+    ],
+    "fixture": "Trusted console-only test plugin defines a bounded FileOperations delay gate into the production classloader; real writes delegate to the filesystem. Not included in production JARs.",
+    "baseline_and_current_worker_script_identical": true,
+    "new_worker_clients": 3,
+    "recovery_clients": 3,
+    "menu_clients": 2,
+    "client_type": "Non-operator offline Minecraft clients, not real people",
+    "recovery_flags": [
+      "--input-admission",
+      "--query-refresh",
+      "--fault-seconds",
+      "30"
+    ],
+    "menu_fixture": "Unchanged shared-menu diagnostic holds the service work dispatcher; released tasks run on the original production worker. Twelve held requests per run, including two real expirations.",
+    "scope": "Functional concurrency, durability, recovery and UI lifecycle; no latency/throughput certification."
+  },
+  "retained_failures": [
+    {
+      "run": "baseline-tests",
+      "outcome": "Two assertion failures show blocked global scheduling and premature close; one TimeoutException shows requireAvailable waiting for the storage monitor. Exact original three-test source and reports retained."
+    },
+    {
+      "run": "baseline-paper",
+      "outcome": "Same final worker script finishes seven checks with three explicit failures: worker use, global heartbeat and availability probe. It then times out waiting for member menu feedback during the 31.5-second storage stall. Normal cleanup exit; not a completed 19-check baseline."
+    },
+    {
+      "run": "archive-first",
+      "outcome": "Initial archive helper referenced a dictionary key while traversing a list; failed before payload creation. Original source and error note retained. Following audit invocation exited 2 because the archive was absent."
+    },
+    {
+      "run": "audit-second",
+      "outcome": "Independent audit wrongly required an explicit protocol-relay section in the minimal menu config. Corrected to allow absent settings with the production disabled default; original audit source and traceback retained."
+    }
+  ],
+  "independent_audit": {
+    "passed": true,
+    "payload_files": 202,
+    "maven_tests_per_jdk": 1277,
+    "focused_tests": 56,
+    "new_worker_tests": 10,
+    "python_tests": 32,
+    "baseline_test_failures": 2,
+    "baseline_availability_timeout_errors": 1,
+    "independently_rehashed_group_records": 51,
+    "runtime": {
+      "paper": {
+        "checks": 19,
+        "normal_exits": 2,
+        "owned_crashes": 0,
+        "checkpoints": 5
+      },
+      "folia": {
+        "checks": 19,
+        "normal_exits": 2,
+        "owned_crashes": 0,
+        "checkpoints": 5
+      },
+      "recovery-paper": {
+        "checks": 63,
+        "normal_exits": 1,
+        "owned_crashes": 4,
+        "checkpoints": 8
+      },
+      "recovery-folia": {
+        "checks": 63,
+        "normal_exits": 1,
+        "owned_crashes": 4,
+        "checkpoints": 8
+      },
+      "menu-paper": {
+        "checks": 35,
+        "normal_exits": 1,
+        "owned_crashes": 0,
+        "checkpoints": 10
+      },
+      "menu-folia": {
+        "checks": 35,
+        "normal_exits": 1,
+        "owned_crashes": 0,
+        "checkpoints": 10
+      }
+    },
+    "recorded_processes_exited": 35
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/EcologyGroupStore$CommitUncertainException.class",
+        "dev/stargenesis/paper/EcologyGroupStore$FileOperations.class",
+        "dev/stargenesis/paper/EcologyGroupStore.class",
+        "dev/stargenesis/paper/SharedEcologyService$OnlineMember.class",
+        "dev/stargenesis/paper/SharedEcologyService$View.class",
+        "dev/stargenesis/paper/SharedEcologyService.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/EcologyGroupStore$CommitUncertainException.class": true,
+        "dev/stargenesis/paper/EcologyGroupStore$FileOperations.class": true,
+        "dev/stargenesis/paper/SharedEcologyService$OnlineMember.class": true,
+        "dev/stargenesis/paper/SharedEcologyService$View.class": true
+      }
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/EcologyGroupStore$CommitUncertainException.class",
+        "dev/stargenesis/paper/EcologyGroupStore$FileOperations.class",
+        "dev/stargenesis/paper/EcologyGroupStore.class",
+        "dev/stargenesis/paper/SharedEcologyService$OnlineMember.class",
+        "dev/stargenesis/paper/SharedEcologyService$View.class",
+        "dev/stargenesis/paper/SharedEcologyService.class",
+        "dev/stargenesis/paper/StarGenesisPlugin.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/EcologyGroupStore$CommitUncertainException.class": true,
+        "dev/stargenesis/paper/EcologyGroupStore$FileOperations.class": true,
+        "dev/stargenesis/paper/SharedEcologyService$OnlineMember.class": true,
+        "dev/stargenesis/paper/SharedEcologyService$View.class": true
+      }
+    }
+  },
+  "artifact_check": {
+    "java21": {
+      "sha256": "119e8ef19cb1a7b630d6c1bc951624d28531c3035882e1034e3389a49e8460c4",
+      "diagnostic_classes_absent": true
+    },
+    "java25": {
+      "sha256": "5d44030102c3f81ac85c4e177ae645c9fa8fb521ceee417988e668ed3100e13f",
+      "diagnostic_classes_absent": true
+    }
+  },
+  "archive": {
+    "directory": "docs/evidence/p5/shared-ecology-worker-20261128",
+    "inventory": "inventory.json",
+    "payload": "payload.tar.gz",
+    "audit": "audit_evidence.py",
+    "payload_files": 202,
+    "payload_bytes": 361264,
+    "payload_sha256": "2ba90178da5f5d97a11796ac0201f9af4ace07d3f7877199ad0948814477dae4"
+  },
+  "limits": [
+    "Synthetic bounded stalls prove scheduler isolation, not target-hardware performance. Slow storage still delays subsequent shared ecology requests.",
+    "Java 21 runs Paper/Folia; Java 25 has full repository tests and packaging only in this batch.",
+    "The independent decoder recomputes v4 state hashes and checks roster, population, matter and energy conservation; it does not independently re-execute ecology transitions.",
+    "No new storage path fault matrix, cross-server/cluster, extended endurance, machine power loss, human or organizational acceptance, release or deployment.",
+    "User currently has no external acceptance resources. Real settlement stays disabled; P9 still requires a fixed published upstream atomic-transfer API and production adapter. All phases remain incomplete."
+  ]
+}

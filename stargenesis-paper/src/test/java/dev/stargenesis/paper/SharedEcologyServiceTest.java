@@ -164,7 +164,7 @@ class SharedEcologyServiceTest {
         setup.execute(OWNER, new String[] {"create"});
         group = setup.groupsFor(OWNER).getFirst().id();
         setup.execute(OWNER, new String[] {"add", group.toString(), MEMBER.toString()});
-        return new SharedEcologyService(directory, scheduler, () -> {
+        return new SharedEcologyService(new EcologyGroupStore(directory), scheduler, Runnable::run, () -> {
             inspections.incrementAndGet();
             return List.of(new SharedEcologyService.OnlineMember(OWNER, "Owner"));
         }, warnings::add, new PlayerRequestGate(clock::get));

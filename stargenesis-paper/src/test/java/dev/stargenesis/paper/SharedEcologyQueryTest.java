@@ -30,7 +30,7 @@ class SharedEcologyQueryTest {
         List<Runnable> queue = new ArrayList<>();
         List<String> replies = new ArrayList<>();
         List<SharedEcologyService.View> views = new ArrayList<>();
-        SharedEcologyService service = new SharedEcologyService(store, queue::add, List::of,
+        SharedEcologyService service = new SharedEcologyService(store, queue::add, Runnable::run, List::of,
                 message -> fail(message), new PlayerRequestGate());
         service.execute(OWNER, new String[] {"step", GROUP.toString(), "0"}, replies::add);
         service.execute(MEMBER, new String[] {"status", GROUP.toString()}, replies::add);

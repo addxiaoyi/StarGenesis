@@ -40,7 +40,7 @@ class EcologyStorageDurabilityTest {
         EcologyGroupStore store = new EcologyGroupStore(directory, operations);
         SharedEcologyCommands commands = new SharedEcologyCommands(store);
         List<String> replies = new ArrayList<>(), warnings = new ArrayList<>();
-        SharedEcologyService service = new SharedEcologyService(store, Runnable::run,
+        SharedEcologyService service = new SharedEcologyService(store, Runnable::run, Runnable::run,
                 () -> { fail("Paused menu inspected online players"); return List.of(); }, warnings::add, new PlayerRequestGate());
         operations.armed = true;
         service.execute(change == Change.LEAVE ? MEMBER : OWNER, arguments(change), replies::add);
