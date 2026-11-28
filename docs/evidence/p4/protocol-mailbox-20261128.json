@@ -1,0 +1,1669 @@
+{
+  "phase": "P4 mailbox recovery boundaries and batch cleanup",
+  "created_utc": "2026-11-28T10:18:20.202017+00:00",
+  "base_commit": "8438e6784d13a034b6e682dad2c7b147a547d5fe",
+  "new_java_tests": 7,
+  "initial_baseline_tests": 6,
+  "initial_baseline_failures": 2,
+  "focused_tests": 19,
+  "builds": {
+    "java21": {
+      "junit": {
+        "tests": 1222,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 118
+      },
+      "plugin_sha256": "870ed55ebd43bd1e3a5d1475ac97762be97d5a96283cc1a3475045bb8402aa21"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1222,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 118
+      },
+      "plugin_sha256": "1ce51b1a2974ea6f7f72ce7459ba50fb85dd82c2e67a188d778a7627c3a8c11e"
+    }
+  },
+  "jar_comparison": {
+    "java21": {
+      "previous_sha256": "e5a6674c967b2fac983bf946974cb873f120e9b15fad96de23ca79ee67264b7a",
+      "current_sha256": "870ed55ebd43bd1e3a5d1475ac97762be97d5a96283cc1a3475045bb8402aa21",
+      "changed_entries": [
+        "dev/stargenesis/sim/ProtocolMailboxHub.class"
+      ]
+    },
+    "java25": {
+      "previous_sha256": "1f1f3213dde3813c37a2f6221d0c706633563c33f2e405a2d9de701ef4f032ce",
+      "current_sha256": "1ce51b1a2974ea6f7f72ce7459ba50fb85dd82c2e67a188d778a7627c3a8c11e",
+      "changed_entries": [
+        "dev/stargenesis/sim/ProtocolMailboxHub.class"
+      ]
+    }
+  },
+  "python_tests": 32,
+  "module_boundaries": "passed",
+  "runtime": [
+    {
+      "kind": "paper",
+      "checks": 26,
+      "lifecycles": 3
+    },
+    {
+      "kind": "folia",
+      "checks": 26,
+      "lifecycles": 3
+    }
+  ],
+  "mailbox_audit": {
+    "passed": true,
+    "independently_decoded_checkpoints": 66,
+    "verified_trace_states": 63,
+    "verified_deliveries": 35136,
+    "trace_files": 9
+  },
+  "runtime_audit": {
+    "reviews": {
+      "paper": {
+        "passed": true,
+        "checkpoints": 28,
+        "checks": 26,
+        "valid_chip_checkpoints": 23,
+        "intentionally_invalid_inner_checkpoints": 2,
+        "inbox_checkpoints": 3,
+        "delivered_sequences": {
+          "owner": [
+            103
+          ],
+          "peer": [
+            101,
+            201,
+            203
+          ]
+        },
+        "denied_sequences": [
+          102,
+          104,
+          202
+        ]
+      },
+      "folia": {
+        "passed": true,
+        "checkpoints": 28,
+        "checks": 26,
+        "valid_chip_checkpoints": 23,
+        "intentionally_invalid_inner_checkpoints": 2,
+        "inbox_checkpoints": 3,
+        "delivered_sequences": {
+          "owner": [
+            103
+          ],
+          "peer": [
+            101,
+            201,
+            203
+          ]
+        },
+        "denied_sequences": [
+          102,
+          104,
+          202
+        ]
+      }
+    },
+    "corresponding_chip_bytes_match": 25
+  },
+  "measurements": {
+    "method": "3 independent JVMs per operation/input/artifact; alternating old/new order; 1000 warmups, 5 rounds x 300; immutable input restoration excluded; shared host; median of round means; no disk/network/server acceptance",
+    "results": {
+      "acknowledge-none": {
+        "old": {
+          "ns_per_operation": 1093976.497,
+          "bytes_per_operation": 217600.0
+        },
+        "new": {
+          "ns_per_operation": 138856.21,
+          "bytes_per_operation": 218395.787
+        }
+      },
+      "drain-none": {
+        "old": {
+          "ns_per_operation": 149598.87,
+          "bytes_per_operation": 651289.867
+        },
+        "new": {
+          "ns_per_operation": 141374.443,
+          "bytes_per_operation": 648218.187
+        }
+      },
+      "advance-none": {
+        "old": {
+          "ns_per_operation": 13080.247,
+          "bytes_per_operation": 3600.0
+        },
+        "new": {
+          "ns_per_operation": 4999.887,
+          "bytes_per_operation": 896.0
+        }
+      },
+      "advance-mixed": {
+        "old": {
+          "ns_per_operation": 434333.863,
+          "bytes_per_operation": 588728.0
+        },
+        "new": {
+          "ns_per_operation": 144106.09,
+          "bytes_per_operation": 568672.0
+        }
+      },
+      "advance-all": {
+        "old": {
+          "ns_per_operation": 300887.137,
+          "bytes_per_operation": 1158840.0
+        },
+        "new": {
+          "ns_per_operation": 274980.07,
+          "bytes_per_operation": 1122448.0
+        }
+      }
+    }
+  },
+  "changes": [
+    "Reject cumulative permissions above 64 before mutating registration.",
+    "Reject full queues before allocating a new recipient mailbox.",
+    "Validate complete acknowledgements before bulk removal; drain entire mailboxes and compact expired queues without per-message searches."
+  ],
+  "compatibility": "Only ProtocolMailboxHub.class changes in each plugin; checkpoint and wire formats, deterministic ordering and rejected-send accounting remain unchanged.",
+  "limitations": [
+    "Synthetic 4096-message restored queues on a shared host; preparation excluded from timed and allocation intervals; no disk, network or target-hardware performance acceptance.",
+    "Two offline clients per runtime; one owned JVM SIGKILL and two normal exits per server; no real-player or physical power-loss acceptance.",
+    "No new proxy, cluster, full Node suite or long-duration load matrix; real settlement remains disabled; external phase gates remain open."
+  ],
+  "cleanup": {
+    "observed_pids": [
+      145917,
+      149413,
+      150067,
+      153062,
+      153509,
+      153513,
+      155285,
+      155320,
+      155339,
+      155362,
+      155384,
+      155408,
+      155432,
+      155455,
+      155476,
+      155533,
+      155557,
+      155593,
+      155621,
+      155653,
+      155672,
+      155747,
+      155770,
+      155800,
+      155832,
+      155857,
+      155951,
+      156038,
+      156107,
+      156142,
+      156172,
+      156207,
+      156262,
+      156337,
+      156502,
+      156870,
+      156975,
+      157099,
+      157221,
+      157289,
+      157346,
+      157539,
+      157632,
+      157692,
+      159379,
+      159390,
+      160575,
+      160836,
+      161468,
+      161476,
+      162115,
+      162311
+    ],
+    "all_observed_processes_exited": true
+  },
+  "files": [
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/archive.py",
+      "bytes": 6085,
+      "sha256": "77f31b779decc394039dfc3145ae093ba6a3a168e402a3f01461af2274368129"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/audit_evidence.py",
+      "bytes": 5943,
+      "sha256": "92b3a1a71191bacb808871922c0094c17dd2871edbd04198dcead41ae544653a"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/auxiliary-commands.json",
+      "bytes": 580,
+      "sha256": "f5b1171cabe83d07ae028c0e5aa4c3187cefe43a2876ce1bed0e1fde2352830c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/baseline/TEST-dev.stargenesis.sim.ProtocolMailboxLifecycleTest.xml",
+      "bytes": 9697,
+      "sha256": "1e5098f3ed46c7f97efbc671e473d1f966eda6f3bc4967c57b226152c3b5b6d8"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/baseline/dev.stargenesis.sim.ProtocolMailboxLifecycleTest.log",
+      "bytes": 2355,
+      "sha256": "8683c6dfb0264460963b04bf4709bf4b57b72f1894d1487b269206edff313c14"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/baseline/regression-command.json",
+      "bytes": 408,
+      "sha256": "44526eff6d0daf350396d1ca909410c9e4f12b42dae210f730c5c9935cebfdf9"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/baseline/regression.log",
+      "bytes": 8504,
+      "sha256": "5ec169116119d0e50b25b008506113b3f46d3d2bda4df8ace770308416308aed"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-0-new.json",
+      "bytes": 485,
+      "sha256": "7fc89ec6b32228b2c70690d6f307b1a4f3b8565e220d09457c32eeeb73105c49"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-0-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-0-old.json",
+      "bytes": 490,
+      "sha256": "b18947571e2b2360e951fe692c78adbf85104cda8dc9afa9b2b6f999ed65dfea"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-0-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-1-new.json",
+      "bytes": 485,
+      "sha256": "f35d776cb24ba3ec8a8f507cea77cb5ae1c643890dbab54acea682eef2cd41c6"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-1-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-1-old.json",
+      "bytes": 490,
+      "sha256": "413e21f6b9972154a913b84f8eeb4b94df02681167f49f4d28e68bd8975129f9"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-1-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-2-new.json",
+      "bytes": 485,
+      "sha256": "d3baa1a0e63781fee7c7d981fa5a918fe16f7d14a166c464bdf1ef519c5c9752"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-2-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-2-old.json",
+      "bytes": 490,
+      "sha256": "f8cc895388aa644caa17d4b8580d31953819bfd0b2cb709dcbaaa49390bc7c2f"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-acknowledge-none-2-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-0-new.json",
+      "bytes": 486,
+      "sha256": "a2d84ef3526d8518530b550e5c207711e318ae1b291cbb1a0360c4d54aab2b57"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-0-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-0-old.json",
+      "bytes": 486,
+      "sha256": "4778adcd0c945177c90c1ead726f5197020da911c9733026b22c15b5c7c7f4ac"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-0-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-1-new.json",
+      "bytes": 486,
+      "sha256": "b935dcdfbd774d95e17cafc2f5f238168bbc7866be928b871a5039bb4e1b8ad0"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-1-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-1-old.json",
+      "bytes": 486,
+      "sha256": "94b5b9ee10c3de0489d7635ab1fa5b576aaf77997c574dfa1d82d7a3103de2b8"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-1-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-2-new.json",
+      "bytes": 486,
+      "sha256": "ba0d2ff20113490a032ab9c503355a069b98c35abdeee63b550caf7b6b604e49"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-2-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-2-old.json",
+      "bytes": 486,
+      "sha256": "c57c2dc41994986c2c421c6f5998e5cf28b3c2398a5649add532f1e0e838782e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-all-2-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-0-new.json",
+      "bytes": 481,
+      "sha256": "be22bea536589d9e997ee7e47524e9574fce7c5dc46ccf6bb1c44744609ff665"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-0-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-0-old.json",
+      "bytes": 481,
+      "sha256": "21e1f03b9f884447168b7c0321a61e3e35b7cda499ae5faf017f938b91fe7c01"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-0-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-1-new.json",
+      "bytes": 481,
+      "sha256": "d3e5d9d9f66efc03ad2518e5ad86762257acf679ac3d4d8e1988d536a7360905"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-1-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-1-old.json",
+      "bytes": 481,
+      "sha256": "f4f9001632afb00f4e300dea5d56e29e2ba5388a03fb51b3bff6579419686cfd"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-1-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-2-new.json",
+      "bytes": 481,
+      "sha256": "34a7e6cb8e307ab41a028adb2af708181de1bead091df62b1d88033f40383041"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-2-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-2-old.json",
+      "bytes": 481,
+      "sha256": "f32a8cb18a417b6694626bf4db70f84a5e9c323a5b0133e39c2162e4fea5a479"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-mixed-2-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-0-new.json",
+      "bytes": 456,
+      "sha256": "d73562b36e92984774ca07cb654065e6feee5eb5a94a8d30e0b1b383201b10a3"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-0-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-0-old.json",
+      "bytes": 465,
+      "sha256": "672b6f24734aa4f0ae3c811dbb7519b313ed6121d2bae751153f8eeda8bac86d"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-0-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-1-new.json",
+      "bytes": 456,
+      "sha256": "3cb8c9f7ff8b186b582608d9e3370fe2820a4e47880ffe2ae318674a21525fea"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-1-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-1-old.json",
+      "bytes": 466,
+      "sha256": "9444361e9621f577aa1f7aa4badb2355a5256ff94f7b99bfa9d971d95ae0c9c2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-1-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-2-new.json",
+      "bytes": 456,
+      "sha256": "fd8f5fc041c723895ae0d51c92526e62eeb732f874513b7bd2d34729a7cc3c44"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-2-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-2-old.json",
+      "bytes": 466,
+      "sha256": "63308712b87ea2da765de057e8e57921bb4454f4fc4da65c9c430c8fe296a88c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-advance-none-2-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-0-new.json",
+      "bytes": 479,
+      "sha256": "3efadf1752679f52a84c8be556f3d5533dcfd4a2736eb27ed80d4accae9a41da"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-0-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-0-old.json",
+      "bytes": 479,
+      "sha256": "ab3e49e9d6706877cf80b62d1a010b27a0d5bd7f1155149710b6e70b4a5321cf"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-0-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-1-new.json",
+      "bytes": 479,
+      "sha256": "46a211c0757d9c2b5267c757c8c73607f95556308f5dc0b9c3ebc07961da29ca"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-1-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-1-old.json",
+      "bytes": 479,
+      "sha256": "65ebd21ccf0788c40b2d9492193749460e36ef87c930d6b6b79851c99fa7c717"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-1-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-2-new.json",
+      "bytes": 479,
+      "sha256": "259791c95d43a84c9615ffe93fe479c85ff61d2d7ea70f3637fcf61945b88956"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-2-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-2-old.json",
+      "bytes": 479,
+      "sha256": "12643a8a829a3f01e2070a42404e519eea65fe93c4f699667bff87b553b1cd68"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/bench-drain-none-2-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/boundaries.log",
+      "bytes": 89,
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/boundary-new.json",
+      "bytes": 129,
+      "sha256": "4690ef4da20adbff2d444806654d79667e48435e618c6fc4adce5c8d3ce231cb"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/boundary-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/boundary-new25.json",
+      "bytes": 129,
+      "sha256": "4690ef4da20adbff2d444806654d79667e48435e618c6fc4adce5c8d3ce231cb"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/boundary-new25.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/boundary-old.json",
+      "bytes": 131,
+      "sha256": "b6fedc8897a343f686273088468bac4764534ed61d283f580b8a14a5ec4e9c79"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/boundary-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/build-commands.json",
+      "bytes": 623,
+      "sha256": "dae4d208d444d5b663a33d2f07da83fe760e85f509f9674956cc868cf3fbd2f5"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/build.py",
+      "bytes": 1721,
+      "sha256": "2bc65179e1eda9da38c6dd384726654f87fae5b253d1c7afc31e15e145b3727f"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/compile.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/compile.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/fixtures.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/fixtures.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/focused/TEST-dev.stargenesis.sim.ProtocolMailboxCheckpointCodecTest.xml",
+      "bytes": 7445,
+      "sha256": "1002a6882947a5812108cb947182f9668a7500d3c7e5dbcf8f983d2dca50f0b3"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/focused/TEST-dev.stargenesis.sim.ProtocolMailboxHubTest.xml",
+      "bytes": 7898,
+      "sha256": "71e745c58c8407cab5e05d985274af7a67788041e5e4db52616c2e5c5fa4acd8"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/focused/TEST-dev.stargenesis.sim.ProtocolMailboxLifecycleTest.xml",
+      "bytes": 7909,
+      "sha256": "1ce8e51c9fb51eb32eec28b31c933de206b851e26d6fc87595ab9c2cb5e4904d"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/focused/command.json",
+      "bytes": 466,
+      "sha256": "06acb879f3effbf54556a2cf0c14f6bd1b71c5d4d68b0fea4f5d35b4c558769e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/focused/dev.stargenesis.sim.ProtocolMailboxCheckpointCodecTest.log",
+      "bytes": 358,
+      "sha256": "93ee0965d7ebe0a94e0185c641c9f6e073b3d923fec2fdd1191fc0f079622ea8"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/focused/dev.stargenesis.sim.ProtocolMailboxHubTest.log",
+      "bytes": 334,
+      "sha256": "26d8d6da893e90894a8ea3c7780b52030ec67f6a8baf608e176caffb6af41a8c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/focused/dev.stargenesis.sim.ProtocolMailboxLifecycleTest.log",
+      "bytes": 346,
+      "sha256": "21b4b2b89628bd822260571e5feffcfed39437259752e2776dc17cb30b8480f2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/focused/test.log",
+      "bytes": 5702,
+      "sha256": "f54d17a9046b39c63a08896f9c8f7d875e628e2cacd621a2decb3b31e2a7a908"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/after-crash-reset.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/after-normal-restart.state",
+      "bytes": 199,
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/after-reset-click.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/before-crash-reset.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/before-normal-restart.state",
+      "bytes": 199,
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/before-reset-unlocked.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/corrupt-inner-after.state",
+      "bytes": 167,
+      "sha256": "4e814ac17d428b10007719d3e709e3e2fe6e1c8f35822992146978da7b51e41c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/corrupt-inner-before.state",
+      "bytes": 167,
+      "sha256": "4e814ac17d428b10007719d3e709e3e2fe6e1c8f35822992146978da7b51e41c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/corrupt-inner-retry.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/equip-read-retry.state",
+      "bytes": 167,
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/equip_read_failure_preserves_unlocked_state_and_menu.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/external-before-click.state",
+      "bytes": 168,
+      "sha256": "0d04129f74e4de4924c51d09aa239f2a953ded566d6123c6cf6d1fd23db8fcca"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/external-equipped.state",
+      "bytes": 184,
+      "sha256": "60b4fe0bf45444e767307751698dc4e3dc143f3e9a464273cd6e27b8536724a7"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/external-refreshed.state",
+      "bytes": 168,
+      "sha256": "0d04129f74e4de4924c51d09aa239f2a953ded566d6123c6cf6d1fd23db8fcca"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/final-owner-chips.state",
+      "bytes": 167,
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/final-owner-inbox.state",
+      "bytes": 257,
+      "sha256": "42facbe56b30958f8f2f42c81d1dc124c1141536d2d292e4165aef7a441597e4"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/final-peer-chips.state",
+      "bytes": 167,
+      "sha256": "7b298abdb237c130d4e4f96aa8201d532f9bd0eced814677e0c71ed51f3afcbb"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/final-peer-inbox.state",
+      "bytes": 512,
+      "sha256": "4193d97b38b62f95976d160bd367128eeb7e2b84a2a1a496cfe846b15d9ccd2b"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/peer-received-101.state",
+      "bytes": 258,
+      "sha256": "9f4d18a5e6e96b9e0ea672d862450a45aa7f8add367cc6e39f628fc7898014fb"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/reset-empty.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/reset-equipped-empty.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/reset-read-denied.state",
+      "bytes": 167,
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/reset-read-retry.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/reset-write-denied.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/reset-write-retry.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/same-action-refreshed.state",
+      "bytes": 199,
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/unlock-write-retry.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/checkpoints/unlock_write_failure_preserves_empty_state_and_menu.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/commands.log",
+      "bytes": 4824,
+      "sha256": "eb884289bdb26a7596c268b6d37207e1e35135b71e920bc434eb2e70b7ea4feb"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/config.yml",
+      "bytes": 63,
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/independent-review.json",
+      "bytes": 335,
+      "sha256": "2ae444ef94acbfa769dacf9ee75d35e172c872819615c659c72015f2fe6b0bab"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/ops.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/result.json",
+      "bytes": 16296,
+      "sha256": "af9c489dc406e589b492d075b0056a6dca7497c2bde0e24afb0b2d347ce1c8d5"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia/server.log",
+      "bytes": 33997,
+      "sha256": "6aa7930fe01b47a04e8a24f00d857384310da1eb345bf4c9b9e91072055e4b5d"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia-runtime.json",
+      "bytes": 16296,
+      "sha256": "af9c489dc406e589b492d075b0056a6dca7497c2bde0e24afb0b2d347ce1c8d5"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/folia-worker.log",
+      "bytes": 324,
+      "sha256": "c1ed5487a746ace3b551eb57b03d0147e1f3a5c9caffeced57cc66e2dfc54535"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/independent-mailboxes.json",
+      "bytes": 147,
+      "sha256": "02f2f9deba55cf41955afea576921cd6a81a568dfd93d72a551e5fc6683d25ef"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/independent-runtime.json",
+      "bytes": 936,
+      "sha256": "a3b4f925d3dfd859406c51ef79ce6d7bfef8e0d2d7f1024ef958db7821ce3008"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/inputs/all.mailbox",
+      "bytes": 365272,
+      "sha256": "88e430ced36ea2f7cd68c9e5dfe996a8be24a360e0b6cff9f46ac28a2f87d57b"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/inputs/mixed.mailbox",
+      "bytes": 365272,
+      "sha256": "c56cb07dec6334a4d23c2beb6ada8e3c3446147e00274ff567fd08b2c5134940"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/inputs/none.mailbox",
+      "bytes": 365272,
+      "sha256": "a3b658cfb7358690a4f3987e2843968c4cdb9c314c439e6675b68d1030171c5c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/jar-comparison.json",
+      "bytes": 571,
+      "sha256": "b94b071a91714b998e230eeb1c2f34d010b6da82cad157890f7cdd57c504b633"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/java21/build.json",
+      "bytes": 199,
+      "sha256": "24ac1b0efb7c2ef0c8bf605d46e240c5fc448f74204dbdb9216b205de7fc6722"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/java21/new-ProtocolMailboxHub.class",
+      "bytes": 14598,
+      "sha256": "9d44a3425c4a6ff7bb99a61bb7e79d1b07a9cacb54f74d643fe82f526f87d598"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/java21/old-ProtocolMailboxHub.class",
+      "bytes": 14607,
+      "sha256": "29f639f62c0cd84f49f824b48d1db63a6940bd1afc48b73052eb537b19ce3e37"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/java21/reports.tar.gz",
+      "bytes": 69369,
+      "sha256": "d00d043b793af78987957a7bc998fa8314048763bcbff8675e29fc8713478070"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/java21/verify.log",
+      "bytes": 38079,
+      "sha256": "083d08ac79a5fc78ebdd70b209b82c00704ce1a4db71699c9f5b9b580685e8ef"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/java25/build.json",
+      "bytes": 199,
+      "sha256": "569cf163a419c32ad44bac56aa82f21e44039d3d8032a137454429c2ec5d6c6a"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/java25/new-ProtocolMailboxHub.class",
+      "bytes": 14598,
+      "sha256": "2582209d73d51523a7e645dd71628d3a669b0b1ad6af1f3b63cb3d3562e4df20"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/java25/old-ProtocolMailboxHub.class",
+      "bytes": 14607,
+      "sha256": "b79d2d980bda5a20047527442c01816da0d0907300116314907850edf1e37c88"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/java25/reports.tar.gz",
+      "bytes": 69142,
+      "sha256": "946a6d0816525702afe3e49b8fa96a47391d7bd90724035ced41b89f2663e3a6"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/java25/verify.log",
+      "bytes": 37591,
+      "sha256": "622802090ef1295ee308a870421d2217a153f48a8426889a4adc60aa78cfba80"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/measurement.json",
+      "bytes": 1430,
+      "sha256": "0e7a7af19d5a2f0a04634850be36796e8959103ed2897011cd72c46ceac0e315"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/after-crash-reset.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/after-normal-restart.state",
+      "bytes": 199,
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/after-reset-click.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/before-crash-reset.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/before-normal-restart.state",
+      "bytes": 199,
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/before-reset-unlocked.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/corrupt-inner-after.state",
+      "bytes": 167,
+      "sha256": "4e814ac17d428b10007719d3e709e3e2fe6e1c8f35822992146978da7b51e41c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/corrupt-inner-before.state",
+      "bytes": 167,
+      "sha256": "4e814ac17d428b10007719d3e709e3e2fe6e1c8f35822992146978da7b51e41c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/corrupt-inner-retry.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/equip-read-retry.state",
+      "bytes": 167,
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/equip_read_failure_preserves_unlocked_state_and_menu.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/external-before-click.state",
+      "bytes": 168,
+      "sha256": "0d04129f74e4de4924c51d09aa239f2a953ded566d6123c6cf6d1fd23db8fcca"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/external-equipped.state",
+      "bytes": 184,
+      "sha256": "60b4fe0bf45444e767307751698dc4e3dc143f3e9a464273cd6e27b8536724a7"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/external-refreshed.state",
+      "bytes": 168,
+      "sha256": "0d04129f74e4de4924c51d09aa239f2a953ded566d6123c6cf6d1fd23db8fcca"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/final-owner-chips.state",
+      "bytes": 167,
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/final-owner-inbox.state",
+      "bytes": 257,
+      "sha256": "9399d6e81bf1a39b72ea11c83774541f532e85e1fd9965134ee551d96186d101"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/final-peer-chips.state",
+      "bytes": 167,
+      "sha256": "7b298abdb237c130d4e4f96aa8201d532f9bd0eced814677e0c71ed51f3afcbb"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/final-peer-inbox.state",
+      "bytes": 512,
+      "sha256": "21e58c08791cfae3869194db08e8874f81936341e795f74d7d090a91c5a73999"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/peer-received-101.state",
+      "bytes": 258,
+      "sha256": "a7ed856bff0cd31851fe25a0c0e83dcb362fb4e7c9b153bf909c40ac38e14e6c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/reset-empty.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/reset-equipped-empty.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/reset-read-denied.state",
+      "bytes": 167,
+      "sha256": "e8f1ac9b653fef6fbf06426cb50150671aaf46830d98f9135044a276ecb202ff"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/reset-read-retry.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/reset-write-denied.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/reset-write-retry.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/same-action-refreshed.state",
+      "bytes": 199,
+      "sha256": "5f815ab48ddae875aaae83fa3288a1c828b7ee8ad60237463ea312d64dd46c8e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/unlock-write-retry.state",
+      "bytes": 151,
+      "sha256": "700740382f8a9d14271f92220827d588e3238b99cd4f41f62394da04b791c982"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/checkpoints/unlock_write_failure_preserves_empty_state_and_menu.state",
+      "bytes": 131,
+      "sha256": "a2324aabdbe844347a92bc5f7c09d077657b856919a570ce755d3ffb1646fe95"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/commands.log",
+      "bytes": 4824,
+      "sha256": "f4e2af4cfd86683986144722e3c05b4c1806708485f4619f497175ddc624428c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/config.yml",
+      "bytes": 63,
+      "sha256": "fd5ad8c9683fe1f6d6f1e12355b6bab7f28fad0ee8fa3f453a6f473a05a6d228"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/independent-review.json",
+      "bytes": 335,
+      "sha256": "2ae444ef94acbfa769dacf9ee75d35e172c872819615c659c72015f2fe6b0bab"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/ops.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/result.json",
+      "bytes": 16297,
+      "sha256": "e85f9624ebbcaca5b7bb27f40a09c7e70813c2519d8b456d6c9b499f7485732f"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper/server.log",
+      "bytes": 33374,
+      "sha256": "1ff37da70d97be99df30b6744cbd295ff60bbf1c6adad94bcac4fe5d745ec093"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper-runtime.json",
+      "bytes": 16297,
+      "sha256": "e85f9624ebbcaca5b7bb27f40a09c7e70813c2519d8b456d6c9b499f7485732f"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/paper-worker.log",
+      "bytes": 324,
+      "sha256": "0b20f23de1cdb980fdeb0747ce5c2ee7fa263583aaacbc77de663f8f59848392"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/probe-commands.json",
+      "bytes": 25591,
+      "sha256": "13338fdf651df12f7f805b29ea07e6079ffb3cd0e0c36dcd366582c65ad934d9"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/probe-worker.log",
+      "bytes": 2200,
+      "sha256": "d64121131f736ab5085f92d176ae9b4cc10dd6a120f0f708f87cf04f364b8795"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/probe.py",
+      "bytes": 3285,
+      "sha256": "3b8a6b1723210d23478be34b3a5c422875f7b0647a40f3f1c73405a70878af66"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/python.log",
+      "bytes": 5627,
+      "sha256": "44b0e8325ba765a208ed9bfbea629df36aee36aa4ee0e471fa195b1e13c85931"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/review_chips.py",
+      "bytes": 7911,
+      "sha256": "bffc5a451dbaeed22f528b82b3ccee73e15ec4858417369bd7cb142b03a0d4e2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/review_mailboxes.py",
+      "bytes": 5259,
+      "sha256": "650968ebb7ae8794164fef4dc83a939f3c07400b591ee79e2883e6e0b17a6d07"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/runtime-commands.json",
+      "bytes": 1854,
+      "sha256": "fc1dd4aaea0a563501c3adb41914e0b38826fcf65e4dbc6f4ce86aa566a261b6"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/runtime.py",
+      "bytes": 1225,
+      "sha256": "a6ee2cd7aed2eb9ec57ddc0eed8fb21b7ab36123fa043660b98d4fe948455fa1"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/scripts/check_boundaries.py",
+      "bytes": 890,
+      "sha256": "35e6a7c15528c99433047031391011678fac14b3a2fc76019092054cf230a04f"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/scripts/fixtures/ProtocolMailboxProbe.java",
+      "bytes": 9191,
+      "sha256": "f9ef476a7c764aebc79147d1ff0b64887feed959225c681bb5806bdb7d39ede3"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/scripts/protocol_chip_menu_smoke.mjs",
+      "bytes": 23721,
+      "sha256": "17d56110d5dd756286bb8fc912359fdf81f6bcddb9c3b3f87803c744d52df149"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/scripts/protocol_proxy_smoke_helpers.mjs",
+      "bytes": 1488,
+      "sha256": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/scripts/server_benchmark.mjs",
+      "bytes": 47107,
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-api/src/main/java/dev/stargenesis/api/sim/AgentId.java",
+      "bytes": 318,
+      "sha256": "430be342e941bb34afe94d878058eb829b6841a9a0f52f98bc86bc6078a1127e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java",
+      "bytes": 12552,
+      "sha256": "e43e4f83c58db6ab401591049c013d5dff5d1f83b67e95cc32be48025632e64f"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipState.java",
+      "bytes": 2450,
+      "sha256": "eef6771ca915a67028b7e46503658b54503ac8e9ee34a0eba9a3f8315ccde42e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipStateCodec.java",
+      "bytes": 4384,
+      "sha256": "19183edf453acac821154597316e349ef5901bd3651847632717c8bba7ed9ec6"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpoint.java",
+      "bytes": 5021,
+      "sha256": "2d68e43ad82fb4040e4448f9939ac1ad60182113e45a490c6cd0b9439ee6ce3a"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpointCodec.java",
+      "bytes": 7399,
+      "sha256": "b510d85bc8e790983f06b731797746e5a18e23286e14e8e44bf3718ae2cd2afa"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolNetworkService.java",
+      "bytes": 28176,
+      "sha256": "49f029a1da1b71a1ded62814c6319220b21e9c5222bb5bdd26935d88557bcbdd"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-sim/src/main/java/dev/stargenesis/sim/OwnerThread.java",
+      "bytes": 395,
+      "sha256": "381b9410b9779b65ef37fd1855f2c34e35ead2c02b572f1a2f3c4c12c1cecf16"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolDelivery.java",
+      "bytes": 502,
+      "sha256": "85e0f2a8edfa86e017d72e58f1273186a5418b4155a1afae598876516f33f951"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxCheckpoint.java",
+      "bytes": 5694,
+      "sha256": "9eee370fb2e7c2062ed3dc1c26517a0861dd20ee2ae94c5a3298adc0f5dfda3f"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodec.java",
+      "bytes": 10474,
+      "sha256": "ceda175759d873746646fa1eb70d87f3e5739692b97f9bc4e6631dfe6ba1aedb"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxHub.java",
+      "bytes": 11459,
+      "sha256": "43a156092ccf8b49029913b1d1d471a8e502b13cd990e53e950782c830c2f1da"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMessage.java",
+      "bytes": 1299,
+      "sha256": "4e741af76e619854a483d4983b794c0ee8970f5e780ca7afe2e4344923efc24d"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodecTest.java",
+      "bytes": 4171,
+      "sha256": "f18156740d87b045075cc49e52078d22c98063246faa168ea1993763489e8b57"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxHubTest.java",
+      "bytes": 6655,
+      "sha256": "04fcfc7c5967652ae1523735903d91d5ae182f4113963ba9480ef19048379901"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/source/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxLifecycleTest.java",
+      "bytes": 10029,
+      "sha256": "d1f0b76f8a1fb226760967808af394a1b1d23432af034f33b32d8543755ed95c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-comparison.json",
+      "bytes": 2103,
+      "sha256": "edfff398ef34ef04ed63e55074734d7e3ca8fac6d1bdb69b40739f73867f64c1"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/all-0.mailbox",
+      "bytes": 365272,
+      "sha256": "88e430ced36ea2f7cd68c9e5dfe996a8be24a360e0b6cff9f46ac28a2f87d57b"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/all-1.mailbox",
+      "bytes": 348432,
+      "sha256": "b4223d611efe5ff22e5576e908b4ee7ed02ba87b032d5c921618ec925b5df47f"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/all-2.mailbox",
+      "bytes": 337168,
+      "sha256": "66a84127e416f340bc158a20a07f04718f083c971ec60cfe74b2016895c6c6a0"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/all-3.mailbox",
+      "bytes": 1838,
+      "sha256": "76bf6304c2bd234cf39d4664211167d2d4c1a8f3509102cb191891ddffb970ad"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/all-4.mailbox",
+      "bytes": 1838,
+      "sha256": "b89a70bb0f24f16f0401134ea9a8addd7af41e681b0cb9a015a07181d57e3723"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/all-5.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/all-6.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/all.trace",
+      "bytes": 1133042,
+      "sha256": "2bdae98f66d8dbf956949d1d16855eebc2045e9ab241e7b6a6060039c505edcb"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/mixed-0.mailbox",
+      "bytes": 365272,
+      "sha256": "c56cb07dec6334a4d23c2beb6ada8e3c3446147e00274ff567fd08b2c5134940"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/mixed-1.mailbox",
+      "bytes": 348432,
+      "sha256": "8ff0c7caab8697d1c3cb08613daaa86c6c21b81382620cd21bed897147aacfcf"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/mixed-2.mailbox",
+      "bytes": 337168,
+      "sha256": "07b5ceb00f5f9559db71cc89e8fccbc474afa4acede7523adbc71c043286b3f6"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/mixed-3.mailbox",
+      "bytes": 169503,
+      "sha256": "35ee1f57e1d56f57ce43aeed01c94b9dced721eaf39b17017a9dd27688ed792d"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/mixed-4.mailbox",
+      "bytes": 169503,
+      "sha256": "3e808b2288d189db4d18ee3a2381d4512cbc5fb7e244389cd5ca20ba5930cbb5"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/mixed-5.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/mixed-6.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/mixed.trace",
+      "bytes": 1133042,
+      "sha256": "7a5d84e56b1469b170f9875e5f5bf2824aa2fe9c26864675c05d16779ab59c0a"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/none-0.mailbox",
+      "bytes": 365272,
+      "sha256": "a3b658cfb7358690a4f3987e2843968c4cdb9c314c439e6675b68d1030171c5c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/none-1.mailbox",
+      "bytes": 348432,
+      "sha256": "c1b74b74f08cd185c74c16b5f099babe4b2a778fc8d0e069b7e78ab82a91ffc9"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/none-2.mailbox",
+      "bytes": 337168,
+      "sha256": "7af94d469e2861e6fe2d2f9403dad3a54649ab155a70d8074dbd21db0b49b547"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/none-3.mailbox",
+      "bytes": 337168,
+      "sha256": "6e9b889b3376fbb1d16964e04c03ba2489969f8f8f32533153c753feb7664b39"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/none-4.mailbox",
+      "bytes": 337168,
+      "sha256": "8c1ff83f42dc0f03d6dff38d3f585130776ef04ac0999dc18309689d043f515d"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/none-5.mailbox",
+      "bytes": 337168,
+      "sha256": "439b7862bff88a9b717d35293ffb42a52978670c243d151716203a71f2987c6e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/none-6.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new/none.trace",
+      "bytes": 1125746,
+      "sha256": "0b0f1941a27b0224df9c008468d2b7011ce09262b29a054ec4ffd328bf7c1943"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/all-0.mailbox",
+      "bytes": 365272,
+      "sha256": "88e430ced36ea2f7cd68c9e5dfe996a8be24a360e0b6cff9f46ac28a2f87d57b"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/all-1.mailbox",
+      "bytes": 348432,
+      "sha256": "b4223d611efe5ff22e5576e908b4ee7ed02ba87b032d5c921618ec925b5df47f"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/all-2.mailbox",
+      "bytes": 337168,
+      "sha256": "66a84127e416f340bc158a20a07f04718f083c971ec60cfe74b2016895c6c6a0"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/all-3.mailbox",
+      "bytes": 1838,
+      "sha256": "76bf6304c2bd234cf39d4664211167d2d4c1a8f3509102cb191891ddffb970ad"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/all-4.mailbox",
+      "bytes": 1838,
+      "sha256": "b89a70bb0f24f16f0401134ea9a8addd7af41e681b0cb9a015a07181d57e3723"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/all-5.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/all-6.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/all.trace",
+      "bytes": 1133042,
+      "sha256": "2bdae98f66d8dbf956949d1d16855eebc2045e9ab241e7b6a6060039c505edcb"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/mixed-0.mailbox",
+      "bytes": 365272,
+      "sha256": "c56cb07dec6334a4d23c2beb6ada8e3c3446147e00274ff567fd08b2c5134940"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/mixed-1.mailbox",
+      "bytes": 348432,
+      "sha256": "8ff0c7caab8697d1c3cb08613daaa86c6c21b81382620cd21bed897147aacfcf"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/mixed-2.mailbox",
+      "bytes": 337168,
+      "sha256": "07b5ceb00f5f9559db71cc89e8fccbc474afa4acede7523adbc71c043286b3f6"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/mixed-3.mailbox",
+      "bytes": 169503,
+      "sha256": "35ee1f57e1d56f57ce43aeed01c94b9dced721eaf39b17017a9dd27688ed792d"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/mixed-4.mailbox",
+      "bytes": 169503,
+      "sha256": "3e808b2288d189db4d18ee3a2381d4512cbc5fb7e244389cd5ca20ba5930cbb5"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/mixed-5.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/mixed-6.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/mixed.trace",
+      "bytes": 1133042,
+      "sha256": "7a5d84e56b1469b170f9875e5f5bf2824aa2fe9c26864675c05d16779ab59c0a"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/none-0.mailbox",
+      "bytes": 365272,
+      "sha256": "a3b658cfb7358690a4f3987e2843968c4cdb9c314c439e6675b68d1030171c5c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/none-1.mailbox",
+      "bytes": 348432,
+      "sha256": "c1b74b74f08cd185c74c16b5f099babe4b2a778fc8d0e069b7e78ab82a91ffc9"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/none-2.mailbox",
+      "bytes": 337168,
+      "sha256": "7af94d469e2861e6fe2d2f9403dad3a54649ab155a70d8074dbd21db0b49b547"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/none-3.mailbox",
+      "bytes": 337168,
+      "sha256": "6e9b889b3376fbb1d16964e04c03ba2489969f8f8f32533153c753feb7664b39"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/none-4.mailbox",
+      "bytes": 337168,
+      "sha256": "8c1ff83f42dc0f03d6dff38d3f585130776ef04ac0999dc18309689d043f515d"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/none-5.mailbox",
+      "bytes": 337168,
+      "sha256": "439b7862bff88a9b717d35293ffb42a52978670c243d151716203a71f2987c6e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/none-6.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25/none.trace",
+      "bytes": 1125746,
+      "sha256": "0b0f1941a27b0224df9c008468d2b7011ce09262b29a054ec4ffd328bf7c1943"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-new25.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/all-0.mailbox",
+      "bytes": 365272,
+      "sha256": "88e430ced36ea2f7cd68c9e5dfe996a8be24a360e0b6cff9f46ac28a2f87d57b"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/all-1.mailbox",
+      "bytes": 348432,
+      "sha256": "b4223d611efe5ff22e5576e908b4ee7ed02ba87b032d5c921618ec925b5df47f"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/all-2.mailbox",
+      "bytes": 337168,
+      "sha256": "66a84127e416f340bc158a20a07f04718f083c971ec60cfe74b2016895c6c6a0"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/all-3.mailbox",
+      "bytes": 1838,
+      "sha256": "76bf6304c2bd234cf39d4664211167d2d4c1a8f3509102cb191891ddffb970ad"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/all-4.mailbox",
+      "bytes": 1838,
+      "sha256": "b89a70bb0f24f16f0401134ea9a8addd7af41e681b0cb9a015a07181d57e3723"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/all-5.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/all-6.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/all.trace",
+      "bytes": 1133042,
+      "sha256": "2bdae98f66d8dbf956949d1d16855eebc2045e9ab241e7b6a6060039c505edcb"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/mixed-0.mailbox",
+      "bytes": 365272,
+      "sha256": "c56cb07dec6334a4d23c2beb6ada8e3c3446147e00274ff567fd08b2c5134940"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/mixed-1.mailbox",
+      "bytes": 348432,
+      "sha256": "8ff0c7caab8697d1c3cb08613daaa86c6c21b81382620cd21bed897147aacfcf"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/mixed-2.mailbox",
+      "bytes": 337168,
+      "sha256": "07b5ceb00f5f9559db71cc89e8fccbc474afa4acede7523adbc71c043286b3f6"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/mixed-3.mailbox",
+      "bytes": 169503,
+      "sha256": "35ee1f57e1d56f57ce43aeed01c94b9dced721eaf39b17017a9dd27688ed792d"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/mixed-4.mailbox",
+      "bytes": 169503,
+      "sha256": "3e808b2288d189db4d18ee3a2381d4512cbc5fb7e244389cd5ca20ba5930cbb5"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/mixed-5.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/mixed-6.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/mixed.trace",
+      "bytes": 1133042,
+      "sha256": "7a5d84e56b1469b170f9875e5f5bf2824aa2fe9c26864675c05d16779ab59c0a"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/none-0.mailbox",
+      "bytes": 365272,
+      "sha256": "a3b658cfb7358690a4f3987e2843968c4cdb9c314c439e6675b68d1030171c5c"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/none-1.mailbox",
+      "bytes": 348432,
+      "sha256": "c1b74b74f08cd185c74c16b5f099babe4b2a778fc8d0e069b7e78ab82a91ffc9"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/none-2.mailbox",
+      "bytes": 337168,
+      "sha256": "7af94d469e2861e6fe2d2f9403dad3a54649ab155a70d8074dbd21db0b49b547"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/none-3.mailbox",
+      "bytes": 337168,
+      "sha256": "6e9b889b3376fbb1d16964e04c03ba2489969f8f8f32533153c753feb7664b39"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/none-4.mailbox",
+      "bytes": 337168,
+      "sha256": "8c1ff83f42dc0f03d6dff38d3f585130776ef04ac0999dc18309689d043f515d"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/none-5.mailbox",
+      "bytes": 337168,
+      "sha256": "439b7862bff88a9b717d35293ffb42a52978670c243d151716203a71f2987c6e"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/none-6.mailbox",
+      "bytes": 1838,
+      "sha256": "407da85b6597873091816b53825c7c1b5dc871fc8a0f2c66c554a47e3f5b91d2"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old/none.trace",
+      "bytes": 1125746,
+      "sha256": "0b0f1941a27b0224df9c008468d2b7011ce09262b29a054ec4ffd328bf7c1943"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/evidence/p4/protocol-mailbox-20261128/trace-old.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

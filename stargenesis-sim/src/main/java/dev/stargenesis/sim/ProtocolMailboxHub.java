@@ -18,6 +18,10 @@ public final class ProtocolMailboxHub {
     public static final int MAX_PENDING_PER_AGENT = 128;
     public static final int MAX_PENDING_TOTAL = 4096;
     public static final long MAX_TTL_STEPS = 72_000;
+    private static final Comparator<ProtocolMessage> MESSAGE_ORDER = Comparator.comparing(ProtocolMessage::sender)
+            .thenComparingLong(ProtocolMessage::sentAt).thenComparingLong(ProtocolMessage::sequence);
+    private static final Comparator<ProtocolMessage> EXPIRY_ORDER = Comparator.comparing(ProtocolMessage::recipient)
+            .thenComparing(MESSAGE_ORDER);
 
     private final Map<AgentId, ArrayDeque<ProtocolMessage>> pending = new HashMap<>();
     private final Set<AgentId> participants;
@@ -65,9 +69,11 @@ public final class ProtocolMailboxHub {
             throw new IllegalArgumentException("Invalid participant protocol permissions");
         if (!participants.contains(participant) && participants.size() >= 256)
             throw new IllegalStateException("Protocol participant budget exhausted");
-        participants.add(participant);
         Set<String> merged = new HashSet<>(protocolPermissions.getOrDefault(participant, Set.of()));
         merged.addAll(protocols);
+        if (merged.size() > 64)
+            throw new IllegalArgumentException("Invalid participant protocol permissions");
+        participants.add(participant);
         protocolPermissions.put(participant, Set.copyOf(merged));
     }
 
@@ -86,7 +92,7 @@ public final class ProtocolMailboxHub {
         requireParticipant(recipient);
         ArrayDeque<ProtocolMessage> mailbox = pending.get(recipient);
         if (mailbox == null || mailbox.isEmpty()) return List.of();
-        return mailbox.stream().sorted(messageOrder()).toList();
+        return mailbox.stream().sorted(MESSAGE_ORDER).toList();
     }
 
     public void acknowledgePersisted(AgentId recipient, List<ProtocolMessage> persisted) {
@@ -97,12 +103,14 @@ public final class ProtocolMailboxHub {
         Set<ProtocolMessage> unique = Set.copyOf(persisted);
         if (unique.size() != persisted.size()) throw new IllegalArgumentException("Duplicate persisted message");
         ArrayDeque<ProtocolMessage> mailbox = pending.get(recipient);
-        if (mailbox == null || !mailbox.containsAll(unique))
+        if (mailbox == null)
             throw new IllegalArgumentException("Cannot acknowledge a message that is not pending");
-        for (ProtocolMessage message : unique) {
-            mailbox.remove(message);
-            pendingCount--;
-        }
+        int matches = 0;
+        for (ProtocolMessage message : mailbox) if (unique.contains(message)) matches++;
+        if (matches != unique.size())
+            throw new IllegalArgumentException("Cannot acknowledge a message that is not pending");
+        mailbox.removeIf(unique::contains);
+        pendingCount -= matches;
         if (mailbox.isEmpty()) pending.remove(recipient);
     }
 
@@ -162,9 +170,13 @@ public final class ProtocolMailboxHub {
         Set<String> recipientProtocols = protocolPermissions.getOrDefault(recipient, Set.of());
         if (!senderProtocols.contains(protocolId) || !recipientProtocols.contains(protocolId))
             return new ProtocolDelivery(message, ProtocolDelivery.Status.REJECTED, "PROTOCOL_NOT_AUTHORIZED");
-        ArrayDeque<ProtocolMessage> mailbox = pending.computeIfAbsent(recipient, ignored -> new ArrayDeque<>());
-        if (mailbox.size() >= MAX_PENDING_PER_AGENT || pendingCount >= MAX_PENDING_TOTAL)
+        ArrayDeque<ProtocolMessage> mailbox = pending.get(recipient);
+        if (pendingCount >= MAX_PENDING_TOTAL || (mailbox != null && mailbox.size() >= MAX_PENDING_PER_AGENT))
             return new ProtocolDelivery(message, ProtocolDelivery.Status.REJECTED, "MAILBOX_FULL");
+        if (mailbox == null) {
+            mailbox = new ArrayDeque<>();
+            pending.put(recipient, mailbox);
+        }
         mailbox.addLast(message);
         pendingCount++;
         return new ProtocolDelivery(message, ProtocolDelivery.Status.QUEUED, "QUEUED_FOR_RECIPIENT");
@@ -176,18 +188,16 @@ public final class ProtocolMailboxHub {
         ArrayDeque<ProtocolMessage> mailbox = pending.get(recipient);
         if (mailbox == null || mailbox.isEmpty()) return List.of();
         List<ProtocolMessage> messages = new ArrayList<>(mailbox);
-        messages.sort(Comparator.comparing(ProtocolMessage::sender).thenComparingLong(ProtocolMessage::sentAt)
-                .thenComparingLong(ProtocolMessage::sequence));
+        messages.sort(MESSAGE_ORDER);
         List<ProtocolDelivery> results = new ArrayList<>(messages.size());
         for (ProtocolMessage message : messages) {
-            mailbox.remove(message);
-            pendingCount--;
             if (message.expiresAt() <= tick) {
                 results.add(new ProtocolDelivery(message, ProtocolDelivery.Status.EXPIRED, "MESSAGE_EXPIRED"));
                 continue;
             }
             results.add(new ProtocolDelivery(message, ProtocolDelivery.Status.DELIVERED, "DELIVERED"));
         }
+        pendingCount -= mailbox.size();
         pending.remove(recipient);
         return List.copyOf(results);
     }
@@ -198,21 +208,23 @@ public final class ProtocolMailboxHub {
         tick = Math.addExact(tick, 1);
         sendsThisStep = 0;
         nextSequenceBySender.clear();
-        List<ProtocolMessage> expired = pending.values().stream().flatMap(java.util.Collection::stream)
-                .filter(message -> message.expiresAt() <= tick)
-                .sorted(Comparator.comparing(ProtocolMessage::recipient).thenComparing(ProtocolMessage::sender)
-                        .thenComparingLong(ProtocolMessage::sentAt).thenComparingLong(ProtocolMessage::sequence))
-                .toList();
+        List<ProtocolMessage> expired = new ArrayList<>();
+        var mailboxes = pending.values().iterator();
+        while (mailboxes.hasNext()) {
+            ArrayDeque<ProtocolMessage> mailbox = mailboxes.next();
+            mailbox.removeIf(message -> {
+                if (message.expiresAt() > tick) return false;
+                expired.add(message);
+                return true;
+            });
+            if (mailbox.isEmpty()) mailboxes.remove();
+        }
+        pendingCount -= expired.size();
+        expired.sort(EXPIRY_ORDER);
         List<ProtocolDelivery> results = new ArrayList<>(expired.size());
-        Set<AgentId> changedRecipients = new java.util.HashSet<>();
         for (ProtocolMessage message : expired) {
-            ArrayDeque<ProtocolMessage> mailbox = pending.get(message.recipient());
-            mailbox.remove(message);
-            changedRecipients.add(message.recipient());
-            pendingCount--;
             results.add(new ProtocolDelivery(message, ProtocolDelivery.Status.EXPIRED, "MESSAGE_EXPIRED"));
         }
-        changedRecipients.stream().filter(recipient -> pending.get(recipient).isEmpty()).forEach(pending::remove);
         return List.copyOf(results);
     }
 
@@ -220,8 +232,4 @@ public final class ProtocolMailboxHub {
         if (!participants.contains(participant)) throw new IllegalArgumentException("Unknown recipient");
     }
 
-    private static Comparator<ProtocolMessage> messageOrder() {
-        return Comparator.comparing(ProtocolMessage::sender).thenComparingLong(ProtocolMessage::sentAt)
-                .thenComparingLong(ProtocolMessage::sequence);
-    }
 }

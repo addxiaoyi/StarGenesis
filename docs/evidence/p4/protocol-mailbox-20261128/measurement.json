@@ -1,0 +1,55 @@
+{
+  "method": "3 independent JVMs per operation/input/artifact; alternating old/new order; 1000 warmups, 5 rounds x 300; immutable input restoration excluded; shared host; median of round means; no disk/network/server acceptance",
+  "results": {
+    "acknowledge-none": {
+      "old": {
+        "ns_per_operation": 1093976.497,
+        "bytes_per_operation": 217600.0
+      },
+      "new": {
+        "ns_per_operation": 138856.21,
+        "bytes_per_operation": 218395.787
+      }
+    },
+    "drain-none": {
+      "old": {
+        "ns_per_operation": 149598.87,
+        "bytes_per_operation": 651289.867
+      },
+      "new": {
+        "ns_per_operation": 141374.443,
+        "bytes_per_operation": 648218.187
+      }
+    },
+    "advance-none": {
+      "old": {
+        "ns_per_operation": 13080.247,
+        "bytes_per_operation": 3600.0
+      },
+      "new": {
+        "ns_per_operation": 4999.887,
+        "bytes_per_operation": 896.0
+      }
+    },
+    "advance-mixed": {
+      "old": {
+        "ns_per_operation": 434333.863,
+        "bytes_per_operation": 588728.0
+      },
+      "new": {
+        "ns_per_operation": 144106.09,
+        "bytes_per_operation": 568672.0
+      }
+    },
+    "advance-all": {
+      "old": {
+        "ns_per_operation": 300887.137,
+        "bytes_per_operation": 1158840.0
+      },
+      "new": {
+        "ns_per_operation": 274980.07,
+        "bytes_per_operation": 1122448.0
+      }
+    }
+  }
+}
