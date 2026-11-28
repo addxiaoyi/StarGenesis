@@ -153,6 +153,167 @@ class HelsteraModelCatalogTest {
         assertEquals(0, catalog.loadedModels()); // Registry inspection does not own the service.
     }
 
+    @Test void countCallbackCannotReturnAfterProviderDisables() {
+        registry = proxy(ModelRegistry.class, (method, args) -> {
+            assertEquals("count", method);
+            provider = new InstalledPlugin("helsteraMobs", "1.0.0", false);
+            return 7;
+        });
+        assertThrows(IllegalStateException.class, catalog::loadedModels);
+    }
+
+    @Test void emptyLookupCallbackCannotReturnAfterApiReplacement() {
+        registry = proxy(ModelRegistry.class, (method, args) -> {
+            assertEquals("get", method);
+            root = root();
+            return Optional.empty();
+        });
+        assertThrows(IllegalStateException.class, () -> catalog.inspect("cube"));
+    }
+
+    @Test void countReplacementRejectsOldResultAndNextCallUsesFreshRegistry() {
+        registry = proxy(ModelRegistry.class, (method, args) -> {
+            assertEquals("count", method);
+            registry = proxy(ModelRegistry.class, (name, values) -> {
+                assertEquals("count", name); return 9;
+            });
+            return 7;
+        });
+        assertThrows(IllegalStateException.class, catalog::loadedModels);
+        assertEquals(9, catalog.loadedModels());
+    }
+
+    @Test void metadataReadCannotReturnAfterClosingTheCatalog() {
+        models.put("cube", modelWithCallback(catalog::close));
+        assertThrows(IllegalStateException.class, () -> catalog.inspect("cube"));
+        assertThrows(IllegalStateException.class, catalog::loadedModels);
+        assertEquals(0, mutations);
+    }
+
+    @Test void modelRemovedDuringMetadataReadCannotBeReturned() {
+        models.put("cube", modelWithCallback(() -> models.clear()));
+        assertThrows(IllegalStateException.class, () -> catalog.inspect("cube"));
+        assertTrue(catalog.inspect("cube").isEmpty());
+    }
+
+    @Test void equalMetadataReplacementStillInvalidatesTheCapturedModel() {
+        models.put("cube", modelWithCallback(() -> models.put("cube", model("cube", 1, List.of("idle")))));
+        assertThrows(IllegalStateException.class, () -> catalog.inspect("cube"));
+        assertEquals(List.of("idle"), catalog.inspect("cube").orElseThrow().animations());
+    }
+
+    @Test void modelAppearingDuringEmptyLookupCannotReturnStaleAbsence() {
+        registry = proxy(ModelRegistry.class, (method, args) -> {
+            assertEquals("get", method);
+            var previous = models.get("cube");
+            models.putIfAbsent("cube", model("cube", 1, List.of("idle")));
+            return Optional.ofNullable(previous);
+        });
+        assertThrows(IllegalStateException.class, () -> catalog.inspect("cube"));
+        assertEquals("cube", catalog.inspect("cube").orElseThrow().id());
+    }
+
+    @Test void verificationCannotActivateAfterRootCallbackClosesTheCatalog() {
+        root = proxy(Helstera.class, (method, args) -> switch (method) {
+            case "apiVersion" -> "1.0.0";
+            case "getModelRegistry" -> { catalog.close(); yield registry; }
+            default -> throw new AssertionError(method);
+        });
+        assertThrows(IllegalStateException.class, () -> catalog.verify(ENABLED));
+        assertEquals(0, reads);
+    }
+
+    @Test void changedApiVersionDuringModelReadIsRejected() {
+        models.put("cube", modelWithCallback(() -> apiVersion = "2.0.0"));
+        assertThrows(IllegalStateException.class, () -> catalog.inspect("cube"));
+        apiVersion = "1.0.0";
+        models.put("cube", model("cube", 1, List.of()));
+        assertTrue(catalog.inspect("cube").isPresent());
+    }
+
+    @Test void nestedCountInspectAndVerifyAreRejectedWithoutRecursiveProviderAccess() {
+        registry = proxy(ModelRegistry.class, (method, args) -> {
+            reads++;
+            assertEquals("count", method);
+            assertThrows(IllegalStateException.class, catalog::loadedModels);
+            assertThrows(IllegalStateException.class, () -> catalog.inspect("cube"));
+            assertThrows(IllegalStateException.class, () -> catalog.verify(ENABLED));
+            return 3;
+        });
+        assertEquals(3, catalog.loadedModels()); assertEquals(1, reads);
+        assertEquals(3, catalog.loadedModels()); assertEquals(2, reads);
+    }
+
+    @Test void apiAcquisitionCannotReenterTheCatalog() {
+        root = proxy(Helstera.class, (method, args) -> switch (method) {
+            case "apiVersion" -> {
+                assertThrows(IllegalStateException.class, catalog::loadedModels);
+                yield "1.0.0";
+            }
+            case "getModelRegistry" -> registry;
+            default -> throw new AssertionError(method);
+        });
+        assertEquals(0, catalog.loadedModels()); assertEquals(1, reads);
+    }
+
+    @Test void callbackFailuresAndNullResultsReleaseTheReadGuard() {
+        ModelRegistry original = registry;
+        for (String mode : List.of("null", "exception", "linkage", "error")) {
+            registry = proxy(ModelRegistry.class, (method, args) -> {
+                assertEquals("get", method);
+                return switch (mode) {
+                    case "null" -> null;
+                    case "exception" -> throw new IllegalArgumentException("provider");
+                    case "linkage" -> throw new NoClassDefFoundError("provider");
+                    default -> throw new AssertionError("provider");
+                };
+            });
+            Class<? extends Throwable> failure = switch (mode) {
+                case "null" -> NullPointerException.class;
+                case "exception" -> IllegalArgumentException.class;
+                case "linkage" -> NoClassDefFoundError.class;
+                default -> AssertionError.class;
+            };
+            assertThrows(failure, () -> catalog.inspect("cube"));
+            registry = original;
+            assertTrue(catalog.inspect("cube").isEmpty());
+        }
+    }
+
+    @Test void contextLostInsideCountCallbackRejectsTheResult() {
+        for (boolean wrongThread : List.of(false, true)) {
+            registry = proxy(ModelRegistry.class, (method, args) -> {
+                assertEquals("count", method);
+                if (wrongThread) mainThread = false; else paper = false;
+                return 1;
+            });
+            assertThrows(IllegalStateException.class, catalog::loadedModels);
+            mainThread = true; paper = true;
+        }
+    }
+
+    @Test void rootReplacementDuringAcquisitionRejectsBeforeQueryingTheOldRegistry() {
+        root = proxy(Helstera.class, (method, args) -> switch (method) {
+            case "apiVersion" -> "1.0.0";
+            case "getModelRegistry" -> { root = root(); yield registry; }
+            default -> throw new AssertionError(method);
+        });
+        assertThrows(IllegalStateException.class, catalog::loadedModels);
+        assertEquals(0, reads);
+        assertEquals(0, catalog.loadedModels()); assertEquals(1, reads);
+    }
+
+    private static ModelDefinition modelWithCallback(Runnable callback) {
+        return proxy(ModelDefinition.class, (method, args) -> switch (method) {
+            case "id" -> "cube";
+            case "scale" -> 1.0;
+            case "allBones" -> List.of();
+            case "hitbox" -> new ModelHitbox(1, 2);
+            case "animationNames" -> { callback.run(); yield List.of("idle"); }
+            default -> throw new AssertionError(method);
+        });
+    }
+
     private Helstera root() {
         return proxy(Helstera.class, (method, args) -> switch (method) {
             case "apiVersion" -> apiVersion;

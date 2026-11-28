@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /** Uses the compiled upstream API; retains no engine, registry, model or listener across calls. */
@@ -20,6 +21,7 @@ public final class HelsteraModelCatalog implements ModelCatalog {
     private final Supplier<InstalledPlugin> inventory;
     private final Supplier<Optional<Helstera>> api;
     private boolean closed;
+    private boolean reading;
 
     public HelsteraModelCatalog(BooleanSupplier primaryThread, BooleanSupplier supportedServer,
                                Supplier<InstalledPlugin> inventory, Supplier<Optional<Helstera>> api) {
@@ -33,35 +35,77 @@ public final class HelsteraModelCatalog implements ModelCatalog {
 
     @Override public synchronized AdapterVerification verify(InstalledPlugin plugin) {
         requireProvider(plugin);
-        registry();
-        return new AdapterVerification(true, true, Set.of("model.inspect"),
-                "helstera-model-catalog/" + SOURCE_REVISION);
+        return read(ignored -> new AdapterVerification(true, true, Set.of("model.inspect"),
+                "helstera-model-catalog/" + SOURCE_REVISION));
     }
 
     @Override public synchronized int loadedModels() {
-        int count = registry().count();
-        if (count < 0) throw new IllegalStateException("Invalid model count");
-        return count;
+        return read(registry -> {
+            int count = registry.count();
+            if (count < 0) throw new IllegalStateException("Invalid model count");
+            return count;
+        });
     }
 
     @Override public synchronized Optional<ModelInfo> inspect(String modelId) {
         ModelCatalog.requireId(modelId);
-        return registry().get(modelId).map(model -> {
-            if (!modelId.equals(model.id())) throw new IllegalStateException("Model identity mismatch");
-            var hitbox = Objects.requireNonNull(model.hitbox(), "hitbox");
-            return new ModelInfo(model.id(), model.scale(), model.allBones().size(),
-                    hitbox.width(), hitbox.height(), model.animationNames());
+        return read(registry -> {
+            var observed = Objects.requireNonNull(registry.get(modelId), "Missing model lookup result");
+            var result = observed.map(model -> {
+                if (!modelId.equals(model.id())) throw new IllegalStateException("Model identity mismatch");
+                var hitbox = Objects.requireNonNull(model.hitbox(), "hitbox");
+                return new ModelInfo(modelId, model.scale(), model.allBones().size(),
+                        hitbox.width(), hitbox.height(), model.animationNames());
+            });
+            var current = Objects.requireNonNull(registry.get(modelId), "Missing model lookup result");
+            if (observed.orElse(null) != current.orElse(null))
+                throw new IllegalStateException("Model was loaded, unloaded or replaced during inspection");
+            return result;
         });
     }
 
-    private ModelRegistry registry() {
-        if (closed) throw new IllegalStateException("Model bridge is closed");
-        if (!primaryThread.getAsBoolean()) throw new IllegalStateException("Model bridge requires the Paper main thread");
-        if (!supportedServer.getAsBoolean()) throw new IllegalStateException("Model bridge requires verified Paper 1.21.11");
+    private <T> T read(Function<ModelRegistry, T> action) {
+        if (reading) throw new IllegalStateException("Reentrant model reads are forbidden");
+        reading = true;
+        try {
+            var captured = snapshot();
+            requireCurrent(captured);
+            T result = action.apply(captured.registry());
+            requireCurrent(captured);
+            return result;
+        } finally { reading = false; }
+    }
+
+    private record Snapshot(Helstera api, ModelRegistry registry) { }
+
+    private void requireCurrent(Snapshot captured) {
+        var current = snapshot();
+        if (captured.api() != current.api() || captured.registry() != current.registry())
+            throw new IllegalStateException("Helstera API or model registry changed during the read");
+    }
+
+    private Snapshot snapshot() {
+        requireContext();
         requireProvider(inventory.get());
+        requireOpen();
         Helstera root = api.get().orElseThrow(() -> new IllegalStateException("Helstera API is not ready"));
         if (!"1.0.0".equals(root.apiVersion())) throw new IllegalStateException("Helstera API version is not audited");
-        return Objects.requireNonNull(root.getModelRegistry(), "Helstera model registry is not ready");
+        var registry = Objects.requireNonNull(root.getModelRegistry(), "Helstera model registry is not ready");
+        requireProvider(inventory.get());
+        if (api.get().orElse(null) != root) throw new IllegalStateException("Helstera API changed during acquisition");
+        requireContext();
+        return new Snapshot(root, registry);
+    }
+
+    private void requireOpen() {
+        if (closed) throw new IllegalStateException("Model bridge is closed");
+    }
+
+    private void requireContext() {
+        requireOpen();
+        if (!primaryThread.getAsBoolean()) throw new IllegalStateException("Model bridge requires the Paper main thread");
+        if (!supportedServer.getAsBoolean()) throw new IllegalStateException("Model bridge requires verified Paper 1.21.11");
+        requireOpen();
     }
 
     private static void requireProvider(InstalledPlugin plugin) {

@@ -57,7 +57,7 @@ Paper按真实目录与完整saga UUID共享JVM监视器，并在整个操作期
 
 ## 显式复核与对账
 
-`SettlementReviewCoordinator.reconcile`提供可测试的复核协议，当前没有注册执行复核的玩家/OP命令；下述诊断命令只读取已有记录。调用方提交review UUID、saga UUID、独立审核员UUID、预期revision和1–256字符case reference，不提交想要的资产结果。买方、卖方和原actor不能审核本交易；独立的`SettlementReviewAuthorizer`必须按实际部署策略授权，并返回绑定本次审核的policy/evidence ID。交易原permit保持不变，旧交易授权过期不阻止查询历史事实。
+`SettlementReviewCoordinator.reconcile`提供可测试的复核协议，现由默认关闭的玩家复核命令调用，配置与权限见`SETTLEMENT_REVIEW_COMMANDS.md`；下述诊断命令只读取已有记录。调用方提交review UUID、saga UUID、独立审核员UUID、预期revision和1–256字符case reference，不提交想要的资产结果。买方、卖方和原actor不能审核本交易；独立的`SettlementReviewAuthorizer`必须按实际部署策略授权，并返回绑定本次审核的policy/evidence ID。交易原permit保持不变，旧交易授权过期不阻止查询历史事实。
 
 整个复核在相同saga的JVM/OS排他锁内完成。先核对身份、revision、历史预算及原始绑定，再核对审核授权，并以原有完整payload和幂等key查询付款、交付、退款。复核不调用`apply`。只有以下一致组合能够离开MANUAL_REVIEW：
 
