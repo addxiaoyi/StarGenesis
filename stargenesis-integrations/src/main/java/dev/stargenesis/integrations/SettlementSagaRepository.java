@@ -39,6 +39,26 @@ public interface SettlementSagaRepository {
         throw new UnsupportedOperationException("Repository does not support atomic bound settlement creation");
     }
 
+    /** Reads one validated unbound v1/v2 file and hashes those same bytes; bound records must reject. */
+    default Optional<SettlementBindingMigrationSource> bindingMigrationSource(UUID sagaId) {
+        throw new UnsupportedOperationException("Repository does not support legacy binding migration sources");
+    }
+
+    /** Returns the original migration audit, retained across all later transitions and reviews. */
+    default Optional<SettlementBindingMigration> bindingMigration(UUID sagaId) {
+        throw new UnsupportedOperationException("Repository does not retain binding migration evidence");
+    }
+
+    /**
+     * Under the saga lock, compare exact original bytes AND complete snapshot/history, then atomically
+     * publish the binding with its audit. Do not change saga state/revision, original permit or reviews.
+     * An exact audit retry is idempotent; no rebinding of an already bound record is permitted.
+     * As with commitReview, callers are trusted to have enforced their separate authorization policy.
+     */
+    default SettlementBindingMigration commitBindingMigration(SettlementBindingMigration migration) {
+        throw new UnsupportedOperationException("Repository does not support atomic binding migration");
+    }
+
     SettlementSaga replace(SettlementSaga updated, long expectedRevision);
 
     /** Older repositories reject reconciliation until they can retain its audit evidence atomically. */

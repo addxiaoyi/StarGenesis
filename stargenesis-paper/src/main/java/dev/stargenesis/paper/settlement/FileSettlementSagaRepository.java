@@ -11,6 +11,8 @@ import dev.stargenesis.integrations.SettlementSaga;
 import dev.stargenesis.integrations.SettlementSagaRepository;
 import dev.stargenesis.integrations.SettlementReview;
 import dev.stargenesis.integrations.SettlementAuthorityBinding;
+import dev.stargenesis.integrations.SettlementBindingMigration;
+import dev.stargenesis.integrations.SettlementBindingMigrationSource;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -29,6 +31,9 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.HexFormat;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.function.Supplier;
 
 /** Durable player-saga snapshots using UUID-derived paths, strict JSON and optimistic revisions. */
@@ -36,6 +41,7 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
     public static final int SCHEMA_VERSION = 1;
     public static final int REVIEW_SCHEMA_VERSION = 2;
     public static final int AUTHORITY_SCHEMA_VERSION = 3;
+    public static final int MIGRATION_SCHEMA_VERSION = 4;
     public static final long MAX_FILE_BYTES = 64 * 1024;
     private static final ThreadLocal<String> ACTIVE_LOCK = new ThreadLocal<>();
 
@@ -81,6 +87,14 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
         return loadStored(sagaId).map(StoredState::authorityBinding);
     }
 
+    @Override public Optional<SettlementBindingMigration> bindingMigration(UUID sagaId) {
+        return loadStored(sagaId).map(StoredState::migration);
+    }
+
+    @Override public Optional<SettlementBindingMigrationSource> bindingMigrationSource(UUID sagaId) {
+        return loadEnvelope(sagaId).map(FileSettlementSagaRepository::migrationSource);
+    }
+
     /** One validated atomic envelope; does not acquire/create a saga lock or contact an asset provider. */
     public Optional<Inspection> inspect(UUID sagaId) {
         return loadStored(sagaId).map(stored -> new Inspection(stored.saga(), stored.reviews(),
@@ -99,6 +113,10 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
     }
 
     private Optional<StoredState> loadStored(UUID sagaId) {
+        return loadEnvelope(sagaId).map(LoadedState::stored);
+    }
+
+    private Optional<LoadedState> loadEnvelope(UUID sagaId) {
         Path file = path(sagaId);
         try {
             requireDirectoryIdentity();
@@ -123,9 +141,14 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
                 BoundSaga bound = mapper.treeToValue(json, BoundSaga.class);
                 if (bound.authorityBinding() == null) throw new IOException("Missing settlement authority binding");
                 stored = new StoredState(bound.saga(), bound.reviews(), bound.authorityBinding());
+            } else if (json.path("schemaVersion").intValue() == MIGRATION_SCHEMA_VERSION) {
+                requireAuthorityBindingTypes(json.path("authorityBinding"));
+                requireMigrationTypes(json.path("migration"));
+                MigratedSaga migrated = mapper.treeToValue(json, MigratedSaga.class);
+                stored = new StoredState(migrated.saga(), migrated.reviews(), migrated.authorityBinding(), migrated.migration());
             } else throw new IOException("Unsupported settlement schema");
             if (!sagaId.equals(stored.saga().request().sagaId())) throw new IOException("Saga file identity mismatch");
-            return Optional.of(stored);
+            return Optional.of(new LoadedState(stored, json.path("schemaVersion").intValue(), data));
         } catch (IOException | RuntimeException failure) {
             throw new SagaStorageException("Settlement saga failed integrity validation", failure);
         }
@@ -136,6 +159,29 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
     }
 
     @FunctionalInterface interface SnapshotReader { byte[] read(Path file) throws IOException; }
+
+    private record LoadedState(StoredState stored, int schemaVersion, byte[] data) { }
+
+    private static SettlementBindingMigrationSource migrationSource(LoadedState loaded) {
+        var stored = loaded.stored();
+        if (stored.authorityBinding() != null) throw new SagaStorageException("Settlement is already bound");
+        try {
+            String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(loaded.data()));
+            return new SettlementBindingMigrationSource(loaded.schemaVersion(), hash, stored.saga(), stored.reviews());
+        } catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    private static void requireMigrationTypes(JsonNode migration) throws IOException {
+        requireTextFields(migration.path("request"), "migrationId", "sagaId", "reviewer", "sourceSha256", "caseReference");
+        requireAuthorityBindingTypes(migration.path("request").path("authorityBinding"));
+        requireTextFields(migration.path("source"), "sha256");
+        requireTextFields(migration.path("authorization"), "policyId", "evidenceId");
+    }
+
+    private static void requireTextFields(JsonNode node, String... fields) throws IOException {
+        for (String field : fields) if (!node.path(field).isTextual())
+            throw new IOException("Settlement migration " + field + " must be a JSON string");
+    }
 
     private static void requireAuthorityBindingTypes(JsonNode binding) throws IOException {
         if (!binding.isObject()) throw new IOException("Invalid settlement authority binding");
@@ -180,7 +226,7 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
             if (previous.revision() != expectedRevision || updated.revision() != Math.addExact(expectedRevision, 1))
                 throw new SagaStorageException("Settlement saga revision conflict");
             updated.requireSuccessorOf(previous);
-            write(new StoredState(updated, stored.reviews(), stored.authorityBinding()));
+            write(new StoredState(updated, stored.reviews(), stored.authorityBinding(), stored.migration()));
             return updated;
         });
     }
@@ -198,8 +244,25 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
             if (!stored.saga().equals(review.before())) throw new SagaStorageException("Settlement review snapshot conflict");
             var history = new ArrayList<>(stored.reviews());
             history.add(review);
-            write(new StoredState(review.after(), history, stored.authorityBinding()));
+            write(new StoredState(review.after(), history, stored.authorityBinding(), stored.migration()));
             return review;
+        });
+    }
+
+    @Override public SettlementBindingMigration commitBindingMigration(SettlementBindingMigration migration) {
+        Objects.requireNonNull(migration, "migration");
+        UUID sagaId = migration.request().sagaId();
+        return withExclusiveSaga(sagaId, () -> {
+            var loaded = loadEnvelope(sagaId).orElseThrow(() -> new SagaStorageException("Settlement saga does not exist"));
+            var stored = loaded.stored();
+            if (stored.migration() != null) {
+                if (!stored.migration().equals(migration)) throw new SagaStorageException("Settlement binding migration conflict");
+                return stored.migration();
+            }
+            if (!migrationSource(loaded).equals(migration.source()))
+                throw new SagaStorageException("Settlement migration source changed");
+            write(new StoredState(stored.saga(), stored.reviews(), migration.request().authorityBinding(), migration));
+            return migration;
         });
     }
 
@@ -262,7 +325,9 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
         Path file = path(saga.request().sagaId());
         Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
         try {
-            Object envelope = stored.authorityBinding() != null
+            Object envelope = stored.migration() != null
+                    ? new MigratedSaga(MIGRATION_SCHEMA_VERSION, saga, stored.authorityBinding(), stored.reviews().size(), stored.reviews(), stored.migration())
+                    : stored.authorityBinding() != null
                     ? new BoundSaga(AUTHORITY_SCHEMA_VERSION, saga, stored.authorityBinding(), stored.reviews().size(), stored.reviews())
                     : stored.reviews().isEmpty() ? new StoredSaga(SCHEMA_VERSION, saga)
                     : new ReviewedSaga(REVIEW_SCHEMA_VERSION, saga, stored.reviews());
@@ -305,8 +370,22 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
         }
     }
 
+    public record MigratedSaga(int schemaVersion, SettlementSaga saga, SettlementAuthorityBinding authorityBinding,
+                               int reviewCount, List<SettlementReview> reviews, SettlementBindingMigration migration) {
+        public MigratedSaga {
+            if (schemaVersion != MIGRATION_SCHEMA_VERSION) throw new IllegalArgumentException("Invalid migration envelope schema");
+            Objects.requireNonNull(migration, "migration");
+            reviews = List.copyOf(reviews);
+            new BoundSaga(AUTHORITY_SCHEMA_VERSION, saga, authorityBinding, reviewCount, reviews);
+        }
+    }
+
     private record StoredState(SettlementSaga saga, List<SettlementReview> reviews,
-                               SettlementAuthorityBinding authorityBinding) {
+                               SettlementAuthorityBinding authorityBinding, SettlementBindingMigration migration) {
+        private StoredState(SettlementSaga saga, List<SettlementReview> reviews, SettlementAuthorityBinding authorityBinding) {
+            this(saga, reviews, authorityBinding, null);
+        }
+
         private StoredState {
             Objects.requireNonNull(saga, "saga");
             reviews = List.copyOf(reviews);
@@ -327,6 +406,47 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
                 earlier.add(review);
             }
             if (previous != null) requireSameOrSuccessor(saga, previous.after());
+            if (migration != null) {
+                var source = migration.source();
+                new StoredState(source.saga(), source.reviews(), null);
+                if (!migration.request().authorityBinding().equals(authorityBinding)
+                        || reviews.size() < source.reviews().size()
+                        || !reviews.subList(0, source.reviews().size()).equals(source.reviews()))
+                    throw new IllegalArgumentException("Settlement migration binding or original review history changed");
+                var checkpoint = source.saga();
+                for (var review : reviews.subList(source.reviews().size(), reviews.size())) {
+                    requireOrdinaryProgress(review.before(), checkpoint);
+                    if (review.logicalTick() < migration.logicalTick())
+                        throw new IllegalArgumentException("Settlement review predates binding migration");
+                    checkpoint = review.after();
+                }
+                requireOrdinaryProgress(saga, checkpoint);
+            }
+        }
+
+        /** At most three ordinary transitions exist between checkpoints; reviews are validated separately. */
+        private static void requireOrdinaryProgress(SettlementSaga next, SettlementSaga previous) {
+            if (!ordinaryProgress(next, previous))
+                throw new IllegalArgumentException("Settlement state does not descend from the migration source");
+        }
+
+        private static boolean ordinaryProgress(SettlementSaga next, SettlementSaga previous) {
+            if (next.equals(previous)) return true;
+            if (!next.request().equals(previous.request()) || !next.permit().equals(previous.permit())
+                    || next.schemaVersion() != previous.schemaVersion() || next.revision() <= previous.revision()
+                    || next.revision() - previous.revision() > 3) return false;
+            if (next.revision() - previous.revision() == 1) {
+                try { next.requireSuccessorOf(previous); return true; }
+                catch (IllegalArgumentException invalid) { return false; }
+            }
+            for (var state : SettlementSaga.State.values()) {
+                var step = new SettlementSaga(previous.schemaVersion(), previous.request(), previous.permit(), state,
+                        previous.revision() + 1, "");
+                try { step.requireSuccessorOf(previous); }
+                catch (IllegalArgumentException invalid) { continue; }
+                if (ordinaryProgress(next, step)) return true;
+            }
+            return false;
         }
 
         private static void requireSameOrSuccessor(SettlementSaga next, SettlementSaga previous) {

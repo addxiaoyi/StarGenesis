@@ -268,6 +268,8 @@ P8 已把公开 ArenaRuleset 接入双队领地比赛。两队各邀请至少两
 
 P9 settlement saga 已定义显式授权 permit、credits/item 双腿、稳定幂等 operation key 查询、补偿退款和不确定结果的人工复核状态。Paper 在同一 saga 的排他锁内完成查询、授权、外部调用及状态保存，防止并发过期恢复与尚未返回的付款/交付冲突；revision 继续防覆盖。新写入固定原请求和 permit，拒绝跳过交易步骤或重开终局；同请求的重复 begin 在过期后仍可返回已存状态，但不能创建新交易。真实文件写盘失败后仍先查询外部幂等结果，再恢复或退款。接入要求和本地跨进程锁验证命令见 `docs/SETTLEMENT_PROVIDER_CONTRACT.md`。当前 StarCore 公开转账没有外部幂等键，TransactionFabric 不执行钱包/物品副作用，所以没有注册真实结算 adapter，生产扣款与物品交付继续关闭。
 
+旧v1/v2结算记录可通过代码级`SettlementBindingMigrationCoordinator`显式迁移：独立策略须认证原文件哈希、完整交易与原始资产权威/幂等历史的关联，仓库原子保存schema-v4绑定和审计，保留原状态、revision、permit及全部复核历史。该API没有默认授权策略或玩家迁移命令，真实可信证据仍待接入；64 KiB预算不足时拒绝，旧版本不能读取v4。详见[旧档绑定迁移合同](docs/SETTLEMENT_PROVIDER_CONTRACT.md#显式旧档绑定迁移-api)。
+
 管理员可用 `/genesis settlement inspect <saga-uuid>` 查看已保存的结算快照，`reviews <saga-uuid> [page]`分页查看审核历史，`review <saga-uuid> <review-uuid>`查看单条证据。权限为`stargenesis.settlement.inspect`（默认OP）；数据来自`plugins/StarGenesis/settlements`，后台读取，不查询或变更外部资产。玩家/本地控制台稍后接收结果；RCON及其他调用者再次执行同一命令领取结果。最多32项在途查询，10秒过期，每行返回前重新检查权限。旧档缺少原始绑定时明确显示`UNBOUND_LEGACY`，不会采用当前provider补认。命令与测试范围见[结算诊断合同](docs/SETTLEMENT_PROVIDER_CONTRACT.md#已保存记录的诊断命令)。
 
 复核协议持续核验原审核授权，撤权或证据替换时保留原状态与历史。Paper玩家权限策略检查身份、会话和区域线程，`stargenesis.settlement.review`默认false。后台复核服务已接插件启停和默认关闭的`reconcile`命令，显式选择提供方后只查询三项外部历史、保存复核记录，不能执行扣款、交付或退款。请求/结果受32项总量和每玩家8项限制；结果绑定原连接，玩家用`reconcile-result`领取，重复领取不重复操作。`reconcile-cancel`请求取消且保留真实提交结果；30秒开始期限覆盖排队/锁等待，取消任务实际离开队列前仍占额度。配置、完整参数、历史重试和provider注册失效规则见[复核命令](docs/SETTLEMENT_REVIEW_COMMANDS.md)。真实provider与实际故障验收仍待完成，查看诊断不会取得审核权，真实资产执行保持关闭。
