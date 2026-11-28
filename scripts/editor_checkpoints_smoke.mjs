@@ -73,7 +73,7 @@ async function click(bot, slot, expected) {
   appendFileSync(commandLog, `${bot.username} > slot ${slot}\n`)
   await bot.clickWindow(slot, 0, 0)
   await until(() => expected ? bot.messages.slice(messages).some(text => text.includes(expected)) : bot.contents > before, expected ?? `slot ${slot}`)
-  await sleep(80)
+  await sleep(260) // Keep the forty-edit history exercise within the shared worker admission rate.
 }
 async function startServer() {
   output = ''; bots = []; closing = false; failure = null
@@ -194,7 +194,7 @@ try {
   const originalRotation = info('blueprint').draft.components[0].rotation
   for (let i = 0; i < 40; i++) {
     const before = recordHash('blueprint'); await click(owner, 49)
-    assert.notEqual(recordHash('blueprint'), before, `blueprint edit ${i} persists`)
+    await until(() => recordHash('blueprint') !== before && info('blueprint').draft.components[0].rotation === (originalRotation + i + 1) % 4, `blueprint edit ${i} persists`)
     assert.equal(info('blueprint').draft.components[0].rotation, (originalRotation + i + 1) % 4)
   }
   capture('blueprint-full-history', 'blueprint')

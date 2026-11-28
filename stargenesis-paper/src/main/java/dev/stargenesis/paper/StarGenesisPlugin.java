@@ -123,7 +123,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             getServer().getPluginManager().registerEvents(laboratory, this);
             blueprintEditor = new BlueprintEditorMenu(this, playerStates);
             getServer().getPluginManager().registerEvents(blueprintEditor, this);
-            blueprintAssembly = new BlueprintAssemblyMenu(this, blueprintEditor, playerStates);
+            blueprintAssembly = new BlueprintAssemblyMenu(blueprintEditor.store());
             getServer().getPluginManager().registerEvents(blueprintAssembly, this);
             ProgramDebugMenu programDebugger = new ProgramDebugMenu(laboratory);
             getServer().getPluginManager().registerEvents(programDebugger, this);
@@ -184,11 +184,11 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             designExchange = new DesignExchange(new DesignCodec());
             importedDesigns = new SignedDesignArchiveStore(getDataFolder().toPath(), designExchange);
             designLibrary = new DesignLibraryCommands(new DesignLibraryCatalog(importedDesigns, designTrust));
-            designCloneMenu = new DesignCloneMenu(this, playerStates,
+            designCloneMenu = new DesignCloneMenu(
                     new DesignCloneService(importedDesigns, designTrust, budget.nodesPerAgentStep()), blueprintEditor, programEditor);
             getServer().getPluginManager().registerEvents(designCloneMenu, this);
             designExportMenu = new DesignExportMenu(this, playerStates,
-                    new DesignExportService(new DesignExportStore(getDataFolder().toPath())), programEditor.store());
+                    new DesignExportService(new DesignExportStore(getDataFolder().toPath())), programEditor.store(), blueprintEditor.store());
             getServer().getPluginManager().registerEvents(designExportMenu, this);
             signedDesignImports = getDataFolder().toPath().resolve("design-imports").toAbsolutePath().normalize();
             try {
@@ -1090,6 +1090,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         boolean factoryStopped = factoryService == null || factoryService.close();
         boolean ecologyStopped = sharedEcology == null || sharedEcology.close();
         boolean personalEcologyStopped = ecosystemMenu == null || ecosystemMenu.close();
+        boolean blueprintStopped = blueprintEditor == null || blueprintEditor.close();
         boolean programStopped = programEditor == null || programEditor.close();
         boolean laboratoryStopped = laboratory == null || laboratory.close();
         protocolNetwork = null;
@@ -1119,9 +1120,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         boolean arenaStopped = arenaMatches == null || arenaMatches.closeAll();
         arenaMatches = null;
         arenaRulesetMenu = null;
-        if (settlementStopped && arenaStopped && ecologyStopped && personalEcologyStopped && laboratoryStopped && programStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped)
+        if (settlementStopped && arenaStopped && ecologyStopped && personalEcologyStopped && laboratoryStopped && blueprintStopped && programStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped)
             getLogger().info("StarGenesis stopped cleanly; no workers, entity projections or settlement jobs remain.");
-        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, arena, shared ecology, personal ecology, laboratory, program storage, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit was not confirmed.");
+        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, arena, shared ecology, personal ecology, laboratory, blueprint storage, program storage, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit was not confirmed.");
     }
 
     private static UUID parseArenaRoomId(String value) {

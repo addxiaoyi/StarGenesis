@@ -1,34 +1,30 @@
 package dev.stargenesis.paper;
 
-import dev.stargenesis.api.design.DesignDocument;
 import dev.stargenesis.design.Blueprint;
 import dev.stargenesis.design.BlueprintAnalysis;
-import dev.stargenesis.design.BlueprintEditorSession;
 import dev.stargenesis.design.BlueprintPreview;
-import dev.stargenesis.design.DesignCodec;
 import dev.stargenesis.design.ModuleCatalog;
 import dev.stargenesis.design.ModuleDefinition;
 import dev.stargenesis.design.BlueprintBudget;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 final class BlueprintEditorMenu implements Listener {
@@ -46,48 +42,41 @@ final class BlueprintEditorMenu implements Listener {
     private static final int PREVIEW = 52;
     private static final int SAVE = 53;
 
-    private final JavaPlugin plugin;
-    private final DesignCodec codec = new DesignCodec();
     private final ModuleCatalog catalog = ModuleCatalog.standard();
     private final BlueprintBudget budget = BlueprintBudget.standard();
-    private final PlayerStateStore stateStore;
-    private final NamespacedKey checkpointKey;
-    private final NamespacedKey savedBlueprintKey;
+    private final BlueprintPlayerStore store;
     private final List<ModuleDefinition> placeable;
 
     BlueprintEditorMenu(JavaPlugin plugin, PlayerStateFileStore files) {
-        this.plugin = plugin;
-        checkpointKey = new NamespacedKey(plugin, "blueprint-editor-checkpoint-v1");
-        savedBlueprintKey = new NamespacedKey(plugin, "blueprint-saved-v1");
-        stateStore = new PlayerStateStore(files, "blueprint", checkpointKey, savedBlueprintKey);
+        store = new BlueprintPlayerStore(plugin, files);
         placeable = catalog.definitions().stream().filter(definition -> !definition.isCore())
                 .sorted(java.util.Comparator.comparing(ModuleDefinition::type)).toList();
     }
 
-    Blueprint loadSaved(Player player) {
-        byte[] stored = stateStore.get(player, savedBlueprintKey);
-        if (stored == null) return null;
-        String json = new String(stored, StandardCharsets.UTF_8);
-        if (!java.util.Arrays.equals(stored, json.getBytes(StandardCharsets.UTF_8)))
-            throw new IllegalArgumentException("Saved blueprint contains invalid UTF-8");
-        DesignDocument document = codec.load(json);
-        if (!(document instanceof Blueprint blueprint))
-            throw new IllegalArgumentException("Saved design is not a blueprint");
-        if (!blueprint.metadata().author().equals(player.getUniqueId()))
-            throw new SecurityException("Saved blueprint belongs to another player");
-        new dev.stargenesis.design.BlueprintAnalyzer(catalog, budget).requireValid(blueprint);
-        return blueprint;
+    BlueprintPlayerStore store() { return store; }
+    boolean close() { return store.close(); }
+    @EventHandler public void onJoin(PlayerJoinEvent event) { store.connected(event.getPlayer()); }
+    @EventHandler public void onQuit(PlayerQuitEvent event) { store.disconnected(event.getPlayer()); }
+    @EventHandler public void onClose(InventoryCloseEvent event) {
+        if (event.getPlayer() instanceof Player player) store.cancelView(player);
     }
 
-    void open(Player player, boolean reset) {
-        if (player.getOpenInventory().getTopInventory().getHolder() instanceof EditorHolder holder
-                && holder.playerId.equals(player.getUniqueId())) {
-            player.closeInventory();
-        }
-        BlueprintEditorSession editor = load(player, reset);
-        if (editor == null) return;
-        EditorHolder holder = new EditorHolder(player.getUniqueId(), editor);
-        showEditor(player, holder);
+    void open(Player player, boolean reset) { loadView(player, reset, null); }
+
+    private void loadView(Player player, boolean reset, BlueprintViewport target) {
+        if (!player.hasPermission("stargenesis.blueprint")) return;
+        var request = store.beginView(player);
+        store.load(player, reset, (state, failure) -> {
+            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.blueprint")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法打开蓝图编辑器：", failure)));
+                return;
+            }
+            var holder = new EditorHolder(player.getUniqueId(), state);
+            if (target != null) holder.viewport = target;
+            showEditor(player, holder);
+            if (target != null) located(player, target);
+        });
     }
 
     void view(Player player, String x, String y, String z) {
@@ -99,17 +88,19 @@ final class BlueprintEditorMenu implements Listener {
                     : current instanceof NavigationHolder navigation ? navigation.editor : null;
             if (holder != null && !holder.playerId.equals(player.getUniqueId()))
                 throw new SecurityException("蓝图视图属于另一位玩家。");
-            if (holder == null) {
-                BlueprintEditorSession editor = load(player, false);
-                if (editor == null) return;
-                holder = new EditorHolder(player.getUniqueId(), editor);
-            }
+            if (holder == null) { loadView(player, false, target); return; }
+            if (holder.busy) { player.sendMessage(Component.text("蓝图正在保存，请稍后定位视图。")); return; }
+            store.cancelView(player);
             holder.viewport = target;
             showEditor(player, holder);
-            player.sendMessage(Component.text("蓝图视图已定位：" + x + ", " + y + ", " + z));
+            located(player, target);
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text("无法定位蓝图视图：" + failure.getMessage()));
         }
+    }
+
+    private static void located(Player player, BlueprintViewport target) {
+        player.sendMessage(Component.text("蓝图视图已定位：" + target.x() + ", " + target.y() + ", " + target.z()));
     }
 
     private void showEditor(Player player, EditorHolder holder) {
@@ -134,7 +125,8 @@ final class BlueprintEditorMenu implements Listener {
             return;
         }
         int slot = event.getRawSlot();
-        if (slot < 0 || slot >= SIZE) return;
+        if (slot < 0 || slot >= SIZE || holder.busy) return;
+        store.cancelView(player);
         if (slot == MODE && event.isRightClick()) {
             openNavigation(player, holder);
             return;
@@ -144,28 +136,30 @@ final class BlueprintEditorMenu implements Listener {
                 inventory.setContents(render(holder));
                 return;
             }
-            EditorHolder candidate = new EditorHolder(holder, BlueprintEditorSession.restoreCheckpoint(player.getUniqueId(),
-                    holder.editor.encodeCheckpoint(codec), codec, catalog, budget));
-            BlueprintPreview preview = null;
-            if (slot == SAVE) {
-                String saved = candidate.editor.save(codec);
-                stateStore.set(player, Map.of(savedBlueprintKey, saved.getBytes(StandardCharsets.UTF_8),
-                        checkpointKey, candidate.editor.encodeCheckpoint(codec)));
-            } else if (slot == PREVIEW) {
-                preview = candidate.editor.preview();
-            } else if (slot < BOARD_CELLS) {
-                editCell(candidate, slot);
-            } else {
-                activate(candidate, slot);
-            }
-            if (slot != SAVE) persist(player, candidate.editor);
-            // Publish both the edit and its view only after the checkpoint is durable.
-            holder.adopt(candidate);
-            inventory.setContents(render(holder));
-            if (preview != null) showPreview(player, preview);
-            if (slot == SAVE)
-                player.sendMessage(Component.text("蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。"));
-        } catch (IllegalArgumentException | IllegalStateException failure) {
+            BlueprintPlayerStore.Edit edit = editFor(holder, slot);
+            holder.busy = true;
+            store.change(player, holder.editor, edit, (change, failure) -> {
+                holder.busy = false;
+                if (player.getOpenInventory().getTopInventory() != inventory) return;
+                if (!player.hasPermission("stargenesis.blueprint")) { player.closeInventory(); return; }
+                if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("蓝图操作未应用：", failure)));
+                else {
+                    holder.editor = change.state();
+                    if (change.message() != null) {
+                        holder.selectedComponent = null;
+                        player.sendMessage(Component.text(change.message()));
+                    } else {
+                        holder.selectedComponent = change.selected();
+                        if (edit.action() == BlueprintPlayerStore.Action.PLACE || edit.action() == BlueprintPlayerStore.Action.MOVE)
+                            holder.viewport = new BlueprintViewport(edit.x(), edit.y(), edit.z());
+                        if (change.preview() != null) showPreview(player, change.preview());
+                        if (change.saved()) player.sendMessage(Component.text("蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。"));
+                    }
+                }
+                inventory.setContents(render(holder));
+            });
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            holder.busy = false;
             player.sendMessage(Component.text(PlayerStateStore.failureMessage("蓝图操作未应用：", failure)));
             inventory.setContents(render(holder));
         }
@@ -191,6 +185,7 @@ final class BlueprintEditorMenu implements Listener {
         if (!player.hasPermission("stargenesis.blueprint")) { player.closeInventory(); return; }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
+        store.cancelView(player);
         EditorHolder editor = holder.editor;
         if (slot < BOARD_CELLS) {
             int index = holder.page * BOARD_CELLS + slot;
@@ -240,30 +235,6 @@ final class BlueprintEditorMenu implements Listener {
         holder.inventory.setContents(contents);
     }
 
-    private BlueprintEditorSession load(Player player, boolean reset) {
-        byte[] stored = stateStore.get(player, checkpointKey);
-        if (!reset && stored != null) {
-            try {
-                return BlueprintEditorSession.restoreCheckpoint(player.getUniqueId(), stored, codec, catalog, budget);
-            } catch (IllegalArgumentException | SecurityException failure) {
-                player.sendMessage(Component.text("蓝图存档无效。使用 /genesis blueprint reset 创建新蓝图。"));
-                plugin.getLogger().warning("Rejected blueprint editor checkpoint for " + player.getUniqueId()
-                        + ": " + failure.getMessage());
-                return null;
-            }
-        }
-        try (var input = getClass().getResourceAsStream("/examples/blueprint.json")) {
-            if (input == null) throw new IllegalStateException("Bundled starter blueprint is missing");
-            DesignDocument starter = codec.load(new String(input.readAllBytes(), StandardCharsets.UTF_8));
-            if (!(starter instanceof Blueprint blueprint)) throw new IllegalStateException("Starter design is not a blueprint");
-            BlueprintEditorSession editor = BlueprintEditorSession.cloneFor(player.getUniqueId(), blueprint, catalog, budget);
-            persist(player, editor);
-            return editor;
-        } catch (IOException failure) {
-            throw new IllegalStateException("Cannot load the starter blueprint", failure);
-        }
-    }
-
     private boolean handleViewAction(Player player, EditorHolder holder, int slot) {
         if (slot == LAYER_DOWN) {
             holder.viewport = holder.viewport.pan(0, 0, -1);
@@ -298,40 +269,31 @@ final class BlueprintEditorMenu implements Listener {
     }
 
     private Blueprint.Component occupant(EditorHolder holder, int x, int y) {
-        return holder.editor.draft().components().stream()
-                .filter(component -> component.x() == x && component.y() == y && component.z() == holder.viewport.z())
-                .findFirst().orElse(null);
+        return holder.editor.componentAt(x, y, holder.viewport.z());
     }
 
-    private void editCell(EditorHolder holder, int slot) {
-        var cell = holder.viewport.cell(slot).orElseThrow();
-        int x = cell.x(), y = cell.y();
-        if (holder.mode == EditMode.MOVE) {
-            holder.editor.move(holder.selectedComponent, x, y, holder.viewport.z());
-            holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
-            holder.selectedComponent = null;
-        } else if (holder.mode == EditMode.CONNECT || holder.mode == EditMode.DISCONNECT) {
-            Blueprint.Component target = occupant(holder, x, y);
-            if (holder.mode == EditMode.CONNECT) holder.editor.connect(holder.selectedComponent, target.id());
-            else holder.editor.disconnect(holder.selectedComponent, target.id());
-            holder.selectedComponent = null;
-        } else {
-            Blueprint.Component placed = holder.editor.place(placeable.get(holder.moduleIndex).type(), x, y, holder.viewport.z());
-            holder.selectedComponent = placed.id();
-            holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
+    private BlueprintPlayerStore.Edit editFor(EditorHolder holder, int slot) {
+        if (slot < BOARD_CELLS) {
+            var cell = holder.viewport.cell(slot).orElseThrow();
+            BlueprintPlayerStore.Action action = switch (holder.mode) {
+                case PLACE -> BlueprintPlayerStore.Action.PLACE;
+                case MOVE -> BlueprintPlayerStore.Action.MOVE;
+                case CONNECT -> BlueprintPlayerStore.Action.CONNECT;
+                case DISCONNECT -> BlueprintPlayerStore.Action.DISCONNECT;
+            };
+            Blueprint.Component target = occupant(holder, cell.x(), cell.y());
+            return new BlueprintPlayerStore.Edit(action, holder.selectedComponent, target == null ? null : target.id(),
+                    placeable.get(holder.moduleIndex).type(), cell.x(), cell.y(), cell.z());
         }
-    }
-
-    private void activate(EditorHolder holder, int slot) {
-        if (slot == ROTATE) {
-            holder.editor.rotate(holder.selectedComponent);
-        } else if (slot == REMOVE) {
-            holder.editor.remove(holder.selectedComponent);
-            holder.selectedComponent = null;
-        } else if (slot == UNDO) {
-            holder.editor.undo();
-            holder.selectedComponent = null;
-        }
+        var action = switch (slot) {
+            case ROTATE -> BlueprintPlayerStore.Action.ROTATE;
+            case REMOVE -> BlueprintPlayerStore.Action.REMOVE;
+            case UNDO -> BlueprintPlayerStore.Action.UNDO;
+            case PREVIEW -> BlueprintPlayerStore.Action.PREVIEW;
+            case SAVE -> BlueprintPlayerStore.Action.SAVE;
+            default -> throw new IllegalArgumentException("未知蓝图操作。");
+        };
+        return BlueprintPlayerStore.Edit.simple(action, holder.selectedComponent);
     }
 
     private void showPreview(Player player, BlueprintPreview preview) {
@@ -349,13 +311,8 @@ final class BlueprintEditorMenu implements Listener {
         preview.issues().forEach(issue -> player.sendMessage(Component.text("蓝图校验：" + issue)));
     }
 
-    private void persist(Player player, BlueprintEditorSession editor) {
-        stateStore.set(player, checkpointKey, editor.encodeCheckpoint(codec));
-    }
-
     private ItemStack[] render(EditorHolder holder) {
         ItemStack[] contents = new ItemStack[SIZE];
-        Blueprint blueprint = holder.editor.draft();
         for (int slot = 0; slot < BOARD_CELLS; slot++) {
             var cell = holder.viewport.cell(slot);
             if (cell.isEmpty()) {
@@ -363,9 +320,7 @@ final class BlueprintEditorMenu implements Listener {
                 continue;
             }
             var point = cell.get();
-            Blueprint.Component component = blueprint.components().stream()
-                    .filter(value -> value.x() == point.x() && value.y() == point.y() && value.z() == point.z())
-                    .findFirst().orElse(null);
+            Blueprint.Component component = holder.editor.componentAt(point.x(), point.y(), point.z());
             contents[slot] = renderCell(component, point.x(), point.y(), holder);
         }
         ModuleDefinition module = placeable.get(holder.moduleIndex);
@@ -427,34 +382,21 @@ final class BlueprintEditorMenu implements Listener {
 
     private static final class EditorHolder implements InventoryHolder {
         private final UUID playerId;
-        private BlueprintEditorSession editor;
+        private BlueprintPlayerStore.State editor;
         private Inventory inventory;
         private BlueprintViewport viewport;
         private int moduleIndex;
         private EditMode mode = EditMode.PLACE;
         private String selectedComponent;
+        private boolean busy;
 
-        private EditorHolder(UUID playerId, BlueprintEditorSession editor) {
+        private EditorHolder(UUID playerId, BlueprintPlayerStore.State editor) {
             this.playerId = playerId;
             this.editor = editor;
             Blueprint.Component core = editor.draft().components().stream().filter(component -> component.type().equals(ModuleCatalog.CORE_TYPE))
                     .findFirst().orElseThrow();
             viewport = new BlueprintViewport(core.x(), core.y(), core.z());
             selectedComponent = core.id();
-        }
-
-        private EditorHolder(EditorHolder source, BlueprintEditorSession editor) {
-            playerId = source.playerId;
-            adopt(source);
-            this.editor = editor;
-        }
-
-        private void adopt(EditorHolder source) {
-            editor = source.editor;
-            viewport = source.viewport;
-            moduleIndex = source.moduleIndex;
-            mode = source.mode;
-            selectedComponent = source.selectedComponent;
         }
 
         @Override public Inventory getInventory() { return inventory; }

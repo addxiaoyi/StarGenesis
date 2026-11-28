@@ -74,7 +74,7 @@ async function click(bot, slot, expected) {
   appendFileSync(commandLog, `${bot.username} > slot ${slot}\n`)
   await bot.clickWindow(slot, 0, 0)
   await until(() => expected ? bot.messages.slice(messages).some(text => text.includes(expected)) : bot.contents > before, expected ?? `slot ${slot}`)
-  await sleep(80)
+  await sleep(260) // Keep large draft construction within the shared worker admission rate.
 }
 async function startServer() {
   output = ''; bots = []; closing = false; failure = null
@@ -95,6 +95,16 @@ async function startServer() {
     monitorBenchmarkBot(bot, name, { events: [] }, () => closing, fail)
     bot.on('messagestr', message => { bot.messages.push(message); appendFileSync(commandLog, `${name} < ${message}\n`) })
     bot.on('windowOpen', () => bot.windows++); bot._client.on('window_items', () => bot.contents++); bot._client.on('set_slot', () => bot.contents++)
+    // Apply server carried-item updates after cancelled inventory clicks.
+    const Item = require('prismarine-item')(bot.registry)
+    bot._client.on('window_items', packet => {
+      const window = packet.windowId === 0 ? bot.inventory : bot.currentWindow
+      if (window?.id === packet.windowId) window.selectedItem = Item.fromNotch(packet.carriedItem)
+    })
+    bot._client.on('set_cursor_item', packet => {
+      const window = bot.currentWindow ?? bot.inventory
+      window.selectedItem = Item.fromNotch(packet.contents)
+    })
     await waitForBenchmarkBot(bot, name)
     assert.equal(bot.player.uuid, offlinePlayerUuid(name))
   }
@@ -253,7 +263,10 @@ async function blueprintNavigation() {
     for (const x of xs) {
       const slot = (row - cy + 2) * 9 + x - cx + 4
       assert.ok(slot >= 0 && slot < 45)
-      await click(owner, slot); cx = x; cy = row
+      const before = recordHash('blueprint')
+      await click(owner, slot)
+      await until(() => recordHash('blueprint') !== before && textAt(owner, 22).includes(`坐标 ${x}, ${row}, 0`), 'committed draft component and centered view')
+      cx = x; cy = row
     }
   }
   capture('navigation-paged-draft', 'blueprint')

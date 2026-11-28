@@ -1,0 +1,172 @@
+{
+  "date": "2026-11-28",
+  "phase": "P2 / P10",
+  "scope": "Shared background blueprint editor, clone, export and bound assembly transactions",
+  "base_commit": "1857e87047faa469630c2a3bdf937642ac93d5b8",
+  "work_directory": ".work/blueprint-player-worker-20261128",
+  "problem": "Blueprint editing, cloning/exporting and assembly synchronously accessed related player records. Old assembly views could advance a stale blueprint or overwrite newer progress.",
+  "production_changes": [
+    "BlueprintPlayerStore serializes blueprint and assembly reads, migration, reset, edits, preview/save, clone and export. Each involved domain is read once; byte-identical state skips replacement.",
+    "Editor mutations compare current draft and saved bytes. Each assembly placement checks the latest saved blueprint and compares current progress bytes. Stale progress only refreshes; a changed saved blueprint requires explicit assembly reset.",
+    "The worker returns immutable documents, cached component-position indexes, assembly progress and shape hashes. Menus avoid repeated component scans and shape analysis.",
+    "Clone/export confirmations remain worker-owned and preserve original service trust, provenance, stale-content and duplicate-application checks. Safe pre-commit failures retain retry state. Uncertain player commits still fence all personal domains.",
+    "Editor, assembly, clone and export share blueprint view tokens. Callbacks require the original inventory, exact connection and current permission. Busy views can close, queued work cancels on expiry/disconnect/shutdown, admitted I/O completes before a clean stop.",
+    "Preserved worker bounds: 256 global / 4 per actor requests, 32 MiB captured bytes, 8-request burst with one token per 250 ms, 30-second queue deadline and five-second shutdown wait."
+  ],
+  "baseline": {
+    "lifecycle": "completed",
+    "passed": false,
+    "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+    "script_sha256": "963addd697baf1ea39075861c38040df4645b6db8c2fdd2d6fdfef4069c03e71",
+    "lifecycles": [
+      {
+        "pid": 1640465,
+        "ready": true,
+        "exit_code": 0,
+        "signal": null
+      }
+    ],
+    "checks": 54,
+    "failed_checks": [
+      "open-read_storage_on_worker",
+      "open-read_global_heartbeat_before_release",
+      "open-read_player_heartbeat_before_release",
+      "place-write_storage_on_worker",
+      "place-write_global_heartbeat_before_release",
+      "place-write_player_heartbeat_before_release",
+      "preview-write_storage_on_worker",
+      "preview-write_global_heartbeat_before_release",
+      "preview-write_player_heartbeat_before_release",
+      "save-write_storage_on_worker",
+      "save-write_global_heartbeat_before_release",
+      "save-write_player_heartbeat_before_release",
+      "clone-read_storage_on_worker",
+      "clone-read_global_heartbeat_before_release",
+      "clone-read_player_heartbeat_before_release",
+      "clone-write_storage_on_worker",
+      "clone-write_global_heartbeat_before_release",
+      "clone-write_player_heartbeat_before_release",
+      "export-read_storage_on_worker",
+      "export-read_global_heartbeat_before_release",
+      "export-read_player_heartbeat_before_release",
+      "export-confirm-read_storage_on_worker",
+      "export-confirm-read_global_heartbeat_before_release",
+      "export-confirm-read_player_heartbeat_before_release",
+      "reset-write_storage_on_worker",
+      "reset-write_global_heartbeat_before_release",
+      "reset-write_player_heartbeat_before_release",
+      "assembly-read_storage_on_worker",
+      "assembly-read_global_heartbeat_before_release",
+      "assembly-read_player_heartbeat_before_release",
+      "assembly-write_storage_on_worker",
+      "assembly-write_global_heartbeat_before_release",
+      "assembly-write_player_heartbeat_before_release",
+      "assembly-reset_storage_on_worker",
+      "assembly-reset_global_heartbeat_before_release",
+      "assembly-reset_player_heartbeat_before_release"
+    ]
+  },
+  "validation": {
+    "payload_files": 857,
+    "full_junit_tests_per_jdk": 1428,
+    "junit_suites": 139,
+    "new_java_tests": 17,
+    "focused_tests": 72,
+    "python_tests": 32,
+    "node_helper_tests": 4,
+    "runtime_checks": 460,
+    "checks_by_run": {
+      "assembly-folia": 22,
+      "assembly-paper": 22,
+      "baseline-paper": 12,
+      "baseline-verified-paper": 54,
+      "checkpoints-folia": 18,
+      "checkpoints-paper": 18,
+      "clone-committed-folia": 41,
+      "clone-committed-paper": 41,
+      "clone-paced-paper": 32,
+      "clone-paper": 32,
+      "export-folia": 25,
+      "export-paper": 25,
+      "fixed-folia": 84,
+      "fixed-paper": 84,
+      "interactions-committed-folia": 40,
+      "interactions-folia": 9,
+      "interactions-paper": 40
+    },
+    "baseline_failed_checks": 36,
+    "decoded": {
+      "blueprint": 197,
+      "arena": 20,
+      "program": 78,
+      "program_hashes": 270,
+      "assembly": 67,
+      "protocol": 34,
+      "invalid_saved": 2,
+      "signed_packages": 40,
+      "exports": 11,
+      "final_files": 119
+    },
+    "recomputed_grid_hashes": 56,
+    "independently_replayed_frames": 12,
+    "decoded_laboratory_records": 28,
+    "editor_decoding": {
+      "documents": 1434,
+      "editors": 217,
+      "envelopes": 0,
+      "shape_hashes": 18
+    },
+    "other_document_hashes": 184,
+    "recorded_pids_exited": 95
+  },
+  "artifacts": {
+    "java21": "4b3bcbfcde973bce9eb4652677693b08b9e2abd143ce957583a707a3f069f7d0",
+    "java25": "3399cefdb3bbf3e50e66c0c12f331ecda88bca3e66dd718db0435f819c7c45f0"
+  },
+  "retained_failures": [
+    {
+      "label": "focused-01",
+      "reason": "Test lambda referenced a reassigned local variable; first test source and compiler output retained."
+    },
+    {
+      "label": "baseline-paper",
+      "reason": "Fixture placed a module beyond connection range. Preview/save correctly rejected it before the armed write. Corrected neighboring coordinate in a new baseline run."
+    },
+    {
+      "label": "clone-paper",
+      "reason": "Fast bulk construction hit the unchanged per-player admission rate; only 37 components were captured instead of a second page."
+    },
+    {
+      "label": "clone-paced-paper",
+      "reason": "Pacing removed busy errors, but inventory acknowledgements were still mistaken for completed changes. Only 33 components were captured. Final fixture waits for changed record and centered view, and applies server carried-item packets."
+    },
+    {
+      "label": "interactions-folia",
+      "reason": "Captured old three-component state before completion; later clicks used the wrong tool due to incomplete earlier callback. Final record contains a fourth module at (2,1,0). Original and final records are independently audited; fixed driver waits for committed blueprint edits before continuing."
+    }
+  ],
+  "provenance": "Production/test Java frozen before Java 21/25 clean verify and unchanged afterward. All runtime runs use the recorded Java 21 JAR. Original failure logs and script revisions retained; passing prior runs not repeated. Target JAR restored to verified Java 21 artifact.",
+  "limitations": [
+    "Synthetic delays prove scheduling isolation on a shared Linux host; no dedicated-hardware throughput or latency acceptance.",
+    "Export delay injection occurs at saved-blueprint reads, not export-file writes. Shared archive, trust and export locks still have synchronous callers outside migrated domains.",
+    "Latest-view identity is shared within blueprint operations, with explicit cancellation between program/blueprint clone/export entry points; this is not a claim of globally shared identity across all menus.",
+    "ArenaRulesetMenu and export arena state remain synchronous and are the next coordinated migration.",
+    "Offline clients and owned-JVM crashes do not replace real players, physical power-loss tests, organization signatures or StarCore production settlement acceptance."
+  ],
+  "external_resources": "User confirmed unavailable; no repeated request.",
+  "real_settlement_enabled": false,
+  "goal_status": "active",
+  "goal_complete": false,
+  "deployment": "No push, deployment or publication.",
+  "evidence": {
+    "directory": "blueprint-player-worker-20261128",
+    "audit": "blueprint-player-worker-20261128-audit.json",
+    "reproduce": "python3 -B docs/evidence/p2/blueprint-player-worker-20261128/audit_evidence.py docs/evidence/p2/blueprint-player-worker-20261128",
+    "requires": "Python cryptography"
+  },
+  "completed_utc": "2026-11-28T21:05:02.622421+00:00",
+  "packaging": {
+    "initial_archive": "Retained under early-archive; completed about 0.18 seconds before the final outer driver exit.",
+    "final_archive": "Rebuilt after all sessions terminated; no test reruns. Portable audit passed on its first invocation from cwd /."
+  }
+}

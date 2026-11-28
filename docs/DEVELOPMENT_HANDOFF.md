@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的程序共享后台事务批次
+## 当前已完成的蓝图共享后台事务批次
+
+工作目录 `.work/blueprint-player-worker-20261128`，基线 `1857e87`。新增 `BlueprintPlayerStore`，蓝图编辑、克隆、导出和装配共用串行 worker；每次只读一次所涉域，相同字节不写。编辑同时 compare draft/saved；每次装配重新核对已保存蓝图和当前装配字节，旧进度只刷新，保存版本变化拒绝放置，reset 明确绑定最新保存。单次操作只写一个域，未声称跨记录原子提交。
+
+返回 `State` / `AssemblyState` 仅提供不可变文档和属性，坐标索引及形态摘要在后台建立。确认 applied 标志仅 worker 访问；原信任/来源/内容检查及安全失败重试继续经 service。蓝图编辑/装配/克隆/导出共享 view token，原 Inventory 与具体连接保护迟到回调；程序/蓝图 clone/export 入口互相取消待开视图，但不是所有功能共用全局身份。保留 256 全局 / 4 每玩家、32 MiB 捕获预算、8 次突发 / 每 250 ms 补一 token、30 秒排队期限和五秒关闭等待。插件关闭汇总包含蓝图 worker。
+
+新增 `BlueprintPlayerStoreTest` **17** 项，定向 **72** 通过；Java 21/25 全仓各 **1,428** 项、139 套；Python 32、Node helper 4、边界与语法通过。Java 源码和测试构建前冻结至 `source/`，之后未修改。终稿 Java 21 Paper/Folia 后台各 84、装配各 22、宽蓝图克隆/分页各 41、导出各 25、编辑交互各 40、大检查点各 18，共 **460** 项。旧 Paper `baseline-verified` 完整 54 项、36 个预期隔离失败，正常退出。
+
+保留的失败：`focused-01` lambda 引用被重新赋值的测试变量；`baseline-paper` 在距离过远处放置，正确无法保存，修正为相邻坐标后另跑对照；`clone-paper` 批量点击触发限流，37 个组件；`clone-paced-paper` 消除限流后仍把库存 ACK 当完成，33 个组件。最终 `clone-committed` 等待文件变化和居中视图并同步 carried item，两端通过。`interactions-folia` 提前捕获旧三组件记录，随后实际最终文件多出 (2,1,0) 的 module_3，说明前一提交未完成时后续工具操作发生偏移；修正驱动等待后，仅补跑 Folia，`interactions-committed-folia` 通过，与已通过 Paper 的 27 份快照一致。原脚本在 `first-runtime-source/`、`first-clone-source/`、`paced-clone-source/`、`first-interactions-source/`，失败源码/结果均归档。
+
+首份归档早于最后外层驱动退出约 0.18 秒，原产物完整保留于 `early-archive/`；所有句柄终结后重新打包，未重跑测试。最终 cwd `/` 便携审计首次通过：857 份载荷，197 蓝图 / 67 装配 / 20 竞技 / 78 程序 / 34 协议 / 28 实验室记录，40 个 Ed25519 包、11 份导出；重算 56 网格哈希并重放 12 帧动作。全部 119 最终玩家文件独立解析；失败 Folia 最终状态与提前快照的差异单独验证。95 个已记录 PID 均退出。见[证据摘要](evidence/p2/blueprint-player-worker-20261128.json)和[审计结果](evidence/p2/blueprint-player-worker-20261128-audit.json)。复核命令：`python3 -B docs/evidence/p2/blueprint-player-worker-20261128/audit_evidence.py docs/evidence/p2/blueprint-player-worker-20261128`，需 cryptography。
+
+终稿 `.work/blueprint-player-worker-20261128/java21|java25/plugin.jar`：Java 21 SHA-256 `4b3bcbfcde973bce9eb4652677693b08b9e2abd143ce957583a707a3f069f7d0`，Java 25 `3399cefdb3bbf3e50e66c0c12f331ecda88bca3e66dd718db0435f819c7c45f0`。target 已恢复相同 Java 21 JAR；新增 15 类、移除零类、改变 12 条目，诊断夹具不在生产 JAR。全部构建/运行/审计句柄已收取，**不要重跑已完成驱动**。无部署、推送或发布。
+
+下一项：协调 `ArenaRulesetMenu` 与 `DesignExportMenu` arena 域。已检查同步路径：load/reset、已发布编辑/克隆确认、出生位命令、地图、预览/保存、编辑授权、读取保存规则后审核/开局及导出。需要保留当前发布权限复核、协作者草稿身份，以及“本地保存成功但审核提交失败”时的重试边界。地图工具/视图输入须捕获为不可变值；`ArenaMatchService` 调用前回到玩家线程核对身份/权限。详细笔记在 `next-area-notes.json`。共享归档/信任/发布/审核锁及跨域 pending view 后续继续检查。外部验收资源已确认缺失，不重复追问；真实结算关闭，总目标 active。
+
+## 已完成的前一程序共享后台事务批次
 
 工作目录 `.work/program-player-worker-20261128`，基线 `41f45bd`。新增 `ProgramPlayerStore`，`ProgramEditorMenu`、`DesignCloneMenu`、`DesignExportMenu` 的全部程序域操作共享同一 worker：读取、迁移、重置、命令编辑、图修改、编译预览/保存、已保存程序加载、克隆和导出。每次读一份权威记录，相关字段一起提交，相同字节跳过写入。菜单修改同时比较 draft/saved 原字节，冲突只刷新；当前文件优先，损坏不回退旧 PDC，不确定提交继续暂停访问。
 

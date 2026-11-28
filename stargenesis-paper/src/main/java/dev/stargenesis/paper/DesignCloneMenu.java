@@ -4,7 +4,6 @@ import dev.stargenesis.api.design.DesignKind;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -13,53 +12,51 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
 final class DesignCloneMenu implements Listener {
     private final DesignCloneService service;
-    private final PlayerStateStore blueprintState;
+    private final BlueprintPlayerStore blueprintState;
     private final ProgramPlayerStore programState;
-    private final NamespacedKey blueprintDraft, blueprintSaved;
     private final BlueprintEditorMenu blueprints;
     private final ProgramEditorMenu programs;
 
-    DesignCloneMenu(JavaPlugin plugin, PlayerStateFileStore files, DesignCloneService service,
+    DesignCloneMenu(DesignCloneService service,
                     BlueprintEditorMenu blueprints, ProgramEditorMenu programs) {
         this.service = service; this.blueprints = blueprints; this.programs = programs;
-        blueprintDraft = new NamespacedKey(plugin, "blueprint-editor-checkpoint-v1");
-        blueprintSaved = new NamespacedKey(plugin, "blueprint-saved-v1");
-        blueprintState = new PlayerStateStore(files, "blueprint", blueprintDraft, blueprintSaved);
+        blueprintState = blueprints.store();
         programState = programs.store();
     }
 
     void open(Player player, DesignKind kind, String artifactHash) {
         if (!player.hasPermission(permission(kind))) return;
+        blueprintState.cancelView(player);
+        programState.cancelView(player);
         if (kind == DesignKind.PROGRAM) {
             var request = programState.beginView(player);
             programState.prepareClone(player, service, artifactHash, (clone, failure) -> {
                 if (!programState.takeView(player, request) || !player.hasPermission(permission(kind))) return;
                 if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法复制设计：", failure)));
                 else {
-                    Holder holder = new Holder(player.getUniqueId(), kind, null);
+                    Holder holder = new Holder(player.getUniqueId(), kind);
                     holder.programClone = clone;
                     show(player, holder, clone.prepared());
                 }
             });
             return;
         }
-        programState.cancelView(player);
-        try {
-            var prepared = service.prepare(player.getUniqueId(), artifactHash, kind);
-            var confirmation = new DesignCloneService.Confirmation(player.getUniqueId(), artifactHash, kind,
-                    blueprintState.get(player, blueprintDraft), blueprintState.get(player, blueprintSaved));
-            show(player, new Holder(player.getUniqueId(), kind, confirmation), prepared);
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("无法复制设计：" + failure.getMessage()));
-        }
+        var request = blueprintState.beginView(player);
+        blueprintState.prepareClone(player, service, artifactHash, (clone, failure) -> {
+            if (!blueprintState.takeView(player, request) || !player.hasPermission(permission(kind))) return;
+            if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法复制设计：", failure)));
+            else {
+                Holder holder = new Holder(player.getUniqueId(), kind);
+                holder.blueprintClone = clone;
+                show(player, holder, clone.prepared());
+            }
+        });
     }
 
     private void show(Player player, Holder holder, DesignCloneService.Prepared prepared) {
@@ -83,6 +80,7 @@ final class DesignCloneMenu implements Listener {
         if (event.getRawSlot() == 15) { player.closeInventory(); return; }
         if (event.getRawSlot() != 11 || holder.busy) return;
         programState.cancelView(player);
+        blueprintState.cancelView(player);
         if (holder.kind == DesignKind.PROGRAM) {
             holder.busy = true;
             programState.cloneDraft(player, service, holder.programClone, (applied, failure) -> {
@@ -94,15 +92,14 @@ final class DesignCloneMenu implements Listener {
             });
             return;
         }
-        try {
-            holder.confirmation.apply(player.getUniqueId(), service,
-                    blueprintState.get(player, blueprintDraft), blueprintState.get(player, blueprintSaved),
-                    bytes -> blueprintState.set(player, blueprintDraft, bytes));
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("复制未应用：", failure)));
-            return;
-        }
-        cloned(player, holder);
+        holder.busy = true;
+        blueprintState.cloneDraft(player, service, holder.blueprintClone, (applied, failure) -> {
+            holder.busy = false;
+            if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
+            if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
+            if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("复制未应用：", failure)));
+            else cloned(player, holder);
+        });
     }
 
     private void cloned(Player player, Holder holder) {
@@ -130,12 +127,12 @@ final class DesignCloneMenu implements Listener {
     private static final class Holder implements InventoryHolder {
         private final UUID owner;
         private final DesignKind kind;
-        private final DesignCloneService.Confirmation confirmation;
         private Inventory inventory;
         private ProgramPlayerStore.Clone programClone;
+        private BlueprintPlayerStore.Clone blueprintClone;
         private boolean busy;
-        Holder(UUID owner, DesignKind kind, DesignCloneService.Confirmation confirmation) {
-            this.owner = owner; this.kind = kind; this.confirmation = confirmation;
+        Holder(UUID owner, DesignKind kind) {
+            this.owner = owner; this.kind = kind;
         }
         @Override public Inventory getInventory() { return inventory; }
     }

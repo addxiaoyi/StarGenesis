@@ -1,14 +1,10 @@
 package dev.stargenesis.paper;
 
 import dev.stargenesis.design.Blueprint;
-import dev.stargenesis.design.BlueprintAssemblySession;
-import dev.stargenesis.design.BlueprintBudget;
-import dev.stargenesis.design.DesignCodec;
 import dev.stargenesis.design.ModuleCatalog;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -18,7 +14,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -37,38 +32,29 @@ final class BlueprintAssemblyMenu implements Listener {
     private static final int RESTART = 51;
     private static final int CLOSE = 53;
 
-    private final JavaPlugin plugin;
-    private final BlueprintEditorMenu editor;
-    private final DesignCodec codec = new DesignCodec();
-    private final ModuleCatalog catalog = ModuleCatalog.standard();
-    private final BlueprintBudget budget = BlueprintBudget.standard();
-    private final PlayerStateStore stateStore;
-    private final NamespacedKey checkpointKey;
+    private final BlueprintPlayerStore store;
 
-    BlueprintAssemblyMenu(JavaPlugin plugin, BlueprintEditorMenu editor, PlayerStateFileStore files) {
-        this.plugin = plugin;
-        this.editor = editor;
-        checkpointKey = new NamespacedKey(plugin, "blueprint-assembly-checkpoint-v1");
-        stateStore = new PlayerStateStore(files, "assembly", checkpointKey);
-    }
+    BlueprintAssemblyMenu(BlueprintPlayerStore store) { this.store = store; }
 
     void open(Player player, boolean reset) {
         if (!player.hasPermission("stargenesis.blueprint")) {
             player.sendMessage(Component.text("你没有装配蓝图的权限。"));
             return;
         }
-        try {
-            BlueprintAssemblySession session = load(player, reset);
-            if (session == null) return;
-            AssemblyHolder holder = new AssemblyHolder(player.getUniqueId(), session);
+        var request = store.beginView(player);
+        store.assembly(player, reset, (state, failure) -> {
+            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.blueprint")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法打开蓝图装配：", failure)));
+                return;
+            }
+            AssemblyHolder holder = new AssemblyHolder(player.getUniqueId(), state);
             centerOnNext(holder);
             Inventory inventory = Bukkit.createInventory(holder, SIZE, Component.text("蓝图虚拟装配台"));
             holder.inventory = inventory;
             inventory.setContents(render(holder));
             player.openInventory(inventory);
-        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("无法打开蓝图装配：" + failure.getMessage()));
-        }
+        });
     }
 
     @EventHandler
@@ -87,6 +73,8 @@ final class BlueprintAssemblyMenu implements Listener {
             player.closeInventory();
             return;
         }
+        if (holder.busy) return;
+        store.cancelView(player);
         if (slot == LAYER_DOWN || slot == LAYER_UP) {
             int layer = Math.clamp(holder.layer + (slot == LAYER_DOWN ? -1 : 1), -16, 16);
             if (layer != holder.layer) {
@@ -109,53 +97,34 @@ final class BlueprintAssemblyMenu implements Listener {
                 return;
             }
         }
-        try {
-            BlueprintAssemblySession candidate;
-            if (slot == RESTART) {
-                Blueprint saved = editor.loadSaved(player);
-                if (saved == null) throw new IllegalStateException("No saved blueprint is available");
-                candidate = BlueprintAssemblySession.start(player.getUniqueId(), saved, catalog, budget);
-            } else {
-                candidate = BlueprintAssemblySession.resume(player.getUniqueId(),
-                        holder.session.encodeCheckpoint(codec), codec, catalog, budget);
-                candidate.placeNextAt(holder.centerX + slot % WIDTH - WIDTH / 2,
-                        holder.centerY + slot / WIDTH - HEIGHT / 2, holder.layer);
-            }
-            persist(player, candidate);
-            holder.session = candidate;
+        holder.busy = true;
+        if (slot == RESTART) {
+            store.assembly(player, true, (state, failure) -> completed(player, holder, state, null, failure, true));
+        } else store.place(player, holder.session, holder.centerX + slot % WIDTH - WIDTH / 2,
+                holder.centerY + slot / WIDTH - HEIGHT / 2, holder.layer,
+                (change, failure) -> completed(player, holder, change == null ? null : change.state(),
+                        change == null ? null : change.message(), failure, false));
+    }
+
+    private void completed(Player player, AssemblyHolder holder, BlueprintPlayerStore.AssemblyState state,
+                           String message, RuntimeException failure, boolean reset) {
+        holder.busy = false;
+        if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
+        if (!player.hasPermission("stargenesis.blueprint")) { player.closeInventory(); return; }
+        if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("装配步骤未完成：", failure)));
+        else {
+            holder.session = state;
             centerOnNext(holder);
-            player.sendMessage(Component.text(slot == RESTART ? "已从蓝图核心重新开始虚拟装配。"
-                    : candidate.complete() ? "虚拟装配完成，共 " + candidate.totalComponents() + " 个模块。"
-                    : "已装配 " + candidate.placedCount() + "/" + candidate.totalComponents() + "。"));
-            inventory.setContents(render(holder));
-        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("装配步骤未完成：", failure)));
-            inventory.setContents(render(holder));
+            player.sendMessage(Component.text(message != null ? message : reset ? "已从蓝图核心重新开始虚拟装配。"
+                    : state.complete() ? "虚拟装配完成，共 " + state.totalComponents() + " 个模块。"
+                    : "已装配 " + state.placedCount() + "/" + state.totalComponents() + "。"));
         }
+        holder.inventory.setContents(render(holder));
     }
 
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
         if (event.getView().getTopInventory().getHolder() instanceof AssemblyHolder) event.setCancelled(true);
-    }
-
-    private BlueprintAssemblySession load(Player player, boolean reset) {
-        byte[] stored = stateStore.get(player, checkpointKey);
-        if (!reset && stored != null) {
-            BlueprintAssemblySession resumed = BlueprintAssemblySession.resume(player.getUniqueId(), stored, codec, catalog, budget);
-            Blueprint saved = editor.loadSaved(player);
-            if (saved == null || !saved.equals(resumed.blueprint()))
-                throw new IllegalArgumentException("保存的蓝图已变化，请重启装配");
-            return resumed;
-        }
-        Blueprint saved = editor.loadSaved(player);
-        if (saved == null) {
-            player.sendMessage(Component.text("请先在 /genesis blueprint 中验证并保存蓝图。"));
-            return null;
-        }
-        BlueprintAssemblySession created = BlueprintAssemblySession.start(player.getUniqueId(), saved, catalog, budget);
-        persist(player, created);
-        return created;
     }
 
     private static void centerOnNext(AssemblyHolder holder) {
@@ -165,10 +134,6 @@ final class BlueprintAssemblyMenu implements Listener {
             holder.centerY = next.y();
             holder.layer = next.z();
         }
-    }
-
-    private void persist(Player player, BlueprintAssemblySession session) {
-        stateStore.set(player, checkpointKey, session.encodeCheckpoint(codec));
     }
 
     private ItemStack[] render(AssemblyHolder holder) {
@@ -181,9 +146,7 @@ final class BlueprintAssemblyMenu implements Listener {
             for (int column = 0; column < WIDTH; column++) {
                 int x = holder.centerX + column - WIDTH / 2;
                 int y = holder.centerY + row - HEIGHT / 2;
-                Blueprint.Component component = blueprint.components().stream()
-                        .filter(value -> value.x() == x && value.y() == y && value.z() == holder.layer)
-                        .findFirst().orElse(null);
+                Blueprint.Component component = holder.session.componentAt(x, y, holder.layer);
                 int slot = row * WIDTH + column;
                 if (component == null) {
                     contents[slot] = item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "空格",
@@ -206,7 +169,7 @@ final class BlueprintAssemblyMenu implements Listener {
         List<String> connections = holder.session.completedConnections().stream().limit(3)
                 .map(connection -> connection.from() + " ↔ " + connection.to()).toList();
         List<String> blueprintDetails = new ArrayList<>(List.of(blueprint.metadata().id().value(),
-                "形态 " + new dev.stargenesis.design.BlueprintAnalyzer(catalog, budget).analyze(blueprint).shapeHash().substring(0, 12),
+                "形态 " + holder.session.shapeHash().substring(0, 12),
                 "连接端点 " + connections));
         contents[52] = item(Material.WRITABLE_BOOK, "已绑定蓝图", blueprintDetails);
         contents[CLOSE] = item(Material.OAK_DOOR, "关闭装配台", List.of("进度已保存到玩家数据"));
@@ -237,13 +200,14 @@ final class BlueprintAssemblyMenu implements Listener {
 
     private static final class AssemblyHolder implements InventoryHolder {
         private final UUID owner;
-        private BlueprintAssemblySession session;
+        private BlueprintPlayerStore.AssemblyState session;
         private Inventory inventory;
         private int centerX;
         private int centerY;
         private int layer;
+        private boolean busy;
 
-        private AssemblyHolder(UUID owner, BlueprintAssemblySession session) {
+        private AssemblyHolder(UUID owner, BlueprintPlayerStore.AssemblyState session) {
             this.owner = owner;
             this.session = session;
         }

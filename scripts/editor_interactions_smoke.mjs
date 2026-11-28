@@ -94,6 +94,15 @@ async function startServer() {
     monitorBenchmarkBot(bot, name, { events: [] }, () => closing, fail)
     bot.on('messagestr', message => { bot.messages.push(message); appendFileSync(commandLog, `${name} < ${message}\n`) })
     bot.on('windowOpen', () => bot.windows++); bot._client.on('window_items', () => bot.contents++); bot._client.on('set_slot', () => bot.contents++)
+    const Item = require('prismarine-item')(bot.registry)
+    bot._client.on('window_items', packet => {
+      const window = packet.windowId === 0 ? bot.inventory : bot.currentWindow
+      if (window?.id === packet.windowId) window.selectedItem = Item.fromNotch(packet.carriedItem)
+    })
+    bot._client.on('set_cursor_item', packet => {
+      const window = bot.currentWindow ?? bot.inventory
+      window.selectedItem = Item.fromNotch(packet.contents)
+    })
     await waitForBenchmarkBot(bot, name)
     assert.equal(bot.player.uuid, offlinePlayerUuid(name))
   }
@@ -169,17 +178,24 @@ async function operation(bot, name, record = false) {
   }
   assert.ok(textAt(bot, 45).startsWith(`操作 ${name}\n`))
 }
+async function committedClick(bot, domain, slot) {
+  const before = recordHash(domain)
+  await click(bot, slot)
+  await until(() => recordHash(domain) !== before, `committed ${domain} slot ${slot}`)
+  // Persistence precedes the entity callback; let its scheduled render arrive before selecting tools.
+  await sleep(260)
+}
 async function blueprintScenario(owner) {
   await open(owner, 'blueprint', '星舰蓝图编辑器')
   for (const [name, slot] of [['layer-up', 46], ['layer-down', 45], ['module-choice', 47], ['select-core', 22]])
     await viewAction(owner, 'blueprint', name, slot)
   await deniedClick(owner, 'blueprint', 24, 'blueprint_failed_placement_preserves_selection_and_center')
-  await click(owner, 24); capture('blueprint-placed', 'blueprint')
+  await committedClick(owner, 'blueprint', 24); capture('blueprint-placed', 'blueprint')
   check('blueprint_placement_retry_uses_the_same_coordinate', info('blueprint').draft.components.length === 3 && info('blueprint').draft.components.some(c => c.x === 2 && c.y === 0 && c.z === 0))
   await deniedClick(owner, 'blueprint', 49, 'blueprint_failed_rotation_preserves_selected_component')
-  await click(owner, 49); capture('blueprint-rotated', 'blueprint')
+  await committedClick(owner, 'blueprint', 49); capture('blueprint-rotated', 'blueprint')
   check('blueprint_rotation_retry_changes_only_once', info('blueprint').draft.components.find(c => c.x === 2).rotation === 1)
-  await click(owner, 51); await click(owner, 51)
+  await committedClick(owner, 'blueprint', 51); await committedClick(owner, 'blueprint', 51)
   check('blueprint_undo_restores_saved_shape', info('blueprint').draft.components.length === 2 && info('blueprint').history.length === 0)
   denyWrites()
   try {
@@ -193,26 +209,26 @@ async function blueprintScenario(owner) {
   check('blueprint_view_controls_work_without_storage_writes', result.view_actions.filter(a => a.domain === 'blueprint').every(a => JSON.stringify(a.before) === JSON.stringify(a.after) && !a.messages.some(m => m.includes('操作未应用'))))
   await viewAction(owner, 'blueprint', 'select-core-after-tools', 22)
   await deniedClick(owner, 'blueprint', 52, 'blueprint_failed_preview_has_no_success_message', '蓝图预览')
-  await click(owner, 24)
+  await committedClick(owner, 'blueprint', 24)
   await viewAction(owner, 'blueprint', 'move-mode', 48); await viewAction(owner, 'blueprint', 'select-move-target', 22)
   await deniedClick(owner, 'blueprint', 31, 'blueprint_failed_move_keeps_target_and_center')
-  await click(owner, 31); capture('blueprint-moved', 'blueprint')
+  await committedClick(owner, 'blueprint', 31); capture('blueprint-moved', 'blueprint')
   check('blueprint_move_retry_uses_the_same_coordinate', info('blueprint').draft.components.some(c => c.x === 2 && c.y === 1))
-  await click(owner, 51)
+  await committedClick(owner, 'blueprint', 51)
   await viewAction(owner, 'blueprint', 'connect-mode', 48); await viewAction(owner, 'blueprint', 'select-connect-source', 13)
   await deniedClick(owner, 'blueprint', 20, 'blueprint_failed_connect_keeps_source')
-  await click(owner, 20); capture('blueprint-connected', 'blueprint')
+  await committedClick(owner, 'blueprint', 20); capture('blueprint-connected', 'blueprint')
   check('blueprint_connect_retry_adds_one_connection', info('blueprint').draft.connections.length === 3)
   await viewAction(owner, 'blueprint', 'disconnect-mode', 48); await viewAction(owner, 'blueprint', 'select-disconnect-source', 22)
   await deniedClick(owner, 'blueprint', 20, 'blueprint_failed_disconnect_keeps_source')
-  await click(owner, 20); capture('blueprint-disconnected', 'blueprint')
+  await committedClick(owner, 'blueprint', 20); capture('blueprint-disconnected', 'blueprint')
   check('blueprint_disconnect_retry_removes_one_connection', info('blueprint').draft.connections.length === 2)
   await viewAction(owner, 'blueprint', 'place-mode', 48); await viewAction(owner, 'blueprint', 'select-removal-target', 22)
   await deniedClick(owner, 'blueprint', 50, 'blueprint_failed_remove_keeps_selection')
-  await click(owner, 50); capture('blueprint-removed', 'blueprint')
+  await committedClick(owner, 'blueprint', 50); capture('blueprint-removed', 'blueprint')
   check('blueprint_remove_retry_removes_only_target', info('blueprint').draft.components.length === 2)
   await deniedClick(owner, 'blueprint', 51, 'blueprint_failed_undo_keeps_draft_and_history')
-  await click(owner, 51); capture('blueprint-undone', 'blueprint')
+  await committedClick(owner, 'blueprint', 51); capture('blueprint-undone', 'blueprint')
   check('blueprint_undo_retry_restores_removed_component', info('blueprint').draft.components.length === 3)
   await click(owner, 52, '蓝图预览'); capture('blueprint-preview', 'blueprint')
   await deniedClick(owner, 'blueprint', 53, 'blueprint_failed_save_keeps_current_preview', '蓝图已验证并保存')
