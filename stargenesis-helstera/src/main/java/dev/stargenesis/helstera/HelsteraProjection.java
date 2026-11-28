@@ -6,6 +6,7 @@ import dev.helstera.api.instance.ModelCreationException;
 import dev.helstera.api.instance.ModelInstance;
 import dev.helstera.api.instance.SpawnOptions;
 import dev.helstera.api.model.ModelDefinition;
+import dev.helstera.api.model.ModelRegistry;
 import dev.stargenesis.integrations.ModelCatalog;
 import dev.stargenesis.integrations.AdapterVerification;
 import dev.stargenesis.integrations.EntityProjection;
@@ -35,11 +36,13 @@ public final class HelsteraProjection implements EntityProjection {
     private boolean closed;
     private boolean mutating;
 
+    private record ProviderSnapshot(Helstera api, ModelRegistry registry, InstanceManager manager) { }
+
     private static final class Session {
         final String modelId;
         final Anchor anchor;
         final LabProjectionSource.Frame initial;
-        final InstanceManager manager;
+        final ProviderSnapshot provider;
         final ModelDefinition model;
         final ModelCatalog.ModelInfo info;
         final int radius;
@@ -49,9 +52,9 @@ public final class HelsteraProjection implements EntityProjection {
         boolean cleanupPending;
         boolean unknownCreation;
         LabProjectionSource.Frame lastFrame;
-        Session(String modelId, Anchor anchor, LabProjectionSource.Frame frame, InstanceManager manager, int reservation,
+        Session(String modelId, Anchor anchor, LabProjectionSource.Frame frame, ProviderSnapshot provider, int reservation,
                 ModelDefinition model, ModelCatalog.ModelInfo info, int radius) {
-            this.modelId = modelId; this.anchor = anchor; initial = frame; this.manager = manager;
+            this.modelId = modelId; this.anchor = anchor; initial = frame; this.provider = provider;
             this.reservation = reservation; tick = frame.tick();
             this.model = model; this.info = info; this.radius = radius; lastFrame = frame;
         }
@@ -75,31 +78,59 @@ public final class HelsteraProjection implements EntityProjection {
         mutating = true;
     }
 
-    private InstanceManager currentManager() {
+    private void requireContext() {
         thread();
         if (closed) throw new IllegalStateException("Projection is closed");
+    }
+
+    private ProviderSnapshot currentProvider() {
+        requireContext();
         catalog.loadedModels(); // Checks current provider, API version, server and lifecycle on every operation.
+        requireContext();
         var root = api.get().orElseThrow(() -> new IllegalStateException("Helstera API is not ready"));
+        if (!"1.0.0".equals(root.apiVersion())) throw new IllegalStateException("Helstera API version is not audited");
+        var registry = Objects.requireNonNull(root.getModelRegistry(), "Helstera models are not ready");
         var manager = Objects.requireNonNull(root.getInstanceManager(), "Helstera instances are not ready");
         if (!manager.supportsOwnedVisualCleanup())
             throw new IllegalStateException("Helstera requires the verified owned-visual cleanup patch");
-        return manager;
+        catalog.loadedModels();
+        if (api.get().orElse(null) != root || root.getModelRegistry() != registry || root.getInstanceManager() != manager)
+            throw new IllegalStateException("Projection provider changed during acquisition");
+        requireContext();
+        return new ProviderSnapshot(root, registry, manager);
+    }
+
+    private void requireCurrent(ProviderSnapshot captured) {
+        var current = currentProvider();
+        if (current.api() != captured.api() || current.registry() != captured.registry() || current.manager() != captured.manager())
+            throw new IllegalStateException("Projection provider changed");
+    }
+
+    private void requireCurrent(Session session) {
+        requireCurrent(session.provider);
+        if (definition(session.provider, session.modelId) != session.model
+                || !catalog.inspect(session.modelId).orElseThrow().equals(session.info) || radius(session.model) != session.radius)
+            throw new IllegalStateException("Projection model was unloaded or replaced");
+        requireCurrent(session.provider);
     }
 
     @Override public synchronized AdapterVerification verify(InstalledPlugin plugin) {
+        beginMutation();
+        try {
         catalog.verify(plugin);
-        currentManager();
+        currentProvider();
         if (sessions.values().stream().anyMatch(s -> s.cleanupPending))
             throw new IllegalStateException("Projection cleanup is pending");
         return new AdapterVerification(true, true, Set.of("model.inspect", "entity.project"),
                 "helstera-passive-projection/owned-visual-cleanup-v1");
+        } finally { mutating = false; }
     }
 
     @Override public synchronized void start(UUID owner, String modelId, Anchor anchor, LabProjectionSource.Frame frame) {
         beginMutation();
         try {
         Objects.requireNonNull(owner); Objects.requireNonNull(anchor); Objects.requireNonNull(frame);
-        InstanceManager manager = currentManager();
+        var captured = currentProvider();
         if (sessions.containsKey(owner)) throw new IllegalStateException("Stop the current projection first");
         if (sessions.size() >= MAX_SESSIONS || sessions.values().stream().anyMatch(s -> s.cleanupPending))
             throw new IllegalStateException("Projection session budget full or cleanup pending");
@@ -108,21 +139,22 @@ public final class HelsteraProjection implements EntityProjection {
             throw new IllegalArgumentException("Projection requires 1..16 bones and model scale <= 4");
         int reservation = frame.agents().size() * (model.bones() + 1);
         if (reservedEntities() + reservation > MAX_ENTITIES) throw new IllegalStateException("Projection entity budget exceeded");
-        ModelDefinition definition = definition(modelId);
+        ModelDefinition definition = definition(captured, modelId);
         if (!modelId.equals(definition.id()) || definition.allBones().size() != model.bones()
                 || Double.compare(definition.scale(), model.scale()) != 0)
             throw new IllegalStateException("Model changed during projection admission");
         int radius = radius(definition);
         Map<UUID, Location> destinations = destinations(anchor, frame, radius);
-        Session session = new Session(modelId, anchor, frame, manager, reservation, definition, model, radius);
+        Session session = new Session(modelId, anchor, frame, captured, reservation, definition, model, radius);
+        requireCurrent(session);
         sessions.put(owner, session); // Retain budget and every cleanup handle before invoking the provider.
         try {
             for (var agent : frame.agents()) {
+                requireCurrent(session);
+                ModelInstance instance;
                 try {
-                    var instance = manager.spawn(modelId, destinations.get(agent.id()), passiveOptions());
+                    instance = captured.manager().spawn(modelId, destinations.get(agent.id()), passiveOptions());
                     session.owned.put(agent.id(), Objects.requireNonNull(instance, "Missing created model instance"));
-                    if (closed) throw new IllegalStateException("Projection closed during creation");
-                    if (!instance.isValid()) throw new IllegalStateException("Created instance is invalid");
                 } catch (ModelCreationException failed) {
                     session.owned.put(agent.id(), failed.cleanupHandle());
                     throw failed;
@@ -131,6 +163,10 @@ public final class HelsteraProjection implements EntityProjection {
                     if (!session.owned.containsKey(agent.id())) session.unknownCreation = true;
                     throw failed;
                 }
+                if (closed) throw new IllegalStateException("Projection closed during creation");
+                requireCurrent(session);
+                if (!instance.isValid()) throw new IllegalStateException("Created instance is invalid");
+                requireCurrent(session);
             }
         } catch (RuntimeException | LinkageError failure) {
             cleanupAfterFailure(owner, session, failure);
@@ -152,23 +188,22 @@ public final class HelsteraProjection implements EntityProjection {
         if (session == null) throw new IllegalStateException("No projection for this owner");
         if (session.cleanupPending) { cleanup(owner, session); return; }
         try {
-            if (currentManager() != session.manager) throw new IllegalStateException("Projection provider changed");
+            requireCurrent(session);
             if (frame == null || !session.initial.sessionId().equals(frame.sessionId())
                     || !session.initial.worldId().equals(frame.worldId()) || frame.width() != session.initial.width()
                     || frame.height() != session.initial.height() || frame.tick() < session.tick
                     || !session.owned.keySet().equals(frame.agents().stream().map(LabProjectionSource.Agent::id)
                     .collect(java.util.stream.Collectors.toSet())))
                 throw new IllegalArgumentException("Projection snapshot identity or sequence changed");
-            if (definition(session.modelId) != session.model || !catalog.inspect(session.modelId).orElseThrow().equals(session.info)
-                    || radius(session.model) != session.radius)
-                throw new IllegalStateException("Projection model was unloaded or replaced");
             Map<UUID, Location> destinations = destinations(session.anchor, frame, session.radius);
             if (frame.tick() == session.tick && !sameFrame(session.lastFrame, frame))
                 throw new IllegalArgumentException("Projection snapshot changed without advancing its tick");
             for (var entry : session.owned.entrySet()) {
+                requireCurrent(session);
                 if (!entry.getValue().isValid()) throw new IllegalStateException("Projection instance was removed");
+                requireCurrent(session);
                 if (!sameFrame(session.lastFrame, frame)) entry.getValue().teleport(destinations.get(entry.getKey()));
-                if (closed) throw new IllegalStateException("Projection closed during movement");
+                requireCurrent(session);
             }
             session.tick = frame.tick();
             session.lastFrame = frame;
@@ -183,8 +218,8 @@ public final class HelsteraProjection implements EntityProjection {
         return first.tick() == second.tick() && Set.copyOf(first.agents()).equals(Set.copyOf(second.agents()));
     }
 
-    private ModelDefinition definition(String id) {
-        return api.get().orElseThrow().getModelRegistry().get(id)
+    private static ModelDefinition definition(ProviderSnapshot provider, String id) {
+        return provider.registry().get(id)
                 .orElseThrow(() -> new IllegalStateException("Projection model was unloaded"));
     }
 
@@ -239,8 +274,12 @@ public final class HelsteraProjection implements EntityProjection {
         for (var entry : java.util.List.copyOf(session.owned.entrySet())) {
             try {
                 // A retained instance can still release owned visuals after API unregistration.
+                thread();
                 entry.getValue().despawn();
-                session.manager.despawn(entry.getValue().instanceId());
+                thread();
+                int instanceId = entry.getValue().instanceId();
+                thread();
+                session.provider.manager().despawn(instanceId);
                 session.owned.remove(entry.getKey());
             } catch (RuntimeException | LinkageError next) {
                 if (failure == null) failure = next;

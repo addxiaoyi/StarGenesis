@@ -26,7 +26,9 @@ class HelsteraProjectionTest {
     private boolean failMove;
     private double pivot = 0;
     private Runnable duringSpawn = () -> {};
+    private Runnable duringMove = () -> {}, duringValidity = () -> {}, duringSupport = () -> {}, duringManager = () -> {};
     private final List<SpawnOptions> options = new ArrayList<>();
+    private final List<InstanceManager> cleanupManagers = new ArrayList<>();
     private final Map<Integer, Instance> created = new LinkedHashMap<>();
     private final Map<Integer, Instance> active = new LinkedHashMap<>();
     private final class Instance {
@@ -41,12 +43,13 @@ class HelsteraProjectionTest {
         }
         private Object invoke(String name, Object[] args) { return switch (name) {
             case "instanceId" -> id;
-            case "isValid" -> valid;
+            case "isValid" -> { duringValidity.run(); yield valid; }
             case "baseEntity" -> Optional.empty();
             case "teleport" -> {
                 moves++;
                 if (failMove) throw new IllegalStateException("move failure");
                 location = ((Location) args[0]).clone();
+                duringMove.run();
                 yield null;
             }
             case "despawn" -> {
@@ -59,18 +62,20 @@ class HelsteraProjectionTest {
         }; }
     }
     private ModelDefinition model = model();
-    private final ModelRegistry registry = proxy(ModelRegistry.class, (name, args) -> switch (name) {
+    private ModelRegistry registry = registry();
+    private ModelRegistry registry() { return proxy(ModelRegistry.class, (name, args) -> switch (name) {
         case "count" -> loaded ? 1 : 0;
         case "get" -> loaded && args[0].equals("probe") ? Optional.of(model) : Optional.empty();
         default -> throw new AssertionError(name);
-    });
+    }); }
     private InstanceManager manager = manager();
-    private final Helstera root = proxy(Helstera.class, (name, args) -> switch (name) {
+    private Helstera root = root();
+    private Helstera root() { return proxy(Helstera.class, (name, args) -> switch (name) {
         case "apiVersion" -> "1.0.0";
-        case "getInstanceManager" -> manager;
+        case "getInstanceManager" -> { var captured = manager; duringManager.run(); yield captured; }
         case "getModelRegistry" -> registry;
         default -> throw new AssertionError(name);
-    });
+    }); }
     private final World world = proxy(World.class, (name, args) -> switch (name) {
         case "getUID" -> worldId;
         case "getMinHeight" -> -64;
@@ -85,8 +90,9 @@ class HelsteraProjectionTest {
             () -> Optional.of(root), id -> id.equals(worldId) ? world : null);
 
     private InstanceManager manager() {
-        return proxy(InstanceManager.class, (name, args) -> switch (name) {
-            case "supportsOwnedVisualCleanup" -> supported;
+        var self = new InstanceManager[1];
+        self[0] = proxy(InstanceManager.class, (name, args) -> switch (name) {
+            case "supportsOwnedVisualCleanup" -> { duringSupport.run(); yield supported; }
             case "spawn" -> {
                 spawned++;
                 options.add((SpawnOptions) args[2]);
@@ -101,9 +107,10 @@ class HelsteraProjectionTest {
                 active.put(instance.id, instance);
                 yield instance.handle;
             }
-            case "despawn" -> active.remove((Integer) args[0]) != null;
+            case "despawn" -> { cleanupManagers.add(self[0]); yield active.remove((Integer) args[0]) != null; }
             default -> throw new AssertionError(name);
         });
+        return self[0];
     }
     private ModelDefinition model() {
         return proxy(ModelDefinition.class, (name, args) -> switch (name) {
@@ -254,6 +261,103 @@ class HelsteraProjectionTest {
     }
     @Test void disableDuringSpawnRejectsReturnedInstanceAndCleansIt() {
         duringSpawn = () -> assertThrows(IllegalStateException.class, projection::close);
+        assertThrows(IllegalStateException.class, this::start);
+        assertEquals(1, spawned); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void managerReplacementDuringSpawnCleansOnlyTheCapturedManager() {
+        var original = manager;
+        duringSpawn = () -> manager = manager();
+        assertThrows(IllegalStateException.class, this::start);
+        assertEquals(1, spawned); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+        assertEquals(1, cleanupManagers.size()); assertSame(original, cleanupManagers.getFirst());
+    }
+    @Test void rootReplacementDuringSpawnRejectsEvenWithTheSameManagerAndRegistry() {
+        duringSpawn = () -> root = root();
+        assertThrows(IllegalStateException.class, this::start);
+        assertEquals(1, spawned); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void registryReplacementDuringSpawnRejectsEvenWithTheSameModel() {
+        duringSpawn = () -> registry = registry();
+        assertThrows(IllegalStateException.class, this::start);
+        assertEquals(1, spawned); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void modelReplacementDuringSpawnRejectsEvenWithMatchingMetadata() {
+        duringSpawn = () -> model = model();
+        assertThrows(IllegalStateException.class, this::start);
+        assertEquals(1, spawned); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void providerDisableDuringSpawnRejectsAndCleansTheReturnedHandle() {
+        duringSpawn = () -> provider = new InstalledPlugin("helsteraMobs", "1.0.0", false);
+        assertThrows(IllegalStateException.class, this::start);
+        assertEquals(1, spawned); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void rootReplacementBetweenFramesCannotReuseTheSameManager() {
+        start(); root = root();
+        assertThrows(IllegalStateException.class, () -> projection.update(owner, frame(1, 1)));
+        assertEquals(0, moves); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void managerReplacementDuringMovementStopsBeforeTheNextEntity() {
+        start(); var original = manager;
+        duringMove = () -> manager = manager();
+        assertThrows(IllegalStateException.class, () -> projection.update(owner, frame(1, 1)));
+        assertEquals(1, moves); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+        assertEquals(2, cleanupManagers.size()); cleanupManagers.forEach(value -> assertSame(original, value));
+    }
+    @Test void verificationCannotActivateAfterCleanupCapabilityCallbackClosesProjection() {
+        duringSupport = projection::close;
+        assertThrows(IllegalStateException.class, () -> projection.verify(ENABLED));
+        assertEquals(0, spawned); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void managerReplacementDuringAcquisitionRejectsBeforeAnySpawn() {
+        duringManager = () -> { duringManager = () -> {}; manager = manager(); };
+        assertThrows(IllegalStateException.class, this::start);
+        assertEquals(0, spawned); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void threadLossDuringSpawnRetainsHandlesUntilMainThreadCleanup() {
+        duringSpawn = () -> primary = false;
+        assertThrows(IllegalStateException.class, this::start);
+        assertEquals(1, spawned); assertEquals(1, active.size()); assertEquals(0, created.get(1).cleanups);
+        assertTrue(cleanupManagers.isEmpty());
+        primary = true;
+        assertTrue(projection.status(owner).orElseThrow().cleanupPending());
+        assertEquals(4, projection.reservedEntities());
+        projection.stop(owner);
+        assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void lifecycleFailureRetainsOnlyFailedCleanupAndTheOriginalManagerForRetry() {
+        var original = manager;
+        duringSpawn = () -> manager = manager(); cleanupFailures = 1;
+        var failure = assertThrows(IllegalStateException.class, this::start);
+        assertEquals(1, failure.getSuppressed().length);
+        assertEquals(1, spawned); assertEquals(4, projection.reservedEntities());
+        assertTrue(projection.status(owner).orElseThrow().cleanupPending());
+        assertThrows(IllegalStateException.class, () -> projection.start(UUID.randomUUID(), "probe", anchor(), frame(0, 0)));
+        projection.stop(owner);
+        assertEquals(2, created.get(1).cleanups); assertEquals(1, cleanupManagers.size());
+        assertSame(original, cleanupManagers.getFirst()); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void verificationCannotReenterAnInProgressSpawnAndTheGuardRecovers() {
+        duringSpawn = () -> assertThrows(IllegalStateException.class, () -> projection.verify(ENABLED));
+        start();
+        assertEquals(2, projection.status(owner).orElseThrow().instances());
+        assertTrue(projection.verify(ENABLED).activeCapabilities().contains("entity.project"));
+        projection.close(); assertTrue(active.isEmpty());
+    }
+    @Test void closeInsideReturnedHandleValidityCheckCannotPublishTheSession() {
+        duringValidity = () -> assertThrows(IllegalStateException.class, projection::close);
+        assertThrows(IllegalStateException.class, this::start);
+        assertEquals(1, spawned); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void platformLossDuringMovementCleansWithoutPublishingTheNewTick() {
+        start(); duringMove = () -> paper = false; cleanupFailures = 1;
+        assertThrows(IllegalStateException.class, () -> projection.update(owner, frame(1, 1)));
+        var retained = projection.status(owner).orElseThrow();
+        assertEquals(0, retained.tick()); assertTrue(retained.cleanupPending()); assertEquals(1, retained.instances());
+        assertEquals(1, moves);
+        projection.stop(owner); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
+    }
+    @Test void cleanupCapabilityWithdrawalDuringSpawnReleasesKnownHandles() {
+        duringSpawn = () -> supported = false;
         assertThrows(IllegalStateException.class, this::start);
         assertEquals(1, spawned); assertTrue(active.isEmpty()); assertEquals(0, projection.reservedEntities());
     }
