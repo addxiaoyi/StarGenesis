@@ -236,6 +236,73 @@ class ProtocolTaskQueuesTest {
         assertArrayEquals(signed, outbox.load(messageId).orElseThrow().packet());
     }
 
+    @Test
+    void asyncPreparationHoldsBothQuotasAndCannotRenewAdmissionTime() {
+        var ready = new ArrayList<java.util.function.Consumer<Runnable>>();
+        for (int i = 0; i < 4; i++) assertTrue(queues.localAsync(SENDER, TARGET, scheduler, ready::add,
+                global::add, unavailable::incrementAndGet));
+        drain(entities);
+        assertFalse(local(SENDER, OTHER));
+        assertFalse(queues.receive(TARGET, scheduler, () -> fail()));
+        clock.set(30_000_000_000L);
+        ready.forEach(result -> result.accept(committed::incrementAndGet));
+        assertTrue(queues.receive(TARGET, scheduler, committed::incrementAndGet));
+        drain(global); drain(entities);
+        assertEquals(1, committed.get()); assertEquals(4, unavailable.get());
+    }
+
+    @Test
+    void asyncReceiverHoldsRecipientQuotaUntilStorageAndAckComplete() {
+        var done = new ArrayList<Runnable>();
+        for (int i = 0; i < 4; i++) assertTrue(queues.receiveAsync(TARGET, scheduler, done::add));
+        drain(entities);
+        assertFalse(local(SENDER, TARGET));
+        done.forEach(Runnable::run); done.forEach(Runnable::run);
+        assertTrue(local(SENDER, TARGET)); drain(entities); drain(global);
+        assertEquals(1, committed.get());
+    }
+
+    @Test
+    void senderStorageTimeIsIncludedBeforeRecipientScheduling() {
+        var permit = queues.acquireSubmission(SENDER);
+        assertNotNull(permit);
+        clock.set(30_000_000_000L);
+        assertTrue(queues.localAsync(permit, TARGET, scheduler, result -> fail("Expired preparation ran"),
+                global::add, unavailable::incrementAndGet));
+        drain(entities); assertEquals(1, unavailable.get()); assertTrue(global.isEmpty());
+    }
+
+    @Test
+    void duplicateAsyncAnswerAndRetirementDoNotDuplicateGlobalCommit() {
+        var ready = new AtomicReference<java.util.function.Consumer<Runnable>>();
+        assertTrue(queues.localAsync(SENDER, TARGET, scheduler, ready::set, global::add, unavailable::incrementAndGet));
+        drain(entities); retired.getFirst().run();
+        ready.get().accept(committed::incrementAndGet); ready.get().accept(committed::incrementAndGet);
+        drain(global); assertEquals(1, committed.get()); assertEquals(0, unavailable.get());
+    }
+
+    @Test
+    void receiverCarriesOriginalAdmissionDeadlineIntoItsStorageQueue() {
+        var guard = new AtomicReference<java.util.function.BooleanSupplier>();
+        var done = new AtomicReference<Runnable>();
+        assertTrue(queues.receiveAsyncChecked(TARGET, scheduler, (current, finish) -> { guard.set(current); done.set(finish); }));
+        clock.set(29_000_000_000L); drain(entities);
+        assertTrue(guard.get().getAsBoolean());
+        clock.set(30_000_000_000L);
+        assertFalse(guard.get().getAsBoolean(), "Worker handoff cannot renew the original deadline");
+        done.get().run();
+        assertTrue(queues.receive(TARGET, scheduler, committed::incrementAndGet)); drain(entities);
+        assertEquals(1, committed.get());
+    }
+
+    @Test
+    void rejectedAsyncPreparationSettlesBothQuotasAndReportsUnavailable() {
+        for (int i = 0; i < 4; i++) assertTrue(queues.localAsync(SENDER, TARGET, scheduler,
+                ready -> { throw new RejectedExecutionException(); }, global::add, unavailable::incrementAndGet));
+        drain(entities); assertEquals(4, unavailable.get());
+        assertTrue(local(SENDER, TARGET)); drain(entities); drain(global); assertEquals(1, committed.get());
+    }
+
     private boolean local(UUID sender, UUID recipient) {
         return queues.local(sender, recipient, scheduler, () -> { prepared.incrementAndGet(); return committed::incrementAndGet; },
                 global::add, unavailable::incrementAndGet);

@@ -77,6 +77,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
     private DesignLibraryCommands designLibrary;
     private DesignExportMenu designExportMenu;
     private ProtocolMenu protocolMenu;
+    private ProtocolPlayerStore protocolPlayers;
     private ProtocolNetworkService protocolNetwork;
     private ProtocolInboxMenu protocolInboxMenu;
     private EcosystemMenu ecosystemMenu;
@@ -128,8 +129,8 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             getServer().getPluginManager().registerEvents(programDebugger, this);
             programEditor = new ProgramEditorMenu(this, laboratory, programDebugger, playerStates);
             getServer().getPluginManager().registerEvents(programEditor, this);
-            ProtocolInboxStore inboxStore = new ProtocolInboxStore(this, playerStates);
-            protocolInboxMenu = new ProtocolInboxMenu(inboxStore);
+            protocolPlayers = new ProtocolPlayerStore(this, playerStates);
+            protocolInboxMenu = new ProtocolInboxMenu(protocolPlayers);
             getServer().getPluginManager().registerEvents(protocolInboxMenu, this);
             ProtocolRelaySettings relaySettings = ProtocolRelaySettings.from(getConfig());
             boolean factoryRelayEnabled = getConfig().getBoolean("factory-relay.enabled", false);
@@ -144,9 +145,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             ArenaNetworkPolicy arenaNetworkPolicy = arenaCluster == null
                     ? ArenaNetworkPolicy.from(arenaRelayEnabled, relaySettings, getConfig().get("arena-relay.authority-server"))
                     : ArenaNetworkPolicy.clustered(arenaCluster);
-            protocolNetwork = new ProtocolNetworkService(this, inboxStore, relaySettings);
-            protocolNetwork.start((player, packet) -> protocolMenu != null && protocolMenu.receiveRelay(player, packet));
-            protocolMenu = new ProtocolMenu(this, protocolNetwork, protocolInboxMenu, playerStates);
+            protocolNetwork = new ProtocolNetworkService(this, protocolPlayers, relaySettings);
+            protocolMenu = new ProtocolMenu(this, protocolNetwork, protocolInboxMenu, protocolPlayers);
+            protocolNetwork.start(protocolMenu::receiveRelay);
             getServer().getPluginManager().registerEvents(protocolMenu, this);
             ecosystemMenu = new EcosystemMenu(this, playerStates);
             ecologyRecipeMenu = new EcologyRecipeMenu(ecosystemMenu);
@@ -1082,6 +1083,8 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         }
         settlementExecutor = null;
         boolean protocolStopped = protocolNetwork == null || protocolNetwork.stop();
+        boolean protocolPlayersStopped = protocolPlayers == null || protocolPlayers.close();
+        protocolPlayers = null;
         boolean arenaRelayStopped = arenaCommandRelay == null || arenaCommandRelay.close();
         boolean factoryRelayStopped = factoryCommandRelay == null || factoryCommandRelay.close();
         boolean factoryStopped = factoryService == null || factoryService.close();
@@ -1113,9 +1116,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         boolean arenaStopped = arenaMatches == null || arenaMatches.closeAll();
         arenaMatches = null;
         arenaRulesetMenu = null;
-        if (settlementStopped && arenaStopped && ecologyStopped && factoryStopped && factoryRelayStopped && protocolStopped && arenaRelayStopped)
+        if (settlementStopped && arenaStopped && ecologyStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped)
             getLogger().info("StarGenesis stopped cleanly; no workers, entity projections or settlement jobs remain.");
-        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, arena, shared ecology, factory storage, factory outbox, protocol outbox or arena outbox worker/callback exit was not confirmed.");
+        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, arena, shared ecology, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit was not confirmed.");
     }
 
     private static UUID parseArenaRoomId(String value) {

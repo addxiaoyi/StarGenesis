@@ -7,6 +7,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.BiPredicate;
 import java.util.function.LongSupplier;
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 
 /** Bounded player admission before scheduler or storage work; each service owns its gate. */
 final class PlayerRequestGate {
@@ -72,6 +74,20 @@ final class PlayerRequestGate {
 
     boolean schedule(UUID actorId, BiPredicate<Runnable, Runnable> scheduler, Runnable operation,
                      Runnable expired, Runnable retired) {
+        Objects.requireNonNull(operation);
+        return scheduleAsync(actorId, scheduler, done -> {
+            try { operation.run(); } finally { done.run(); }
+        }, expired, retired);
+    }
+
+    boolean scheduleAsync(UUID actorId, BiPredicate<Runnable, Runnable> scheduler, Consumer<Runnable> operation,
+                          Runnable expired, Runnable retired) {
+        Objects.requireNonNull(operation);
+        return scheduleAsyncChecked(actorId, scheduler, (current, done) -> operation.accept(done), expired, retired);
+    }
+
+    boolean scheduleAsyncChecked(UUID actorId, BiPredicate<Runnable, Runnable> scheduler,
+                                 BiConsumer<BooleanSupplier, Runnable> operation, Runnable expired, Runnable retired) {
         Objects.requireNonNull(scheduler);
         Objects.requireNonNull(operation);
         Objects.requireNonNull(expired);
@@ -79,13 +95,13 @@ final class PlayerRequestGate {
         Permit permit = tryAcquire(actorId);
         if (permit == null) return false;
         try {
-            boolean scheduled = scheduler.test(() -> permit.run(operation, expired, retired), () -> {
+            boolean scheduled = scheduler.test(() -> permit.runAsync(done -> operation.accept(permit::unexpired, done), expired, retired), () -> {
                 if (permit.cancel()) retired.run();
             });
             if (!scheduled) permit.close();
             return scheduled;
         }
-        catch (RuntimeException failure) { permit.close(); throw failure; }
+        catch (RuntimeException | Error failure) { permit.close(); throw failure; }
     }
 
     synchronized void close() { closed = true; }
@@ -109,7 +125,13 @@ final class PlayerRequestGate {
 
         boolean current() {
             synchronized (PlayerRequestGate.this) {
-                return !closed && !released && !started && clock.getAsLong() - enqueuedAt < maximumQueueNanos;
+                return !started && unexpired();
+            }
+        }
+
+        private boolean unexpired() {
+            synchronized (PlayerRequestGate.this) {
+                return !closed && !released && clock.getAsLong() - enqueuedAt < maximumQueueNanos;
             }
         }
 
@@ -118,6 +140,10 @@ final class PlayerRequestGate {
         }
 
         private void run(Runnable operation, Runnable expired, Runnable retired) {
+            runAsync(done -> { try { operation.run(); } finally { done.run(); } }, expired, retired);
+        }
+
+        private void runAsync(Consumer<Runnable> operation, Runnable expired, Runnable retired) {
             final boolean stale, stopped;
             synchronized (PlayerRequestGate.this) {
                 if (released || started) return;
@@ -125,7 +151,12 @@ final class PlayerRequestGate {
                 stopped = closed;
                 stale = clock.getAsLong() - enqueuedAt >= maximumQueueNanos;
             }
-            try (this) { if (stopped) retired.run(); else if (stale) expired.run(); else operation.run(); }
+            if (stopped || stale) {
+                try (this) { if (stopped) retired.run(); else expired.run(); }
+            } else {
+                try { operation.accept(this::close); }
+                catch (RuntimeException | Error failure) { close(); throw failure; }
+            }
         }
 
         private boolean cancel() {

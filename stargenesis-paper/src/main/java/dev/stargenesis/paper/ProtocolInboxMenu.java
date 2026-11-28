@@ -24,9 +24,9 @@ final class ProtocolInboxMenu implements Listener {
     private static final int CLOSE_SLOT = 51;
     private static final int NEXT_SLOT = 53;
 
-    private final ProtocolInboxStore store;
+    private final ProtocolPlayerStore store;
 
-    ProtocolInboxMenu(ProtocolInboxStore store) {
+    ProtocolInboxMenu(ProtocolPlayerStore store) {
         this.store = store;
     }
 
@@ -35,29 +35,37 @@ final class ProtocolInboxMenu implements Listener {
             player.sendMessage(Component.text("你没有查看协议收件箱的权限。"));
             return;
         }
-        try {
+        var request = store.beginView(player);
+        store.loadInbox(player, (checkpoint, failure) -> {
+            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.protocol")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text("收件箱暂不可用，请联系管理员检查存档；已保存的去重回执不能清除。"));
+                return;
+            }
             InboxHolder holder = new InboxHolder(player.getUniqueId());
             Inventory inventory = Bukkit.createInventory(holder, SIZE, Component.text("协议收件箱"));
             holder.inventory = inventory;
-            render(holder, store.load(player), 0);
+            render(holder, checkpoint, 0);
             player.openInventory(inventory);
-        } catch (IllegalArgumentException | IllegalStateException failure) {
-            player.sendMessage(Component.text("收件箱暂不可用，请联系管理员检查存档；已保存的去重回执不能清除。"));
-        }
+        });
     }
 
     void clear(Player player) {
-        ProtocolInboxCheckpoint checkpoint = store.clear(player);
-        Inventory inventory = player.getOpenInventory().getTopInventory();
-        if (inventory.getHolder() instanceof InboxHolder holder && holder.playerId.equals(player.getUniqueId())) {
-            render(holder, checkpoint, 0);
-        }
-        player.sendMessage(Component.text("协议收件箱已清空。"));
-    }
-
-    boolean appendRelay(Player player, ProtocolInboxEntry entry, UUID messageId,
-                        long expiresAtMillis, long nowMillis) {
-        return store.appendRelay(player, entry, messageId, expiresAtMillis, nowMillis);
+        store.cancelView(player);
+        Inventory origin = player.getOpenInventory().getTopInventory();
+        InboxHolder holder = origin.getHolder() instanceof InboxHolder value ? value : null;
+        if (holder != null && holder.busy) { player.sendMessage(Component.text(ProtocolStorageWorker.BUSY)); return; }
+        if (holder != null) holder.busy = true;
+        store.changeInbox(player, ProtocolInboxCheckpoint::clearMessages, (checkpoint, failure) -> {
+            if (holder != null) holder.busy = false;
+            if (!player.hasPermission("stargenesis.protocol")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("收件箱操作未完成：", failure)));
+                return;
+            }
+            if (holder != null && player.getOpenInventory().getTopInventory() == origin) render(holder, checkpoint, 0);
+            player.sendMessage(Component.text("协议收件箱已清空。"));
+        }, () -> { });
     }
 
     @EventHandler
@@ -78,19 +86,22 @@ final class ProtocolInboxMenu implements Listener {
         }
         if (slot != PREVIOUS_SLOT && slot != NEXT_SLOT && slot != CLEAR_SLOT
                 && (slot >= MESSAGE_SLOTS || slot >= holder.visibleEntries.size())) return;
-        try {
-            if (slot == PREVIOUS_SLOT || slot == NEXT_SLOT) {
-                // Only publish the requested page after loading and rendering succeed.
-                ProtocolInboxCheckpoint checkpoint = store.load(player);
-                render(holder, checkpoint, holder.page + (slot == NEXT_SLOT ? 1 : -1));
-            } else if (slot == CLEAR_SLOT) {
-                clear(player);
-            } else {
-                ProtocolInboxCheckpoint checkpoint = store.remove(player, holder.visibleEntries.get(slot));
-                render(holder, checkpoint, holder.page);
-            }
-        } catch (IllegalArgumentException | IllegalStateException failure) {
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("收件箱操作未完成：", failure)));
+        if (holder.busy) return;
+        if (slot == CLEAR_SLOT) { clear(player); return; }
+        store.cancelView(player);
+        holder.busy = true;
+        int page = holder.page + (slot == NEXT_SLOT ? 1 : slot == PREVIOUS_SLOT ? -1 : 0);
+        java.util.function.BiConsumer<ProtocolInboxCheckpoint, RuntimeException> result = (checkpoint, failure) -> {
+            holder.busy = false;
+            if (player.getOpenInventory().getTopInventory() != inventory) return;
+            if (!player.hasPermission("stargenesis.protocol")) { player.closeInventory(); return; }
+            if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("收件箱操作未完成：", failure)));
+            else render(holder, checkpoint, page);
+        };
+        if (slot == PREVIOUS_SLOT || slot == NEXT_SLOT) store.loadInbox(player, result);
+        else {
+            ProtocolInboxEntry selected = holder.visibleEntries.get(slot);
+            store.changeInbox(player, current -> current.remove(selected), result, () -> { });
         }
     }
 
@@ -140,6 +151,7 @@ final class ProtocolInboxMenu implements Listener {
         private final UUID playerId;
         private Inventory inventory;
         private int page;
+        private boolean busy;
         private List<ProtocolInboxEntry> visibleEntries = List.of();
 
         private InboxHolder(UUID playerId) { this.playerId = playerId; }

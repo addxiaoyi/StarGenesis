@@ -6,6 +6,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import net from 'node:net'
 import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
 import { buildArenaOutboxFixture, testArenaOutboxWorker } from './arena_outbox_worker_scenario.mjs'
+import { buildProtocolPlayerFixture } from './protocol_player_worker_fixture.mjs'
+import { testProtocolPlayerRelayWorker } from './protocol_player_relay_worker_scenario.mjs'
 import { testProtocolCheckpointFaults } from './protocol_checkpoint_faults_scenario.mjs'
 import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
 import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
@@ -26,7 +28,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -90,6 +92,7 @@ function parseArguments(arguments_) {
     protocolOutboxBaseline: values.has('protocol-outbox-baseline'),
     protocolStorageFaults: values.has('protocol-storage-faults'),
     protocolCheckpointFaults: values.has('protocol-checkpoint-faults'),
+    protocolPlayerWorker: values.has('protocol-player-worker'),
     etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
     reuseDirectory: values.has('reuse-directory'),
     playerStateFaults: values.has('player-state-faults'),
@@ -228,6 +231,8 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.kind === 'folia')
     writeFileSync(join(configDirectory, 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
   copyFileSync(options.pluginJar, join(plugins, 'StarGenesis.jar'))
+  if (options.protocolPlayerWorker && serverId === 'hub_b')
+    copyFileSync(result.protocol_player_fixture.path, join(plugins, 'SgProtocolPlayerFixture.jar'))
   if (options.arenaOutboxWorker)
     copyFileSync(result.arena_outbox_fixture.path, join(plugins, 'SgArenaOutboxFixture.jar'))
   if (options.protocolOutboxWorker && serverId === 'hub_a')
@@ -1300,6 +1305,8 @@ async function main() {
   if (options.protocolOutboxOnly && (!options.protocolOutboxWorker || options.protocolTasks || options.playerStateFaults
       || options.relayPathChecks || options.relaySubmissions)) throw new Error('--protocol-outbox-only runs just the worker scenario')
   if (options.protocolOutboxBaseline && !options.protocolOutboxWorker) throw new Error('--protocol-outbox-baseline requires --protocol-outbox-worker')
+  if (options.protocolPlayerWorker && (options.factoryOnly || options.arenaOnly || options.protocolOutboxOnly))
+    throw new Error('--protocol-player-worker requires the full protocol scenario')
   if (options.protocolTasks && (options.factoryOnly || options.arenaOnly)) throw new Error('--protocol-tasks requires a protocol test')
   if (options.relayPathChecks && (options.arenaCluster || process.platform === 'win32' || process.getuid?.() === 0))
     throw new Error('--relay-path-checks requires a non-root POSIX run without --arena-cluster')
@@ -1377,6 +1384,8 @@ async function main() {
   } else {
     requireEmptyDirectory(options.directory)
   }
+  if (options.protocolPlayerWorker) result.protocol_player_fixture = buildProtocolPlayerFixture({
+    java: options.java, pluginJar: options.pluginJar, runtime: options.runtimeDirectory, directory: options.directory })
   if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks) {
     const sources = resolve('scripts/fixtures/arena-input')
     const classes = join(options.directory, 'arena-input-fixture-classes')
@@ -1584,6 +1593,8 @@ async function main() {
     clearDelivery: () => commandReply(target, '/genesis protocol inbox clear', '协议收件箱已清空') })
   if (options.playerStateFaults) target = await testPlayerStateFaults(source, target, serverADirectory, serverBDirectory)
   if (options.protocolCheckpointFaults) await testProtocolCheckpointFaults({ options, result, source, target,
+    serverADirectory, serverBDirectory, commandReply, waitFor, waitForMessage, inboxMessages })
+  if (options.protocolPlayerWorker) await testProtocolPlayerRelayWorker({ options, result, source, target, children,
     serverADirectory, serverBDirectory, commandReply, waitFor, waitForMessage, inboxMessages })
   if (options.protocolOutboxWorker) await runProtocolOutboxWorker(source, target, serverADirectory, serverBDirectory)
 }

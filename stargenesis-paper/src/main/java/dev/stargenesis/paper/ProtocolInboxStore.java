@@ -4,49 +4,36 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.UUID;
+import java.util.function.UnaryOperator;
 
+/** Worker-only transactions; capture is the sole method that accesses a player. */
 final class ProtocolInboxStore {
+    static final int MAX_LEGACY_BYTES = 600_000;
     private final PlayerStateStore stateStore;
     private final NamespacedKey key;
 
     ProtocolInboxStore(JavaPlugin plugin, PlayerStateFileStore files) {
-        key = new NamespacedKey(plugin, "protocol-inbox-v1");
+        this(new NamespacedKey(plugin, "protocol-inbox-v1"), files);
+    }
+
+    ProtocolInboxStore(NamespacedKey key, PlayerStateFileStore files) {
+        this.key = key;
         stateStore = new PlayerStateStore(files, "protocol-inbox", key);
     }
 
-    ProtocolInboxCheckpoint load(Player player) {
-        UUID owner = player.getUniqueId();
-        ProtocolInboxCheckpoint checkpoint = stateStore.get(player, key, ProtocolInboxCheckpointCodec::decode);
-        return checkpoint == null ? ProtocolInboxCheckpoint.empty(owner) : checkpoint;
+    PlayerStateStore.Snapshot capture(Player player) { return stateStore.capture(player, MAX_LEGACY_BYTES); }
+
+    ProtocolInboxCheckpoint load(PlayerStateStore.Snapshot snapshot) {
+        ProtocolInboxCheckpoint checkpoint = stateStore.get(snapshot, key, ProtocolInboxCheckpointCodec::decode);
+        return checkpoint == null ? ProtocolInboxCheckpoint.empty(snapshot.owner()) : checkpoint;
     }
 
-    void save(Player player, ProtocolInboxCheckpoint checkpoint) {
-        if (!player.getUniqueId().equals(checkpoint.ownerId()))
-            throw new IllegalArgumentException("Protocol inbox belongs to another player");
-        stateStore.set(player, key,
-                ProtocolInboxCheckpointCodec.encode(checkpoint));
-    }
-
-    ProtocolInboxCheckpoint clear(Player player) {
-        ProtocolInboxCheckpoint current = load(player);
-        ProtocolInboxCheckpoint updated = current.clearMessages();
-        if (!updated.equals(current)) save(player, updated);
-        return updated;
-    }
-
-    ProtocolInboxCheckpoint remove(Player player, ProtocolInboxEntry selected) {
-        ProtocolInboxCheckpoint current = load(player);
-        ProtocolInboxCheckpoint updated = current.remove(selected);
-        if (!updated.equals(current)) save(player, updated);
-        return updated;
-    }
-
-    boolean appendRelay(Player player, ProtocolInboxEntry entry, UUID messageId,
-                        long expiresAtMillis, long nowMillis) {
-        ProtocolInboxCheckpoint current = load(player);
-        ProtocolInboxCheckpoint updated = current.appendRelay(entry, messageId, expiresAtMillis, nowMillis);
-        if (!updated.equals(current)) save(player, updated);
-        return updated.relayReceipts().containsKey(messageId);
+    ProtocolInboxCheckpoint update(PlayerStateStore.Snapshot snapshot, UnaryOperator<ProtocolInboxCheckpoint> change) {
+        return stateStore.update(snapshot, key, ProtocolInboxCheckpointCodec::decode, current -> {
+            ProtocolInboxCheckpoint updated = change.apply(current == null ? ProtocolInboxCheckpoint.empty(snapshot.owner()) : current);
+            if (!snapshot.owner().equals(updated.ownerId()))
+                throw new IllegalArgumentException("Protocol inbox belongs to another player");
+            return updated;
+        }, ProtocolInboxCheckpointCodec::encode);
     }
 }

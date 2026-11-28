@@ -114,6 +114,66 @@ class PlayerStateStoreTest {
         assertArrayEquals(new byte[] {1}, restarted.get(player, draft));
     }
 
+    @Test void capturedLegacyIsImmutableAndFileStillWinsOverInvalidStaleData() {
+        Map<NamespacedKey, byte[]> pdc = new HashMap<>(); pdc.put(draft, new byte[] {1});
+        var player = player(pdc); var files = new PlayerStateFileStore(directory);
+        var store = new PlayerStateStore(files, "program", draft, saved);
+        var captured = store.capture(player, 8); pdc.put(draft, new byte[] {9});
+        assertArrayEquals(new byte[] {1}, store.get(captured, draft, (bytes, owner) -> bytes));
+        store.set(captured, draft, new byte[] {2});
+        pdc.put(draft, new byte[9]);
+        assertArrayEquals(new byte[] {2}, store.get(store.capture(player, 8), draft, (bytes, owner) -> bytes));
+    }
+
+    @Test void invalidLegacyCaptureCannotImportAndSnapshotCannotCrossStoreBoundaries() {
+        var player = player(Map.of(draft, new byte[9]));
+        var files = new PlayerStateFileStore(directory);
+        var store = new PlayerStateStore(files, "program", draft);
+        var snapshot = store.capture(player, 8);
+        assertEquals(0, snapshot.bytes());
+        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.get(snapshot, draft, (bytes, owner) -> bytes));
+        assertFalse(Files.exists(files.path(owner, "program")));
+        var other = new PlayerStateStore(files, "laboratory", draft);
+        assertThrows(IllegalArgumentException.class, () -> other.get(snapshot, draft, (bytes, owner) -> bytes));
+    }
+
+    @Test void snapshotMutationReadsLatestFileAndDoesNotRewriteAnUnchangedValue() throws IOException {
+        var writes = new java.util.concurrent.atomic.AtomicInteger();
+        var files = new PlayerStateFileStore(directory, (temporary, target) -> {
+            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            writes.incrementAndGet();
+        });
+        var store = new PlayerStateStore(files, "program", draft);
+        var snapshot = store.capture(player(Map.of(draft, new byte[] {1})), 8);
+        files.save(owner, "program", Map.of("draft", new byte[] {5}));
+        assertEquals(Integer.valueOf(6), store.<Integer>update(snapshot, draft, (bytes, owner) -> (int) bytes[0], value -> value + 1,
+                value -> new byte[] {value.byteValue()}));
+        assertEquals(Integer.valueOf(6), store.<Integer>update(snapshot, draft, (bytes, owner) -> (int) bytes[0], value -> value,
+                value -> new byte[] {value.byteValue()}));
+        assertEquals(2, writes.get());
+    }
+
+    @Test void wronglyTypedLegacyPdcDoesNotBlockAuthoritativeFileOrBecomeProtocolRejection() throws IOException {
+        var badPdc = (PersistentDataContainer) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[] {PersistentDataContainer.class}, (proxy, method, args) -> {
+                    throw new IllegalArgumentException("The found tag cannot store byte[]");
+                });
+        var player = (Player) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Player.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getUniqueId" -> owner;
+                    case "getPersistentDataContainer" -> badPdc;
+                    default -> throw new AssertionError("Unexpected player access");
+                });
+        var files = new PlayerStateFileStore(directory);
+        var store = new PlayerStateStore(files, "program", draft);
+        var snapshot = store.capture(player, 8);
+        assertThrows(PlayerStateStore.UnavailableException.class,
+                () -> store.get(snapshot, draft, (bytes, owner) -> bytes));
+        assertFalse(Files.exists(files.path(owner, "program")));
+        files.save(owner, "program", Map.of("draft", new byte[] {7}));
+        assertArrayEquals(new byte[] {7}, store.get(store.capture(player, 8), draft, (bytes, owner) -> bytes));
+    }
+
     private Player player(Map<NamespacedKey, byte[]> legacy) {
         var pdc = (PersistentDataContainer) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[] {PersistentDataContainer.class}, (proxy, method, args) -> {

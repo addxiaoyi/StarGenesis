@@ -20,24 +20,22 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Comparator;
-import java.util.function.BiPredicate;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
-/** Owns the shared queue on Paper's global scheduler and persists inboxes on each recipient scheduler. */
+/** Owns the shared queue on the global scheduler; personal storage uses its serial worker. */
 final class ProtocolNetworkService implements PluginMessageListener {
     private static final String BUNGEE_CHANNEL = ProtocolRelayProxyFrame.BUNGEE_CHANNEL;
     private static final long MESSAGE_TTL_STEPS = 1_200;
 
     private final JavaPlugin plugin;
-    private final ProtocolInboxStore inboxStore;
+    private final ProtocolPlayerStore playerStore;
     private final UUID sessionId = UUID.randomUUID();
     private final ProtocolRelaySettings relaySettings;
     private final ProtocolRelayOutboxStore relayOutbox;
     private final ProtocolRelayOutboxService source;
     private final ProtocolRelayOutboxService.Transport outbound;
     private final Map<AgentId, Player> onlinePlayers = new HashMap<>();
-    private final Set<UUID> connectedRelayPlayers = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Player> connectedRelayPlayers = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile boolean stopped;
     private final Map<MessageIdentity, String> senderNames = new HashMap<>();
     private final Set<AgentId> flushing = new HashSet<>();
@@ -45,13 +43,13 @@ final class ProtocolNetworkService implements PluginMessageListener {
     private final PlayerRequestGate relaySubmissions = new PlayerRequestGate();
     private final ProtocolTaskQueues tasks = new ProtocolTaskQueues();
     private ProtocolMailboxHub hub;
-    private BiPredicate<Player, ProtocolRelayPacket> relayReceiver;
+    private RelayReceiver relayReceiver;
     private FactoryCommandRelayService factoryCommandRelay;
     private ArenaCommandRelayService arenaCommandRelay;
 
-    ProtocolNetworkService(JavaPlugin plugin, ProtocolInboxStore inboxStore, ProtocolRelaySettings relaySettings) {
+    ProtocolNetworkService(JavaPlugin plugin, ProtocolPlayerStore playerStore, ProtocolRelaySettings relaySettings) {
         this.plugin = plugin;
-        this.inboxStore = inboxStore;
+        this.playerStore = playerStore;
         this.relaySettings = relaySettings;
         relayOutbox = relaySettings.enabled() ? new ProtocolRelayOutboxStore(plugin.getDataFolder().toPath()) : null;
         source = relayOutbox == null ? null : new ProtocolRelayOutboxService(relayOutbox, relaySettings,
@@ -64,7 +62,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
         };
     }
 
-    void start(BiPredicate<Player, ProtocolRelayPacket> relayReceiver) {
+    void start(RelayReceiver relayReceiver) {
         this.relayReceiver = relayReceiver;
         if (relaySettings.enabled()) {
             plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
@@ -97,15 +95,22 @@ final class ProtocolNetworkService implements PluginMessageListener {
         relay.attach(this);
     }
 
+    void playerConnected(Player player) {
+        if (stopped) return;
+        UUID id = player.getUniqueId();
+        connectedRelayPlayers.put(id, player);
+        scheduleGlobal(() -> {
+            if (!stopped && connectedRelayPlayers.get(id) == player) onlinePlayers.put(new AgentId(id), player);
+        });
+    }
+
     void playerJoined(Player player, ProtocolChipState state) {
         if (stopped) return;
         AgentId participant = new AgentId(player.getUniqueId());
         Set<String> protocols = state.unlockedProtocolIds();
-        connectedRelayPlayers.add(player.getUniqueId());
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
-            if (stopped || !player.isOnline()) return;
+        scheduleGlobal(() -> {
+            if (stopped || connectedRelayPlayers.get(participant.value()) != player) return;
             ProtocolMailboxHub queue = queue();
-            onlinePlayers.put(participant, player);
             try {
                 queue.register(participant, protocols);
                 flush(participant);
@@ -115,45 +120,59 @@ final class ProtocolNetworkService implements PluginMessageListener {
         });
     }
 
-    void playerQuit(UUID playerId) {
-        // Update at the event, before a potentially delayed global callback can delete an acknowledgement.
-        connectedRelayPlayers.remove(playerId);
+    void playerQuit(Player player) {
+        UUID id = player.getUniqueId();
+        // Exact connection identity prevents a late quit from removing a subsequent login.
+        removeConnection(connectedRelayPlayers, id, player);
         if (stopped) return;
-        AgentId participant = new AgentId(playerId);
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
-            onlinePlayers.remove(participant);
-            if (hub != null) hub.retireIfIdle(participant);
+        AgentId participant = new AgentId(id);
+        scheduleGlobal(() -> {
+            removeConnection(onlinePlayers, participant, player);
+            if (hub != null && !onlinePlayers.containsKey(participant)) hub.retireIfIdle(participant);
         });
     }
 
-    void send(UUID senderId, String senderName, ProtocolChipState senderState,
-              Player recipient, Supplier<ProtocolChipState> readRecipient, String protocolId, String payload) {
-        if (!senderState.ownerId().equals(senderId))
-            throw new IllegalArgumentException("Protocol chip state belongs to another player");
-        UUID recipientId = recipient.getUniqueId();
-        Runnable unavailable = () -> feedback(senderId, "协议消息未发送：排队过期或目标离线，请重新发送。");
-        try {
-            if (!tasks.local(senderId, recipientId,
-                    (work, retired) -> recipient.getScheduler().execute(plugin, work, retired, 1L), () -> {
-                final ProtocolChipState state;
-                try {
-                    state = readRecipient.get();
-                    if (!state.ownerId().equals(recipientId))
-                        throw new IllegalArgumentException("Protocol chip state belongs to another player");
-                } catch (IllegalArgumentException | IllegalStateException failure) {
-                    feedback(senderId, "协议消息未发送：" + failure.getMessage());
-                    return null;
-                }
-                return () -> sendPrepared(senderId, senderName, senderState, recipientId, state, protocolId, payload);
-            }, work -> {
-                try { plugin.getServer().getGlobalRegionScheduler().execute(plugin, work); }
-                catch (org.bukkit.plugin.IllegalPluginAccessException stopped) {
-                    throw new java.util.concurrent.RejectedExecutionException(stopped);
-                }
-            }, unavailable)) feedback(senderId, "协议请求过于频繁或队列繁忙，消息未发送；请稍后重试。");
-        } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
-            unavailable.run();
-        }
+    void send(Player sender, Player recipient, String protocolId, String payload) {
+        UUID senderId = sender.getUniqueId(), recipientId = recipient.getUniqueId();
+        String senderName = sender.getName();
+        PlayerRequestGate.Permit sourcePermit = tasks.acquireSubmission(senderId);
+        if (sourcePermit == null) { feedback(senderId, "协议请求过于频繁或队列繁忙，消息未发送；请稍后重试。"); return; }
+        Runnable unavailable = () -> { sourcePermit.close(); feedback(senderId, "协议消息未发送：排队过期或目标离线，请重新发送。"); };
+        playerStore.loadChip(sender, sourcePermit::current, (senderState, failure) -> {
+            if (failure != null || !sender.hasPermission("stargenesis.protocol")
+                    || !senderState.equippedProtocolId().equals(protocolId)) {
+                sourcePermit.close();
+                feedback(senderId, failure == null ? "请先在 /genesis protocol 中解锁并装备入门芯片。" : "协议消息未发送：" + failure.getMessage());
+                return;
+            }
+            if (!sourcePermit.current()) { unavailable.run(); return; }
+            try {
+                if (!tasks.localAsync(sourcePermit, recipientId,
+                        (work, retired) -> recipient.getScheduler().execute(plugin, work, retired, 1L), ready -> {
+                    if (!recipient.hasPermission("stargenesis.protocol")) {
+                        feedback(senderId, "协议消息未发送：目标玩家没有接收协议消息的权限。");
+                        ready.accept(null); return;
+                    }
+                    playerStore.loadChip(recipient, sourcePermit::current, (state, problem) -> {
+                        if (problem != null || !recipient.hasPermission("stargenesis.protocol")
+                                || !state.equippedProtocolId().equals(protocolId)) {
+                            feedback(senderId, "协议消息未发送：" + (problem == null ? "目标玩家尚未装备兼容的协议芯片。" : problem.getMessage()));
+                            ready.accept(null); return;
+                        }
+                        ready.accept(() -> {
+                            if (connectedRelayPlayers.get(senderId) != sender || connectedRelayPlayers.get(recipientId) != recipient) {
+                                unavailable.run(); return;
+                            }
+                            sendPrepared(senderId, senderName, senderState, recipientId, state, protocolId, payload);
+                        });
+                    }, () -> { ready.accept(null); unavailable.run(); });
+                }, work -> {
+                    if (!scheduleGlobal(work)) throw new java.util.concurrent.RejectedExecutionException();
+                }, unavailable)) feedback(senderId, "协议请求过于频繁或队列繁忙，消息未发送；请稍后重试。");
+            } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
+                unavailable.run();
+            }
+        }, unavailable);
     }
 
     private void sendPrepared(UUID senderId, String senderName, ProtocolChipState senderState,
@@ -184,6 +203,28 @@ final class ProtocolNetworkService implements PluginMessageListener {
         }
     }
 
+    void sendRelay(Player sender, UUID recipientId, String targetServer, String protocolId, String payload) {
+        if (!relaySettings.enabled()) throw new IllegalStateException("Cross-server protocol relay is disabled");
+        if (!relaySettings.trustedServers().contains(targetServer))
+            throw new IllegalArgumentException("Target server is not in the trusted relay list");
+        UUID senderId = sender.getUniqueId();
+        String senderName = sender.getName();
+        PlayerRequestGate.Permit permit = relaySubmissions.tryAcquire(senderId);
+        Consumer<String> rejected = message -> feedback(senderId, message, "stargenesis.protocol");
+        if (permit == null) { rejected.accept("跨服请求过于频繁或队列繁忙，未进入发件箱；请稍后重试。"); return; }
+        playerStore.loadChip(sender, permit::current, (state, failure) -> {
+            if (failure != null || !sender.hasPermission("stargenesis.protocol")
+                    || !state.equippedProtocolId().equals(protocolId)) {
+                permit.close();
+                rejected.accept(failure == null ? "请先在 /genesis protocol 中解锁并装备入门芯片。" : "跨服协议消息无效：" + failure.getMessage());
+                return;
+            }
+            source.save(new ProtocolRelayOutboxService.Submission(UUID.randomUUID(), senderId, senderName,
+                    recipientId, targetServer, protocolId, payload), permit, rejected, outbound);
+        }, permit::close);
+    }
+
+    /** Also accepts an already captured immutable chip, without reading player storage on this thread. */
     void sendRelay(UUID senderId, String senderName, ProtocolChipState senderState,
                    UUID recipientId, String targetServer, String protocolId, String payload, Consumer<String> rejected) {
         if (!relaySettings.enabled()) throw new IllegalStateException("Cross-server protocol relay is disabled");
@@ -197,7 +238,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
 
     PlayerRequestGate.Permit acquireRelaySubmission(UUID actor) { return relaySubmissions.tryAcquire(actor); }
 
-    boolean isRelayPlayerConnected(UUID actor) { return !stopped && connectedRelayPlayers.contains(actor); }
+    boolean isRelayPlayerConnected(UUID actor) { return !stopped && connectedRelayPlayers.containsKey(actor); }
 
     void submitRelay(UUID actor, Runnable operation, Consumer<String> rejected) {
         try {
@@ -216,6 +257,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     private void tick() {
+        if (stopped) return;
         if (hub != null) {
             for (ProtocolDelivery delivery : hub.advance()) {
                 senderNames.remove(MessageIdentity.of(delivery.message()));
@@ -271,24 +313,24 @@ final class ProtocolNetworkService implements PluginMessageListener {
         Player recipient = onlinePlayers.get(new AgentId(packet.recipientId()));
         if (recipient == null || relayReceiver == null) return;
         try {
-            if (!tasks.receive(packet.recipientId(),
-                    (work, retired) -> recipient.getScheduler().execute(plugin, work, retired, 1L), () -> {
-                boolean accepted;
-                try {
-                    accepted = relayReceiver.test(recipient, packet);
-                } catch (RuntimeException failure) {
-                    plugin.getLogger().warning("Cross-server protocol inbox rejected a message: "
-                            + failure.getClass().getSimpleName());
-                    // Storage/processing failure has no definitive outcome. Leave the source
-                    // outbox intact so its authenticated retry can reuse the durable receipt.
-                    return;
-                }
-                boolean result = accepted;
-                try {
-                    plugin.getServer().getGlobalRegionScheduler().execute(plugin, () ->
-                            sendAcknowledgement(packet, result));
-                } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
-                    // The committed receipt remains available for the source's retry after restart.
+            if (!tasks.receiveAsyncChecked(packet.recipientId(),
+                    (work, retired) -> recipient.getScheduler().execute(plugin, work, retired, 1L), (admitted, done) -> {
+                var answered = new java.util.concurrent.atomic.AtomicBoolean();
+                Consumer<Boolean> result = accepted -> {
+                    if (!answered.compareAndSet(false, true)) return;
+                    if (accepted == null) {
+                        if (!stopped) plugin.getLogger().warning("Cross-server protocol inbox rejected a message: storage unavailable, expired or busy");
+                        done.run(); return;
+                    }
+                    if (!scheduleGlobal(() -> {
+                        try { if (!stopped) sendAcknowledgement(packet, accepted); }
+                        finally { done.run(); }
+                    })) done.run();
+                };
+                try { relayReceiver.receive(recipient, packet, admitted, result); }
+                catch (RuntimeException failure) {
+                    plugin.getLogger().warning("Cross-server protocol inbox could not process a message: " + failure.getClass().getSimpleName());
+                    result.accept(null);
                 }
             })) warnRejectedRelay("Dropped protocol message before recipient scheduling (recipient capacity)");
         } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
@@ -367,36 +409,34 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     private void flush(AgentId recipient) {
+        if (stopped) return;
         Player player = onlinePlayers.get(recipient);
         if (player == null || !flushing.add(recipient)) return;
         List<ProtocolMessage> messages = hub.pendingMessages(recipient);
-        if (messages.isEmpty()) {
-            flushing.remove(recipient);
-            return;
-        }
+        if (messages.isEmpty()) { flushing.remove(recipient); return; }
         List<ProtocolInboxEntry> entries = messages.stream().map(message -> new ProtocolInboxEntry(message,
                 senderNames.getOrDefault(MessageIdentity.of(message), shortId(message.sender().value())), sessionId)).toList();
-        boolean scheduled = player.getScheduler().execute(plugin, () -> {
-            try {
-                ProtocolInboxCheckpoint current = inboxStore.load(player);
-                ProtocolInboxCheckpoint updated = current.append(entries);
-                if (!updated.equals(current)) inboxStore.save(player, updated);
-                plugin.getServer().getGlobalRegionScheduler().execute(plugin,
-                        () -> finishFlush(recipient, messages, null));
-            } catch (IllegalArgumentException | IllegalStateException failure) {
-                plugin.getServer().getGlobalRegionScheduler().execute(plugin,
-                        () -> finishFlush(recipient, List.of(), failure.getMessage()));
-            }
-        }, () -> plugin.getServer().getGlobalRegionScheduler().execute(plugin,
-                () -> finishFlush(recipient, List.of(), null)), 1L);
-        if (!scheduled) {
+        Runnable abandoned = () -> scheduleGlobal(() -> finishFlush(recipient, List.of(), null));
+        try {
+            boolean scheduled = player.getScheduler().execute(plugin, () ->
+                    playerStore.append(player, entries, (checkpoint, failure) ->
+                            scheduleGlobal(() -> finishFlush(recipient, failure == null ? messages : List.of(),
+                                    failure == null ? null : failure.getMessage())), abandoned), abandoned, 1L);
+            if (!scheduled) { flushing.remove(recipient); removeConnection(onlinePlayers, recipient, player); }
+        } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
             flushing.remove(recipient);
-            onlinePlayers.remove(recipient, player);
         }
+    }
+
+    private boolean scheduleGlobal(Runnable operation) {
+        if (stopped) return false;
+        try { plugin.getServer().getGlobalRegionScheduler().execute(plugin, operation); return true; }
+        catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) { return false; }
     }
 
     private void finishFlush(AgentId recipient, List<ProtocolMessage> persisted, String failure) {
         flushing.remove(recipient);
+        if (stopped) return;
         if (failure == null && !persisted.isEmpty()) {
             try {
                 hub.acknowledgePersisted(recipient, persisted);
@@ -410,7 +450,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
             plugin.getLogger().warning("Could not persist protocol inbox for " + recipient.value() + ": " + failure);
             sendTo(recipient, "收件箱无法保存待投递消息。请清理或修复 /genesis protocol inbox。");
         }
-        if (failure == null && onlinePlayers.containsKey(recipient)) flush(recipient);
+        if (failure == null && !persisted.isEmpty() && onlinePlayers.containsKey(recipient)) flush(recipient);
         else if (hub != null) hub.retireIfIdle(recipient);
     }
 
@@ -462,6 +502,15 @@ final class ProtocolNetworkService implements PluginMessageListener {
 
     private static String shortId(UUID uuid) {
         return uuid.toString().substring(0, 8);
+    }
+
+    /** Bukkit players compare equal by UUID even across different logins. */
+    static <K> void removeConnection(Map<K, Player> players, K id, Player expected) {
+        players.computeIfPresent(id, (key, current) -> current == expected ? null : current);
+    }
+
+    @FunctionalInterface interface RelayReceiver {
+        void receive(Player player, ProtocolRelayPacket packet, java.util.function.BooleanSupplier admitted, Consumer<Boolean> result);
     }
 
     private record MessageIdentity(AgentId sender, long sentAt, long sequence) {

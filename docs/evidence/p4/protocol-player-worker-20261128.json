@@ -1,0 +1,131 @@
+{
+  "date": "2026-11-28",
+  "phase": "P4",
+  "scope": "Bounded background storage for protocol chips, inboxes and recipient relay commits",
+  "base_commit": "d06898a447c30ab398223ec893186072143acf2c",
+  "work_directory": ".work/protocol-player-worker-20261128",
+  "problem": "Chip and inbox reads/writes ran on player schedulers. Slow storage blocked Paper and Folia player work; asynchronous migration also required serialized mutations, quotas across stages, original deadlines and connection/view identity.",
+  "production_changes": [
+    "ProtocolStorageWorker serializes transactions on a dedicated thread, with 256 global / 4 per-player pending requests and a 32 MiB legacy snapshot budget reserved before capture. Permits remain held until callback completion.",
+    "ProtocolPlayerStore owns chip and inbox access. Player threads capture bounded immutable legacy PDC, check permissions and update inventories; workers read, decode, change and commit authoritative files.",
+    "Chip mutations compare current state, inbox deletion uses message identity against the newest state, and clear retains relay receipts. Failed or late results cannot replace newer views; open requests share an identity token.",
+    "Sender and recipient admission covers asynchronous work, carrying the original 30-second deadline. Target relay rechecks the original 120-second packet lifetime after slow reads and withholds terminal ACK on storage, expiry or capacity admission failures.",
+    "Disconnects cancel queued storage by exact connection identity. Shutdown cancels pending work, suppresses late callbacks and waits up to five seconds for admitted IO and executing callbacks, reporting incomplete shutdown when exit cannot be confirmed.",
+    "Wrongly typed, invalid or oversized legacy PDC cannot block a valid authoritative file. Missing-file import rejects malformed legacy values; shared uncertain-commit protection remains active."
+  ],
+  "baseline": {
+    "kind": "paper",
+    "checks": 20,
+    "failed_checks": 12,
+    "runtime_error": null,
+    "details": "Four slow chip/inbox read/write operations expose player-thread execution and delayed global/entity heartbeats."
+  },
+  "validation": {
+    "payload_files": 793,
+    "full_junit_tests_per_jdk": 1376,
+    "new_java_tests": 30,
+    "focused_tests": 61,
+    "python_tests": 32,
+    "node_helper_tests": 4,
+    "runtime": {
+      "chips-final-folia": {
+        "checks": 26,
+        "artifact": "789121805302fbb64133a5a223334f19b13e57a6bdea1fdd90c613e3c9df607c"
+      },
+      "chips-final-paper": {
+        "checks": 26,
+        "artifact": "789121805302fbb64133a5a223334f19b13e57a6bdea1fdd90c613e3c9df607c"
+      },
+      "inbox-final-folia": {
+        "checks": 46,
+        "artifact": "789121805302fbb64133a5a223334f19b13e57a6bdea1fdd90c613e3c9df607c"
+      },
+      "inbox-final-paper": {
+        "checks": 46,
+        "artifact": "789121805302fbb64133a5a223334f19b13e57a6bdea1fdd90c613e3c9df607c"
+      },
+      "proxy-complete-folia": {
+        "checks": 78,
+        "artifact": "f836fe8fedb3134798e74ee418eebca15c3f8aa6d3011c7a6e465f2f08acb522"
+      },
+      "proxy-complete-paper": {
+        "checks": 78,
+        "artifact": "f836fe8fedb3134798e74ee418eebca15c3f8aa6d3011c7a6e465f2f08acb522"
+      },
+      "worker-final-folia": {
+        "checks": 40,
+        "artifact": "789121805302fbb64133a5a223334f19b13e57a6bdea1fdd90c613e3c9df607c"
+      },
+      "worker-final-paper": {
+        "checks": 40,
+        "artifact": "789121805302fbb64133a5a223334f19b13e57a6bdea1fdd90c613e3c9df607c"
+      }
+    },
+    "runtime_checks": 380,
+    "initial_runtime_checks": 236,
+    "baseline_checks": 20,
+    "baseline_failed_checks": 12,
+    "decoded_valid_player_records": 331,
+    "validated_invalid_records": 24,
+    "checkpoint_fault_cases": 16,
+    "temporary_packet_hmac_checks": 32,
+    "recorded_pids_exited": 104
+  },
+  "artifact_provenance": {
+    "baseline": {
+      "java21": "e74533c26720d629af6508e00a2dce48547fcab46712df671163e1d6849b5763",
+      "java25": "21700caabb2968f152bc6bcc5b7e356ec0d281a59b3d13eee355e88e9c11fc63"
+    },
+    "initial_artifacts": {
+      "java21": "4097ef0967f63eddd7b100ae771867fe728c192da7b9220fdb3ede0fa24fa630",
+      "java25": "446d67686c67d150036aee89e6185d2235b589c88f4e9e65e792e766f3288184"
+    },
+    "menu_artifacts": {
+      "java21": "789121805302fbb64133a5a223334f19b13e57a6bdea1fdd90c613e3c9df607c",
+      "java25": "e218a4e8cfe3723fc26fc70af96196d41bb6c3dee980a71c3977ffb96aebc795"
+    },
+    "feedback_artifacts": {
+      "java21": "5cd0b048374d42734dbb84035c90208f0324a83a4add822eff863d249771340a",
+      "java25": "ae7a5a270f9a292a132e4315caae91e432064c9221ac29ecce5bcb0f7c844a19"
+    },
+    "identity_artifacts": {
+      "java21": "11d92b1c4f5bc7349eced62a07e814f91aabf64723b1aafaf936465647af0f4b",
+      "java25": "064649d668ddac0a367ee88ee64efb10509936387a141522268c50c7c483a2d4"
+    },
+    "final_artifacts": {
+      "java21": "f836fe8fedb3134798e74ee418eebca15c3f8aa6d3011c7a6e465f2f08acb522",
+      "java25": "f92ae28305ce0ccbcb1aeb3c7f28b5db27560f1dfac4e3e7a0198867104b9713"
+    }
+  },
+  "artifact_scope": [
+    "Initial artifacts passed 1,371 Java tests per JDK and 80 worker runtime checks; exact initial source was not frozen. These checks are retained separately.",
+    "final-source/menu_artifacts passed 1,374 tests per JDK and the six primary worker/menu runs (224 checks). Their first proxy run timed out after 22 checks because recipient saturation used the expiry/offline feedback.",
+    "release-source/feedback_artifacts changed only that feedback branch, passed 1,374 tests per JDK and 156 proxy checks, including two slow target relay cases on each server kind.",
+    "verified-source/identity_artifacts added exact-identity connection removal and one regression, passing 1,375 tests per JDK. complete-source/final_artifacts additionally handles wrongly typed legacy PDC, passing 1,376 tests per JDK and 156 proxy checks.",
+    "Primary 380 runtime checks comprise 224 menu/worker checks on menu_artifacts and 156 proxy checks on final_artifacts. Earlier successful 236 runtime checks are not included in that total or reassigned to final artifacts.",
+    "Incremental source, packaged entries and normalized disassembly are retained; incidental nested-class bytecode instructions/constants match. The target JAR is restored from complete-java21/plugin.jar."
+  ],
+  "retained_corrections": [
+    "Two focused-test compilation failures are retained: ambiguous JUnit assertEquals and an ambiguous receiveAsync method reference. Corrected focused selection passes 61 tests.",
+    "The first combined proxy run completed 22 passing checks, then timed out waiting for busy feedback. The original script, output and result are preserved; the recipient-full branch was corrected.",
+    "The wrongly typed legacy PDC regression against the previous implementation runs 10 tests with one error. Its old and corrected source, test and report are retained."
+  ],
+  "archive": {
+    "path": "docs/evidence/p4/protocol-player-worker-20261128",
+    "payload_files": 793,
+    "inventory": "inventory.json",
+    "portable_audit": "audit_evidence.py",
+    "independent_decoder": "protocol_review.py",
+    "audit_working_directory": "/"
+  },
+  "limitations": [
+    "Synthetic delays establish scheduler isolation, bounded admission and commit ordering; they are not latency/throughput acceptance on dedicated hardware.",
+    "Runtime scenarios use automated offline clients on a shared Linux host. They do not replace real-player, physical-failure, long-duration or organization-identity acceptance.",
+    "Retries retain the original packet lifetime. Already admitted commits may finish during disconnect/shutdown; post-commit chat delivery is best effort.",
+    "Other personal player-state domains still have synchronous IO paths, including ecology and program editing; this batch migrates only protocol chips and inboxes.",
+    "HMAC verification used local temporary peer keys. Archived configurations redact credentials; the portable audit independently verifies packet fields, checkpoint checksums and receipt bindings.",
+    "Real settlement remains disabled. Dedicated resources, human players, organization signers and a published StarCore atomic transfer API remain unavailable."
+  ],
+  "goal_complete": false,
+  "real_settlement_enabled": false
+}

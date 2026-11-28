@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的协议内部存档重试批次
+## 当前已完成的协议玩家存储批次
+
+工作目录 `.work/protocol-player-worker-20261128`，基线 `d06898a`。新增 `ProtocolStorageWorker` 与 `ProtocolPlayerStore`，协议芯片、收件箱及目标跨服提交统一串行后台执行。玩家线程采集限量 PDC、检查权限并更新 Inventory；全局 256 / 每玩家 4 个请求、32 MiB 快照预算，额度持有到回调结束。保留原 30 秒准入和 120 秒包期限，慢读取后重新判定过期；存储故障不发终态 ACK，持久成功后才确认。
+
+芯片 compare-current 更新、最新收件箱按消息身份删除、清空保留去重、菜单共享打开标识和原 Inventory 校验均已实现。断线按具体连接身份取消未开始任务，已开始提交继续完成。关闭最多五秒等待 I/O 与执行中回调，无法确认时报告不完整。Player 按 UUID 相等的反汇编证据保留，因此 map 删除使用对象身份。旧 PDC 类型错误或超限不阻止权威文件读取；无文件时拒绝错误导入。
+
+慢存储 Paper/Folia 各 **40**、收件箱各 **46**、芯片各 **26** 项通过，属于菜单构件；终稿 Paper/Folia + Velocity 各 **78** 项通过，含准入、内部损坏重试、拒写、离线/重连、目标崩溃及真实跨服慢读写时的回执顺序。主要运行共 **380** 项，较早构件另有 **236** 项，不转授终稿。新增 Java 回归 **30**，终稿 Java 21/25 全仓各 **1,376** 项、**135** 套通过；Python **32**、Node helper **4**、模块边界和语法检查通过。旧 Paper 四种慢读写完整 20 项中 12 项隔离失败；没有将合成延迟换算为目标硬件性能。
+
+构件阶段严格分开：初轮 `java21|java25` 各 1,371 项，精确源码未冻结；`final-*` 为原准入期限和菜单/worker 构件，各 1,374 项。`release-*` 仅修正接收方满额反馈，各 1,374 项、两端代理共 156 项；`verified-*` 加连接身份回归，各 1,375 项；最终 `complete-*` 加旧 PDC 类型容错，各 1,376 项并运行终稿两端代理。四个后续源码快照分别在构建前冻结。增量 JAR、源码和嵌套类反汇编核对保存，菜单/worker 结果不冒称终稿重跑。
+
+原两次测试编译错误、第一次代理在 22 项后等待忙碌反馈超时，以及错类型 PDC 旧实现 10 项中 1 个错误均保留。便携审计独立核验 331 有效、24 损坏记录；32 包在本地临时密钥下核验 HMAC 后脱敏。793 份载荷在 cwd `/` 通过，104 个记录 PID 退出。见[证据摘要](evidence/p4/protocol-player-worker-20261128.json)；复核：`python3 -B docs/evidence/p4/protocol-player-worker-20261128/audit_evidence.py docs/evidence/p4/protocol-player-worker-20261128`。
+
+终稿 Java 21 SHA-256 `f836fe8fedb3134798e74ee418eebca15c3f8aa6d3011c7a6e465f2f08acb522`，Java 25 `f92ae28305ce0ccbcb1aeb3c7f28b5db27560f1dfac4e3e7a0198867104b9713`。target 已放回相同终稿 Java 21 JAR，见 `target-artifact.json`。本批全部构建、专项、菜单和代理驱动均结束，无待观察句柄，**不要重跑已完成驱动**。没有部署、推送或发布。
+
+后续可针对 `EcosystemMenu` / `EcologyRecipeMenu` 的个人生态读写继续设计线程隔离；目前 `PlayerStateStore.get/set(Player, ...)` 仍同步执行。程序、蓝图与其他个人域也需分别核对，不能把协议迁移说成全部个人存储已后台化。先保持玩家对象只在所属线程访问，候选计算/持久提交串行，界面更新核对请求身份，再用具体回归证明。用户已确认无外部验收资源，不重复追问；真实结算关闭，总目标 active。
+
+## 已完成的前一协议内部存档重试批次
 
 工作目录 `.work/protocol-checkpoint-retry-20261128`，基线 `4883070`。生产只改 `PlayerStateStore`、`ProtocolInboxStore`、`ProtocolMenu`：新增带解码器的存储读取，将持久检查点解码错误包装为 `UnavailableException`，芯片与收件箱使用该路径。原接收器已有“存储错误不发终态 ACK”处理，因此损坏存档不再被误当成不合法新消息而删除源包。保留解码原因，正常容量/协议拒绝与全部格式不变。修复必须发生在原协议包 120 秒有效期内；不续期、不保证聊天反馈 exactly-once。
 
