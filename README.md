@@ -17,6 +17,8 @@ python scripts/check_boundaries.py
 
 Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar` 与 reactor aggregate CycloneDX 1.6 SBOM `target/sbom.json`；安装此 shaded JAR，不要安装 `original-*` 或 api/sim 等独立库 JAR。Paper API 固定 `1.21.11-R0.1-20260511.115010-91`；未把 Bukkit/Paper 或第三方插件打入发布物。
 
+2026-11-28 默认单元覆盖更新：JDK 21/25 分别独立编译，各通过 1,272 项测试/124 个类，失败、错误和跳过均为 0。每个 JDK 由 243 项 Maven 定向测试加四个串行 JUnit 批次组成，覆盖当前五个默认模块；没有重跑整个 Maven verify/打包生命周期或可选桥接。源码、编译产物、依赖和原始报告见[验证证据](docs/evidence/p11/default-unit-refresh/summary.json)。
+
 可选 `StarGenesisHelstera` 扩展提供 Paper 1.21.11 模型查询与有界实验室投影：先运行 `python scripts/prepare_helstera_api.py --verify-runtime`，再以 `-Phelstera-bridge` 构建。投影要求固定提交加清理补丁的实际提供方，普通旧版仍仅查询。使用 `/genesis lab start 42 2 commands` 后，OP可执行 `/genesisprojection start <已加载模型ID>`。构建、预算和验收范围见 [模型投影](docs/HELSTERA_LAB_PROJECTION.md)，目录接口见 [模型查询](docs/HELSTERA_MODEL_CATALOG.md)。
 
 可选 `StarGenesisCraftEngine` 扩展提供 Paper 1.21.11 / CraftEngine 26.9.1 物品查询与完整状态快照。运行 `python scripts/prepare_craftengine_api.py` 后，以 `-Pcraftengine-bridge` 构建；两个扩展可用 `-Phelstera-bridge,craftengine-bridge` 一起构建。OP命令为 `/genesis item status`、`/genesis item inspect <namespace:item>` 和 `/genesis item held`。API创建脱离背包的物品栈，恢复时保留完整组件/PDC并拒绝隐式迁移或数据丢失。预算、提供方锁、构建来源及实际测试范围见 [物品桥接](docs/CRAFTENGINE_ITEM_BRIDGE.md)。

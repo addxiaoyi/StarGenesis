@@ -18,7 +18,8 @@ record RadioAcknowledgement(UUID sender, long tick, int sequence, VirtualMessage
 
     static RadioAcknowledgement parse(String[] args, RadioDefinitions definitions) {
         if (args.length != 4 && args.length != 5)
-            throw new IllegalArgumentException("用法：/genesis radio ack <sender UUID> <message tick> <sequence> [genesis:radio|genesis:service]");
+            throw new IllegalArgumentException("用法：/genesis radio ack <sender UUID> <message tick> <sequence> ["
+                    + definitions.radio().metadata().id().value() + "|" + definitions.service().metadata().id().value() + "|contract]");
         UUID sender = UUID.fromString(args[1]);
         if (!sender.toString().equals(args[1])) throw new IllegalArgumentException("UUID 必须为规范小写格式");
         VirtualMessageBus.ProtocolKey protocol = args.length == 4 ? null : RadioDefinitions.key(definitions.protocol(args[4]));
