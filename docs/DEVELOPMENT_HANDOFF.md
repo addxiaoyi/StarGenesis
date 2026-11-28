@@ -2,7 +2,19 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的生态菜单存储批次
+## 当前已完成的工厂组织菜单生命周期批次
+
+工作目录 `.work/factory-menu-lifecycle-20261128`，基线 `50dab86`。生产仅 `FactoryOrganizationMenu`：成员操作后的刷新携带原 holder，成功与拒绝回调都在玩家调度器上核对它是否仍打开；旧结果不再打开/关闭后来的界面，旧拒绝不解锁新 holder。当前拒绝仍解除等待并提示重试。权限检查和关闭按钮先于忙碌拦截；关闭不取消工厂服务中的操作。显式首次打开语义保持原状。
+
+旧 Java 21 Paper 跑完 26 项后汇总失败，7 项均为产品行为；新 Java 21 Paper/Folia 各首次通过 26 项。三次使用完全相同的脚本和诊断源码，没有运行重试；提交时仅去掉脚本末尾空白行，实际执行文本另存 `executed-script.mjs`，审计验证差异仅此一处。受信控制台测试插件用反射包装生产 scheduler，最多暂存四个任务；每次运行实际暂存/释放九个任务，释放仍进入原全局调度器和准入规则。两次真实等待超过 30 秒，分别验证旧 holder 不受理超时和当前 holder 可恢复重试。另验证权限撤销、拒写重试、所有者保护、重复成员和名册冻结；不向生产构件加入诊断接口。
+
+双 JDK 全仓各 1,252、Python 32、边界和语法通过；新增实服脚本 `factory_menu_lifecycle_smoke.mjs` 已加入 CI 语法检查。每端两名非 OP 离线客户端；另外两个固定离线 UUID 通过命令加入名册，仅用于开厂冻结检查，不代表四名真人。三台自有服务均正常退出，本轮没有 SIGKILL 或重启验证。
+
+独立审计复核 24 份名册和 6 份初始工厂存档，重算工厂状态哈希 `5c72edb04cbcdafa3aad5f0bbe00b6e4a56b436d70ac9b175b7d5a33dc35a4ec`，确认 96 组件、32 矿石、64 聚合物和 1,000 虚拟信用。八组对应存档在三次运行中字节相同。JAR 仅菜单及 holder 不同，holder 指令/常量一致；102 份载荷在 cwd `/` 审计通过，18 个记录进程退出。
+
+最新构件 `.work/factory-menu-lifecycle-20261128/java21|java25/plugin.jar`，Java 21 SHA-256 `4991394b295de0104d1f202c0839b5b3c9d1775e88c5c861704c319d4f677d8b`，Java 25 `ad79b50217836f80bd117de720f6bc19303c81b4b5666741a9935d8040b782d4`。本批构建、旧版复现与实服均结束，不重启。复核：`python3 -B docs/evidence/p6/factory-menu-lifecycle-20261128/audit_evidence.py docs/evidence/p6/factory-menu-lifecycle-20261128`；见[证据摘要](evidence/p6/factory-menu-lifecycle-20261128.json)。没有耗时/分配、签名/mTLS、跨服/集群或长测；真实结算关闭，外部资源仍缺，总目标未完成。
+
+## 已完成的前一生态菜单存储批次
 
 工作目录 `.work/ecology-menu-storage-20261128`，基线 `f29538f`。生产仅 `EcosystemMenu`、`EcologyRecipeMenu`：读取当前字段后不再查询旧字段，恢复并规范编码后只在与当前字段不同时保存。旧字段/旧格式/缺少反应目录仍须持久迁移，当前字段损坏不回退；PDC 首次迁移规则未变。基因边界按完整检查点比较跳过无变更保存，真实编辑在候选保存后才更新 holder。配方返回捕获读写异常并保留草稿，配方增删的错误消息复用不确定提交保护。
 

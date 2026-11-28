@@ -41,15 +41,22 @@ final class FactoryOrganizationMenu implements Listener {
             player.sendMessage(Component.text("你没有管理虚拟工厂的权限。"));
             return;
         }
+        refresh(player, null);
+    }
+
+    private void refresh(Player player, OrganizationHolder expected) {
         service.inspectOrganization(player.getUniqueId(), view -> onPlayer(player, () -> {
+            if (expected != null && !isOpen(player, expected)) return;
             if (!player.hasPermission("stargenesis.factory")) {
                 player.closeInventory();
                 return;
             }
             open(player, view, 0);
         }), message -> onPlayer(player, () -> {
-            if (player.getOpenInventory().getTopInventory().getHolder() instanceof OrganizationHolder holder
-                    && holder.playerId.equals(player.getUniqueId())) holder.busy = false;
+            if (expected != null) {
+                if (!isOpen(player, expected)) return;
+                expected.busy = false;
+            }
             player.sendMessage(Component.text(message));
         }));
     }
@@ -59,8 +66,7 @@ final class FactoryOrganizationMenu implements Listener {
         Inventory inventory = event.getView().getTopInventory();
         if (!(inventory.getHolder() instanceof OrganizationHolder holder)) return;
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player) || !holder.playerId.equals(player.getUniqueId())
-                || holder.busy) return;
+        if (!(event.getWhoClicked() instanceof Player player) || !holder.playerId.equals(player.getUniqueId())) return;
         if (!player.hasPermission("stargenesis.factory")) {
             player.closeInventory();
             return;
@@ -69,7 +75,10 @@ final class FactoryOrganizationMenu implements Listener {
         if (slot < 0 || slot >= SIZE) return;
         if (slot == CLOSE_SLOT) {
             player.closeInventory();
-        } else if (slot == PREVIOUS_PAGE_SLOT) {
+            return;
+        }
+        if (holder.busy) return;
+        if (slot == PREVIOUS_PAGE_SLOT) {
             if (holder.page > 0) open(player, holder.view, holder.page - 1);
         } else if (slot == NEXT_PAGE_SLOT) {
             if (holder.page + 1 < pageCount(candidates(holder).size())) open(player, holder.view, holder.page + 1);
@@ -127,8 +136,12 @@ final class FactoryOrganizationMenu implements Listener {
         service.execute(player.getUniqueId(), new String[] {"org", operation, member.toString()}, message ->
                 onPlayer(player, () -> {
                     player.sendMessage(Component.text(message));
-                    if (player.getOpenInventory().getTopInventory().getHolder() == holder) open(player);
+                    if (isOpen(player, holder)) refresh(player, holder);
                 }));
+    }
+
+    private static boolean isOpen(Player player, OrganizationHolder holder) {
+        return player.getOpenInventory().getTopInventory().getHolder() == holder;
     }
 
     private void open(Player player, FactoryService.OrganizationView view, int page) {

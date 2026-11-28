@@ -1,0 +1,114 @@
+{
+  "phase": "P6 factory organization menu callback lifecycle",
+  "date": "2026-11-28",
+  "base_commit": "50dab86787c0ca6f716e0a60b83dac992bc27653",
+  "source_files": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryOrganizationMenu.java"
+  ],
+  "changes": [
+    "Bind the post-mutation inspection to the originating menu holder. On the player scheduler, ignore success or rejection if that holder is no longer open.",
+    "Only a rejection belonging to the current holder clears its busy state. An initial open rejection no longer releases an unrelated holder.",
+    "Handle permission checks and Close before the busy guard. Pending commands remain governed by the existing factory service and are not cancelled by closing a view."
+  ],
+  "preserved_contracts": [
+    "Owner-only roster editing, owner protection, at most four distinct members and freeze after factory creation.",
+    "Factory service admission, real 30-second queue expiration, global serialization and durable save-before-publication.",
+    "Current-holder success refreshes the committed roster; failure releases that holder for retry. Real settlement remains disabled."
+  ],
+  "artifacts": {
+    "java21": "4991394b295de0104d1f202c0839b5b3c9d1775e88c5c861704c319d4f677d8b",
+    "java25": "ad79b50217836f80bd117de720f6bc19303c81b4b5666741a9935d8040b782d4"
+  },
+  "baseline_artifacts": {
+    "java21": "c2eff3a355da0bf77a317ed445f02202c9ca62a63251513efb7964081fb7a4e1",
+    "java25": "8582edd1bf86f92a9c9a803ea9eaa87eaa9c8376fe190c30f7a00425a5af7d15"
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/FactoryOrganizationMenu$OrganizationHolder.class",
+        "dev/stargenesis/paper/FactoryOrganizationMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/FactoryOrganizationMenu$OrganizationHolder.class": true
+      }
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/FactoryOrganizationMenu$OrganizationHolder.class",
+        "dev/stargenesis/paper/FactoryOrganizationMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/FactoryOrganizationMenu$OrganizationHolder.class": true
+      }
+    }
+  },
+  "baseline_observation": {
+    "platform": "Java 21 Paper",
+    "checks": 26,
+    "failed_checks": [
+      "close_button_works_while_refresh_pending",
+      "delayed_success_does_not_reopen_closed_menu",
+      "delayed_success_does_not_replace_new_roster_holder",
+      "delayed_success_does_not_replace_other_menu",
+      "stale_permission_check_does_not_close_other_menu",
+      "stale_rejection_does_not_send_obsolete_retry",
+      "stale_rejection_does_not_unlock_new_holder"
+    ],
+    "lifecycle": "All checks completed, aggregate assertion failed as expected, owned server exited normally.",
+    "harness": "Baseline and both fixed runs used byte-identical scripts and diagnostic sources. The exact executed script is archived as executed-script.mjs; the committed script only removes its trailing blank line, verified by the portable audit. No runtime rerun."
+  },
+  "validation": {
+    "junit_each_jdk": {
+      "tests": 1252,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 124
+    },
+    "python_tests": 32,
+    "new_java_tests": 0,
+    "module_boundaries": "passed",
+    "script_syntax": "passed",
+    "runtime_each_server": {
+      "java": 21,
+      "platforms": [
+        "Paper",
+        "Folia"
+      ],
+      "checks": 26,
+      "clients": 2,
+      "operators": 0,
+      "held_tasks": 9,
+      "real_expiration_checks": 2,
+      "normal_exits": 1,
+      "scope": "Console-only trusted diagnostic plugin wraps the factory scheduler with a maximum of four held tasks; released work uses the original scheduler and production admission/expiry. Two real protocol clients have offline identities. Two fixed offline UUIDs complete the roster through ordinary commands only for the freeze check. Permission revocation uses a diagnostic attachment; denied writes use POSIX chmod. No claim of four human participants."
+    },
+    "independently_decoded": {
+      "roster_records": 24,
+      "factory_records": 6
+    },
+    "identical_record_triplets": 8,
+    "recomputed_factory_state_hash": "5c72edb04cbcdafa3aad5f0bbe00b6e4a56b436d70ac9b175b7d5a33dc35a4ec",
+    "recorded_processes_exited": 18,
+    "payload_files": 102
+  },
+  "evidence": {
+    "inventory": "factory-menu-lifecycle-20261128/inventory.json",
+    "payload": "factory-menu-lifecycle-20261128/payload.tar.gz",
+    "audit_script": "factory-menu-lifecycle-20261128/audit_evidence.py",
+    "audit_result": "factory-menu-lifecycle-20261128-audit.json",
+    "portable_command": "python3 -B docs/evidence/p6/factory-menu-lifecycle-20261128/audit_evidence.py docs/evidence/p6/factory-menu-lifecycle-20261128",
+    "verified_from_cwd": "/"
+  },
+  "limitations": [
+    "Functional lifecycle and persistence checks only; no latency, allocation or whole-server performance claim.",
+    "No new Node signing/mTLS, proxy/cluster, endurance, machine power-loss, human or external acceptance.",
+    "Initial explicit menu opens retain their existing semantics. This change guards post-mutation refresh ownership.",
+    "No push, tag, deployment or publication. Real settlement remains disabled; P9 production API and external acceptance gates remain open."
+  ]
+}
