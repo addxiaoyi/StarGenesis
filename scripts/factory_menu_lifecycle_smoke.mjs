@@ -36,7 +36,7 @@ const result = { phase: 'P6 factory organization menu lifecycle', kind: args.kin
   started_at: new Date().toISOString(), initial_open_checks: Boolean(args['initial-open']),
   checks: {}, lifecycles: [], owners, checkpoints: {}, views: {}, observations: [], diagnostics: [], cursor_updates: 0,
   script_sha256: sha(readFileSync(fileURLToPath(import.meta.url))), plugin_sha256: sha(readFileSync(pluginJar)),
-  server_sha256: sha(readFileSync(serverJar)), scope: 'Two non-operator offline clients on a shared Linux host. Console-only trusted fixture wraps the production factory scheduler and holds selected bounded tasks; releases still use the original global scheduler, real admission and the real 30-second expiry. Permission attachments are diagnostic. Roster mutations use normal commands and menu clicks. No human, physical power-loss, timing or external settlement acceptance.' }
+  server_sha256: sha(readFileSync(serverJar)), scope: 'Two non-operator offline clients on a shared Linux host. Console-only trusted fixture wraps the production factory scheduler and holds selected bounded tasks; releases still use the original service dispatcher, real admission and the real 30-second expiry. Permission attachments are diagnostic. Roster mutations use normal commands and menu clicks. No human, physical power-loss, timing or external settlement acceptance.' }
 const sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms))
 let server, monitor, bots = [], output = '', closing = false, failure, port
 function fail(error) { if (!closing) failure ??= error }
@@ -141,7 +141,7 @@ async function held(id) { await until(() => output.includes(`SGFACTORYMENU HELD 
 async function release(id) {
   await diagnostic(`release ${id}`, `SGFACTORYMENU RELEASED ${id}`)
   await until(() => output.includes(`SGFACTORYMENU FINISHED ${id}\n`), `completed task ${id}`)
-  // The global task has finished; allow its entity callback and network updates a tick.
+  // The service task has finished; allow its global/entity callbacks and network updates to arrive.
   await sleep(350)
 }
 async function clickObserved(bot, slot) {

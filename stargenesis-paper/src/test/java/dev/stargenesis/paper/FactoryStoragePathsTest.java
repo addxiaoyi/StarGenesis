@@ -203,7 +203,7 @@ class FactoryStoragePathsTest {
     }
 
     private FactoryService service() throws IOException {
-        return new FactoryService(data(), Runnable::run, List::of, ignored -> { }, new PlayerRequestGate());
+        return new FactoryService(new FactoryStorage(data()), Runnable::run, Runnable::run, List::of, ignored -> { }, new PlayerRequestGate());
     }
 
     private void assumeLinks() throws IOException {

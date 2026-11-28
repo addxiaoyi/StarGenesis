@@ -122,7 +122,7 @@ class FactoryStorageDurabilityTest {
         var operations = new FaultOperations(directory.resolve(roster ? ROSTER : LEDGER), 1, false, fault);
         var storage = new FactoryStorage(directory, operations);
         List<String> replies = new ArrayList<>(), warnings = new ArrayList<>();
-        FactoryService service = new FactoryService(storage, Runnable::run,
+        FactoryService service = new FactoryService(storage, Runnable::run, Runnable::run,
                 () -> { fail("Paused menu must not inspect online players"); return List.of(); }, warnings::add, new PlayerRequestGate());
         operations.armed = true;
         service.execute(ACTOR, roster ? new String[] {"org", "add", MEMBERS.get(1).toString()}
@@ -139,7 +139,7 @@ class FactoryStorageDurabilityTest {
         assertEquals(visible, snapshot());
         assertTrue(warnings.stream().anyMatch(value -> value.contains("Factory storage paused")));
         service.close();
-        FactoryService restarted = new FactoryService(directory, Runnable::run, List::of, warnings::add, new PlayerRequestGate());
+        FactoryService restarted = new FactoryService(new FactoryStorage(directory), Runnable::run, Runnable::run, List::of, warnings::add, new PlayerRequestGate());
         restarted.executeRelayed(packet, replies::add);
         assertEquals("cached response", replies.getLast());
         if (roster) assertEquals(fault == Fault.BEFORE ? 1 : 2, new FactoryOrganizationStore(directory).load().orElseThrow().members().size());

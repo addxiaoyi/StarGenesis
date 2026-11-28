@@ -15,12 +15,16 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Serializes factory commands on the global scheduler and persists before publishing mutations. */
+/** Serializes factory storage on one worker and returns replies through the global scheduler. */
 final class FactoryService {
     private static final UUID CONSOLE_ACTOR = new UUID(0, 0);
     private static final String BUSY = "工厂请求过于频繁或队列繁忙，请稍后重试。";
     private static final String EXPIRED = "工厂请求在队列中已过期，请查询当前状态后重试。";
     private final Consumer<Runnable> scheduler;
+    private final Consumer<Runnable> callbacks;
+    private final java.util.concurrent.ThreadPoolExecutor worker;
+    private final java.util.Set<PlayerRequestGate.Permit> pending = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Object lifecycle = new Object();
     private final Supplier<List<OnlineMember>> onlineMembers;
     private final Consumer<String> warning;
     private final PlayerRequestGate requests;
@@ -31,6 +35,9 @@ final class FactoryService {
     private final FactoryRelayTransactionStore relayTransactions;
     private FactorySession session;
     private FactoryOrganizationSession organization;
+    private volatile boolean closing;
+    private volatile boolean failed;
+    private int runningCallbacks;
 
     FactoryService(JavaPlugin plugin) throws IOException {
         this(plugin.getDataFolder().toPath(), work -> plugin.getServer().getGlobalRegionScheduler().execute(plugin, work),
@@ -48,8 +55,15 @@ final class FactoryService {
 
     FactoryService(FactoryStorage storage, Consumer<Runnable> scheduler, Supplier<List<OnlineMember>> onlineMembers,
                    Consumer<String> warning, PlayerRequestGate requests) throws IOException {
+        this(storage, null, scheduler, onlineMembers, warning, requests);
+    }
+
+    /** Separate dispatchers allow deterministic admission checks without a running server. */
+    FactoryService(FactoryStorage storage, Consumer<Runnable> workDispatcher, Consumer<Runnable> callbacks,
+                   Supplier<List<OnlineMember>> onlineMembers, Consumer<String> warning,
+                   PlayerRequestGate requests) throws IOException {
         this.storage = Objects.requireNonNull(storage, "storage");
-        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.callbacks = Objects.requireNonNull(callbacks, "callbacks");
         this.onlineMembers = Objects.requireNonNull(onlineMembers, "onlineMembers");
         this.warning = Objects.requireNonNull(warning, "warning");
         this.requests = Objects.requireNonNull(requests, "requests");
@@ -61,6 +75,11 @@ final class FactoryService {
         Optional<FactoryCheckpoint> checkpoint = store.load();
         session = checkpoint.map(FactorySession::restore).orElse(null);
         organization = organizationStore.load().map(FactoryOrganizationSession::restore).orElse(null);
+        worker = new java.util.concurrent.ThreadPoolExecutor(1, 1, 0, java.util.concurrent.TimeUnit.MILLISECONDS,
+                new java.util.concurrent.ArrayBlockingQueue<>(PlayerRequestGate.MAX_PENDING),
+                Thread.ofPlatform().daemon().name("StarGenesis-factory-storage").factory(),
+                new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
+        scheduler = workDispatcher == null ? worker::execute : workDispatcher;
     }
 
     void execute(UUID actorId, String[] arguments, Consumer<String> reply) {
@@ -78,8 +97,9 @@ final class FactoryService {
             } catch (IllegalArgumentException | IllegalStateException | SecurityException | ArithmeticException failure) {
                 message = "工厂操作未完成：" + failure.getMessage();
             }
-            reply.accept(message);
-        }, () -> reply.accept(BUSY), () -> reply.accept(EXPIRED));
+            String completed = message;
+            return () -> reply.accept(completed);
+        }, reply);
     }
 
     FactoryRelayReceiptStore relayReceipts() {
@@ -90,52 +110,55 @@ final class FactoryService {
         Objects.requireNonNull(request, "request");
         Objects.requireNonNull(reply, "reply");
         schedule(request.actorId(), () -> {
-            String message = null;
-            try {
-                recoverRelayTransaction();
-                String requestDigest = FactoryRelayPacketCodec.fingerprint(request);
-                FactoryRelayReceiptStore.Receipt previous = relayReceipts.find(request.requestId()).orElse(null);
-                if (previous != null) {
-                    if (!previous.digest().equals(requestDigest)) {
-                        reply.accept("远程请求 ID 已绑定到另一组命令。");
-                    } else if (previous.state() == FactoryRelayReceiptStore.State.DONE) {
-                        reply.accept(previous.response());
-                    } else {
-                        reply.accept("此请求的旧版回执未完成，需要管理员核查后处理，requestId=" + request.requestId());
-                    }
-                    return;
-                }
-                if (relayReceipts.size() >= FactoryRelayReceiptStore.MAX_RECEIPTS) {
-                    reply.accept("工厂远程请求回执容量已满，请联系服务器管理员。");
-                    return;
-                }
-                FactorySession staged = session;
-                try {
-                    if (session == null || !session.containsMember(request.actorId()))
-                        throw new SecurityException("玩家不属于此服务器的工厂四人名册。");
-                    String[] arguments = request.arguments().toArray(String[]::new);
-                    FactoryRelayCommandRules.validate(arguments);
-                    FactorySession.CommandResult result = session.command(request.actorId(), arguments);
-                    staged = result.session();
-                    message = result.message();
-                } catch (IllegalArgumentException | IllegalStateException | SecurityException | ArithmeticException failure) {
-                    message = "工厂操作未完成：" + failure.getMessage();
-                }
-                message = FactoryCommandRelayService.boundResponse(message);
-                if (session == null) {
-                    relayReceipts.begin(request.requestId(), requestDigest);
-                    relayReceipts.complete(request.requestId(), requestDigest, message);
+            String message = applyRelayed(request);
+            return () -> reply.accept(message);
+        }, ignored -> reply.accept(null));
+    }
+
+    private String applyRelayed(FactoryRelayPacket request) {
+        try {
+            recoverRelayTransaction();
+            String requestDigest = FactoryRelayPacketCodec.fingerprint(request);
+            FactoryRelayReceiptStore.Receipt previous = relayReceipts.find(request.requestId()).orElse(null);
+            if (previous != null) {
+                if (!previous.digest().equals(requestDigest)) {
+                    return "远程请求 ID 已绑定到另一组命令。";
+                } else if (previous.state() == FactoryRelayReceiptStore.State.DONE) {
+                    return previous.response();
                 } else {
-                    relayTransactions.prepare(session.checkpoint(), staged.checkpoint(),
-                            request.requestId(), requestDigest, message);
-                    recoverRelayTransaction();
+                    return "此请求的旧版回执未完成，需要管理员核查后处理，requestId=" + request.requestId();
                 }
-            } catch (IOException | RuntimeException failure) {
-                warning.accept("Relayed factory operation requires retry or recovery: " + failure.getMessage());
-                message = null;
             }
-            reply.accept(message);
-        }, () -> reply.accept(null), () -> reply.accept(null));
+            if (relayReceipts.size() >= FactoryRelayReceiptStore.MAX_RECEIPTS) {
+                return "工厂远程请求回执容量已满，请联系服务器管理员。";
+            }
+            String message;
+            FactorySession staged = session;
+            try {
+                if (session == null || !session.containsMember(request.actorId()))
+                    throw new SecurityException("玩家不属于此服务器的工厂四人名册。");
+                String[] arguments = request.arguments().toArray(String[]::new);
+                FactoryRelayCommandRules.validate(arguments);
+                FactorySession.CommandResult result = session.command(request.actorId(), arguments);
+                staged = result.session();
+                message = result.message();
+            } catch (IllegalArgumentException | IllegalStateException | SecurityException | ArithmeticException failure) {
+                message = "工厂操作未完成：" + failure.getMessage();
+            }
+            message = FactoryCommandRelayService.boundResponse(message);
+            if (session == null) {
+                relayReceipts.begin(request.requestId(), requestDigest);
+                relayReceipts.complete(request.requestId(), requestDigest, message);
+            } else {
+                relayTransactions.prepare(session.checkpoint(), staged.checkpoint(),
+                        request.requestId(), requestDigest, message);
+                recoverRelayTransaction();
+            }
+            return message;
+        } catch (IOException failure) {
+            warning.accept("Relayed factory operation requires retry or recovery: " + failure.getMessage());
+            return null;
+        }
     }
 
     private void recoverRelayTransaction() throws IOException {
@@ -149,23 +172,94 @@ final class FactoryService {
         Objects.requireNonNull(rejected, "rejected");
         schedule(actorId, () -> {
             try { storage.requireAvailable(); }
-            catch (IOException failure) { rejected.accept(FactoryStorage.failureMessage(failure)); return; }
-            reply.accept(new OrganizationView(
-                    organization == null ? null : organization.organization(), session != null, onlineMembers.get()));
-        },
-                () -> rejected.accept(BUSY), () -> rejected.accept(EXPIRED));
+            catch (IOException failure) { return () -> rejected.accept(FactoryStorage.failureMessage(failure)); }
+            FactoryOrganization snapshot = organization == null ? null : organization.organization();
+            boolean started = session != null;
+            // Online players are server state; collect them only when delivering the immutable factory snapshot.
+            return () -> reply.accept(new OrganizationView(snapshot, started, onlineMembers.get()));
+        }, rejected);
     }
 
-    void close() {
-        requests.close();
-    }
-
-    private void schedule(UUID actorId, Runnable work, Runnable rejected, Runnable expired) {
-        try {
-            if (!requests.schedule(actorId == null ? CONSOLE_ACTOR : actorId, scheduler, work, expired)) rejected.run();
-        } catch (java.util.concurrent.RejectedExecutionException | org.bukkit.plugin.IllegalPluginAccessException failure) {
-            rejected.run();
+    boolean close() {
+        synchronized (lifecycle) {
+            closing = true;
+            requests.close();
+            worker.shutdown();
+            pending.forEach(this::release);
         }
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        try {
+            if (worker.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                synchronized (lifecycle) {
+                    while (runningCallbacks != 0) {
+                        long remaining = deadline - System.nanoTime();
+                        if (remaining <= 0) break;
+                        java.util.concurrent.TimeUnit.NANOSECONDS.timedWait(lifecycle, remaining);
+                    }
+                    if (runningCallbacks == 0) return true;
+                }
+            }
+            warning.accept("Factory storage worker or callback exit was not confirmed; inspect checkpoints before restart");
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            warning.accept("Interrupted while waiting for factory storage to stop");
+        }
+        return false;
+    }
+
+    private void schedule(UUID actorId, Supplier<Runnable> work, Consumer<String> rejected) {
+        PlayerRequestGate.Permit permit = requests.tryAcquire(actorId == null ? CONSOLE_ACTOR : actorId);
+        if (permit == null) { rejected.accept(BUSY); return; }
+        pending.add(permit);
+        try {
+            scheduler.accept(() -> {
+                boolean dispatched = false;
+                try {
+                    if (closing) return;
+                    Runnable completion;
+                    try {
+                        completion = !permit.current() ? () -> rejected.accept(EXPIRED)
+                                : failed ? () -> rejected.accept("工厂服务已暂停，请检查存档并重启后查询状态。") : work.get();
+                    } catch (RuntimeException | LinkageError failure) {
+                        failed = true;
+                        warning.accept("Factory worker failed; restart and inspect checkpoints: " + failure);
+                        completion = () -> rejected.accept("工厂服务发生内部错误；请检查存档并重启后查询状态。");
+                    }
+                    callback(completion, permit);
+                    dispatched = true;
+                } finally { if (!dispatched) release(permit); }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException | org.bukkit.plugin.IllegalPluginAccessException failure) {
+            release(permit);
+            rejected.accept(BUSY);
+        }
+    }
+
+    private void release(PlayerRequestGate.Permit permit) {
+        permit.close();
+        pending.remove(permit);
+    }
+
+    private void callback(Runnable work, PlayerRequestGate.Permit permit) {
+        boolean scheduled = false;
+        try {
+            if (!closing) {
+                callbacks.accept(() -> {
+                    synchronized (lifecycle) {
+                        if (closing) { release(permit); return; }
+                        runningCallbacks++;
+                    }
+                    try { work.run(); }
+                    finally {
+                        release(permit);
+                        synchronized (lifecycle) { runningCallbacks--; lifecycle.notifyAll(); }
+                    }
+                });
+                scheduled = true;
+            }
+        } catch (java.util.concurrent.RejectedExecutionException | org.bukkit.plugin.IllegalPluginAccessException ignored) {
+            // A stopped scheduler cannot deliver a result, but must still release the actor's quota.
+        } finally { if (!scheduled) release(permit); }
     }
 
     private String apply(UUID actorId, String[] arguments) throws IOException {

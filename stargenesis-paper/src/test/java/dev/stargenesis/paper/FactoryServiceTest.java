@@ -134,7 +134,7 @@ class FactoryServiceTest {
                 service.relayReceipts().find(packet.requestId()).orElseThrow().state());
         service.close();
 
-        FactoryService recovered = new FactoryService(directory, queue::add, List::of,
+        FactoryService recovered = new FactoryService(new FactoryStorage(directory), queue::add, Runnable::run, List::of,
                 warnings::add, new PlayerRequestGate(clock::get));
         Map<String, String> committed = files();
         recovered.executeRelayed(packet, replies::add);
@@ -178,7 +178,7 @@ class FactoryServiceTest {
         new FactoryCheckpointStore(directory).save(delivered.checkpoint());
         byte[] original = Files.readAllBytes(directory.resolve("factory-v1.checkpoint"));
         FactoryRelayPacket packet = request(contribution);
-        FactoryService service = new FactoryService(directory, queue::add, List::of,
+        FactoryService service = new FactoryService(new FactoryStorage(directory), queue::add, Runnable::run, List::of,
                 warnings::add, new PlayerRequestGate(clock::get));
         service.executeRelayed(packet, replies::add);
         drain();
@@ -188,7 +188,7 @@ class FactoryServiceTest {
                 service.relayReceipts().find(packet.requestId()).orElseThrow().state());
         assertArrayEquals(original, Files.readAllBytes(directory.resolve("factory-v1.checkpoint")));
         service.close();
-        FactoryService restored = new FactoryService(directory, queue::add, List::of,
+        FactoryService restored = new FactoryService(new FactoryStorage(directory), queue::add, Runnable::run, List::of,
                 warnings::add, new PlayerRequestGate(clock::get));
         Map<String, String> committed = files();
         restored.executeRelayed(packet, replies::add);
@@ -257,7 +257,7 @@ class FactoryServiceTest {
 
     private FactoryService service(java.util.function.Consumer<Runnable> scheduler) throws IOException {
         new FactoryCheckpointStore(directory).save(FactorySession.start(MEMBERS).checkpoint());
-        return new FactoryService(directory, scheduler, () -> {
+        return new FactoryService(new FactoryStorage(directory), scheduler, Runnable::run, () -> {
             inspections.incrementAndGet();
             return List.of(new FactoryService.OnlineMember(ACTOR, "Member"));
         }, warnings::add, new PlayerRequestGate(clock::get));

@@ -146,7 +146,7 @@ class FactoryStorageAccessTest {
         assertEquals(0, receipts.size());
         assertTrue(new FactoryRelayTransactionStore(fresh).recover(factory, receipts).isEmpty());
         assertTrue(new FactoryRelayOutboxStore(fresh).load(REQUEST).isEmpty());
-        assertNotNull(new FactoryService(fresh, Runnable::run, List::of, ignored -> { }, new PlayerRequestGate()));
+        assertNotNull(new FactoryService(new FactoryStorage(fresh), Runnable::run, Runnable::run, List::of, ignored -> { }, new PlayerRequestGate()));
     }
 
     @Test
@@ -193,7 +193,7 @@ class FactoryStorageAccessTest {
     }
 
     private FactoryService service() throws IOException {
-        return new FactoryService(directory, Runnable::run, List::of, ignored -> { }, new PlayerRequestGate());
+        return new FactoryService(new FactoryStorage(directory), Runnable::run, Runnable::run, List::of, ignored -> { }, new PlayerRequestGate());
     }
 
     private void withUnsearchableDirectory(Path parent, Path record, Runnable assertion) throws IOException {

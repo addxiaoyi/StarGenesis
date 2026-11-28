@@ -20,7 +20,6 @@ final class FactoryCommandRelayService {
     private final boolean relayEnabled;
     private final FactoryService factoryService;
     private final FactoryRelayOutboxStore outbox;
-    private final FactoryRelayReceiptStore receipts;
     private final Map<UUID, Long> lastDispatch = new HashMap<>();
     private final Set<UUID> activeRequests = new HashSet<>();
     private ProtocolNetworkService transport;
@@ -32,7 +31,6 @@ final class FactoryCommandRelayService {
         this.factoryService = factoryService;
         this.relayEnabled = relayEnabled;
         outbox = new FactoryRelayOutboxStore(plugin.getDataFolder().toPath());
-        receipts = factoryService.relayReceipts();
     }
 
     boolean enabled() {
@@ -110,22 +108,8 @@ final class FactoryCommandRelayService {
             sendResponse(peer, request, "远程工厂命令无效：" + failure.getMessage());
             return;
         }
-        String fingerprint = FactoryRelayPacketCodec.fingerprint(request);
-        final FactoryRelayReceiptStore.Receipt receipt;
-        try { receipt = receipts.find(request.requestId()).orElse(null); }
-        catch (IOException failure) {
-            plugin.getLogger().warning("Could not read factory relay receipts: " + failure.getMessage());
-            return;
-        }
-        if (receipt != null && !receipt.digest().equals(fingerprint)) {
-            sendResponse(peer, request, "远程请求 ID 已绑定到另一组命令。");
-            return;
-        }
-        if (receipt != null && receipt.state() == FactoryRelayReceiptStore.State.DONE) {
-            sendResponse(peer, request, receipt.response());
-            return;
-        }
         if (!activeRequests.add(request.requestId())) return;
+        // Receipt lookup shares the factory worker and admission limit with writes, including cached retries.
         factoryService.executeRelayed(request, result -> completeRequest(request, peer, result));
     }
 

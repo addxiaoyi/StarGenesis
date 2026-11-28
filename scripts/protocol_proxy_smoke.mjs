@@ -8,6 +8,7 @@ import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_hel
 import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
 import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
 import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
+import { buildFactoryWorkerFixture } from './factory_worker_fixture.mjs'
 import {
   findNewJavaProcesses,
   parseJvmProcessList,
@@ -21,7 +22,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -65,6 +66,7 @@ function parseArguments(arguments_) {
     factoryOnly: values.has('factory-only'),
     factoryAdmission: values.has('factory-admission'),
     factoryPathChecks: values.has('factory-path-checks'),
+    factoryWorker: values.has('factory-worker'),
     arenaOnly: values.has('arena-only'),
     arenaAuthority: values.has('arena-authority'),
     arenaCluster: values.has('arena-cluster'),
@@ -213,6 +215,8 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.kind === 'folia')
     writeFileSync(join(configDirectory, 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
   copyFileSync(options.pluginJar, join(plugins, 'StarGenesis.jar'))
+  if (options.factoryWorker && serverId === 'hub_b')
+    copyFileSync(result.factory_worker_fixture.path, join(plugins, 'SgFactoryWorkerFixture.jar'))
   if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks)
     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
   mkdirSync(pluginData, { recursive: true })
@@ -769,7 +773,40 @@ async function testFactoryRelay(source, target) {
     'StarGenesis', 'factory-relay', 'transaction-v1.checkpoint'))
   result.checks.remote_backend_has_no_factory_ledger = !existsSync(join(options.directory, 'hub_a',
     'plugins', 'StarGenesis', 'factory-v1.checkpoint'))
+  if (options.factoryWorker) await testFactoryWorkerReplay(source, target, collection, checkpoint)
   if (options.factoryStateFaults) await testFactoryStateFaults(source, target, memberOne, outbox, checkpoint)
+}
+
+async function testFactoryWorkerReplay(source, target, collection, checkpoint) {
+  const receipt = join(dirname(checkpoint), 'factory-relay', 'inbox-v1.checkpoint')
+  const ledgerBefore = sha256(checkpoint), receiptsBefore = sha256(receipt)
+  const start = result.servers.hub_b.output.length
+  const output = () => result.servers.hub_b.output.slice(start)
+  const diagnostic = text => children.get('hub_b').stdin.write(`factoryworker ${text}\n`)
+  diagnostic('arm cached-retry 5000 directory')
+  await waitFor(() => output().includes('SGFACTORYWORKER ARMED cached-retry'), 5000, 'arm factory receipt test')
+  diagnostic(`execute cached-read ${offlinePlayerUuid(target.username)} status`)
+  await waitFor(() => output().includes('SGFACTORYWORKER HELD cached-retry'), 5000, 'hold factory storage monitor')
+  const acknowledgement = waitForMessage(source, message => message.includes('已领取 2 个组件'), 'cached retry after slow factory storage')
+  writeFileSync(collection.path, collection.packet)
+  // Inject an additional captured, signed packet at the production receiver. The original outbox also
+  // retries through Velocity; this marker proves the global receiver itself does not wait on storage.
+  diagnostic(`receive cached-retry ${collection.packet.toString('base64')}`)
+  diagnostic('heartbeat cached-retry')
+  await waitFor(() => output().includes('SGFACTORYWORKER RECEIVED cached-retry')
+    && output().includes('SGFACTORYWORKER HEARTBEAT cached-retry'), 10000, 'nonblocking cached receipt admission')
+  factoryPathCheck('factory_cached_receiver_returns_during_storage', !output().includes('SGFACTORYWORKER RELEASED cached-retry'))
+  factoryPathCheck('factory_cached_retry_retains_outbox_until_storage_finishes', existsSync(collection.path)
+    && readFileSync(collection.path).equals(collection.packet))
+  factoryPathCheck('factory_cached_retry_storage_off_global', output().includes(
+    'SGFACTORYWORKER HELD cached-retry global=false thread=StarGenesis-factory-storage'))
+  await acknowledgement
+  await waitFor(() => output().includes('SGFACTORYWORKER REPLY cached-read'), 5000, 'global factory query reply')
+  factoryPathCheck('factory_cached_retry_reply_returns_on_global', output().includes('SGFACTORYWORKER REPLY cached-read global=true'))
+  factoryPathCheck('factory_cached_retry_preserves_ledger_and_receipt', sha256(checkpoint) === ledgerBefore && sha256(receipt) === receiptsBefore)
+  factoryPathCheck('factory_cached_retry_clears_original_outbox', !existsSync(collection.path))
+  result.factory_worker_replay = { request_id: basename(collection.path, '.bin'), packet_sha256: createHash('sha256').update(collection.packet).digest('hex'),
+    checkpoint_sha256: ledgerBefore, receipt_sha256: receiptsBefore, storage_delay_ms: 5000 }
 }
 
 function factoryPathCheck(name, passed) {
@@ -1202,6 +1239,8 @@ async function main() {
   if (options.relayPathChecks && (options.arenaCluster || process.platform === 'win32' || process.getuid?.() === 0))
     throw new Error('--relay-path-checks requires a non-root POSIX run without --arena-cluster')
   if (options.factoryAdmission && !options.factoryOnly) throw new Error('--factory-admission requires --factory-only')
+  if (options.factoryWorker && (!options.factoryOnly || options.reuseDirectory))
+    throw new Error('--factory-worker requires --factory-only and a fresh directory')
   if (options.arenaQueryViews && (!options.arenaOnly || options.arenaCluster))
     throw new Error('--arena-query-views requires --arena-only without --arena-cluster')
   if (options.arenaAdmission && !options.arenaCluster) throw new Error('--arena-admission requires --arena-cluster')
@@ -1299,6 +1338,13 @@ async function main() {
     if (options.relayPathChecks) result.scope += ' Owned source data, relay and outbox directories and pending records '
       + 'are temporarily replaced with links or a record directory. The trusted fixture sends each captured original packet '
       + 'through the real carrier to test response rejection, packet retention, restoration and replay. This does not test concurrent path replacement attacks.'
+  }
+  if (options.factoryWorker) {
+    result.factory_worker_fixture = buildFactoryWorkerFixture({ java: options.java, pluginJar: options.pluginJar,
+      runtime: options.runtimeDirectory, directory: options.directory })
+    result.scope += ' A console-only storage delay fixture checks cached factory retries while the storage monitor is held. '
+      + 'The original outbox retries over Velocity, plus one captured signed packet enters the production receiver directly '
+      + 'to mark global callback progress. These synthetic delays do not measure dedicated-hardware performance.'
   }
   if (options.arenaCluster) arenaTestCluster = await startArenaTestCluster(options)
   const relaySecret = randomBytes(32).toString('base64')

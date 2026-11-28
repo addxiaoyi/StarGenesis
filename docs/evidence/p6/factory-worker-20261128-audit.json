@@ -1,0 +1,65 @@
+{
+  "passed": true,
+  "base_commit": "cdc0002afbf444baee092f91365c9c9e8919b156",
+  "payload_files": 288,
+  "records_independently_decoded": {
+    "factory": 32,
+    "roster": 27,
+    "receipts": 12,
+    "transactions": 4
+  },
+  "full_junit_tests_per_jdk": 1288,
+  "focused_tests": 102,
+  "new_concurrency_tests": 11,
+  "python_tests": 32,
+  "runtime": {
+    "paper": {
+      "checks": 16,
+      "normal_exits": 2,
+      "owned_crashes": 0
+    },
+    "folia": {
+      "checks": 16,
+      "normal_exits": 2,
+      "owned_crashes": 0
+    },
+    "menu-paper": {
+      "checks": 37,
+      "normal_exits": 1,
+      "owned_crashes": 0
+    },
+    "menu-folia": {
+      "checks": 37,
+      "normal_exits": 1,
+      "owned_crashes": 0
+    },
+    "proxy-paper": {
+      "checks": 52,
+      "normal_exits": 5,
+      "owned_crashes": 1,
+      "completed_receipts": 12
+    },
+    "proxy-folia": {
+      "checks": 52,
+      "normal_exits": 5,
+      "owned_crashes": 1,
+      "completed_receipts": 12
+    }
+  },
+  "runtime_checks": 210,
+  "recorded_pids_exited": 50,
+  "temporary_packet_hmac_checks": 6,
+  "artifacts": {
+    "java21": "8b12118cef6f0158f7db37e16c685b568a1afe2620e121d20b762514d50f5f88",
+    "java25": "5e98d5f72b79c7e18558617f4c6788f2161ff7f2f2181ce4bca739133cb94216"
+  },
+  "limitations": [
+    "Shared Linux host and offline automated clients; no dedicated hardware or human acceptance.",
+    "Synthetic storage delay verifies scheduler separation, not throughput or latency targets.",
+    "Only factory owner ledger/roster/WAL/receipt work moved; source outbox and transport scheduling are outside this batch.",
+    "Startup validation remains synchronous and rejects invalid storage.",
+    "Two expected faulted startups per proxy run also prevent the diagnostic fixture from attaching.",
+    "Public archive omits temporary credentials; HMAC checks are recorded locally, packet bodies and receipt bindings remain independently reviewable.",
+    "Real settlement disabled; upstream StarCore atomic transfer and external completion gates remain open."
+  ]
+}
