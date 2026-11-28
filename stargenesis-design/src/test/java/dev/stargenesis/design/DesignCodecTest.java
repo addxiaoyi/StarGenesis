@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.*;
 import java.util.function.Consumer;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -219,5 +220,45 @@ class DesignCodecTest {
         assertThrows(UnsupportedOperationException.class, () -> blueprint.metadata().permissions().editors().clear());
         Program program = (Program)codec.load(fixture(DesignKind.PROGRAM));
         assertThrows(UnsupportedOperationException.class, () -> program.nodes().getFirst().parameters().put("java", "code"));
+    }
+
+    @Test void sharedCodecPreservesHashesAndEditorsDuringConcurrentRoundTrips() throws Exception {
+        ObjectNode blueprint = unsigned(DesignKind.BLUEPRINT);
+        ArrayNode editors = (ArrayNode) blueprint.path("metadata").path("permissions").path("editors");
+        editors.add("00000000-0000-0000-0000-000000000003");
+        editors.add("00000000-0000-0000-0000-000000000002");
+        List<String> encoded = new ArrayList<>();
+        encoded.add(codec.seal(blueprint.toString()));
+        for (DesignKind kind : DesignKind.values()) encoded.add(codec.write(codec.load(fixture(kind))));
+        encoded.add(codec.write(codec.load(resource("/examples/arena_ruleset-v2.json"))));
+        List<DesignDocument> documents = encoded.stream().map(codec::load).toList();
+        List<String> unsigned = new ArrayList<>();
+        for (String source : encoded) {
+            ObjectNode node = (ObjectNode) json.readTree(source);
+            ((ObjectNode) node.path("metadata")).put("hash", "");
+            unsigned.add(node.toString());
+        }
+        CountDownLatch ready = new CountDownLatch(4), start = new CountDownLatch(1);
+        try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
+            List<Future<?>> tasks = new ArrayList<>();
+            for (int worker = 0; worker < 4; worker++) tasks.add(executor.submit(() -> {
+                ready.countDown();
+                assertTrue(start.await(10, TimeUnit.SECONDS));
+                for (int repeat = 0; repeat < 20; repeat++) {
+                    for (int i = 0; i < documents.size(); i++) {
+                        DesignDocument document = documents.get(i);
+                        assertEquals(document, codec.load(encoded.get(i)));
+                        assertEquals(encoded.get(i), codec.write(document));
+                        assertEquals(encoded.get(i), codec.writeEdited(document, document.metadata().author()));
+                        assertEquals(encoded.get(i), codec.seal(unsigned.get(i)));
+                    }
+                }
+                return null;
+            }));
+            try { assertTrue(ready.await(10, TimeUnit.SECONDS)); }
+            finally { start.countDown(); }
+            for (Future<?> task : tasks) task.get(30, TimeUnit.SECONDS);
+        }
+        for (int i = 0; i < documents.size(); i++) assertEquals(documents.get(i), codec.load(encoded.get(i)));
     }
 }

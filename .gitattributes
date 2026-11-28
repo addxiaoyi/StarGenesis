@@ -14,6 +14,7 @@ docs/evidence/**/*.stdout -text -diff
 docs/evidence/**/*.stderr -text -diff
 docs/evidence/**/*.strace -text -diff
 docs/evidence/**/*.patch -text -diff
+docs/evidence/**/*.diff -text -diff
 docs/evidence/**/*.state -text -diff
 docs/evidence/**/*.dat -text -diff
 docs/evidence/**/*.bin -text -diff
@@ -33,5 +34,7 @@ docs/evidence/**/jfr-probe.ndjson -text whitespace=-blank-at-eol
 # All archived inputs, checksums and wrappers retain their recorded bytes.
 # Store any source .gitattributes under an inert name to avoid nested overrides.
 docs/evidence/** -text
+# Deliberately oversized all-whitespace input; preserve the exact rejection fixture.
+docs/evidence/p11/design-codec-allocation-20261128/inputs/input-overbudget.json -diff whitespace=-blank-at-eol,-blank-at-eof
 # JAR manifest main sections end with a blank line; preserve fixture hashes.
 **/MANIFEST.MF -text whitespace=-blank-at-eof

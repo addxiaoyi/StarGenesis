@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的权限撤销回调批次
+## 当前已完成的设计 codec 分配批次
+
+工作目录 `.work/design-codec-allocation-20261128`，基线 `6463bb7`。生产只改 `DesignCodec`：哈希直接使用 canonical 创建的新容器，解码只复制顶层，预编译 UUID/hash Pattern；没有跳过解析、预算、权限或语义校验。共享 codec 的并发回归新增一项。两份源码各399文件在构建前冻结；全部测量使用冻结的同一探针、固定输入和 JAR，之后未改生产。构件四条目改变（codec及三个内部类），内部类方法反汇编完全相同。
+
+双 JDK clean verify 各 **1,476** 项 / **142** 套；旧版及两个新版各142兼容性场景，45接受/97拒绝，结果字节、异常类型和消息一致。两个迁移路径、全部设计类型/竞技v2、编辑者集合、Unicode、重复字段及262,144字节边界均覆盖。独立重算135份输出的内容hash和canonical字节。Node互操作每JDK10，Java21组织签名75、独立工具19、Python32和边界通过。本批无新实服运行，不把旧菜单回归转授此JAR。
+
+性能：首轮18个新JVM，三种大小、四操作、每种/每构件3个JVM，每JVM预热2秒（至少500次）、五个400毫秒样本（至少100次），固定256MiB G1、ActiveProcessorCount=2。累计分配降低4.9%–33.2%；上限write/writeEdited中位耗时原本慢4.2%/9.3%。据此预先固定追加计划，6个新JVM以旧新/新旧/旧新顺序、4秒预热和五个1秒样本重验上限文档。追加分配降低4.6%–8.1%；load/seal中位耗时慢4.6%/4.2%，write/writeEdited快3.1%/2.6%，各对存在明显波动。仅确认分配收益，没有稳定整体提速结论，不代表目标服务器性能、峰值或常驻内存改善。原计时全保留，不挑选更快样本。
+
+保留失败：`first-corpus/`保留不能排序故意错误 editor 对象的原脚本及输入，`prepare-cases`和随后`baseline-compatibility`日志保留；修正后的142场景一次通过。`node-design-tools`误把组织签名与clean构建并发，默认target JAR被删除，94项中29通过/65失败；只计前19个独立工具结果，前10个组织测试不计新版验证。随后仅75项组织套件通过 `signing.py` 固定 `SGDESIGN_VALIDATOR_JAR` 到保存的java21/plugin.jar，全部通过。没有生产或Java测试失败。
+
+主归档1,502载荷、补充计时归档19载荷，两个审计均首次cwd `/`通过；35+6个记录实验PID均退出，全部构建/签名/基准外层句柄已收取，无待观察任务。主证据、初次审计、补充实验与其审计分别存放，不改初次计时归档。复核命令见[证据摘要](evidence/p11/design-codec-allocation-20261128.json)。**不要重跑已完成驱动/测量**。
+
+Java21 SHA-256 `c841812e2fa9c00b1d63e80876edea292cda6e3e6de37d36aa6be0197d485b92`；Java25 `2bd5ae7272f7f12680c9ee1d899e5f0ef4de9e53ecf975a31bfeb52a4de8fe74`。target已恢复相同Java21构件。没有部署、推送或发布。
+
+下一步可先测量 `Checks.token` 及 `DesignMetadata` / `DesignId` / `DesignDependency` 的重复正则编译成本，再决定是否改动；本批未改这些类。继续保留输入/语义/授权和磁盘权威边界。外部资源暂缺已确认，不重复追问，真实结算关闭，整体goal active。
+
+## 前一批已完成的权限撤销回调
 
 工作目录 `.work/menu-permission-completion-20261128`，基线 `98da86f`。生产12个菜单改动：程序/蓝图编辑、装配、实验室、调试、生态及配方、协议芯片及收件箱的操作保留 beginView/takeView 身份；复制、导出、竞技确认在权限撤销时仅 current 才关窗。busy 始终释放，调试已提交标记仍更新；权限已撤销时不反馈操作结果。只控制完成 UI，未改存储准入、权限和持久事务边界。
 

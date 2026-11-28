@@ -1,0 +1,15 @@
+{
+  "base_commit": "6463bb75f4881ca56413231263ff7feb637e8e14",
+  "source_files": 399,
+  "plugin_sha256": "e96a4aed6044290d693f57b276c6c37e68120635f7f663e440b5c63b2b1cae81",
+  "plan": [
+    "Measure existing load/seal/write/writeEdited allocations and elapsed time before edits.",
+    "Reuse canonical hash copy, shallow-copy only the decode root, precompile fixed validation patterns.",
+    "Keep all parsing, budget, hash, semantic and authorization checks.",
+    "Compare baseline/candidate bytes, invalid-input outcomes, both migration paths, concurrent shared codec; verify Java21 and Java25."
+  ],
+  "limitations": [
+    "Shared host microbenchmark, not dedicated-server performance or human acceptance.",
+    "No external resources; real settlement disabled."
+  ]
+}

@@ -1,0 +1,127 @@
+diff --git a/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java b/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java
+index 7311e44..bb8a555 100644
+--- a/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java
++++ b/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java
+@@ -11,11 +11,14 @@ import java.nio.charset.StandardCharsets;
+ import java.security.*;
+ import java.util.*;
+ import java.util.UUID;
++import java.util.regex.Pattern;
+ 
+ /** Strict, bounded JSON interchange. Never loads user-supplied classes or runs code. */
+ public final class DesignCodec {
+     public static final int SCHEMA_VERSION = 1;
+     public static final int MAX_DOCUMENT_BYTES = 262_144;
++    private static final Pattern CANONICAL_UUID = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
++    private static final Pattern CANONICAL_HASH = Pattern.compile("[0-9a-f]{64}");
+     private final ObjectMapper mapper;
+ 
+     public DesignCodec() {
+@@ -191,7 +194,8 @@ public final class DesignCodec {
+                 case CONTRACT -> Contract.class; case ARENA_RULESET -> ArenaRuleset.class;
+             };
+             rejectDuplicateEditors(root);
+-            ObjectNode body = root.deepCopy(); body.remove("kind");
++            // Deserialization only reads children; isolate the top-level discriminator removal.
++            ObjectNode body = mapper.createObjectNode(); body.setAll(root); body.remove("kind");
+             if (kind == DesignKind.ARENA_RULESET && metadata(root).path("schemaVersion").intValue() == SCHEMA_VERSION) {
+                 LegacyArena arena = mapper.treeToValue(body, LegacyArena.class);
+                 return new ArenaRuleset(arena.metadata(), arena.width(), arena.height(), arena.durationSteps(),
+@@ -214,14 +218,14 @@ public final class DesignCodec {
+     private record LegacyArena(DesignMetadata metadata, int width, int height, long durationSteps, int unitBudget) { }
+ 
+     private void rejectDuplicateEditors(ObjectNode root) {
+-        String uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+-        if (!metadata(root).path("author").isTextual() || !metadata(root).path("author").asText().matches(uuid))
++        if (!metadata(root).path("author").isTextual()
++                || !CANONICAL_UUID.matcher(metadata(root).path("author").asText()).matches())
+             throw new DesignValidationException("author must be a canonical UUID");
+         JsonNode editors = metadata(root).path("permissions").path("editors");
+         if (!editors.isArray()) throw new DesignValidationException("editors must be an array");
+         Set<String> seen = new HashSet<>();
+         for (JsonNode editor : editors) {
+-            if (!editor.isTextual() || !editor.textValue().matches(uuid) || !seen.add(editor.textValue()))
++            if (!editor.isTextual() || !CANONICAL_UUID.matcher(editor.textValue()).matches() || !seen.add(editor.textValue()))
+                 throw new DesignValidationException("Invalid or duplicate editor");
+         }
+     }
+@@ -242,7 +246,7 @@ public final class DesignCodec {
+ 
+     private void checkHash(ObjectNode root) {
+         JsonNode hashNode = metadata(root).get("hash");
+-        if (hashNode == null || !hashNode.isTextual() || !hashNode.asText().matches("[0-9a-f]{64}"))
++        if (hashNode == null || !hashNode.isTextual() || !CANONICAL_HASH.matcher(hashNode.asText()).matches())
+             throw new DesignValidationException("Missing canonical SHA-256");
+         if (!MessageDigest.isEqual(hash(root).getBytes(StandardCharsets.US_ASCII),
+                 hashNode.asText().getBytes(StandardCharsets.US_ASCII)))
+@@ -250,10 +254,11 @@ public final class DesignCodec {
+     }
+ 
+     private String hash(ObjectNode root) {
+-        ObjectNode copy = root.deepCopy(); metadata(copy).remove("hash");
++        // Canonicalization already creates independent containers, including metadata.
++        ObjectNode copy = (ObjectNode) canonical(root); metadata(copy).remove("hash");
+         try {
+             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+-                    .digest(json(canonical(copy)).getBytes(StandardCharsets.UTF_8)));
++                    .digest(json(copy).getBytes(StandardCharsets.UTF_8)));
+         } catch (NoSuchAlgorithmException ex) { throw new IllegalStateException("SHA-256 unavailable", ex); }
+     }
+ 
+diff --git a/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java b/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java
+index d8576a7..f4512f8 100644
+--- a/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java
++++ b/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java
+@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.*;
+ import java.io.*;
+ import java.nio.charset.StandardCharsets;
+ import java.util.*;
++import java.util.concurrent.*;
+ import java.util.function.Consumer;
+ import static org.junit.jupiter.api.Assertions.*;
+ 
+@@ -220,4 +221,44 @@ class DesignCodecTest {
+         Program program = (Program)codec.load(fixture(DesignKind.PROGRAM));
+         assertThrows(UnsupportedOperationException.class, () -> program.nodes().getFirst().parameters().put("java", "code"));
+     }
++
++    @Test void sharedCodecPreservesHashesAndEditorsDuringConcurrentRoundTrips() throws Exception {
++        ObjectNode blueprint = unsigned(DesignKind.BLUEPRINT);
++        ArrayNode editors = (ArrayNode) blueprint.path("metadata").path("permissions").path("editors");
++        editors.add("00000000-0000-0000-0000-000000000003");
++        editors.add("00000000-0000-0000-0000-000000000002");
++        List<String> encoded = new ArrayList<>();
++        encoded.add(codec.seal(blueprint.toString()));
++        for (DesignKind kind : DesignKind.values()) encoded.add(codec.write(codec.load(fixture(kind))));
++        encoded.add(codec.write(codec.load(resource("/examples/arena_ruleset-v2.json"))));
++        List<DesignDocument> documents = encoded.stream().map(codec::load).toList();
++        List<String> unsigned = new ArrayList<>();
++        for (String source : encoded) {
++            ObjectNode node = (ObjectNode) json.readTree(source);
++            ((ObjectNode) node.path("metadata")).put("hash", "");
++            unsigned.add(node.toString());
++        }
++        CountDownLatch ready = new CountDownLatch(4), start = new CountDownLatch(1);
++        try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
++            List<Future<?>> tasks = new ArrayList<>();
++            for (int worker = 0; worker < 4; worker++) tasks.add(executor.submit(() -> {
++                ready.countDown();
++                assertTrue(start.await(10, TimeUnit.SECONDS));
++                for (int repeat = 0; repeat < 20; repeat++) {
++                    for (int i = 0; i < documents.size(); i++) {
++                        DesignDocument document = documents.get(i);
++                        assertEquals(document, codec.load(encoded.get(i)));
++                        assertEquals(encoded.get(i), codec.write(document));
++                        assertEquals(encoded.get(i), codec.writeEdited(document, document.metadata().author()));
++                        assertEquals(encoded.get(i), codec.seal(unsigned.get(i)));
++                    }
++                }
++                return null;
++            }));
++            try { assertTrue(ready.await(10, TimeUnit.SECONDS)); }
++            finally { start.countDown(); }
++            for (Future<?> task : tasks) task.get(30, TimeUnit.SECONDS);
++        }
++        for (int i = 0; i < documents.size(); i++) assertEquals(documents.get(i), codec.load(encoded.get(i)));
++    }
+ }

@@ -1,0 +1,35 @@
+{
+  "reason": "Original block-ordered comparison reports lower allocation in every case but at-limit write and writeEdited median times are 4.2% and 9.3% higher. This predefined longer alternating-order run tests persistence of that timing observation without discarding original samples.",
+  "order": [
+    [
+      "baseline",
+      "java21"
+    ],
+    [
+      "java21",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "java21"
+    ]
+  ],
+  "java": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+  "jvm": [
+    "-Xms256m",
+    "-Xmx256m",
+    "-XX:+UseG1GC",
+    "-XX:ActiveProcessorCount=2"
+  ],
+  "input_sha256": "8bfc283d8143f9527ebbd23e1bb3c015d9bc4081c29a2b54c32a0e3d9ee8996e",
+  "warmup_ms": 4000,
+  "sample_ms": 1000,
+  "rounds": 5,
+  "artifacts": {
+    "baseline": "e96a4aed6044290d693f57b276c6c37e68120635f7f663e440b5c63b2b1cae81",
+    "java21": "c841812e2fa9c00b1d63e80876edea292cda6e3e6de37d36aa6be0197d485b92"
+  },
+  "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+  "shared_host": true,
+  "no_concurrent_task_build_or_server": true
+}

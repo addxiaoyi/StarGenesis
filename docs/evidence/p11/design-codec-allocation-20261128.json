@@ -1,0 +1,312 @@
+{
+  "date": "2026-11-28",
+  "phase": "P11 / canonical design codec allocation",
+  "base_commit": "6463bb75f4881ca56413231263ff7feb637e8e14",
+  "change": "Reuse the fresh canonical tree for content hashing, copy only the decode root before removing kind, and precompile immutable UUID/hash patterns. All parsing, budgets, authorization, semantic validation and stale-hash checks remain active.",
+  "validation": {
+    "passed": true,
+    "payload_files": 1502,
+    "base_commit": "6463bb75f4881ca56413231263ff7feb637e8e14",
+    "source_files_per_snapshot": 399,
+    "changed_source_files": [
+      "stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java",
+      "stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java"
+    ],
+    "artifact_comparison": {
+      "changed": [
+        "dev/stargenesis/design/DesignCodec$1.class",
+        "dev/stargenesis/design/DesignCodec$LegacyArena.class",
+        "dev/stargenesis/design/DesignCodec$MigrationResult.class",
+        "dev/stargenesis/design/DesignCodec.class"
+      ],
+      "added": [],
+      "removed": []
+    },
+    "junit": {
+      "java21": {
+        "tests": 1476,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 142
+      },
+      "java25": {
+        "tests": 1476,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 142
+      }
+    },
+    "compatibility_cases_per_artifact": 142,
+    "compatibility_accepted": 45,
+    "compatibility_rejected": 97,
+    "independently_verified_outputs": 135,
+    "node_interop_per_jdk": {
+      "java21": 10,
+      "java25": 10
+    },
+    "node_organization_signing": 75,
+    "independent_node_helpers": 19,
+    "python_tests": 32,
+    "recorded_processes_exited": 35,
+    "artifacts": {
+      "baseline": "e96a4aed6044290d693f57b276c6c37e68120635f7f663e440b5c63b2b1cae81",
+      "java21": "c841812e2fa9c00b1d63e80876edea292cda6e3e6de37d36aa6be0197d485b92",
+      "java25": "2bd5ae7272f7f12680c9ee1d899e5f0ef4de9e53ecf975a31bfeb52a4de8fe74"
+    },
+    "benchmark_jvms": 18,
+    "goal_complete": false
+  },
+  "measurement": {
+    "original_comparison": {
+      "jvms": 18,
+      "inputs_bytes": [
+        477,
+        9891,
+        262144
+      ],
+      "allocation_reduction_percent_range": [
+        4.896533851495388,
+        33.18440292445166
+      ],
+      "time_reduction_percent_range": [
+        -9.26275832336736,
+        15.584510933842367
+      ],
+      "audit": "design-codec-allocation-20261128-audit.json"
+    },
+    "additional_alternating_comparison": {
+      "jvms": 6,
+      "input_bytes": 262144,
+      "audit": "design-codec-allocation-20261128-timing-audit.json",
+      "performance": [
+        {
+          "operation": "load",
+          "baseline": {
+            "ns_per_op": 2092547.7970711298,
+            "bytes_per_op": 9509801.098989898
+          },
+          "candidate": {
+            "ns_per_op": 2188537.1772428886,
+            "bytes_per_op": 8743536.812749004
+          },
+          "time_reduction_percent": -4.587201320137679,
+          "allocation_reduction_percent": 8.057626844816813,
+          "pairs": [
+            {
+              "baseline": {
+                "ns_per_op": 2020743.4484848485,
+                "bytes_per_op": 9509801.098989898
+              },
+              "candidate": {
+                "ns_per_op": 2054086.3326488705,
+                "bytes_per_op": 8743536.812749004
+              },
+              "time_reduction_percent": -1.6500305463824416
+            },
+            {
+              "baseline": {
+                "ns_per_op": 2161825.090712743,
+                "bytes_per_op": 9509806.72138229
+              },
+              "candidate": {
+                "ns_per_op": 2188537.1772428886,
+                "bytes_per_op": 8743536.0
+              },
+              "time_reduction_percent": -1.2356266307066877
+            },
+            {
+              "baseline": {
+                "ns_per_op": 2092547.7970711298,
+                "bytes_per_op": 9460794.954356847
+              },
+              "candidate": {
+                "ns_per_op": 2284402.4543378996,
+                "bytes_per_op": 8743539.659367397
+              },
+              "time_reduction_percent": -9.168471923809939
+            }
+          ],
+          "initial_time_reduction_percent": 10.317480314769478
+        },
+        {
+          "operation": "seal",
+          "baseline": {
+            "ns_per_op": 2556718.0076530613,
+            "bytes_per_op": 12472480.0
+          },
+          "candidate": {
+            "ns_per_op": 2662994.3324468085,
+            "bytes_per_op": 11815128.951898735
+          },
+          "time_reduction_percent": -4.156748005670896,
+          "allocation_reduction_percent": 5.2704117232600485,
+          "pairs": [
+            {
+              "baseline": {
+                "ns_per_op": 2770625.127423823,
+                "bytes_per_op": 12472480.0
+              },
+              "candidate": {
+                "ns_per_op": 2662994.3324468085,
+                "bytes_per_op": 11815128.951898735
+              },
+              "time_reduction_percent": 3.8847115732719706
+            },
+            {
+              "baseline": {
+                "ns_per_op": 2287684.086757991,
+                "bytes_per_op": 12472480.253393665
+              },
+              "candidate": {
+                "ns_per_op": 3080339.3046153844,
+                "bytes_per_op": 11815272.0
+              },
+              "time_reduction_percent": -34.64880585766152
+            },
+            {
+              "baseline": {
+                "ns_per_op": 2556718.0076530613,
+                "bytes_per_op": 12423432.0
+              },
+              "candidate": {
+                "ns_per_op": 2600166.1402597404,
+                "bytes_per_op": 11815000.294736842
+              },
+              "time_reduction_percent": -1.6993713220083473
+            }
+          ],
+          "initial_time_reduction_percent": 7.129795984918563
+        },
+        {
+          "operation": "write",
+          "baseline": {
+            "ns_per_op": 2733854.256830601,
+            "bytes_per_op": 11973128.0
+          },
+          "candidate": {
+            "ns_per_op": 2649377.0185185187,
+            "bytes_per_op": 11320648.0
+          },
+          "time_reduction_percent": 3.090041764333773,
+          "allocation_reduction_percent": 5.449536662432742,
+          "pairs": [
+            {
+              "baseline": {
+                "ns_per_op": 3035103.878787879,
+                "bytes_per_op": 11957464.0
+              },
+              "candidate": {
+                "ns_per_op": 2491303.4502487564,
+                "bytes_per_op": 11320648.0
+              },
+              "time_reduction_percent": 17.917028551797
+            },
+            {
+              "baseline": {
+                "ns_per_op": 2733854.256830601,
+                "bytes_per_op": 12022192.0
+              },
+              "candidate": {
+                "ns_per_op": 2777924.927777778,
+                "bytes_per_op": 11320648.0
+              },
+              "time_reduction_percent": -1.6120343956546046
+            },
+            {
+              "baseline": {
+                "ns_per_op": 2483251.3101736973,
+                "bytes_per_op": 11973128.0
+              },
+              "candidate": {
+                "ns_per_op": 2649377.0185185187,
+                "bytes_per_op": 11320648.0
+              },
+              "time_reduction_percent": -6.68984680141782
+            }
+          ],
+          "initial_time_reduction_percent": -4.2088878771903815
+        },
+        {
+          "operation": "writeEdited",
+          "baseline": {
+            "ns_per_op": 3438327.2989690723,
+            "bytes_per_op": 14706320.0
+          },
+          "candidate": {
+            "ns_per_op": 3350551.8327759197,
+            "bytes_per_op": 14033224.0
+          },
+          "time_reduction_percent": 2.552853715219916,
+          "allocation_reduction_percent": 4.576916590962254,
+          "pairs": [
+            {
+              "baseline": {
+                "ns_per_op": 3438327.2989690723,
+                "bytes_per_op": 14690736.0
+              },
+              "candidate": {
+                "ns_per_op": 3210201.25,
+                "bytes_per_op": 14033224.0
+              },
+              "time_reduction_percent": 6.6347973631676105
+            },
+            {
+              "baseline": {
+                "ns_per_op": 4385879.515283843,
+                "bytes_per_op": 14755440.0
+              },
+              "candidate": {
+                "ns_per_op": 3471895.4844290656,
+                "bytes_per_op": 14033224.0
+              },
+              "time_reduction_percent": 20.839241654262054
+            },
+            {
+              "baseline": {
+                "ns_per_op": 2926418.1140350876,
+                "bytes_per_op": 14706320.0
+              },
+              "candidate": {
+                "ns_per_op": 3350551.8327759197,
+                "bytes_per_op": 14033224.0
+              },
+              "time_reduction_percent": -14.49327137180736
+            }
+          ],
+          "initial_time_reduction_percent": -9.26275832336736
+        }
+      ]
+    },
+    "conclusion": "Cumulative allocation falls in every measured operation. Shared-host elapsed time is mixed; no stable overall speedup or server-performance improvement is claimed. Additional alternating runs retain the original slower-write observations and show median load/seal times 4.6%/4.2% higher, write/writeEdited times 3.1%/2.6% lower; pairwise variation remains material."
+  },
+  "source_attribution": {
+    "frozen_module_files": 399,
+    "production_files_changed": 1,
+    "java_tests_added": 1,
+    "compiled_class_entries_changed": 4,
+    "unchanged_nested_method_disassemblies": 3,
+    "no_production_changes_after_freeze": true,
+    "target_matches_java21": true,
+    "new_paper_folia_runtime_checks": 0
+  },
+  "retained_failures": [
+    "First corpus generator could not sort an intentionally malformed editor object; its dependent probe had no cases.json.",
+    "Initial organization signer test run lost its mutable target JAR to concurrent clean; 65 failures retained. Repeated only the organization suite against the immutable candidate JAR."
+  ],
+  "limitations": [
+    "Shared-host Java21 microbenchmark with fixed 256MiB G1 heap and two active processors; medians of five samples per JVM, then three fresh JVMs per input and artifact.",
+    "Cumulative allocation is not retained heap, peak heap, server latency or throughput.",
+    "No new Paper/Folia runtime or dedicated-hardware performance claim; prior runtime evidence remains bound to prior artifacts.",
+    "External resources unavailable; all phases remain incomplete and real settlement remains disabled."
+  ],
+  "audit_commands": [
+    "python3 -B docs/evidence/p11/design-codec-allocation-20261128/audit_evidence.py docs/evidence/p11/design-codec-allocation-20261128",
+    "python3 -B docs/evidence/p11/design-codec-allocation-20261128-timing/audit_timing.py docs/evidence/p11/design-codec-allocation-20261128-timing"
+  ],
+  "audits_executed_from": "/",
+  "audits_first_attempt_passed": true,
+  "recorded_experiment_processes_exited": 41,
+  "goal_status": "active"
+}

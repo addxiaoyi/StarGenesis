@@ -11,11 +11,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.util.*;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /** Strict, bounded JSON interchange. Never loads user-supplied classes or runs code. */
 public final class DesignCodec {
     public static final int SCHEMA_VERSION = 1;
     public static final int MAX_DOCUMENT_BYTES = 262_144;
+    private static final Pattern CANONICAL_UUID = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+    private static final Pattern CANONICAL_HASH = Pattern.compile("[0-9a-f]{64}");
     private final ObjectMapper mapper;
 
     public DesignCodec() {
@@ -191,7 +194,8 @@ public final class DesignCodec {
                 case CONTRACT -> Contract.class; case ARENA_RULESET -> ArenaRuleset.class;
             };
             rejectDuplicateEditors(root);
-            ObjectNode body = root.deepCopy(); body.remove("kind");
+            // Deserialization only reads children; isolate the top-level discriminator removal.
+            ObjectNode body = mapper.createObjectNode(); body.setAll(root); body.remove("kind");
             if (kind == DesignKind.ARENA_RULESET && metadata(root).path("schemaVersion").intValue() == SCHEMA_VERSION) {
                 LegacyArena arena = mapper.treeToValue(body, LegacyArena.class);
                 return new ArenaRuleset(arena.metadata(), arena.width(), arena.height(), arena.durationSteps(),
@@ -214,14 +218,14 @@ public final class DesignCodec {
     private record LegacyArena(DesignMetadata metadata, int width, int height, long durationSteps, int unitBudget) { }
 
     private void rejectDuplicateEditors(ObjectNode root) {
-        String uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-        if (!metadata(root).path("author").isTextual() || !metadata(root).path("author").asText().matches(uuid))
+        if (!metadata(root).path("author").isTextual()
+                || !CANONICAL_UUID.matcher(metadata(root).path("author").asText()).matches())
             throw new DesignValidationException("author must be a canonical UUID");
         JsonNode editors = metadata(root).path("permissions").path("editors");
         if (!editors.isArray()) throw new DesignValidationException("editors must be an array");
         Set<String> seen = new HashSet<>();
         for (JsonNode editor : editors) {
-            if (!editor.isTextual() || !editor.textValue().matches(uuid) || !seen.add(editor.textValue()))
+            if (!editor.isTextual() || !CANONICAL_UUID.matcher(editor.textValue()).matches() || !seen.add(editor.textValue()))
                 throw new DesignValidationException("Invalid or duplicate editor");
         }
     }
@@ -242,7 +246,7 @@ public final class DesignCodec {
 
     private void checkHash(ObjectNode root) {
         JsonNode hashNode = metadata(root).get("hash");
-        if (hashNode == null || !hashNode.isTextual() || !hashNode.asText().matches("[0-9a-f]{64}"))
+        if (hashNode == null || !hashNode.isTextual() || !CANONICAL_HASH.matcher(hashNode.asText()).matches())
             throw new DesignValidationException("Missing canonical SHA-256");
         if (!MessageDigest.isEqual(hash(root).getBytes(StandardCharsets.US_ASCII),
                 hashNode.asText().getBytes(StandardCharsets.US_ASCII)))
@@ -250,10 +254,11 @@ public final class DesignCodec {
     }
 
     private String hash(ObjectNode root) {
-        ObjectNode copy = root.deepCopy(); metadata(copy).remove("hash");
+        // Canonicalization already creates independent containers, including metadata.
+        ObjectNode copy = (ObjectNode) canonical(root); metadata(copy).remove("hash");
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(json(canonical(copy)).getBytes(StandardCharsets.UTF_8)));
+                    .digest(json(copy).getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException ex) { throw new IllegalStateException("SHA-256 unavailable", ex); }
     }
 

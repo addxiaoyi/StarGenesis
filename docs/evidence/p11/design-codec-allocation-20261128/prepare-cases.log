@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/home/add/stargenesis/.work/design-codec-allocation-20261128/prepare_cases.py", line 65, in <module>
+    invalid('editor-object',lambda n:n['metadata']['permissions']['editors'].append({}))
+  File "/home/add/stargenesis/.work/design-codec-allocation-20261128/prepare_cases.py", line 54, in invalid
+    add(name+'-load','load',False,text(seal(node)))
+                                       ^^^^^^^^^^
+  File "/home/add/stargenesis/.work/design-codec-allocation-20261128/prepare_cases.py", line 12, in seal
+    node['metadata']['hash']=hashlib.sha256(text(canonical(node)).encode()).hexdigest();return node
+                                                 ^^^^^^^^^^^^^^^
+  File "/home/add/stargenesis/.work/design-codec-allocation-20261128/prepare_cases.py", line 7, in canonical
+    if isinstance(node,dict):return {k:sorted(node[k]) if k=='editors' and isinstance(node[k],list) else canonical(node[k]) for k in sorted(node)}
+                                                                                                         ^^^^^^^^^^^^^^^^^^
+  File "/home/add/stargenesis/.work/design-codec-allocation-20261128/prepare_cases.py", line 7, in canonical
+    if isinstance(node,dict):return {k:sorted(node[k]) if k=='editors' and isinstance(node[k],list) else canonical(node[k]) for k in sorted(node)}
+                                                                                                         ^^^^^^^^^^^^^^^^^^
+  File "/home/add/stargenesis/.work/design-codec-allocation-20261128/prepare_cases.py", line 7, in canonical
+    if isinstance(node,dict):return {k:sorted(node[k]) if k=='editors' and isinstance(node[k],list) else canonical(node[k]) for k in sorted(node)}
+                                       ^^^^^^^^^^^^^^^
+TypeError: '<' not supported between instances of 'dict' and 'str'

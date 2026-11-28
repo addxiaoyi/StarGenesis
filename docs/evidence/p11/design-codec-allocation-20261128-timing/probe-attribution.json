@@ -1,0 +1,25 @@
+{
+  "production_source_unchanged_after_freeze": true,
+  "probe_source_sha256": "36ef0cc4767c5360ba437fdfc38cc8b67499868554d138ec65af2d517f351af3",
+  "probe_classes": {
+    "DesignCodecAllocationProbe.class": "54b1b8dab183cc95b98bdeb233b96d1ecf633cbf812787b7cb4faf488cee8550"
+  },
+  "signer_java": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+  "signer_plugin_jar": "/home/add/stargenesis/.work/design-codec-allocation-20261128/java21/plugin.jar",
+  "signer_plugin_sha256": "c841812e2fa9c00b1d63e80876edea292cda6e3e6de37d36aa6be0197d485b92",
+  "support_failure": {
+    "command": "node-design-tools",
+    "tests": 94,
+    "pass": 29,
+    "fail": 65,
+    "credited_independent_helper_tests": 19,
+    "credited_organization_tests": 0,
+    "cause": "Support runner used default mutable target JAR concurrently with clean; fixed signer run explicitly binds SGDESIGN_VALIDATOR_JAR to frozen java21/plugin.jar."
+  },
+  "corpus_failure": {
+    "command": "prepare-cases",
+    "cause": "Python attempted to sort a malformed editor object alongside UUID strings; canonical hash generator now follows Jackson asText for this deliberately invalid object. Prior corpus/source retained.",
+    "dependent_command": "baseline-compatibility",
+    "dependent_failure": "Missing cases.json after generator failure"
+  }
+}
