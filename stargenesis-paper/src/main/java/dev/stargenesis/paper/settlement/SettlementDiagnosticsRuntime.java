@@ -28,6 +28,7 @@ import java.util.function.Supplier;
 
 /** Read-only worker with bounded outstanding reads, callbacks and pollable console responses. */
 final class SettlementDiagnosticsRuntime {
+    private static final int MAX_REQUESTS_PER_CALLER = 8;
     private static final String PENDING = "查询处理中，请稍后重试同一命令获取结果。";
     private static final String BUSY = "结算诊断繁忙或已停止，请稍后重试。";
     private final Plugin plugin;
@@ -99,7 +100,12 @@ final class SettlementDiagnosticsRuntime {
             if (closed) return List.of(BUSY);
             if (target == null) {
                 var previous = polling.get(query);
-                if (previous != null && !previous.current()) { previous.finish(); previous = null; }
+                if (previous != null && !previous.current()) {
+                    previous.finish();
+                    // Expiration invalidates output, but a queued/running read still owns its slot.
+                    if (polling.get(query) == previous) return List.of(BUSY);
+                    previous = null;
+                }
                 if (previous != null) {
                     if (previous.lines == null) return List.of(PENDING);
                     var lines = previous.lines;
@@ -109,10 +115,13 @@ final class SettlementDiagnosticsRuntime {
             }
             if (jobs.size() >= capacity) return List.of(BUSY);
             job = new Job(query, read, target);
+            int callerLimit = Math.min(capacity, MAX_REQUESTS_PER_CALLER);
+            if (jobs.stream().filter(existing -> existing.bucket.equals(job.bucket)).count() >= callerLimit)
+                return List.of("当前调用者的结算诊断额度已满（最多 " + callerLimit + " 项），请等待已有查询完成或过期。");
             jobs.add(job);
             if (target == null) polling.put(query, job);
             try { worker.execute(job); }
-            catch (RuntimeException | LinkageError stopped) { job.finish(); return List.of(BUSY); }
+            catch (RuntimeException | LinkageError stopped) { job.finish(); job.workerDone(); return List.of(BUSY); }
         }
         return target == null ? List.of(PENDING) : List.of();
     }
@@ -121,7 +130,7 @@ final class SettlementDiagnosticsRuntime {
         if (sender instanceof Player player) {
             UUID id = player.getUniqueId();
             var scheduler = player.getScheduler();
-            return new Target(sender) {
+            return new Target(sender, new Bucket(Origin.PLAYER, id)) {
                 @Override boolean context() { return current(player, id); }
                 @Override ScheduledTask schedule(Runnable action, Runnable retired) {
                     return scheduler.run(plugin, ignored -> action.run(), retired);
@@ -130,7 +139,7 @@ final class SettlementDiagnosticsRuntime {
         }
         if (sender == server.getConsoleSender()) {
             var scheduler = server.getGlobalRegionScheduler();
-            return new Target(sender) {
+            return new Target(sender, new Bucket(Origin.CONSOLE, null)) {
                 @Override boolean context() { return available() && server.isGlobalTickThread() && server.getConsoleSender() == sender; }
                 @Override ScheduledTask schedule(Runnable action, Runnable retired) {
                     return scheduler.run(plugin, ignored -> action.run());
@@ -142,13 +151,17 @@ final class SettlementDiagnosticsRuntime {
 
     private abstract class Target {
         private final CommandSender sender;
-        private Target(CommandSender sender) { this.sender = sender; }
+        private final Bucket bucket;
+        private Target(CommandSender sender, Bucket bucket) { this.sender = sender; this.bucket = bucket; }
         abstract boolean context();
         abstract ScheduledTask schedule(Runnable action, Runnable retired);
         boolean authorized() {
             return context() && sender.hasPermission(SettlementDiagnosticsController.PERMISSION) && context();
         }
     }
+
+    private enum Origin { PLAYER, CONSOLE, POLLING }
+    private record Bucket(Origin origin, UUID playerId) { }
 
     private void expire() {
         List<Job> expired;
@@ -172,13 +185,18 @@ final class SettlementDiagnosticsRuntime {
         private final SettlementDiagnosticsController.Query query;
         private final Supplier<List<String>> read;
         private final Target target;
+        private final Bucket bucket;
         private final long began = clock.getAsLong();
         private final AtomicBoolean active = new AtomicBoolean(true), delivered = new AtomicBoolean();
         private final AtomicReference<Check> waiting = new AtomicReference<>();
         private final AtomicReference<ScheduledTask> response = new AtomicReference<>();
         private volatile List<String> lines;
+        // Guarded by admission. Even cancelled queue entries retain their captured work until drained.
+        private boolean workerFinished;
         private Job(SettlementDiagnosticsController.Query query, Supplier<List<String>> read, Target target) {
             this.query = query; this.read = read; this.target = target;
+            // Non-scheduled senders have no stable authenticated identity across command calls.
+            bucket = target == null ? new Bucket(Origin.POLLING, null) : target.bucket;
         }
 
         private long remaining() { return lifetimeNanos - (clock.getAsLong() - began); }
@@ -192,7 +210,12 @@ final class SettlementDiagnosticsRuntime {
                 var result = List.copyOf(read.get());
                 if (result.size() > 9) throw new IllegalStateException("Unbounded diagnostic response");
                 if (!current()) { finish(); return; }
-                if (target == null) lines = result;
+                if (target == null) {
+                    synchronized (admission) {
+                        if (current()) lines = result;
+                        else finish();
+                    }
+                }
                 else {
                     var task = target.schedule(() -> deliver(result), this::finish);
                     if (task == null) finish();
@@ -203,6 +226,7 @@ final class SettlementDiagnosticsRuntime {
                 }
             } catch (RuntimeException | LinkageError unavailable) { finish(); }
             catch (Error fatal) { finish(); throw fatal; }
+            finally { workerDone(); }
         }
 
         private boolean permission() {
@@ -233,13 +257,27 @@ final class SettlementDiagnosticsRuntime {
 
         private void finish() {
             active.set(false);
-            synchronized (admission) { jobs.remove(this); polling.remove(query, this); }
+            synchronized (admission) {
+                lines = null;
+                // Shutdown permanently closes admission and may discard queued runnables.
+                if (workerFinished || closed) releaseSlot();
+            }
             var check = waiting.get();
             if (check != null) check.retire();
             var task = response.get();
             if (task != null) cancel(task);
-            lines = null;
         }
+
+        private void workerDone() {
+            synchronized (admission) {
+                workerFinished = true;
+                if (!active.get()) releaseSlot();
+            }
+            if (!current()) finish();
+        }
+
+        /** Called only while holding admission; repeated callbacks cannot release another job. */
+        private void releaseSlot() { jobs.remove(this); polling.remove(query, this); }
 
         private final class Check {
             private final AtomicBoolean invoked = new AtomicBoolean(), retired = new AtomicBoolean();

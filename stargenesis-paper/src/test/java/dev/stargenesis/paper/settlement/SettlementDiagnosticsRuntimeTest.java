@@ -395,6 +395,241 @@ class SettlementDiagnosticsRuntimeTest {
         }
     }
 
+    @Test void playerQuotaLeavesRoomForOtherCallers() throws Exception {
+        try (var f = new Fixture(directory, 32)) {
+            f.manual = true;
+            f.playerCommand(INSPECT);
+            f.next();
+            for (int i = 1; i < 8; i++) f.playerCommand(INSPECT);
+            assertTrue(f.messages.isEmpty());
+            f.playerCommand(INSPECT);
+            assertEquals(1, f.messages.size());
+            assertTrue(f.messages.getFirst().contains("调用者"));
+            f.messages.clear();
+            f.globalCommand(f.console, INSPECT);
+            assertTrue(f.messages.isEmpty(), "Another caller retains admission capacity");
+            f.globalCommand(f.remote, INSPECT);
+            assertEquals(List.of("查询处理中，请稍后重试同一命令获取结果。"), f.messages);
+            assertEquals(0, f.reads.get());
+        }
+    }
+
+    @Test void reconnectKeepsPlayerQuotaWhileAnotherUuidGetsItsOwnSlots() throws Exception {
+        try (var f = new Fixture(directory, 32)) {
+            f.manual = true;
+            f.playerCommand(INSPECT); f.next();
+            for (int i = 1; i < 8; i++) f.playerCommand(INSPECT);
+            f.onRegion(() -> f.player = f.newPlayer());
+            f.playerCommand(INSPECT);
+            assertEquals(1, f.messages.size());
+            assertTrue(f.messages.getFirst().contains("调用者"));
+            f.messages.clear();
+            f.onRegion(() -> { f.playerId = new UUID(0, 901); f.player = f.newPlayer(); });
+            for (int i = 0; i < 8; i++) f.playerCommand(INSPECT);
+            assertTrue(f.messages.isEmpty());
+            f.playerCommand(INSPECT);
+            assertEquals(1, f.messages.size());
+            assertTrue(f.messages.getFirst().contains("调用者"));
+        }
+    }
+
+    @Test void localConsoleQuotaCannotConsumePlayerOrPollingSlots() throws Exception {
+        try (var f = new Fixture(directory, 32)) {
+            f.manual = true;
+            f.globalCommand(f.console, INSPECT); f.next();
+            for (int i = 1; i < 8; i++) f.globalCommand(f.console, INSPECT);
+            f.globalCommand(f.console, INSPECT);
+            assertEquals(1, f.messages.size());
+            assertTrue(f.messages.getFirst().contains("调用者"));
+            f.messages.clear();
+            f.playerCommand(INSPECT);
+            assertTrue(f.messages.isEmpty());
+            f.globalCommand(f.remote, INSPECT);
+            assertEquals(List.of("查询处理中，请稍后重试同一命令获取结果。"), f.messages);
+        }
+    }
+
+    @Test void multipleCallerQuotasStillRespectTheGlobalRequestLimit() throws Exception {
+        try (var f = new Fixture(directory, 32)) {
+            f.manual = true;
+            f.playerCommand(INSPECT); f.next();
+            for (int i = 1; i < 8; i++) f.playerCommand(INSPECT);
+            f.onRegion(() -> { f.playerId = new UUID(0, 902); f.player = f.newPlayer(); });
+            for (int i = 0; i < 8; i++) f.playerCommand(INSPECT);
+            for (int i = 0; i < 8; i++) f.globalCommand(f.console, INSPECT);
+            for (int i = 0; i < 8; i++) f.globalCommand(f.remote, inspection(i));
+            assertEquals(8, f.messages.size());
+            assertTrue(f.messages.stream().allMatch(line -> line.contains("查询处理中")));
+            f.messages.clear();
+            f.onRegion(() -> { f.playerId = new UUID(0, 903); f.player = f.newPlayer(); });
+            f.playerCommand(INSPECT);
+            assertEquals(List.of("结算诊断繁忙或已停止，请稍后重试。"), f.messages);
+            assertEquals(0, f.reads.get());
+        }
+    }
+
+    @Test void pollingCallersShareQuotaAndCanCollectExistingResultsWhenFull() throws Exception {
+        try (var f = new Fixture(directory, 32)) {
+            for (int i = 0; i < 8; i++) f.globalCommand(f.remote, inspection(i));
+            f.idle(); f.messages.clear();
+            f.globalCommand(f.otherRemote, inspection(8));
+            assertEquals(1, f.messages.size());
+            assertTrue(f.messages.getFirst().contains("调用者"));
+            f.messages.clear();
+            f.globalCommand(f.otherRemote, inspection(0));
+            assertTrue(f.messages.getFirst().startsWith("未找到结算记录"));
+            assertEquals(8, f.reads.get(), "Collection must not issue a new read");
+            f.messages.clear();
+            f.globalCommand(f.otherRemote, inspection(8));
+            assertEquals(List.of("查询处理中，请稍后重试同一命令获取结果。"), f.messages);
+            f.idle();
+            assertEquals(9, f.reads.get());
+        }
+    }
+
+    @Test void concurrentPollingRequestsCannotBothTakeLastCallerSlot() throws Exception {
+        try (var f = new Fixture(directory, 32)) {
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            f.onRead = () -> { entered.countDown(); uninterruptible(release); };
+            var contenders = Executors.newFixedThreadPool(2);
+            try {
+                f.globalCommand(f.remote, inspection(0)); await(entered);
+                for (int i = 1; i < 7; i++) f.globalCommand(f.remote, inspection(i));
+                var ready = new CountDownLatch(2);
+                var start = new CountDownLatch(1);
+                var sender = proxy(RemoteConsoleCommandSender.class, (method, args) -> {
+                    assertEquals("hasPermission", method);
+                    assertEquals(SettlementDiagnosticsController.PERMISSION, args[0]);
+                    return true;
+                });
+                var first = contenders.submit(() -> {
+                    ready.countDown(); await(start);
+                    return f.runtime.submit(sender, query(100), () -> List.of("first"));
+                });
+                var second = contenders.submit(() -> {
+                    ready.countDown(); await(start);
+                    return f.runtime.submit(sender, query(101), () -> List.of("second"));
+                });
+                await(ready); start.countDown();
+                var results = List.of(first.get(5, TimeUnit.SECONDS).getFirst(), second.get(5, TimeUnit.SECONDS).getFirst());
+                assertEquals(1, results.stream().filter(line -> line.contains("调用者")).count());
+                assertEquals(1, results.stream().filter(line -> line.contains("查询处理中")).count());
+                assertEquals(1, f.reads.get());
+            } finally { release.countDown(); shutdown(contenders); }
+        }
+    }
+
+    @Test void expiredReadKeepsItsSlotUntilStorageReturns() throws Exception {
+        var time = new AtomicLong();
+        try (var f = new Fixture(directory, 1, Duration.ofSeconds(1), time::get)) {
+            byte[] before = f.bytes();
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            f.onRead = () -> { entered.countDown(); uninterruptible(release); };
+            try {
+                f.globalCommand(f.remote, INSPECT); await(entered);
+                time.addAndGet(TimeUnit.SECONDS.toNanos(2));
+                f.messages.clear();
+                f.globalCommand(f.remote, inspection(100));
+                assertEquals(List.of("结算诊断繁忙或已停止，请稍后重试。"), f.messages);
+            } finally { release.countDown(); }
+            f.idle(); assertEquals(1, f.reads.get());
+            f.messages.clear();
+            f.globalCommand(f.remote, INSPECT); f.idle();
+            assertEquals(2, f.reads.get());
+            assertArrayEquals(before, f.bytes());
+        }
+    }
+
+    @Test void expiredPollingQueryCannotQueueAnotherReadWhileOriginalStillRuns() throws Exception {
+        var time = new AtomicLong();
+        try (var f = new Fixture(directory, 4, Duration.ofSeconds(1), time::get)) {
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            f.onRead = () -> { entered.countDown(); uninterruptible(release); };
+            try {
+                f.globalCommand(f.remote, INSPECT); await(entered);
+                time.addAndGet(TimeUnit.SECONDS.toNanos(2));
+                f.messages.clear();
+                f.globalCommand(f.otherRemote, INSPECT);
+                assertEquals(List.of("结算诊断繁忙或已停止，请稍后重试。"), f.messages);
+                f.messages.clear();
+                f.globalCommand(f.otherRemote, inspection(100));
+                assertEquals(List.of("查询处理中，请稍后重试同一命令获取结果。"), f.messages);
+            } finally { release.countDown(); }
+            f.idle(); assertEquals(2, f.reads.get());
+            f.messages.clear();
+            f.globalCommand(f.remote, INSPECT); f.idle();
+            assertEquals(3, f.reads.get());
+        }
+    }
+
+    @Test void expiredQueuedReadsKeepSlotsUntilTheWorkerDrainsThem() throws Exception {
+        var time = new AtomicLong();
+        try (var f = new Fixture(directory, 2, Duration.ofSeconds(1), time::get)) {
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            f.onRead = () -> { entered.countDown(); uninterruptible(release); };
+            try {
+                f.globalCommand(f.remote, inspection(0)); await(entered);
+                f.globalCommand(f.remote, inspection(1));
+                time.addAndGet(TimeUnit.SECONDS.toNanos(2));
+                f.messages.clear();
+                f.globalCommand(f.remote, inspection(2));
+                assertEquals(List.of("结算诊断繁忙或已停止，请稍后重试。"), f.messages);
+            } finally { release.countDown(); }
+            f.idle(); assertEquals(1, f.reads.get(), "Expired queued work must not access storage");
+            f.messages.clear();
+            f.globalCommand(f.remote, inspection(2)); f.idle();
+            assertEquals(2, f.reads.get());
+        }
+    }
+
+    @Test void responseCompletionReleasesOnlyItsOwnSlotEvenIfCallbackRepeats() throws Exception {
+        try (var f = new Fixture(directory, 32)) {
+            f.manual = true;
+            f.playerCommand(INSPECT); var first = f.next();
+            for (int i = 1; i < 8; i++) f.playerCommand(INSPECT);
+            f.fire(first); var response = f.next(); f.next();
+            f.playerCommand(INSPECT);
+            assertEquals(1, f.messages.size());
+            assertTrue(f.messages.getFirst().contains("调用者"));
+            f.fire(response); f.fire(response);
+            assertEquals(9, f.messages.size());
+            f.messages.clear();
+            f.playerCommand(INSPECT);
+            assertTrue(f.messages.isEmpty());
+            f.playerCommand(INSPECT);
+            assertEquals(1, f.messages.size());
+            assertTrue(f.messages.getFirst().contains("调用者"));
+        }
+    }
+
+    @Test void expiringOnePollingResultDoesNotResetTheRemainingCallerQuota() throws Exception {
+        var time = new AtomicLong();
+        try (var f = new Fixture(directory, 32, Duration.ofSeconds(1), time::get)) {
+            f.globalCommand(f.remote, inspection(0)); f.idle();
+            time.set(TimeUnit.MILLISECONDS.toNanos(500));
+            for (int i = 1; i < 8; i++) f.globalCommand(f.remote, inspection(i));
+            f.idle();
+            time.set(TimeUnit.SECONDS.toNanos(1));
+            f.messages.clear();
+            f.globalCommand(f.remote, inspection(8));
+            assertEquals(List.of("查询处理中，请稍后重试同一命令获取结果。"), f.messages);
+            f.messages.clear();
+            f.globalCommand(f.otherRemote, inspection(9));
+            assertEquals(1, f.messages.size());
+            assertTrue(f.messages.getFirst().contains("调用者"));
+            f.idle(); assertEquals(9, f.reads.get());
+        }
+    }
+
+    private static String[] inspection(int index) { return new String[]{"inspect", new UUID(0, 1000 + index).toString()}; }
+    private static SettlementDiagnosticsController.Query query(int index) {
+        return new SettlementDiagnosticsController.Query("inspect", new UUID(0, 1000 + index), null, 1);
+    }
+
     private static void until(BooleanSupplier condition) throws InterruptedException {
         long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (!condition.getAsBoolean() && System.nanoTime() < end) Thread.sleep(2);
@@ -428,6 +663,7 @@ class SettlementDiagnosticsRuntimeTest {
         private volatile String scheduleMode = "normal";
         private volatile Runnable onRead = () -> { }, onSend = () -> { };
         private volatile Player player;
+        private volatile UUID playerId = REVIEWER;
         private final ConsoleCommandSender console;
         private final RemoteConsoleCommandSender remote, otherRemote;
         private final Plugin plugin;
@@ -458,7 +694,7 @@ class SettlementDiagnosticsRuntimeTest {
             var server = proxy(Server.class, (method, args) -> switch (method) {
                 case "isOwnedByCurrentRegion" -> Thread.currentThread() == regionThread.get();
                 case "isGlobalTickThread" -> Thread.currentThread() == globalThread.get();
-                case "getPlayer" -> { assertSame(regionThread.get(), Thread.currentThread()); assertEquals(REVIEWER, args[0]); yield player; }
+                case "getPlayer" -> { assertSame(regionThread.get(), Thread.currentThread()); yield playerId.equals(args[0]) ? player : null; }
                 case "getConsoleSender" -> console;
                 case "getGlobalRegionScheduler" -> globalScheduler;
                 default -> throw new AssertionError(method);
@@ -496,10 +732,11 @@ class SettlementDiagnosticsRuntimeTest {
         }
 
         private Player newPlayer() {
+            UUID id = playerId;
             return proxy(Player.class, (method, args) -> {
                 assertSame(regionThread.get(), Thread.currentThread(), "Player access on wrong thread");
                 return switch (method) {
-                    case "getUniqueId" -> REVIEWER;
+                    case "getUniqueId" -> id;
                     case "getScheduler" -> entityScheduler;
                     case "isOnline" -> online;
                     default -> senderCall(method, args);

@@ -1,0 +1,38 @@
+{
+  "recordedAt": "2026-11-28T01:47:17.518495+00:00",
+  "baseCommit": "e47ed8d1ca9a30df2414bc4e7e30048ca7720b89",
+  "newTests": 11,
+  "selectedSuites": [
+    "dev.stargenesis.paper.settlement.SettlementDiagnosticsRuntimeTest",
+    "dev.stargenesis.paper.settlement.SettlementDiagnosticsControllerTest",
+    "dev.stargenesis.paper.runtime.PersistentWorkerTest",
+    "dev.stargenesis.paper.runtime.DocumentDirectoryLockTest"
+  ],
+  "testsPerJdk": 64,
+  "reportsPerJdk": 4,
+  "archivedReports": 9,
+  "sourceInputs": 316,
+  "sourceSha256": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/settlement/SettlementDiagnosticsRuntime.java": "3e008f0abed83d44e765a14db7ce96be388d3c0ce94a7b0968e247b671c14551",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/settlement/SettlementDiagnosticsRuntimeTest.java": "18fb3aaab564de1dcf0a16915894ebb056c750ab6760c3d82a8061aaa660b2df"
+  },
+  "exactTestCasesMatchAcrossJdks": true,
+  "oldImplementation": {
+    "tests": 3,
+    "failures": 3,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 1,
+    "scope": "Original runtime plus10 new test methods in the isolated test source; only three selected regressions executed. The final source adds one more global-bound test. Baseline runtime is verified against the parent commit."
+  },
+  "change": "Diagnostics retain cancelled/expired queued or executing reads until the worker exits, prevent expired query duplicates, and enforce eight slots per player UUID, local console or all polling senders within the32 global slots. Completed responses release on delivery/collection/expiry; rejection and repeated callbacks release only their job.",
+  "limits": [
+    "Four relevant suites only; both JDK21 and25 compile all five base module main/test sources in isolated copies then execute64 selected tests. No full default suite or optional profiles rerun; earlier917-case results belong to the parent source.",
+    "A selected test class now has32 cases, including11 additions. Existing53 selected cases are preserved exactly. Future default count928 and optional all-profile972 are inventory expectations, not fresh full-run evidence.",
+    "Temporary files and Bukkit scheduler/sender proxies; no server, actual RCON, provider, candidate or phase acceptance. Settlement execution and review service registration remain unchanged.",
+    "Per-caller limits do not guarantee strict fairness or interrupt a blocked read. All non-scheduled senders share the polling bucket. Reconnect retains UUID quota; callbacks remain tied to original Player identity.",
+    "Shutdown closes admission permanently, invalidates outputs and may clear indices; a running read still retains the worker directory lease until executor termination.",
+    "Serial Maven192MiB heaps,128MiB metaspace and1000MiB physical/commit admission;256MiB disk and no other Java at admission. Failed admission checks were not test executions.",
+    "Module boundary check passed. Python/Node production code unchanged; their suites not rerun."
+  ]
+}
