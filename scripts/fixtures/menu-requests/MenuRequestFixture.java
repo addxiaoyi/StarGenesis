@@ -65,6 +65,15 @@ public final class MenuRequestFixture extends JavaPlugin {
                 }));
             } else if (args[0].equals("close") && args.length == 3) {
                 onPlayer(UUID.fromString(args[2]), player -> { player.closeInventory(); report("CLOSED " + label); });
+            } else if (args[0].equals("seed") && args.length == 2) {
+                Object genesis = getServer().getPluginManager().getPlugin("StarGenesis");
+                var plugin = (JavaPlugin) genesis;
+                var document = new dev.stargenesis.design.DesignCodec().load(java.nio.file.Files.readString(
+                        plugin.getDataFolder().toPath().resolve("menu-fixtures").resolve(label + ".json")));
+                Object releases = field(field(genesis, "arenaRulesetMenu"), "releases");
+                var seed = releases.getClass().getDeclaredMethod("seedBundled", dev.stargenesis.design.ArenaRuleset.class);
+                seed.setAccessible(true); seed.invoke(releases, (dev.stargenesis.design.ArenaRuleset) document);
+                report("SEEDED " + label);
             } else return false;
         } catch (Exception failure) { getLogger().log(java.util.logging.Level.SEVERE, "SGMENUREQUEST ERROR " + label, failure); }
         return true;

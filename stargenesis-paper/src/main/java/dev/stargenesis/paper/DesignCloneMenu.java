@@ -79,32 +79,35 @@ final class DesignCloneMenu implements Listener {
         if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
         if (event.getRawSlot() == 15) { player.closeInventory(); return; }
         if (event.getRawSlot() != 11 || holder.busy) return;
-        programState.cancelView(player);
-        blueprintState.cancelView(player);
         if (holder.kind == DesignKind.PROGRAM) {
             holder.busy = true;
+            var request = programState.beginView(player);
             programState.cloneDraft(player, service, holder.programClone, (applied, failure) -> {
                 holder.busy = false;
+                boolean current = programState.takeView(player, request);
                 if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
                 if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
                 if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("复制未应用：", failure)));
-                else cloned(player, holder);
+                else cloned(player, holder, current);
             });
             return;
         }
         holder.busy = true;
+        var request = blueprintState.beginView(player);
         blueprintState.cloneDraft(player, service, holder.blueprintClone, (applied, failure) -> {
             holder.busy = false;
+            boolean current = blueprintState.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
             if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
             if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("复制未应用：", failure)));
-            else cloned(player, holder);
+            else cloned(player, holder, current);
         });
     }
 
-    private void cloned(Player player, Holder holder) {
-        player.closeInventory();
+    private void cloned(Player player, Holder holder, boolean current) {
         player.sendMessage(Component.text("设计已复制为个人草稿；请预览并保存。"));
+        if (!current) return;
+        player.closeInventory();
         try {
             if (holder.kind == DesignKind.BLUEPRINT) blueprints.open(player, false);
             else programs.open(player, false);

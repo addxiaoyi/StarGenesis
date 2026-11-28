@@ -158,19 +158,19 @@ final class ArenaRulesetMenu implements Listener {
         if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
         if (event.getRawSlot() == 15) { player.closeInventory(); return; }
         if (event.getRawSlot() != 11 || holder.busy) return;
-        store.cancelView(player);
+        var request = store.beginView(player);
         holder.busy = true;
         store.applyPublishedEdit(player, holder.edit, (applied, failure) -> {
             holder.busy = false;
+            boolean current = store.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
             if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
             if (failure != null) {
                 player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技编辑未应用：", failure)));
                 return;
             }
-            player.closeInventory();
             player.sendMessage(Component.text("已发布规则已打开为竞技草稿；请验证并保存，新版本仍须审核。"));
-            open(player, false);
+            if (current) { player.closeInventory(); open(player, false); }
         });
     }
 
@@ -204,19 +204,19 @@ final class ArenaRulesetMenu implements Listener {
         if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
         if (event.getRawSlot() == 15) { player.closeInventory(); return; }
         if (event.getRawSlot() != 11 || holder.busy) return;
-        store.cancelView(player);
+        var request = store.beginView(player);
         holder.busy = true;
         store.cloneDraft(player, holder.clone, (applied, failure) -> {
             holder.busy = false;
+            boolean current = store.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
             if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
             if (failure != null) {
                 player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技复制未应用：", failure)));
                 return;
             }
-            player.closeInventory();
             player.sendMessage(Component.text("规则已复制为你的私有竞技草稿；请验证并保存，发布仍须审核。"));
-            open(player, false);
+            if (current) { player.closeInventory(); open(player, false); }
         });
     }
 
@@ -470,9 +470,10 @@ final class ArenaRulesetMenu implements Listener {
             ArenaPlayerStore.Edit edit = editFor(holder, slot);
             Inventory origin = holder.inventory;
             holder.busy = true;
+            var request = store.beginView(player);
             store.change(player, holder.session, edit, (change, failure) -> {
                 holder.busy = false;
-                if (player.getOpenInventory().getTopInventory() != origin) return;
+                if (!store.takeView(player, request) || player.getOpenInventory().getTopInventory() != origin) return;
                 if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
                 if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技规则集操作未应用：", failure)));
                 else {

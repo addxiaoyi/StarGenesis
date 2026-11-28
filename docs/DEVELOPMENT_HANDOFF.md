@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的跨功能菜单请求批次
+## 当前已完成的确认完成请求批次
+
+工作目录 `.work/menu-completion-20261128`，基线 `da0a4af`。生产只改 `DesignCloneMenu`、`DesignExportMenu`、`ArenaRulesetMenu`：确认开始时 beginView，提交回调 takeView。旧请求仍释放 busy、在原页面反馈已提交结果，但只有 current 才自动关窗/跳编辑器。竞技常规修改也保留 token，防止地图撤销升级后的自动返回覆盖新请求。
+
+新增 `scripts/menu_completion_smoke.mjs`，console-only fixture 新增已发布竞技夹具 seed。首轮 `baseline-paper` 反射 `publishedDesigns` 失败，原 Java 在 first-fixture/；`baseline-seeded-paper` 期待错误预览文字，原脚本在 first-script/。`baseline-preview-paper` 完整37项中19项预期顺序失败，无运行错误。之后只澄清夹具范围并删除无用 helper/import，原完整基线脚本在 baseline-script/；场景及断言不变。
+
+`source/` 与 baseline/source/ 各399文件，仅3个生产菜单不同。双 JDK clean verify 各 **1,475** 项 / **142** 套，无新增 Java 单测。Python32、Node helper4、边界/语法通过。Paper/Folia 各确认专项37、导出25、竞技交互31、协作22，共 **230**；全部使用同一个 Java21 JAR。双 JDK 构件比较仅三类菜单及其内部类改变。生产在构建后未改。
+
+最终便携审计从 cwd `/` 通过：**1,524** 载荷、**228** 玩家记录（其中2个明确故障夹具）、全部 **67** 最终玩家文件；**888** 文档哈希、**22** Ed25519包、**17** 导出、**12** 审核签名；26网格哈希、4帧独立重放。Paper/Folia对应记录一致。前两次审计分别遗漏装配解码、误按有效设计处理故意损坏的 saved 字段，修正后严格验证注入字节和错误哈希；原审计/清单/失败日志在 evidence 的 audit-history/。见[证据](evidence/p11/menu-completion-20261128.json)与[审计结果](evidence/p11/menu-completion-20261128-audit.json)。
+
+Java21 SHA-256 `5482dad9090705020591fddf5950ab05711f5ed36bc454e0074a71b9c1a24435`；Java25 `73062e78e5f7c088ca88bea3035bce558cf716e53a46259cf608de483f6c7274`。target 已恢复相同 Java21 构件。所有构建、实服、回归外层句柄均已收取，**59** 个记录 PID 退出，无待观察任务；不要重跑已完成驱动。没有部署、推送或发布。
+
+后续继续审查真实可复现的逻辑/性能问题；本批不声称覆盖所有权限撤销或所有界面操作的交错。队列门控不代表目标硬件性能。用户已确认暂无外部资源，不重复追问；真实结算关闭，整体 goal active。
+
+## 前一批已完成的跨功能菜单请求
 
 工作目录 `.work/menu-request-coordination-20261128`，基线 `aeb5117`。插件注入同一个 `PlayerMenuRequests` 到六个个人 store 与共享生态/工厂组织菜单。请求绑定精确连接和原 Inventory，最新有效意图替换旧意图；关闭/退出/停服取消。两阶段 debug 和 shared/factory mutation→refresh 使用原 token；失效回调复位 busy，不重新 begin。移除六个重复 close 监听及旧 ViewRequest 类。独立存储队列和事务格式保持原边界。
 

@@ -100,43 +100,46 @@ final class DesignExportMenu implements Listener {
         if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
         if (event.getRawSlot() == 15) { player.closeInventory(); return; }
         if (event.getRawSlot() != 11 || holder.busy) return;
-        programState.cancelView(player);
-        blueprintState.cancelView(player);
-        arenaState.cancelView(player);
         if (holder.kind == DesignKind.PROGRAM) {
             holder.busy = true;
+            var request = programState.beginView(player);
             programState.export(player, service, holder.programExport, (result, failure) -> {
                 holder.busy = false;
+                boolean current = programState.takeView(player, request);
                 if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
                 if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
                 if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("导出未完成：", failure)));
-                else exported(player, holder, result);
+                else exported(player, holder, result, current);
             });
             return;
         }
         if (holder.kind == DesignKind.BLUEPRINT) {
             holder.busy = true;
+            var request = blueprintState.beginView(player);
             blueprintState.export(player, service, holder.blueprintExport, (result, failure) -> {
                 holder.busy = false;
+                boolean current = blueprintState.takeView(player, request);
                 if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
                 if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
                 if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("导出未完成：", failure)));
-                else exported(player, holder, result);
+                else exported(player, holder, result, current);
             });
             return;
         }
         holder.busy = true;
+        var request = arenaState.beginView(player);
         arenaState.export(player, service, holder.arenaExport, (result, failure) -> {
             holder.busy = false;
+            boolean current = arenaState.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
             if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
             if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("导出未完成：", failure)));
-            else exported(player, holder, result);
+            else exported(player, holder, result, current);
         });
     }
 
-    private void exported(Player player, Holder holder, DesignExportStore.Exported result) {
-        player.closeInventory();
+    private void exported(Player player, Holder holder, DesignExportStore.Exported result, boolean current) {
+        if (current) player.closeInventory();
         player.sendMessage(Component.text("设计 JSON 已导出" + (result.existing() ? "（已有相同文件）" : "") + "："));
         player.sendMessage(Component.text(result.fileName()).clickEvent(ClickEvent.copyToClipboard(result.fileName())));
         player.sendMessage(Component.text("请管理员从 design-exports 取出此文件，交作者离线签名后导入。"));
