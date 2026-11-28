@@ -1,0 +1,185 @@
+{
+  "phase": "P4 inbox interaction consistency and unnecessary I/O",
+  "date": "2026-11-28",
+  "base_commit": "ee78b86",
+  "source_files": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxMenu.java",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxStore.java"
+  ],
+  "changes": [
+    "Page and visible message identities are updated only after the latest checkpoint has been read and the new contents applied. Read failures keep the original page; retry advances one page.",
+    "Close, outside/player inventory, blank and information clicks do not read or re-render the inbox.",
+    "Clear and identity-based deletion load the latest checkpoint and save only if the content changes. Both return that confirmed checkpoint for display, eliminating the extra post-operation read.",
+    "An absent displayed message causes only a current-view refresh. Removing a real displayed message preserves concurrently arrived entries and all relay receipts.",
+    "Click failure wording no longer asserts that no save happened. Existing uncertain-commit messaging is preserved through PlayerStateStore.failureMessage."
+  ],
+  "preserved_contracts": [
+    "Bounded inbox, owner validation, message identity removal, receipt retention, format and first-access PDC migration.",
+    "Player owning-thread storage and existing commit-uncertain storage pause. No caches introduced across players or state changes.",
+    "Empty clears still read and validate existing storage. Necessary migration on first access is not suppressed."
+  ],
+  "artifacts": {
+    "java21": "603480724bb5c26f7b0b9f23eb363f03b7c8cc7e273cf4ad884ac0d64a55273b",
+    "java25": "07bec93c64aaed5c03da09a5825f6710920b9936b92e9d5e2779285f5580470b"
+  },
+  "baseline_artifacts": {
+    "java21": "3fcae614b7d4cb2dd5314c00271a62076dc79c99717ced63bb00492055861f8e",
+    "java25": "c28621f395a66039b7d153d4cd51c745e68e40a38d30108a9ad7e89d3603b056"
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/ProtocolInboxMenu$InboxHolder.class",
+        "dev/stargenesis/paper/ProtocolInboxMenu.class",
+        "dev/stargenesis/paper/ProtocolInboxStore.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/ProtocolInboxMenu$InboxHolder.class": false
+      }
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/ProtocolInboxMenu$InboxHolder.class",
+        "dev/stargenesis/paper/ProtocolInboxMenu.class",
+        "dev/stargenesis/paper/ProtocolInboxStore.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/ProtocolInboxMenu$InboxHolder.class": false
+      }
+    }
+  },
+  "baseline_observation": {
+    "platform": "Java 21 Paper",
+    "script_history": "The first full baseline run is retained verbatim as baseline-script.mjs. Mineflayer ignored authoritative carried-item / set_cursor_item packets and two normal inactive-slot assertions observed its optimistic cursor artifact. Added passive synchronization from these server packets, then ran the exact final script against the unchanged old JAR in a fresh baseline-confirmation directory. The two artifacts disappeared; all 15 product failures remained. No production code was changed to address those client artifacts.",
+    "confirmed_failures": [
+      "close_does_not_read_inbox",
+      "empty_clear_does_not_replace_identical_file",
+      "empty_command_clear_succeeds_without_write",
+      "empty_menu_clear_succeeds_without_write",
+      "inactive_-999_read_denied",
+      "inactive_10_read_denied",
+      "inactive_46_read_denied",
+      "inactive_48_read_denied",
+      "inactive_49_read_denied",
+      "inactive_50_read_denied",
+      "inactive_52_read_denied",
+      "inactive_54_read_denied",
+      "next_retry_moves_one_page",
+      "previous_retry_moves_one_page",
+      "stale_delete_refreshes_without_rewriting_or_removing_successor"
+    ],
+    "navigation": "After a failed Next from page 1 or Previous from page 3, retry displays page 3 or 1 instead of page 2.",
+    "empty_clear": "Successful empty clear replaces identical bytes; denied writes make empty menu/command clears fail.",
+    "stale_delete": "Denied write prevents a stale deleted item from refreshing; storage remains unchanged.",
+    "terminal_lifecycle": "Both preserved baseline attempts finished all 46 checks, failed their final regression assertion, and ended one owned SIGKILL/restart plus normal exit."
+  },
+  "validation": {
+    "junit_each_jdk": {
+      "tests": 1252,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 124
+    },
+    "new_java_tests": 0,
+    "python_tests": 32,
+    "module_boundaries": "passed",
+    "script_syntax": "passed",
+    "runtime_each_server": {
+      "java": 21,
+      "platforms": [
+        "Paper",
+        "Folia"
+      ],
+      "checks": 46,
+      "clients": 2,
+      "operators": 0,
+      "no_op_observations": 20,
+      "failed_navigation_reads": 2,
+      "failed_mutations": 6,
+      "real_same_server_deliveries": 4,
+      "owned_sigkill": 1,
+      "normal_exit": 1,
+      "script": "scripts/protocol_inbox_interactions_smoke.mjs",
+      "scope": "100/46 prepared entries and three deterministic receipts; manual stale deletion and corrupt inner bytes. Four production command messages per run. No new proxy or HMAC acceptance result."
+    },
+    "independent_audit": {
+      "passed": true,
+      "payload_files": 180,
+      "junit_each_jdk": 1252,
+      "python_tests": 32,
+      "runtime_checks_per_server": 46,
+      "no_op_observations_per_server": 20,
+      "mutation_failures_per_server": 6,
+      "navigation_read_failures_per_server": 2,
+      "decoded_player_records": 100,
+      "decoded_message_instances": 6196,
+      "decoded_receipt_instances": 288,
+      "deliberately_corrupt_inner_records": 8,
+      "identical_paper_folia_records": [
+        "clear-retry",
+        "command-clear-retry",
+        "corrupt-after",
+        "corrupt-before",
+        "corrupt-retry",
+        "delete-retry",
+        "delete_read_denied",
+        "delete_write_denied",
+        "final",
+        "fixture-100",
+        "next-retry",
+        "page-clamped",
+        "peer-final",
+        "previous-retry",
+        "stale-delete-after",
+        "stale-delete-before"
+      ],
+      "recorded_processes_exited": 17,
+      "baseline_confirmed_failing_checks": 15,
+      "limitations": "Fixture receipts prove preservation only, not new proxy delivery or replay acceptance. Real same-server messages have per-run ticks and session UUIDs. Shared host, offline clients, owned JVM SIGKILL; no human, physical power loss or latency benchmark."
+    },
+    "process_lifecycle": {
+      "observed_utc": "2026-11-28T13:36:29.638462+00:00",
+      "pids": [
+        526343,
+        526351,
+        527165,
+        530877,
+        530943,
+        531050,
+        532800,
+        532801,
+        532802,
+        532879,
+        535205,
+        535862,
+        535874,
+        536784,
+        537525,
+        537533,
+        540347
+      ],
+      "live_recorded_pids": [],
+      "all_exited": true
+    }
+  },
+  "performance": "Observed unchanged bytes, inode, mtime and (except deliberate chmod read-denial cases) ctime. Eliminated unnecessary file replacement and post-operation reads; no timing, allocation or whole-server speedup claim.",
+  "evidence": {
+    "directory": "docs/evidence/p4/protocol-inbox-interactions-20261128",
+    "inventory": "inventory.json",
+    "payload": "payload.tar.gz",
+    "audit_command": "python3 -B docs/evidence/p4/protocol-inbox-interactions-20261128/audit_evidence.py docs/evidence/p4/protocol-inbox-interactions-20261128",
+    "portable_audit_from_root_directory": "passed"
+  },
+  "limitations": [
+    "Shared Linux host with non-operator offline clients; no human or dedicated target hardware acceptance.",
+    "Prepared receipts prove retention across operations and restart only. No cross-server replay, signature or proxy test in this batch.",
+    "Owned JVM SIGKILL is not physical power loss. Real same-server messages use differing run/session UUIDs and ticks.",
+    "No Node signing/mTLS, etcd/cluster, long-run load, or latency benchmark rerun. Previous results are not transferred to this artifact.",
+    "Real settlement remains disabled. No push, tag, release, deployment or publication. External resources remain unavailable and full multi-phase objective remains incomplete."
+  ]
+}

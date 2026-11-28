@@ -12,7 +12,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -40,7 +39,7 @@ final class ProtocolInboxMenu implements Listener {
             InboxHolder holder = new InboxHolder(player.getUniqueId());
             Inventory inventory = Bukkit.createInventory(holder, SIZE, Component.text("协议收件箱"));
             holder.inventory = inventory;
-            inventory.setContents(render(holder, store.load(player)));
+            render(holder, store.load(player), 0);
             player.openInventory(inventory);
         } catch (IllegalArgumentException | IllegalStateException failure) {
             player.sendMessage(Component.text("收件箱暂不可用，请联系管理员检查存档；已保存的去重回执不能清除。"));
@@ -48,11 +47,10 @@ final class ProtocolInboxMenu implements Listener {
     }
 
     void clear(Player player) {
-        store.clear(player);
+        ProtocolInboxCheckpoint checkpoint = store.clear(player);
         Inventory inventory = player.getOpenInventory().getTopInventory();
         if (inventory.getHolder() instanceof InboxHolder holder && holder.playerId.equals(player.getUniqueId())) {
-            holder.page = 0;
-            inventory.setContents(render(holder, store.load(player)));
+            render(holder, checkpoint, 0);
         }
         player.sendMessage(Component.text("协议收件箱已清空。"));
     }
@@ -73,25 +71,26 @@ final class ProtocolInboxMenu implements Listener {
             return;
         }
         int slot = event.getRawSlot();
+        if (slot < 0 || slot >= SIZE) return;
+        if (slot == CLOSE_SLOT) {
+            player.closeInventory();
+            return;
+        }
+        if (slot != PREVIOUS_SLOT && slot != NEXT_SLOT && slot != CLEAR_SLOT
+                && (slot >= MESSAGE_SLOTS || slot >= holder.visibleEntries.size())) return;
         try {
-            if (slot == CLOSE_SLOT) {
-                player.closeInventory();
-            } else if (slot == PREVIOUS_SLOT) {
-                holder.page = Math.max(0, holder.page - 1);
-            } else if (slot == NEXT_SLOT) {
-                holder.page++;
+            if (slot == PREVIOUS_SLOT || slot == NEXT_SLOT) {
+                // Only publish the requested page after loading and rendering succeed.
+                ProtocolInboxCheckpoint checkpoint = store.load(player);
+                render(holder, checkpoint, holder.page + (slot == NEXT_SLOT ? 1 : -1));
             } else if (slot == CLEAR_SLOT) {
-                store.clear(player);
-                holder.page = 0;
-                player.sendMessage(Component.text("协议收件箱已清空。"));
-            } else if (slot >= 0 && slot < MESSAGE_SLOTS && slot < holder.visibleEntries.size()) {
-                ProtocolInboxEntry selected = holder.visibleEntries.get(slot);
-                ProtocolInboxCheckpoint checkpoint = store.load(player).remove(selected);
-                store.save(player, checkpoint);
+                clear(player);
+            } else {
+                ProtocolInboxCheckpoint checkpoint = store.remove(player, holder.visibleEntries.get(slot));
+                render(holder, checkpoint, holder.page);
             }
-            inventory.setContents(render(holder, store.load(player)));
         } catch (IllegalArgumentException | IllegalStateException failure) {
-            player.sendMessage(Component.text("收件箱操作未保存：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("收件箱操作未完成：", failure)));
         }
     }
 
@@ -100,30 +99,32 @@ final class ProtocolInboxMenu implements Listener {
         if (event.getView().getTopInventory().getHolder() instanceof InboxHolder) event.setCancelled(true);
     }
 
-    private ItemStack[] render(InboxHolder holder, ProtocolInboxCheckpoint checkpoint) {
+    private void render(InboxHolder holder, ProtocolInboxCheckpoint checkpoint, int requestedPage) {
         ItemStack[] contents = new ItemStack[SIZE];
         int pageCount = Math.max(1, (checkpoint.entries().size() + MESSAGE_SLOTS - 1) / MESSAGE_SLOTS);
-        holder.page = Math.min(holder.page, pageCount - 1);
-        int first = holder.page * MESSAGE_SLOTS;
+        int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
+        int first = page * MESSAGE_SLOTS;
         int last = Math.min(checkpoint.entries().size(), first + MESSAGE_SLOTS);
-        holder.visibleEntries = checkpoint.entries().subList(first, last);
+        List<ProtocolInboxEntry> visibleEntries = checkpoint.entries().subList(first, last);
         for (int slot = 0; slot < MESSAGE_SLOTS; slot++) {
-            if (slot >= holder.visibleEntries.size()) {
+            if (slot >= visibleEntries.size()) {
                 contents[slot] = item(Material.GRAY_STAINED_GLASS_PANE, "", List.of());
                 continue;
             }
-            ProtocolInboxEntry entry = holder.visibleEntries.get(slot);
+            ProtocolInboxEntry entry = visibleEntries.get(slot);
             contents[slot] = item(Material.PAPER, "来自 " + entry.senderName(), List.of(
                     entry.message().protocolId(), "逻辑步 " + entry.message().sentAt(),
                     "载荷 " + entry.message().payload(), "点击删除"));
         }
         contents[PREVIOUS_SLOT] = item(Material.ARROW, "上一页", List.of());
         contents[CLEAR_SLOT] = item(Material.BARRIER, "清空收件箱", List.of("删除全部 " + checkpoint.entries().size() + " 条消息"));
-        contents[PAGE_SLOT] = item(Material.COMPASS, "第 " + (holder.page + 1) + " / " + pageCount + " 页",
+        contents[PAGE_SLOT] = item(Material.COMPASS, "第 " + (page + 1) + " / " + pageCount + " 页",
                 List.of("消息 " + checkpoint.entries().size() + " / " + ProtocolInboxCheckpoint.MAX_MESSAGES));
         contents[CLOSE_SLOT] = item(Material.OAK_DOOR, "关闭", List.of());
         contents[NEXT_SLOT] = item(Material.ARROW, "下一页", List.of());
-        return contents;
+        holder.inventory.setContents(contents);
+        holder.page = page;
+        holder.visibleEntries = visibleEntries;
     }
 
     private static ItemStack item(Material material, String title, List<String> lore) {
@@ -139,7 +140,7 @@ final class ProtocolInboxMenu implements Listener {
         private final UUID playerId;
         private Inventory inventory;
         private int page;
-        private List<ProtocolInboxEntry> visibleEntries = new ArrayList<>();
+        private List<ProtocolInboxEntry> visibleEntries = List.of();
 
         private InboxHolder(UUID playerId) { this.playerId = playerId; }
 

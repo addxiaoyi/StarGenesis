@@ -2,7 +2,19 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的竞技编辑交互批次
+## 当前已完成的收件箱交互批次
+
+工作目录 `.work/protocol-inbox-interactions-20261128`，基线 `ee78b86`。生产源码仅 `ProtocolInboxMenu`、`ProtocolInboxStore`：翻页在读取/绘制成功后发布页码和消息列表；关闭、空白、说明、背包及窗口外点击不读盘。删除和清空读取最新状态，只在内容变化时保存，返回确认的检查点供界面使用，去掉后续重复读取。删除仍按消息身份，保留新到消息；旧条目已消失时只刷新。空清理继续校验当前存档，首次 PDC 导入规则未变；去重回执始终保留。异常提示不再断言“未保存”，不确定提交沿用原有存储暂停消息。
+
+首轮旧 Java 21 Paper 完成 46 项检查，出现两项客户端光标误报：Mineflayer 未消费服务器的 carried-item / set_cursor_item 更新。原脚本保存为 `baseline-script.mjs`；补齐被动接收后，在新目录用未修改的旧 JAR 与最终脚本复核，两项误报消失，15 项产品回归仍失败。两份完整旧结果均保留，各一次自有 SIGKILL、一次正常退出。不得把客户端误报计作产品缺陷。
+
+新 Java 21/25 全仓各 1,252、Python 32、边界和语法通过。新增 `protocol_inbox_interactions_smoke.mjs` 在 Java 21 Paper/Folia 各首次通过 46 项：20 次无变更操作观测，含拒读时不活跃格/关闭、拒写时空清理及过期删除；两次翻页读取失败和六次删除/清空读写失败可直接重试。新消息合并、末页收缩、损坏检查点拒绝、失败清空后的崩溃恢复均通过。每端两名非 OP 离线客户端、一次自有 JVM SIGKILL、一次正常退出。
+
+分页用 100/46 条确定性消息，三个固定回执和外部删除/内部损坏均为明确夹具；每次运行另有四条真实命令消息 9001–9004，经生产队列和文件保存。回执只证明保留，不证明新跨服验签/重放。独立审计解码 100 份玩家记录、6,196 个消息实例、288 个回执实例，其中八份内部 magic 故意损坏而外部校验和有效。16 份存档跨 Paper/Folia 字节相同；真实消息分别保留各运行的 tick 和 session UUID。只读拒绝用 chmod，相关比较排除 chmod 自身改变的 ctime，其余无变更操作比较完整文件元数据。
+
+最新构件为 `.work/protocol-inbox-interactions-20261128/java21|java25/plugin.jar`，Java 21 SHA-256 `603480724bb5c26f7b0b9f23eb363f03b7c8cc7e273cf4ad884ac0d64a55273b`，Java 25 `07bec93c64aaed5c03da09a5825f6710920b9936b92e9d5e2779285f5580470b`。JAR 仅上述两类及 holder 不同，holder 改为 `List.of()` 初始空列表。180 份载荷已在 cwd `/` 通过便携审计，17 个记录进程退出，构建与实服均结束，不重跑。复核：`python3 -B docs/evidence/p4/protocol-inbox-interactions-20261128/audit_evidence.py docs/evidence/p4/protocol-inbox-interactions-20261128`；摘要见[收件箱交互证据](evidence/p4/protocol-inbox-interactions-20261128.json)。没有耗时/分配、签名/mTLS、跨服/集群或长测；真实结算关闭，用户暂无外部资源，全部阶段仍未完成。
+
+## 已完成的前一竞技编辑交互批次
 
 工作目录 `.work/arena-editor-interactions-20261128`，基线 `b555c23`。生产源码仅 `ArenaRulesetMenu`：空白/说明/空撤销、当前格式、越界格和同位置出生位走只读路径；不改变草稿的阈值操作保留预览和历史且不写存档。实际变更保存独立候选后更新当前会话。提交审核先比较当前草稿、会话 saved 与玩家独立保存内容；完全相同可直接重试，否则仍须预览保存。保存成功而审核失败明确提示部分成功；最新 ACL 和审核提交的验证继续执行，正式发布仍需签名审核。
 

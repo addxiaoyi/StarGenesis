@@ -29,8 +29,18 @@ final class ProtocolInboxStore {
                 ProtocolInboxCheckpointCodec.encode(checkpoint));
     }
 
-    void clear(Player player) {
-        save(player, load(player).clearMessages());
+    ProtocolInboxCheckpoint clear(Player player) {
+        ProtocolInboxCheckpoint current = load(player);
+        ProtocolInboxCheckpoint updated = current.clearMessages();
+        if (!updated.equals(current)) save(player, updated);
+        return updated;
+    }
+
+    ProtocolInboxCheckpoint remove(Player player, ProtocolInboxEntry selected) {
+        ProtocolInboxCheckpoint current = load(player);
+        ProtocolInboxCheckpoint updated = current.remove(selected);
+        if (!updated.equals(current)) save(player, updated);
+        return updated;
     }
 
     boolean appendRelay(Player player, ProtocolInboxEntry entry, UUID messageId,
