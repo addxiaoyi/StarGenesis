@@ -34,6 +34,7 @@ final class SettlementExecutionFixture implements AutoCloseable {
     final List<String> messages = new CopyOnWriteArrayList<>();
     final List<RegisteredServiceProvider<IdempotentSettlementPort>> ports = new CopyOnWriteArrayList<>();
     final List<RegisteredServiceProvider<SettlementExecutionPolicy>> policies = new CopyOnWriteArrayList<>();
+    final List<RegisteredServiceProvider<SettlementBindingMigrationPolicy>> migrationPolicies = new CopyOnWriteArrayList<>();
     final ConcurrentMap<UUID, Player> onlinePlayers = new ConcurrentHashMap<>();
     final Map<String, SettlementOperation> applied = new ConcurrentHashMap<>();
     final BlockingQueue<Runnable> checks = new LinkedBlockingQueue<>();
@@ -41,7 +42,7 @@ final class SettlementExecutionFixture implements AutoCloseable {
             grants = new AtomicInteger(), verifies = new AtomicInteger(), commits = new AtomicInteger();
     final AtomicLong nanoClock = new AtomicLong(), tick = new AtomicLong(10);
     volatile boolean enabled = true, providerEnabled = true, policyEnabled = true, allowed = true, online = true,
-            retireScheduler, manualScheduler, duplicateCallbacks, verify = true, inspectAllowed, failReplace;
+            retireScheduler, manualScheduler, duplicateCallbacks, verify = true, inspectAllowed, failReplace, migrationAllowed;
     volatile Runnable onQuery = () -> { }, onApply = () -> { }, onDescriptor = () -> { }, onGrant = () -> { },
             onVerify = () -> { }, onTick = () -> { }, onCommit = () -> { }, onLock = () -> { },
             onPermission = () -> { }, onSend = () -> { };
@@ -77,6 +78,7 @@ final class SettlementExecutionFixture implements AutoCloseable {
         });
         var services = proxy(ServicesManager.class, (method, args) -> {
             assertEquals("getRegistrations", method); offRegion(); lookups.incrementAndGet();
+            if (args[0] == SettlementBindingMigrationPolicy.class) return List.copyOf(migrationPolicies);
             if (args[0] == IdempotentSettlementPort.class) return List.copyOf(ports);
             assertEquals(SettlementExecutionPolicy.class, args[0]); return List.copyOf(policies);
         });
@@ -180,6 +182,9 @@ final class SettlementExecutionFixture implements AutoCloseable {
                 case "hasPermission" -> {
                     if (SettlementDiagnosticsController.PERMISSION.equals(args[0])) yield inspectAllowed;
                     if (SettlementReviewController.PERMISSION.equals(args[0])) yield false;
+                    if (SettlementMigrationController.PERMISSION.equals(args[0])) {
+                        boolean before = migrationAllowed; onPermission.run(); yield before;
+                    }
                     assertEquals(SettlementExecutionController.PERMISSION, args[0]);
                     boolean before = allowed; onPermission.run(); yield before;
                 }

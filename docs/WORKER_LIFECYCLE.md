@@ -50,3 +50,5 @@ python scripts/test_worker_directory_lock.py --java-home /path/to/jdk --plugin-j
 2026-11-27无线worker批次在Java21/25各通过738项测试，包含满队列最终槽、忽略中断、最终保存失败和取消的新增回归。Paper三次启动均正常关闭，五个目录锁逐一重新取得，三个自动客户端验证归档和硬断线重连。Folia服务端正常启停，但客户端原生内存分配失败，未完成玩家流程；后续内存准入未满足。原始结果见`evidence/p4/radio-worker/summary.json`，不能将旧四锁或本批Paper结果作为新工件Folia流程通过的证据。
 
 P9默认关闭的执行worker另持有 `settlements/.execution/.worker.lock`，与根目录复核及 `.diagnostics` 诊断worker并存，共用根仓库的saga排他锁。统一控制器依次关闭执行、复核、诊断，后续启动失败清理已打开实例；运行调用未退出不释放执行lease。启动期限、权限调度、取消和真实提交边界见 `SETTLEMENT_EXECUTION_COMMANDS.md`。
+
+P9默认关闭的迁移worker另持有 `settlements/.migration/.worker.lock`，与执行、复核、诊断worker并存；完整迁移在共享saga锁下进行。统一控制器支持四worker失败清理，关闭顺序为迁移、执行、复核、诊断。不可中断策略仍保持lease至实际退出，原子提交中取消返回真实结果。见 `SETTLEMENT_MIGRATION_COMMANDS.md`。

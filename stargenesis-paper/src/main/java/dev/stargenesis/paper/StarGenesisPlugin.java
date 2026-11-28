@@ -22,6 +22,7 @@ import dev.stargenesis.paper.settlement.SettlementDiagnosticsController;
 import dev.stargenesis.paper.settlement.SettlementReviewController;
 import dev.stargenesis.paper.settlement.SettlementController;
 import dev.stargenesis.paper.settlement.SettlementExecutionController;
+import dev.stargenesis.paper.settlement.SettlementMigrationController;
 import dev.stargenesis.integrations.CapabilityRegistry;
 import dev.stargenesis.integrations.ModelCatalog;
 import dev.stargenesis.integrations.EntityProjection;
@@ -75,6 +76,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
             saveDefaultConfig();
             if (getConfig().getInt("config-version", -1) != 1) throw new IllegalArgumentException("Unsupported config-version; migrate explicitly");
             var executionSettings = SettlementExecutionController.Settings.from(getConfig());
+            var migrationSettings = SettlementMigrationController.Settings.from(getConfig());
             var reviewSettings = SettlementReviewController.Settings.from(getConfig());
             budget = new SimulationBudget(getConfig().getInt("simulation.nodes-per-agent-step"), getConfig().getInt("simulation.max-agents"),
                     getConfig().getInt("simulation.path-requests-per-step"), getConfig().getLong("simulation.max-steps"),
@@ -104,7 +106,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
                     getDataFolder().toPath().resolve("arena-matches"));
             designImports = DesignImportController.open(this, getDataFolder().toPath());
             publisherTrust = PublisherTrustController.open(this, getDataFolder().toPath());
-            settlements = SettlementController.open(this, getDataFolder().toPath().resolve("settlements"), reviewSettings, executionSettings);
+            settlements = SettlementController.open(this, getDataFolder().toPath().resolve("settlements"), reviewSettings, executionSettings, migrationSettings);
             radio = new RadioController(this, budget.messagesPerStep());
             getLogger().info("Virtual radio protocol pinned | " + RadioProtocol.ID.value() + " | hash="
                     + RadioProtocol.protocol().metadata().hash());
@@ -198,7 +200,8 @@ public final class StarGenesisPlugin extends JavaPlugin {
                 return options.stream().filter(s -> s.startsWith(prefix))
                         .filter(s -> !s.equals("settlement") || sender.hasPermission(SettlementDiagnosticsController.PERMISSION)
                                 || sender instanceof Player && (sender.hasPermission(SettlementReviewController.PERMISSION)
-                                || sender.hasPermission(SettlementExecutionController.PERMISSION))).toList();
+                                || sender.hasPermission(SettlementExecutionController.PERMISSION)
+                                || sender.hasPermission(SettlementMigrationController.PERMISSION))).toList();
             });
             getLogger().info("StarGenesis ready | P0 accepted | P1/P3 simulations available, player acceptance pending | api=1 | engine="
                     + SimulationWorld.ENGINE_VERSION + " | P3 typed program workspace=available | P4 virtual radio=available | P5 ecology=available | P6 factory=available | P7 arena UGC=available | P8 territory match=available | P9 durable saga contract=available, execution=" + (settlements.executionEnabled() ? "configured" : "disabled") + " | settlement diagnostics=available | P10 signed design import=available | real-settlement=" + (settlements.executionEnabled() ? "configured" : "disabled") + " | lab=" + labs.availabilityReason());
@@ -346,6 +349,8 @@ public final class StarGenesisPlugin extends JavaPlugin {
             sender.sendMessage("/genesis recipe status | list <appliance> <family> [page] | inspect <appliance> <family> <namespace:id> - recipe metadata");
             if (sender.hasPermission(SettlementDiagnosticsController.PERMISSION))
                 sender.sendMessage("/genesis settlement status | inspect <saga-uuid> | reviews <saga-uuid> [page] | review <saga-uuid> <review-uuid> | migration <saga-uuid> - saved evidence");
+            if (sender instanceof Player && sender.hasPermission(SettlementMigrationController.PERMISSION))
+                sender.sendMessage("/genesis settlement migration-status | migrate <saga-uuid> <migration-uuid> <revision> <source-sha256> <credits-authority> <credits-history> <item-authority> <item-history> <case> | migrate-result <receipt-uuid> | migrate-cancel <receipt-uuid>");
             if (sender instanceof Player && sender.hasPermission(SettlementExecutionController.PERMISSION))
                 sender.sendMessage("/genesis settlement execution-status | begin <saga-uuid> <seller-uuid> <credits> <item-id> <count> <expires-at> | advance <saga-uuid> <revision> | execute-result <receipt-uuid> | execute-cancel <receipt-uuid>");
             if (sender instanceof Player && sender.hasPermission(SettlementReviewController.PERMISSION))

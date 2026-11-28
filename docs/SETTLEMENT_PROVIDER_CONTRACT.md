@@ -45,7 +45,7 @@ Capability的两个布尔值和evidenceId只是adapter声明，不能替代上�
 
 ## 显式旧档绑定迁移 API
 
-`SettlementBindingMigrationCoordinator`提供代码级迁移协议。它要求单独注入`SettlementBindingMigrationAuthorizer`，没有默认实现、玩家权限映射、Bukkit服务自动发现、配置开关或迁移命令。现有复核权限和交易permit不能直接当作迁移授权。部署策略必须认证外部证据，把指定旧文件中的完整交易与两种资产的原始权威、仍保留的幂等历史逐一关联；当前provider的声明、操作者填写的字符串或测试替身的授权均不能替代这项证明。本批只实现协议和存储机制，真实可信迁移策略仍待接入。
+`SettlementBindingMigrationCoordinator`提供代码级迁移协议。它要求单独注入`SettlementBindingMigrationAuthorizer`，没有默认实现、玩家权限映射、Bukkit服务自动发现、配置开关或迁移命令。现有复核权限和交易permit不能直接当作迁移授权。部署策略必须认证外部证据，把指定旧文件中的完整交易与两种资产的原始权威、仍保留的幂等历史逐一关联；当前provider的声明、操作者填写的字符串或测试替身的授权均不能替代这项证明。协议和存储机制已有默认关闭的 [迁移命令主机](SETTLEMENT_MIGRATION_COMMANDS.md)，真实可信迁移策略仍待接入。
 
 调用方先用`repository.bindingMigrationSource(sagaId)`读取经过现有完整性校验的未绑定v1/v2文件。返回的不可变source包含文件格式版本、完整saga、完整复核历史，以及对同一次有界读取所得原始字节计算的SHA-256；空白变化也会改变此哈希。随后显式构造`SettlementBindingMigrationRequest`，固定migration UUID、saga UUID、独立审核员UUID、预期revision、原始文件哈希、credits/item的四个权威/历史标识和1–256字符case reference。交易参与者不能审核，已绑定的v3/v4文件不能再次认领绑定。
 
@@ -104,7 +104,7 @@ Paper已提供`PlayerSettlementReviewAuthorizer`作为玩家权限策略组件�
 
 每条记录保留前后完整snapshot、审核请求/授权、provider capability evidence、逻辑tick、之前确认的操作与三项新查询结果。新绑定交易的状态、原始绑定与有序记录写入同一个schema-v3 envelope，一次原子替换发布；旧schema-v2复核文件保持读兼容及未绑定身份。后续普通退款恢复必须保留记录。最多16条复核且总文件仍限64 KiB，合法旧permit较大时可能更早达到字节上限，失败不截断历史。相同review ID/相同请求重试重新检查审核权限，然后返回原记录，不重复查询或改写；复用ID修改请求或过期revision拒绝。
 
-记录中的provider evidence是adapter的能力声明，审核授权证据由部署策略提供；它们都不是provider签署的逐笔收据，也不独立证明真实资产变化。磁盘历史进行结构、身份、状态和顺序校验，不是对恶意文件重写的数字签名证明。生产启用仍需要实际provider审计、审核权限接入、操作入口及运营流程验收。
+记录中的provider evidence是adapter的能力声明，审核授权证据由部署策略提供；它们都不是provider签署的逐笔收据，也不独立证明真实资产变化。磁盘历史进行结构、身份、状态和顺序校验，不是对恶意文件重写的数字签名证明。执行/迁移主机已提供默认关闭入口，生产启用仍需要实际provider审计、独立授权策略接入及运营流程验收。
 
 ## 已保存记录的诊断命令
 

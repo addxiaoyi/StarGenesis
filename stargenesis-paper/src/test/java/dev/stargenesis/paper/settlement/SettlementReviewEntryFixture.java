@@ -123,6 +123,7 @@ final class SettlementReviewEntryFixture implements AutoCloseable {
                 case "hasPermission" -> {
                     if (SettlementDiagnosticsController.PERMISSION.equals(args[0])) yield inspectAllowed;
                     if (SettlementExecutionController.PERMISSION.equals(args[0])) yield false;
+                    if (SettlementMigrationController.PERMISSION.equals(args[0])) yield false;
                     assertEquals(SettlementReviewController.PERMISSION, args[0]);
                     boolean before = allowed; onPermission.run(); yield before;
                 }

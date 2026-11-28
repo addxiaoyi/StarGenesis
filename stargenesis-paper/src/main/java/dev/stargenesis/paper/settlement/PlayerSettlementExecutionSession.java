@@ -15,11 +15,17 @@ final class PlayerSettlementExecutionSession implements AutoCloseable {
     private final Server server;
     private final Player player;
     private final UUID actor;
+    private final String permission;
     private final AtomicBoolean closed = new AtomicBoolean();
 
     PlayerSettlementExecutionSession(Plugin plugin, Player player) {
+        this(plugin, player, PERMISSION);
+    }
+
+    PlayerSettlementExecutionSession(Plugin plugin, Player player, String permission) {
         this.plugin = Objects.requireNonNull(plugin);
         this.player = Objects.requireNonNull(player);
+        this.permission = Objects.requireNonNull(permission);
         server = Objects.requireNonNull(plugin.getServer());
         requireContext();
         actor = Objects.requireNonNull(player.getUniqueId());
@@ -31,7 +37,7 @@ final class PlayerSettlementExecutionSession implements AutoCloseable {
     void requireAccess() {
         requireContext();
         requireSession();
-        if (!player.hasPermission(PERMISSION)) throw new SecurityException("Settlement execution permission denied");
+        if (!player.hasPermission(permission)) throw new SecurityException("Settlement command permission denied");
         requireContext();
         requireSession();
     }
