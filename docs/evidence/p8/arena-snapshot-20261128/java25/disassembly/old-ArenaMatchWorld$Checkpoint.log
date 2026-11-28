@@ -1,0 +1,92 @@
+Compiled from "ArenaMatchWorld.java"
+public final class dev.stargenesis.sim.ArenaMatchWorld$Checkpoint extends java.lang.Record {
+  private final long tick;
+
+  private final java.util.Map<java.lang.String, dev.stargenesis.design.ArenaRuleset$Cell> positions;
+
+  private final java.util.Map<java.lang.String, java.lang.Long> teamPoints;
+
+  private final java.lang.String stateHash;
+
+  public dev.stargenesis.sim.ArenaMatchWorld$Checkpoint(long, java.util.Map<java.lang.String, dev.stargenesis.design.ArenaRuleset$Cell>, java.util.Map<java.lang.String, java.lang.Long>, java.lang.String);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Record."<init>":()V
+       4: lload_1
+       5: lconst_0
+       6: lcmp
+       7: iflt          25
+      10: aload         5
+      12: ifnull        25
+      15: aload         5
+      17: ldc           #7                  // String [0-9a-f]{64}
+      19: invokevirtual #9                  // Method java/lang/String.matches:(Ljava/lang/String;)Z
+      22: ifne          35
+      25: new           #15                 // class java/lang/IllegalArgumentException
+      28: dup
+      29: ldc           #17                 // String Invalid arena checkpoint
+      31: invokespecial #19                 // Method java/lang/IllegalArgumentException."<init>":(Ljava/lang/String;)V
+      34: athrow
+      35: aload_3
+      36: invokestatic  #22                 // InterfaceMethod java/util/Map.copyOf:(Ljava/util/Map;)Ljava/util/Map;
+      39: astore_3
+      40: aload         4
+      42: invokestatic  #22                 // InterfaceMethod java/util/Map.copyOf:(Ljava/util/Map;)Ljava/util/Map;
+      45: astore        4
+      47: aload_0
+      48: lload_1
+      49: putfield      #28                 // Field tick:J
+      52: aload_0
+      53: aload_3
+      54: putfield      #34                 // Field positions:Ljava/util/Map;
+      57: aload_0
+      58: aload         4
+      60: putfield      #38                 // Field teamPoints:Ljava/util/Map;
+      63: aload_0
+      64: aload         5
+      66: putfield      #41                 // Field stateHash:Ljava/lang/String;
+      69: return
+
+  public final java.lang.String toString();
+    Code:
+       0: aload_0
+       1: invokedynamic #45,  0             // InvokeDynamic #0:toString:(Ldev/stargenesis/sim/ArenaMatchWorld$Checkpoint;)Ljava/lang/String;
+       6: areturn
+
+  public final int hashCode();
+    Code:
+       0: aload_0
+       1: invokedynamic #49,  0             // InvokeDynamic #0:hashCode:(Ldev/stargenesis/sim/ArenaMatchWorld$Checkpoint;)I
+       6: ireturn
+
+  public final boolean equals(java.lang.Object);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokedynamic #53,  0             // InvokeDynamic #0:equals:(Ldev/stargenesis/sim/ArenaMatchWorld$Checkpoint;Ljava/lang/Object;)Z
+       7: ireturn
+
+  public long tick();
+    Code:
+       0: aload_0
+       1: getfield      #28                 // Field tick:J
+       4: lreturn
+
+  public java.util.Map<java.lang.String, dev.stargenesis.design.ArenaRuleset$Cell> positions();
+    Code:
+       0: aload_0
+       1: getfield      #34                 // Field positions:Ljava/util/Map;
+       4: areturn
+
+  public java.util.Map<java.lang.String, java.lang.Long> teamPoints();
+    Code:
+       0: aload_0
+       1: getfield      #38                 // Field teamPoints:Ljava/util/Map;
+       4: areturn
+
+  public java.lang.String stateHash();
+    Code:
+       0: aload_0
+       1: getfield      #41                 // Field stateHash:Ljava/lang/String;
+       4: areturn
+}

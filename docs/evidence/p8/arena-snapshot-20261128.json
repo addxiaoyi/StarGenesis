@@ -1,0 +1,1947 @@
+{
+  "phase": "P8 immutable arena snapshots and independent room candidates",
+  "created_utc": "2026-11-28T10:33:52.261668+00:00",
+  "base_commit": "dc4bca43f826399da9dea5880d0f1cf08aa8b4dd",
+  "new_java_tests": 8,
+  "focused_tests": 36,
+  "builds": {
+    "java21": {
+      "junit": {
+        "tests": 1230,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 120
+      },
+      "plugin_sha256": "0ef643c907307975d0313063cc5806f0d7ebd3b24772f72349a804499d1c42e7"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1230,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 120
+      },
+      "plugin_sha256": "c6f0d244b792471ac1ccb3b3688591982532e396902e237c75279fa866561800"
+    }
+  },
+  "python_tests": 32,
+  "module_boundaries": "passed",
+  "runtime": [
+    {
+      "kind": "paper",
+      "checks": 43,
+      "lifecycles": 4
+    },
+    {
+      "kind": "folia",
+      "checks": 43,
+      "lifecycles": 4
+    }
+  ],
+  "jar_comparison": {
+    "java21": {
+      "previous_sha256": "870ed55ebd43bd1e3a5d1475ac97762be97d5a96283cc1a3475045bb8402aa21",
+      "current_sha256": "0ef643c907307975d0313063cc5806f0d7ebd3b24772f72349a804499d1c42e7",
+      "changed_entries": [
+        "dev/stargenesis/sim/ArenaMatchWorld$Action.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$Checkpoint.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$ObjectiveState.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$Outcome.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$Snapshot.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$StepResult.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$TeamScore.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$Unit.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$UnitState.class",
+        "dev/stargenesis/sim/ArenaMatchWorld.class"
+      ],
+      "nested_disassemblies_identical": 9
+    },
+    "java25": {
+      "previous_sha256": "1ce51b1a2974ea6f7f72ce7459ba50fb85dd82c2e67a188d778a7627c3a8c11e",
+      "current_sha256": "c6f0d244b792471ac1ccb3b3688591982532e396902e237c75279fa866561800",
+      "changed_entries": [
+        "dev/stargenesis/sim/ArenaMatchWorld$Action.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$Checkpoint.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$ObjectiveState.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$Outcome.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$Snapshot.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$StepResult.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$TeamScore.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$Unit.class",
+        "dev/stargenesis/sim/ArenaMatchWorld$UnitState.class",
+        "dev/stargenesis/sim/ArenaMatchWorld.class"
+      ],
+      "nested_disassemblies_identical": 9
+    }
+  },
+  "independent_review": {
+    "passed": true,
+    "independently_rehashed_checkpoints": 78,
+    "checked_views": 36,
+    "runtime": {
+      "paper": {
+        "checkpoints": 6,
+        "checks": 43,
+        "final_tick": 2,
+        "final_revision": 13,
+        "timeout_failures": 3
+      },
+      "folia": {
+        "checkpoints": 6,
+        "checks": 43,
+        "final_tick": 2,
+        "final_revision": 13,
+        "timeout_failures": 3
+      }
+    }
+  },
+  "measurements": {
+    "method": "3 independent JVMs per fixture/operation/artifact; alternating old/new order; snapshot 30000 warmups + 5x10000, others 1500 + 5x500; median of round means; room copy and checkpoint construction included for copy/pending/timeout; shared host, no disk/network/server acceptance",
+    "results": {
+      "starter-snapshot": {
+        "old": {
+          "ns_per_operation": 3113.244,
+          "bytes_per_operation": 6528.093
+        },
+        "new": {
+          "ns_per_operation": 24.061,
+          "bytes_per_operation": 0.0
+        }
+      },
+      "starter-copy": {
+        "old": {
+          "ns_per_operation": 22989.656,
+          "bytes_per_operation": 23616.0
+        },
+        "new": {
+          "ns_per_operation": 9377.502,
+          "bytes_per_operation": 10232.0
+        }
+      },
+      "starter-pending": {
+        "old": {
+          "ns_per_operation": 28993.302,
+          "bytes_per_operation": 30800.0
+        },
+        "new": {
+          "ns_per_operation": 9714.976,
+          "bytes_per_operation": 10728.0
+        }
+      },
+      "starter-timeout": {
+        "old": {
+          "ns_per_operation": 35634.892,
+          "bytes_per_operation": 40808.0
+        },
+        "new": {
+          "ns_per_operation": 21027.002,
+          "bytes_per_operation": 20752.0
+        }
+      },
+      "dense-snapshot": {
+        "old": {
+          "ns_per_operation": 23487.833,
+          "bytes_per_operation": 35200.0
+        },
+        "new": {
+          "ns_per_operation": 22.099,
+          "bytes_per_operation": 0.0
+        }
+      },
+      "dense-copy": {
+        "old": {
+          "ns_per_operation": 80764.886,
+          "bytes_per_operation": 103789.696
+        },
+        "new": {
+          "ns_per_operation": 28150.996,
+          "bytes_per_operation": 33965.824
+        }
+      },
+      "dense-pending": {
+        "old": {
+          "ns_per_operation": 95056.92,
+          "bytes_per_operation": 139328.304
+        },
+        "new": {
+          "ns_per_operation": 28164.082,
+          "bytes_per_operation": 34439.552
+        }
+      },
+      "dense-timeout": {
+        "old": {
+          "ns_per_operation": 142834.942,
+          "bytes_per_operation": 198016.304
+        },
+        "new": {
+          "ns_per_operation": 92283.158,
+          "bytes_per_operation": 94856.0
+        }
+      }
+    }
+  },
+  "changes": [
+    "Reuse a validated immutable arena snapshot until the world advances.",
+    "Room candidate copies can share the prior immutable view; advancing either world replaces only that world snapshot.",
+    "Retain owner/open checks, restore hash verification and commit-before-publish boundaries."
+  ],
+  "compatibility": "No checkpoint/wire/hash layout change. Only ArenaMatchWorld and nested class bytes differ; nine nested javap code/constant disassemblies match for each JDK.",
+  "limitations": [
+    "Shared-host microbenchmarks, not target-hardware or server acceptance. Room copy/checkpoint costs included for command operations; disk/network/scheduler costs excluded.",
+    "Four offline participants and a fifth observer on each Paper/Folia runtime; three owned JVM SIGKILLs and one normal exit each; no real-player or physical power-loss acceptance.",
+    "No new cross-server/etcd, full Node or long-duration matrix. No new baseline failure claimed: behavior is preserved and the change removes redundant computation.",
+    "Real settlement remains disabled and external phase gates remain open."
+  ],
+  "cleanup": {
+    "observed_pids": [
+      170337,
+      172233,
+      174801,
+      176746,
+      176754,
+      178266,
+      178302,
+      178367,
+      178413,
+      178463,
+      178491,
+      178572,
+      178595,
+      178615,
+      178639,
+      178664,
+      178721,
+      178776,
+      178827,
+      178886,
+      178908,
+      178933,
+      178958,
+      178984,
+      179009,
+      179350,
+      179403,
+      179426,
+      179450,
+      179473,
+      179492,
+      179516,
+      179535,
+      179558,
+      179583,
+      179607,
+      179683,
+      179712,
+      179735,
+      179761,
+      179785,
+      179809,
+      179838,
+      179872,
+      179891,
+      179918,
+      179937,
+      179961,
+      179983,
+      180004,
+      180027,
+      180081,
+      180102,
+      180279,
+      180343,
+      180383,
+      180407,
+      180495,
+      183698,
+      183725,
+      184772,
+      185228,
+      187234,
+      188023,
+      188048,
+      188966,
+      189314,
+      189957
+    ],
+    "all_observed_processes_exited": true
+  },
+  "files": [
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/archive.py",
+      "sha256": "b377580aa5ac68d5a85e80cf1d31aad4bfb4db6575aacbf0b725e3a9d157569a",
+      "bytes": 5979
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/audit_evidence.py",
+      "sha256": "7b9aed5a88ec0250ba8b9dfa6bb80a2db54b7a04053878b9ca43252972ed6623",
+      "bytes": 5566
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/auxiliary-commands.json",
+      "sha256": "5f0649f275488d12ce33f5f58c988729810709c10449f203578b2f8859a1eeee",
+      "bytes": 580
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-0-new.json",
+      "sha256": "9814e647316978aab8d637c9c4cbc9c399166af22dd684f2462f6cbeeba90c44",
+      "bytes": 486
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-0-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-0-old.json",
+      "sha256": "cf1c2813cddaad8a016f910d6a87d5e1cb8d010598757f5bca7bf71d8ea7bf38",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-0-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-1-new.json",
+      "sha256": "1dc32b471767b568b09876bba8dabca479772bdf601503d3a26197c5cc8681f0",
+      "bytes": 486
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-1-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-1-old.json",
+      "sha256": "8fb63f8ecb5c7a7a59fd0e0564c21c665e4498b022bd957aef1419b020ae4c03",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-1-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-2-new.json",
+      "sha256": "17b5fccd36a269b2ccda2bffd651cf890a13538300d7614d0cf6daa4ddc74a96",
+      "bytes": 486
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-2-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-2-old.json",
+      "sha256": "12b1fd07cdf6f6af274589b916daadbf8d2354f099b3371e680b57d0abd89e0b",
+      "bytes": 492
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-copy-2-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-0-new.json",
+      "sha256": "0baeb0f17514587286334ac3e4a7aafbcd37bdaabc88224bee96f03c69359e37",
+      "bytes": 489
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-0-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-0-old.json",
+      "sha256": "a7ed9665b3d44c4fed179b29ba817c5afffcc9efeaf209d33c356bb6ebda1a81",
+      "bytes": 495
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-0-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-1-new.json",
+      "sha256": "0376d94a39b0b471b821898170426416464585e2b994d0aca033d2601e873850",
+      "bytes": 489
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-1-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-1-old.json",
+      "sha256": "46352618ec7a2f729f2b74916a96d06fc776d39829ae5b7e288ee66cd047fd13",
+      "bytes": 497
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-1-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-2-new.json",
+      "sha256": "55b40d1b902b165b282181218b797d753f916492e85bdaa9c263f618e1012ce1",
+      "bytes": 489
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-2-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-2-old.json",
+      "sha256": "b43a6197a3245eb7e0250c18f3a6547dfa76f8860d2a935c6ed0a65aa77940a4",
+      "bytes": 495
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-pending-2-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-0-new.json",
+      "sha256": "94421e95eb50f1d416c435f972b38a5ebae0df634f8053e0ac4473521df505a1",
+      "bytes": 458
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-0-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-0-old.json",
+      "sha256": "765444458be2a2f97209f530f1e6292ccaa7805f100914e097cf2abf241c1813",
+      "bytes": 493
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-0-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-1-new.json",
+      "sha256": "a4a6bb3fabcf6939651a6b8b70c376f801618999dd0c8098c3fb8475209febac",
+      "bytes": 458
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-1-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-1-old.json",
+      "sha256": "ec434435f200214dbde4293d511757103b9ae90d7cf38e31327d4d4132440794",
+      "bytes": 493
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-1-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-2-new.json",
+      "sha256": "04e59204d098e7dd4a8c27b75a6c8ebd7929a97d4d54f843fc1f888536e7e60c",
+      "bytes": 458
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-2-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-2-old.json",
+      "sha256": "82126e7a700a7a89a47272cc1a4d3e45dbddfc14720cdccee3c55c2b060b1ef2",
+      "bytes": 493
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-snapshot-2-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-0-new.json",
+      "sha256": "c5cf05445c491e118e3d3d017a9be0e8f6c89ab3f9a382a0364b8e198472d3bb",
+      "bytes": 489
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-0-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-0-old.json",
+      "sha256": "4cd29b730cc456abdc72d61e3064be2683bbf929f9aa25e6a0528df4364d706f",
+      "bytes": 499
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-0-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-1-new.json",
+      "sha256": "6d3ca1b818415a1bf495ee32a3d2c0b30f744e408f8fc5539ed330831d8ea23e",
+      "bytes": 490
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-1-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-1-old.json",
+      "sha256": "125826a087bca5be2132a016bac122a42e299229a195e57e6666d00a1f18dc86",
+      "bytes": 499
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-1-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-2-new.json",
+      "sha256": "b38d0d80e29563f0c2e86a04754a42536ac19ce23c417c718f5672e4456ba066",
+      "bytes": 490
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-2-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-2-old.json",
+      "sha256": "bb81fa34ece3d1a99944927ce5ecffa4f003ca0c1ac23b7b3afe8b4861eba6e6",
+      "bytes": 499
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-dense-timeout-2-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-0-new.json",
+      "sha256": "47cb48f3f22d7597a9f9a7a08bd01a0c7b8c1cc2ebf3c57082769b8008116500",
+      "bytes": 484
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-0-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-0-old.json",
+      "sha256": "e60adbc494512dc84b8d332d4025ceacedce475bbc44abd554b52330e7592c9e",
+      "bytes": 488
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-0-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-1-new.json",
+      "sha256": "dc6f0f2b8880b1111988f8dfee5e14b8a0e875f5e57cf24a100ee57fee05c8a3",
+      "bytes": 485
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-1-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-1-old.json",
+      "sha256": "d7f260b718448b55c506c468af882a30d41704c213a1aa73393581c64b9d68bc",
+      "bytes": 488
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-1-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-2-new.json",
+      "sha256": "6fee00660f8389f7aab9a064fb57519763f87dcbca0fd47d67bba279283db6c7",
+      "bytes": 483
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-2-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-2-old.json",
+      "sha256": "c76c05e854a1580ec20effa02567c75ac0403df5d4a36b1b96fd29f97d442798",
+      "bytes": 488
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-copy-2-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-0-new.json",
+      "sha256": "3ae5336d19df5d58c1b7b9f9250f35e641050c8868e5de2078409ffd9127d80d",
+      "bytes": 486
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-0-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-0-old.json",
+      "sha256": "36b4f0329abac720dd1ab36712a3b3ee42077a57bfebaa7171fed2f68c743ff9",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-0-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-1-new.json",
+      "sha256": "3e5b7113b2f0c4d1a1628d807da4db8d31cd30ea8f05d8f00ce79998e26a89a0",
+      "bytes": 490
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-1-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-1-old.json",
+      "sha256": "a3914a586c6d3de078e3d265f30525ecfe2296da54601177f9100e3edc18bb9d",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-1-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-2-new.json",
+      "sha256": "73e511cf99e0708be5154f179ee9da85b1c7448ce8ec4aec1c2bb616c469d6b4",
+      "bytes": 487
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-2-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-2-old.json",
+      "sha256": "f810e0f1eba37882ba8769a0f40bbed728cb24f58b87ddd86681f7c54da3e064",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-pending-2-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-0-new.json",
+      "sha256": "3b60f3faa2f82e5e7c0b4521de7c04eb9fd458db3cf4e2fd19285d974e60b31b",
+      "bytes": 460
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-0-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-0-old.json",
+      "sha256": "914fdcf4b16211dbdee109e0e58659ba498a4523d75f35be6745c0221ff49125",
+      "bytes": 485
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-0-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-1-new.json",
+      "sha256": "8137f99d79d7bdf7cf16a7a913edd255b6fd0b7ba80669e5a70d5017baf96847",
+      "bytes": 460
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-1-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-1-old.json",
+      "sha256": "5216598011263fe0d4c45cd9aa7883f58f4d0786eea9ea456cb3b45e93dc9bd4",
+      "bytes": 485
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-1-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-2-new.json",
+      "sha256": "8ebb07afc0dd5c5c9cecad4dc54ec5c6fe43ea0282c0129da74ef7929ce41e36",
+      "bytes": 460
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-2-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-2-old.json",
+      "sha256": "ff599a2ef254ce1c633c3e62ef745216a426df29b51b7037246acb0030341978",
+      "bytes": 485
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-snapshot-2-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-0-new.json",
+      "sha256": "db6de2e10a195cd6579578bb18d0abbe2b2570a7035ac857beea08262abffbc1",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-0-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-0-old.json",
+      "sha256": "5519c1ad49b1f980447836b2478a683274540312f58f256aa2c6ead61f7c6578",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-0-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-1-new.json",
+      "sha256": "28a2f34bc73ef748867e56d265d888bfa9f25ec5c35d892bb419ec9384cb16f5",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-1-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-1-old.json",
+      "sha256": "fbde823d56e51b4b6a14fe366ad89864859269fcfabb31a7aad09168b51a32cb",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-1-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-2-new.json",
+      "sha256": "ed1cb60fe140e9b790c23b5b936570605467a87bc84e3ac1f17654900c112694",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-2-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-2-old.json",
+      "sha256": "d346163a1ad5b2ff648926e89a8e86f56f050e230cc287ee91b53b89438dc8e9",
+      "bytes": 491
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/bench-starter-timeout-2-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/boundaries.log",
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+      "bytes": 89
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/build-commands.json",
+      "sha256": "cd01fb0a059ffe5b77c7cf02a61008821a2966ba43e6960aa87f2f3cf6401440",
+      "bytes": 623
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/build.py",
+      "sha256": "2bc65179e1eda9da38c6dd384726654f87fae5b253d1c7afc31e15e145b3727f",
+      "bytes": 1721
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/compile.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/fixtures.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/fixtures.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/TEST-dev.stargenesis.paper.ArenaQueryViewTest.xml",
+      "sha256": "c9393a8943cb44a0cff3ceb967190c9784a72ebaf6dd51e05336d886b2c18fcd",
+      "bytes": 19025
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/TEST-dev.stargenesis.paper.ArenaReplicatedRoomTest.xml",
+      "sha256": "b4a1f17317d5eb1538bd798083ee43b34794d20901f3d2ff682fff32ed22c0f5",
+      "bytes": 17901
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/TEST-dev.stargenesis.paper.ArenaRoomSnapshotTest.xml",
+      "sha256": "0133c43521b18b8bad52d14d477389b73533a30bae76a2562fc9b973e56d8e37",
+      "bytes": 17731
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/TEST-dev.stargenesis.paper.ArenaRoomStoreTest.xml",
+      "sha256": "9a35b697fc1411305aeba34706e0bc60f2786073550bf1a309ca1176ae4c6ecf",
+      "bytes": 17689
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/TEST-dev.stargenesis.paper.ArenaRoomTest.xml",
+      "sha256": "f9f4c62f44d69f8193902c2792b1258a767d7f6f1073ce6bd26f9498f957fe51",
+      "bytes": 18271
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/TEST-dev.stargenesis.sim.ArenaMatchWorldTest.xml",
+      "sha256": "3dbf72109ab1825d1b1789bc498e4754aabac2939bb9557bdd3a13d4f129767f",
+      "bytes": 7752
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/TEST-dev.stargenesis.sim.ArenaSnapshotLifecycleTest.xml",
+      "sha256": "903a3c7028e725071f5d6c4e2c1d2a89c5e93c71b4dfd34a6e5f1a2557410788",
+      "bytes": 7821
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/command.json",
+      "sha256": "d6f71e7ed81a8ca2dc6e11978089f3a8c9b2e93ce3081fdacdf2d4c4d42ba5be",
+      "bytes": 526
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/dev.stargenesis.paper.ArenaQueryViewTest.log",
+      "sha256": "022e9b1b06b4b7d74eb5d7e24c1a739a493073b818552038c10b3ee7a5b321ae",
+      "bytes": 331
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/dev.stargenesis.paper.ArenaReplicatedRoomTest.log",
+      "sha256": "795b6c72a1323cd2af7d392924e4f8bfb7897fbd43fc08d19e18a45446f9aa32",
+      "bytes": 340
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/dev.stargenesis.paper.ArenaRoomSnapshotTest.log",
+      "sha256": "ba12d5c36aa549fbe0302d2a6716b9fa3c0d9bcc3ddcc755aef70e5e15f2d0a4",
+      "bytes": 336
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/dev.stargenesis.paper.ArenaRoomStoreTest.log",
+      "sha256": "153c6c913a5b069541f1a62f7d3f7a4db06d371604109d89f6716ee490559947",
+      "bytes": 330
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/dev.stargenesis.paper.ArenaRoomTest.log",
+      "sha256": "a54b371e12634716a9efc52136f089af3a9b2eed8f4418a6ee2a2929cdaefa0f",
+      "bytes": 320
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/dev.stargenesis.sim.ArenaMatchWorldTest.log",
+      "sha256": "c612a82175b0d8e4af3ea3bb33243a108976e4ea56bfe893c4fc4d1c591151ad",
+      "bytes": 328
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/dev.stargenesis.sim.ArenaSnapshotLifecycleTest.log",
+      "sha256": "bc802122596d16be37a9696cf773a9ecdcf93a7496716b78d31011343633298e",
+      "bytes": 342
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/focused/test.log",
+      "sha256": "335720cd9535cf300813549d50dcf733372ee02552dfc4459d3fc9e8931f205d",
+      "bytes": 10706
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/commands.log",
+      "sha256": "204eec4650b400a630fce07253ccf6cd7e162a646c9444f6edf6209a1c19087f",
+      "bytes": 15815
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/config.yml",
+      "sha256": "d21a9623c8f2e71e7b940deee2863f33de858634b105ccf8f50d6879186abe0c",
+      "bytes": 1347
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/final-directory.json",
+      "sha256": "e3a50eaac7821a821fba699218b0addb174bcd753c530cd933737282b0a6dd13",
+      "bytes": 19
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/result.json",
+      "sha256": "b26ca7883e39bd4c63bc313a1980d775229949163ea8f31abe3eae41014d5c16",
+      "bytes": 12956
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/room-checkpoints/before_partial_crash.match",
+      "sha256": "391a0b4f2b7ecb517c27c9ca36a06664b4a335d70037bfbb1b19eca267a97439",
+      "bytes": 382
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/room-checkpoints/before_timeout_fault.match",
+      "sha256": "ffcc47a532c177af100c7d66aed95171f80b8110b0e81d1d62ee1f7104fb91d4",
+      "bytes": 374
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/room-checkpoints/committed_turn.match",
+      "sha256": "30d40187c100620f666083f4e17163402bf7901b51b710c92fc330eaf1dbd839",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/room-checkpoints/lobby.match",
+      "sha256": "1eef379d35e10cacd151d90ad8dbb4a740638db49f4006849c9f7a6f3a99679d",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/room-checkpoints/recovered_after_timeout_fault.match",
+      "sha256": "10ad3f5b69556b774beece4964fa295110f6f465875a1a74825c6783afea933f",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/room-checkpoints/started.match",
+      "sha256": "5f70e4ce7006637a3c2dccc8c822b2735605c9f42076c0ce614906ca551e5940",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia/server.log",
+      "sha256": "a19df3d8711076eab14c476d295048b334d3f95dce68db3258c1ebf41de2138a",
+      "bytes": 48111
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia-runtime.json",
+      "sha256": "b26ca7883e39bd4c63bc313a1980d775229949163ea8f31abe3eae41014d5c16",
+      "bytes": 12956
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/folia-worker.log",
+      "sha256": "66896de77e5f3f5aa162b9fdbb1ac1a4c78d358221b6f462ba12e9c8cb5244d4",
+      "bytes": 322
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/independent-fixtures.json",
+      "sha256": "d65296aac64b048885410f051eb6783e495182b0fcd9230f8123870be02d8eb8",
+      "bytes": 105
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/independent-review.json",
+      "sha256": "c48e963cdb7425579bea5b8f0506d40ffad405baf2c35e5435220cb4262a3c05",
+      "bytes": 397
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/inputs/dense-active.match",
+      "sha256": "de2c62a119f41a3dbd493dd8eb2691a3a15783a69c873933d2bc8ce8d012260b",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/inputs/dense-lobby.match",
+      "sha256": "2688b65b423f44b185d2038d28d0534d809ade410e6ad0111304c045b9400a45",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/inputs/dense-terminal.match",
+      "sha256": "f77eec5b5f38a9f5861b66d39c0188245b87ea94d086adcfdae49555849c28ac",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/inputs/dense.json",
+      "sha256": "bb2fd47e0a9b5bfa48532498dc0926748dbf8a94f5508d66ae10e52fcba2ead5",
+      "bytes": 10017
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/inputs/starter-active.match",
+      "sha256": "195dbe331295926ca5f35a020b250bfe171b6f2d12410d6ab4b6d9772fd5cfae",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/inputs/starter-lobby.match",
+      "sha256": "73f7f06f157672f49c7eb4f3a0d979a86a139d6ac36e71068ffccfd860524be2",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/inputs/starter-terminal.match",
+      "sha256": "78a2086f4e0c2dc3c367d6af0e500af92d7e9ced06c94be2b1ffea84dbf6612e",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/inputs/starter.json",
+      "sha256": "2ff0950c410fccd7e0ecbfd28c7411f2b4185a497859700efc6c0e3e2c780022",
+      "bytes": 765
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/jar-comparison-initial-assumption.json",
+      "sha256": "e3753e71e0ba03f430dbd0b52dd99183567808e57f925b9401f25c8339dce433",
+      "bytes": 406
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/jar-comparison.json",
+      "sha256": "9b1655b05da0ecfe760cf70ab82a8cee9f4ebd9b1870bf52368bca80657438c9",
+      "bytes": 1737
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/build.json",
+      "sha256": "364ead58f7661a539d1f19b62eb0d6c3fc3d961b32860920330ce4f9c6c4c37b",
+      "bytes": 199
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/new-ArenaMatchWorld$Action.log",
+      "sha256": "ccb0d038de46b45144267ba4b9dc7247faa50242bd464024c37b3b7d34f90f63",
+      "bytes": 4877
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/new-ArenaMatchWorld$Checkpoint.log",
+      "sha256": "bea364695e2b5b7ca9e877131166e4cfdb371f59345e9a1803d3736a20cc72cd",
+      "bytes": 3581
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/new-ArenaMatchWorld$ObjectiveState.log",
+      "sha256": "bdaaf80a7141b2e7f6b7e0da7839766a9b2b5463920df08c4823f2f687838723",
+      "bytes": 1839
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/new-ArenaMatchWorld$Outcome.log",
+      "sha256": "bee289c827811adcb7966bd2cc3038c9dc70085e0bba25c771a8aa438f69b081",
+      "bytes": 3714
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/new-ArenaMatchWorld$Snapshot.log",
+      "sha256": "f03a2ebec123cd2c5e6d10540c49a2f388593dbddc935fac72d3d333645a48b0",
+      "bytes": 11395
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/new-ArenaMatchWorld$StepResult.log",
+      "sha256": "0971c6fa5dd9e80f8ca0ae4f281da09801d4ae2266a5f3e61d36d1a32646a83c",
+      "bytes": 6714
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/new-ArenaMatchWorld$TeamScore.log",
+      "sha256": "ff20e84c70218b3985234aa8ad5f8ee015bfbba48936d063c9cff0e9af1e60e9",
+      "bytes": 1948
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/new-ArenaMatchWorld$Unit.log",
+      "sha256": "389bef9e983127698d52a272c905ae6bca0ce2676b8903c3dc743b39f126cce4",
+      "bytes": 2133
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/new-ArenaMatchWorld$UnitState.log",
+      "sha256": "caa538d73dc5ac2eaccf676d21797cf563915766d2177ecff98ef272e3d1e6f2",
+      "bytes": 867
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/old-ArenaMatchWorld$Action.log",
+      "sha256": "ccb0d038de46b45144267ba4b9dc7247faa50242bd464024c37b3b7d34f90f63",
+      "bytes": 4877
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/old-ArenaMatchWorld$Checkpoint.log",
+      "sha256": "bea364695e2b5b7ca9e877131166e4cfdb371f59345e9a1803d3736a20cc72cd",
+      "bytes": 3581
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/old-ArenaMatchWorld$ObjectiveState.log",
+      "sha256": "bdaaf80a7141b2e7f6b7e0da7839766a9b2b5463920df08c4823f2f687838723",
+      "bytes": 1839
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/old-ArenaMatchWorld$Outcome.log",
+      "sha256": "bee289c827811adcb7966bd2cc3038c9dc70085e0bba25c771a8aa438f69b081",
+      "bytes": 3714
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/old-ArenaMatchWorld$Snapshot.log",
+      "sha256": "f03a2ebec123cd2c5e6d10540c49a2f388593dbddc935fac72d3d333645a48b0",
+      "bytes": 11395
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/old-ArenaMatchWorld$StepResult.log",
+      "sha256": "0971c6fa5dd9e80f8ca0ae4f281da09801d4ae2266a5f3e61d36d1a32646a83c",
+      "bytes": 6714
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/old-ArenaMatchWorld$TeamScore.log",
+      "sha256": "ff20e84c70218b3985234aa8ad5f8ee015bfbba48936d063c9cff0e9af1e60e9",
+      "bytes": 1948
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/old-ArenaMatchWorld$Unit.log",
+      "sha256": "389bef9e983127698d52a272c905ae6bca0ce2676b8903c3dc743b39f126cce4",
+      "bytes": 2133
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/disassembly/old-ArenaMatchWorld$UnitState.log",
+      "sha256": "caa538d73dc5ac2eaccf676d21797cf563915766d2177ecff98ef272e3d1e6f2",
+      "bytes": 867
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/new-ArenaMatchWorld.class",
+      "sha256": "428fa6735994fad12e2f6c37ff229cefc0e8184bfe92a9c5dcda5c88757826b4",
+      "bytes": 25536
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/old-ArenaMatchWorld.class",
+      "sha256": "3b2340cdc47dfcb25818e5cd9ec54c68b5ccf9916f61d6464177b03718d9ab2b",
+      "bytes": 25442
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/reports.tar.gz",
+      "sha256": "325761681db0933cabdc7fbcaac86b5b0c8851ea27a6fa2f1aa50f8234b3406f",
+      "bytes": 70091
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java21/verify.log",
+      "sha256": "3c506661a99f41e7815c19ff546112100ab334ff10ac32310ded29509568ecee",
+      "bytes": 38453
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/build.json",
+      "sha256": "375835945b46ff7c495feb3118c871d4e9c5c1a2e201208e8aae949e699d934d",
+      "bytes": 199
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/new-ArenaMatchWorld$Action.log",
+      "sha256": "ccb0d038de46b45144267ba4b9dc7247faa50242bd464024c37b3b7d34f90f63",
+      "bytes": 4877
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/new-ArenaMatchWorld$Checkpoint.log",
+      "sha256": "bea364695e2b5b7ca9e877131166e4cfdb371f59345e9a1803d3736a20cc72cd",
+      "bytes": 3581
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/new-ArenaMatchWorld$ObjectiveState.log",
+      "sha256": "bdaaf80a7141b2e7f6b7e0da7839766a9b2b5463920df08c4823f2f687838723",
+      "bytes": 1839
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/new-ArenaMatchWorld$Outcome.log",
+      "sha256": "bee289c827811adcb7966bd2cc3038c9dc70085e0bba25c771a8aa438f69b081",
+      "bytes": 3714
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/new-ArenaMatchWorld$Snapshot.log",
+      "sha256": "f03a2ebec123cd2c5e6d10540c49a2f388593dbddc935fac72d3d333645a48b0",
+      "bytes": 11395
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/new-ArenaMatchWorld$StepResult.log",
+      "sha256": "0971c6fa5dd9e80f8ca0ae4f281da09801d4ae2266a5f3e61d36d1a32646a83c",
+      "bytes": 6714
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/new-ArenaMatchWorld$TeamScore.log",
+      "sha256": "ff20e84c70218b3985234aa8ad5f8ee015bfbba48936d063c9cff0e9af1e60e9",
+      "bytes": 1948
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/new-ArenaMatchWorld$Unit.log",
+      "sha256": "389bef9e983127698d52a272c905ae6bca0ce2676b8903c3dc743b39f126cce4",
+      "bytes": 2133
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/new-ArenaMatchWorld$UnitState.log",
+      "sha256": "caa538d73dc5ac2eaccf676d21797cf563915766d2177ecff98ef272e3d1e6f2",
+      "bytes": 867
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/old-ArenaMatchWorld$Action.log",
+      "sha256": "ccb0d038de46b45144267ba4b9dc7247faa50242bd464024c37b3b7d34f90f63",
+      "bytes": 4877
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/old-ArenaMatchWorld$Checkpoint.log",
+      "sha256": "bea364695e2b5b7ca9e877131166e4cfdb371f59345e9a1803d3736a20cc72cd",
+      "bytes": 3581
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/old-ArenaMatchWorld$ObjectiveState.log",
+      "sha256": "bdaaf80a7141b2e7f6b7e0da7839766a9b2b5463920df08c4823f2f687838723",
+      "bytes": 1839
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/old-ArenaMatchWorld$Outcome.log",
+      "sha256": "bee289c827811adcb7966bd2cc3038c9dc70085e0bba25c771a8aa438f69b081",
+      "bytes": 3714
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/old-ArenaMatchWorld$Snapshot.log",
+      "sha256": "f03a2ebec123cd2c5e6d10540c49a2f388593dbddc935fac72d3d333645a48b0",
+      "bytes": 11395
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/old-ArenaMatchWorld$StepResult.log",
+      "sha256": "0971c6fa5dd9e80f8ca0ae4f281da09801d4ae2266a5f3e61d36d1a32646a83c",
+      "bytes": 6714
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/old-ArenaMatchWorld$TeamScore.log",
+      "sha256": "ff20e84c70218b3985234aa8ad5f8ee015bfbba48936d063c9cff0e9af1e60e9",
+      "bytes": 1948
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/old-ArenaMatchWorld$Unit.log",
+      "sha256": "389bef9e983127698d52a272c905ae6bca0ce2676b8903c3dc743b39f126cce4",
+      "bytes": 2133
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/disassembly/old-ArenaMatchWorld$UnitState.log",
+      "sha256": "caa538d73dc5ac2eaccf676d21797cf563915766d2177ecff98ef272e3d1e6f2",
+      "bytes": 867
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/new-ArenaMatchWorld.class",
+      "sha256": "ca522110fde04661be50c80ccb36affbc30475468299c38d99855971e7fd59af",
+      "bytes": 25532
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/old-ArenaMatchWorld.class",
+      "sha256": "d7772999d459631bd9865b22bb3ae8ccc9d6ab005878a99e51fc18bb1f848959",
+      "bytes": 25438
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/reports.tar.gz",
+      "sha256": "a706f9216eef632fe687493160a003d47def7cbe17348d4dff4d4a0775083856",
+      "bytes": 70011
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/java25/verify.log",
+      "sha256": "fd3f0c2b045dc9c29ab9d214c04854460dc663234596f79050f450543250ce6e",
+      "bytes": 37973
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/measurement.json",
+      "sha256": "1fb3af0f5ab04eebb9771b63e5456ec6459f28178820795abf501fb003781964",
+      "bytes": 2178
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/commands.log",
+      "sha256": "92001f6666ff270bd482fba59397d4c5fca8ea7e7b45a63a66a30ab3672b9a98",
+      "bytes": 15815
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/config.yml",
+      "sha256": "d21a9623c8f2e71e7b940deee2863f33de858634b105ccf8f50d6879186abe0c",
+      "bytes": 1347
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/final-directory.json",
+      "sha256": "e3a50eaac7821a821fba699218b0addb174bcd753c530cd933737282b0a6dd13",
+      "bytes": 19
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/ops.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/result.json",
+      "sha256": "f3cc0d23f450217b061949924c9445e09f5a634232c1a7876b971f4713c435e2",
+      "bytes": 12957
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/room-checkpoints/before_partial_crash.match",
+      "sha256": "857f0b775444015317e0a5fd12bf06942aa505f4afe2aa54d40b9ce6d8c1f128",
+      "bytes": 382
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/room-checkpoints/before_timeout_fault.match",
+      "sha256": "20a876d506a9df357c6e7e7903e48a788eab547d2ecaf5c239c309d188692b8b",
+      "bytes": 374
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/room-checkpoints/committed_turn.match",
+      "sha256": "c890ef0157cc0d1aadb787aad936eabf2550f8faae1db144b8a223b3dd1e92df",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/room-checkpoints/lobby.match",
+      "sha256": "0463f5117e44f2f83421430d774dc1d9ab0a672712edb12701908a0e4d77511c",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/room-checkpoints/recovered_after_timeout_fault.match",
+      "sha256": "ab75231a59b2da98b067a0a525378b53978c0f8e226c04eaa3520945c3ce87ab",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/room-checkpoints/started.match",
+      "sha256": "0e528c4e61fd808098a06d0211d10c53ec354328df9834ce57febc62b23c6dd6",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper/server.log",
+      "sha256": "a671eb7db99d428b18ab0ea3580ba56fc0ab43dd4269025412c49c5a3af71a01",
+      "bytes": 48169
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper-runtime.json",
+      "sha256": "f3cc0d23f450217b061949924c9445e09f5a634232c1a7876b971f4713c435e2",
+      "bytes": 12957
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/paper-worker.log",
+      "sha256": "db6a77af67118e86715d84003cf664604397bf31cf088ec29110c64b6c32cf81",
+      "bytes": 322
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/probe-commands.json",
+      "sha256": "eece70037d52ca2e801ebf4267888be6b1084f36c96a1e170374098860d2ca14",
+      "bytes": 37058
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/probe-worker.log",
+      "sha256": "a7d1aca9f6d1bcbf2f1f8ab925b7a975b065518082d80b0602d8915b5ed87e34",
+      "bytes": 3400
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/probe.py",
+      "sha256": "0557987d40852040d092720ff4cdbe8b35329328bc8bc543aa4174f9ec38025a",
+      "bytes": 3172
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/python.log",
+      "sha256": "81abefee5e1ef955958fcfa7aa31be6f1b85afbffb984fabe6033816685c3bf7",
+      "bytes": 5627
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/review_arena.py",
+      "sha256": "e8435eb5c5b052e33813fb01c57b5e6625a2673bad3024116d08fe4f516e23a8",
+      "bytes": 8464
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/runtime-commands.json",
+      "sha256": "651b5770d83c90b11a75d116cfffb02daec9505605ac180cf92c3c78b8dc9a2f",
+      "bytes": 1846
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/runtime.py",
+      "sha256": "e4fa6c7dbdf9058e51106907e16c1ffe034e4b3b77cd54066ff29cb0a68f98b8",
+      "bytes": 1227
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/scripts/arena_match_recovery_smoke.mjs",
+      "sha256": "4b39fa4dcebf154a38f0178b2ef055d7b034967d586fff74b855bb8dfa3a5965",
+      "bytes": 27903
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/scripts/check_boundaries.py",
+      "sha256": "35e6a7c15528c99433047031391011678fac14b3a2fc76019092054cf230a04f",
+      "bytes": 890
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/scripts/fixtures/ArenaSnapshotProbe.java",
+      "sha256": "38bf0a5432d58042f8fe8566232bcba0fda3053290f2f3a4fb884b44bc617aba",
+      "bytes": 7932
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/scripts/protocol_proxy_smoke_helpers.mjs",
+      "sha256": "715c1c54c09c30ce1ea294e2719b901b29c25efe2e013e10471d1e79fec073e2",
+      "bytes": 1488
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/scripts/server_benchmark.mjs",
+      "sha256": "61319f02ef7752b496bc53109e6d522cf146bc55b474748dc539afbcec1a2f92",
+      "bytes": 47107
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-design/src/main/java/dev/stargenesis/design/ArenaRuleset.java",
+      "sha256": "ce49f2694908d723eaa7cef305e4b850972f172fcb4989eff62990968ed22683",
+      "bytes": 4963
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-design/src/main/java/dev/stargenesis/design/ArenaRulesetValidator.java",
+      "sha256": "c449cee3c195ac391367cde6533bc6c888f6a0feeca79d02bb8ff65589682ff0",
+      "bytes": 6821
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java",
+      "sha256": "955618c8870a565c33981463edfbe5ab5596d838b2fb7b4be0d2786913438c5c",
+      "bytes": 15744
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaMatchService.java",
+      "sha256": "34b0f8ae13a203afab543512ae81a29ee8cbdebb0ceafdf15a7e2a63e310749e",
+      "bytes": 31950
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRoom.java",
+      "sha256": "10541a6c40ee63d1f34f10c645b75867c76f2f75b54d4c869f4ebc276dacca55",
+      "bytes": 9279
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRoomCheckpointCodec.java",
+      "sha256": "ad230391939b09d840a57a6785f07c5dc718199b864cac5305ec22231846e402",
+      "bytes": 8569
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRoomStore.java",
+      "sha256": "78661975ecf05cf46b37bd530686c8929caa791400e0e038a06f49da911b1da4",
+      "bytes": 9590
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRoomSnapshotTest.java",
+      "sha256": "b56286b5ecd4a2c985f8ff79fde05b46456f60483414d01386d297bdca50c16c",
+      "bytes": 3064
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-sim/src/main/java/dev/stargenesis/sim/ArenaMatchWorld.java",
+      "sha256": "ba6658b6288ce181df04405e52f9e9b99bbf6597558ae02aef711e6b319ca41c",
+      "bytes": 20125
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-sim/src/main/java/dev/stargenesis/sim/OwnerThread.java",
+      "sha256": "381b9410b9779b65ef37fd1855f2c34e35ead2c02b572f1a2f3c4c12c1cecf16",
+      "bytes": 395
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/source/stargenesis-sim/src/test/java/dev/stargenesis/sim/ArenaSnapshotLifecycleTest.java",
+      "sha256": "cd4403032b6552c761ffa2f6b434a6b572044696e28bc23f2cc228cc75db464c",
+      "bytes": 7340
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-comparison.json",
+      "sha256": "584c6d432cf0b4be8352f67b9e259bc75b580535849904918fae13cab2660c98",
+      "bytes": 3203
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-active-copy.match",
+      "sha256": "4facfbfa462876b62134f2e18e416efcbea174d3cecadcfe3370a8cf64912495",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-active-copy.view",
+      "sha256": "1a7c92f4e74f8685d4882f70402d1eb2984ec1b406f713c783b40878edbcbeb3",
+      "bytes": 13568
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-active-pending.match",
+      "sha256": "1b62d6744b84a9d1bfb6eb45621c8c821f9770a345e101fe61e5ab1287c6a250",
+      "bytes": 3001
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-active-restored.match",
+      "sha256": "de2c62a119f41a3dbd493dd8eb2691a3a15783a69c873933d2bc8ce8d012260b",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-active-restored.view",
+      "sha256": "c6c9421a91a0f0d7ff872daf60f13d01b05835f3ce02e38d868b51a89986dcf6",
+      "bytes": 13568
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-active-source.match",
+      "sha256": "de2c62a119f41a3dbd493dd8eb2691a3a15783a69c873933d2bc8ce8d012260b",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-lobby-copy.match",
+      "sha256": "9b88f226d42ff304a4f3ff7f822c29f3029e4c6b84ae5aff704ebf1cf30e3de6",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-lobby-copy.view",
+      "sha256": "4d8feed944cd9b442ba59d29d414fec78d89a9ff1cb2d7714b22c87033eb5444",
+      "bytes": 13567
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-lobby-restored.match",
+      "sha256": "2688b65b423f44b185d2038d28d0534d809ade410e6ad0111304c045b9400a45",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-lobby-restored.view",
+      "sha256": "4d8feed944cd9b442ba59d29d414fec78d89a9ff1cb2d7714b22c87033eb5444",
+      "bytes": 13567
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-lobby-source.match",
+      "sha256": "2688b65b423f44b185d2038d28d0534d809ade410e6ad0111304c045b9400a45",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-terminal-copy.match",
+      "sha256": "f77eec5b5f38a9f5861b66d39c0188245b87ea94d086adcfdae49555849c28ac",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-terminal-copy.view",
+      "sha256": "50f2e22146be5a11501f13951ac526b3da89cdfc0dc18ec4938ce8ce3001b3a8",
+      "bytes": 13566
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-terminal-restored.match",
+      "sha256": "f77eec5b5f38a9f5861b66d39c0188245b87ea94d086adcfdae49555849c28ac",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-terminal-restored.view",
+      "sha256": "50f2e22146be5a11501f13951ac526b3da89cdfc0dc18ec4938ce8ce3001b3a8",
+      "bytes": 13566
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/dense-terminal-source.match",
+      "sha256": "f77eec5b5f38a9f5861b66d39c0188245b87ea94d086adcfdae49555849c28ac",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-active-copy.match",
+      "sha256": "9aaaa2c8bb0ce9f09ea0e497adfc5fe3c5cf996401a6bab40139ef7de8077d28",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-active-copy.view",
+      "sha256": "de4149d0e7811ad91782cdb9cfc515eaf1ebc1a71c00943eb53a21759608b61e",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-active-pending.match",
+      "sha256": "f97c1ecefd1c4b0af1220c50db47f933f8c970e75b924bc954ba54dcc2081ff3",
+      "bytes": 375
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-active-restored.match",
+      "sha256": "195dbe331295926ca5f35a020b250bfe171b6f2d12410d6ab4b6d9772fd5cfae",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-active-restored.view",
+      "sha256": "d5148ecccee7068effca8085b20635aa81ff07ab9c10d8ab21ee7d8bcf69c9fe",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-active-source.match",
+      "sha256": "195dbe331295926ca5f35a020b250bfe171b6f2d12410d6ab4b6d9772fd5cfae",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-lobby-copy.match",
+      "sha256": "24f3d82b82453c66d7d45fb2a9b27068fe011a4089665f8b7fb69ecc1befdb05",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-lobby-copy.view",
+      "sha256": "65222ecccd41bb38cf23b67b3b84bbb8d91fbaf6b5af19a709cee70bd3deacea",
+      "bytes": 788
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-lobby-restored.match",
+      "sha256": "73f7f06f157672f49c7eb4f3a0d979a86a139d6ac36e71068ffccfd860524be2",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-lobby-restored.view",
+      "sha256": "65222ecccd41bb38cf23b67b3b84bbb8d91fbaf6b5af19a709cee70bd3deacea",
+      "bytes": 788
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-lobby-source.match",
+      "sha256": "73f7f06f157672f49c7eb4f3a0d979a86a139d6ac36e71068ffccfd860524be2",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-terminal-copy.match",
+      "sha256": "78a2086f4e0c2dc3c367d6af0e500af92d7e9ced06c94be2b1ffea84dbf6612e",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-terminal-copy.view",
+      "sha256": "6aa18f49d2c2bed5253bec708fc93077b19c46ef5452e866b735bb5cc87a95a5",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-terminal-restored.match",
+      "sha256": "78a2086f4e0c2dc3c367d6af0e500af92d7e9ced06c94be2b1ffea84dbf6612e",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-terminal-restored.view",
+      "sha256": "6aa18f49d2c2bed5253bec708fc93077b19c46ef5452e866b735bb5cc87a95a5",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new/starter-terminal-source.match",
+      "sha256": "78a2086f4e0c2dc3c367d6af0e500af92d7e9ced06c94be2b1ffea84dbf6612e",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-active-copy.match",
+      "sha256": "4facfbfa462876b62134f2e18e416efcbea174d3cecadcfe3370a8cf64912495",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-active-copy.view",
+      "sha256": "1a7c92f4e74f8685d4882f70402d1eb2984ec1b406f713c783b40878edbcbeb3",
+      "bytes": 13568
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-active-pending.match",
+      "sha256": "1b62d6744b84a9d1bfb6eb45621c8c821f9770a345e101fe61e5ab1287c6a250",
+      "bytes": 3001
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-active-restored.match",
+      "sha256": "de2c62a119f41a3dbd493dd8eb2691a3a15783a69c873933d2bc8ce8d012260b",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-active-restored.view",
+      "sha256": "c6c9421a91a0f0d7ff872daf60f13d01b05835f3ce02e38d868b51a89986dcf6",
+      "bytes": 13568
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-active-source.match",
+      "sha256": "de2c62a119f41a3dbd493dd8eb2691a3a15783a69c873933d2bc8ce8d012260b",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-lobby-copy.match",
+      "sha256": "9b88f226d42ff304a4f3ff7f822c29f3029e4c6b84ae5aff704ebf1cf30e3de6",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-lobby-copy.view",
+      "sha256": "4d8feed944cd9b442ba59d29d414fec78d89a9ff1cb2d7714b22c87033eb5444",
+      "bytes": 13567
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-lobby-restored.match",
+      "sha256": "2688b65b423f44b185d2038d28d0534d809ade410e6ad0111304c045b9400a45",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-lobby-restored.view",
+      "sha256": "4d8feed944cd9b442ba59d29d414fec78d89a9ff1cb2d7714b22c87033eb5444",
+      "bytes": 13567
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-lobby-source.match",
+      "sha256": "2688b65b423f44b185d2038d28d0534d809ade410e6ad0111304c045b9400a45",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-terminal-copy.match",
+      "sha256": "f77eec5b5f38a9f5861b66d39c0188245b87ea94d086adcfdae49555849c28ac",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-terminal-copy.view",
+      "sha256": "50f2e22146be5a11501f13951ac526b3da89cdfc0dc18ec4938ce8ce3001b3a8",
+      "bytes": 13566
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-terminal-restored.match",
+      "sha256": "f77eec5b5f38a9f5861b66d39c0188245b87ea94d086adcfdae49555849c28ac",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-terminal-restored.view",
+      "sha256": "50f2e22146be5a11501f13951ac526b3da89cdfc0dc18ec4938ce8ce3001b3a8",
+      "bytes": 13566
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/dense-terminal-source.match",
+      "sha256": "f77eec5b5f38a9f5861b66d39c0188245b87ea94d086adcfdae49555849c28ac",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-active-copy.match",
+      "sha256": "9aaaa2c8bb0ce9f09ea0e497adfc5fe3c5cf996401a6bab40139ef7de8077d28",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-active-copy.view",
+      "sha256": "de4149d0e7811ad91782cdb9cfc515eaf1ebc1a71c00943eb53a21759608b61e",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-active-pending.match",
+      "sha256": "f97c1ecefd1c4b0af1220c50db47f933f8c970e75b924bc954ba54dcc2081ff3",
+      "bytes": 375
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-active-restored.match",
+      "sha256": "195dbe331295926ca5f35a020b250bfe171b6f2d12410d6ab4b6d9772fd5cfae",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-active-restored.view",
+      "sha256": "d5148ecccee7068effca8085b20635aa81ff07ab9c10d8ab21ee7d8bcf69c9fe",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-active-source.match",
+      "sha256": "195dbe331295926ca5f35a020b250bfe171b6f2d12410d6ab4b6d9772fd5cfae",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-lobby-copy.match",
+      "sha256": "24f3d82b82453c66d7d45fb2a9b27068fe011a4089665f8b7fb69ecc1befdb05",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-lobby-copy.view",
+      "sha256": "65222ecccd41bb38cf23b67b3b84bbb8d91fbaf6b5af19a709cee70bd3deacea",
+      "bytes": 788
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-lobby-restored.match",
+      "sha256": "73f7f06f157672f49c7eb4f3a0d979a86a139d6ac36e71068ffccfd860524be2",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-lobby-restored.view",
+      "sha256": "65222ecccd41bb38cf23b67b3b84bbb8d91fbaf6b5af19a709cee70bd3deacea",
+      "bytes": 788
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-lobby-source.match",
+      "sha256": "73f7f06f157672f49c7eb4f3a0d979a86a139d6ac36e71068ffccfd860524be2",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-terminal-copy.match",
+      "sha256": "78a2086f4e0c2dc3c367d6af0e500af92d7e9ced06c94be2b1ffea84dbf6612e",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-terminal-copy.view",
+      "sha256": "6aa18f49d2c2bed5253bec708fc93077b19c46ef5452e866b735bb5cc87a95a5",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-terminal-restored.match",
+      "sha256": "78a2086f4e0c2dc3c367d6af0e500af92d7e9ced06c94be2b1ffea84dbf6612e",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-terminal-restored.view",
+      "sha256": "6aa18f49d2c2bed5253bec708fc93077b19c46ef5452e866b735bb5cc87a95a5",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25/starter-terminal-source.match",
+      "sha256": "78a2086f4e0c2dc3c367d6af0e500af92d7e9ced06c94be2b1ffea84dbf6612e",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-new25.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-active-copy.match",
+      "sha256": "4facfbfa462876b62134f2e18e416efcbea174d3cecadcfe3370a8cf64912495",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-active-copy.view",
+      "sha256": "1a7c92f4e74f8685d4882f70402d1eb2984ec1b406f713c783b40878edbcbeb3",
+      "bytes": 13568
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-active-pending.match",
+      "sha256": "1b62d6744b84a9d1bfb6eb45621c8c821f9770a345e101fe61e5ab1287c6a250",
+      "bytes": 3001
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-active-restored.match",
+      "sha256": "de2c62a119f41a3dbd493dd8eb2691a3a15783a69c873933d2bc8ce8d012260b",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-active-restored.view",
+      "sha256": "c6c9421a91a0f0d7ff872daf60f13d01b05835f3ce02e38d868b51a89986dcf6",
+      "bytes": 13568
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-active-source.match",
+      "sha256": "de2c62a119f41a3dbd493dd8eb2691a3a15783a69c873933d2bc8ce8d012260b",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-lobby-copy.match",
+      "sha256": "9b88f226d42ff304a4f3ff7f822c29f3029e4c6b84ae5aff704ebf1cf30e3de6",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-lobby-copy.view",
+      "sha256": "4d8feed944cd9b442ba59d29d414fec78d89a9ff1cb2d7714b22c87033eb5444",
+      "bytes": 13567
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-lobby-restored.match",
+      "sha256": "2688b65b423f44b185d2038d28d0534d809ade410e6ad0111304c045b9400a45",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-lobby-restored.view",
+      "sha256": "4d8feed944cd9b442ba59d29d414fec78d89a9ff1cb2d7714b22c87033eb5444",
+      "bytes": 13567
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-lobby-source.match",
+      "sha256": "2688b65b423f44b185d2038d28d0534d809ade410e6ad0111304c045b9400a45",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-terminal-copy.match",
+      "sha256": "f77eec5b5f38a9f5861b66d39c0188245b87ea94d086adcfdae49555849c28ac",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-terminal-copy.view",
+      "sha256": "50f2e22146be5a11501f13951ac526b3da89cdfc0dc18ec4938ce8ce3001b3a8",
+      "bytes": 13566
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-terminal-restored.match",
+      "sha256": "f77eec5b5f38a9f5861b66d39c0188245b87ea94d086adcfdae49555849c28ac",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-terminal-restored.view",
+      "sha256": "50f2e22146be5a11501f13951ac526b3da89cdfc0dc18ec4938ce8ce3001b3a8",
+      "bytes": 13566
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/dense-terminal-source.match",
+      "sha256": "f77eec5b5f38a9f5861b66d39c0188245b87ea94d086adcfdae49555849c28ac",
+      "bytes": 2991
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-active-copy.match",
+      "sha256": "9aaaa2c8bb0ce9f09ea0e497adfc5fe3c5cf996401a6bab40139ef7de8077d28",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-active-copy.view",
+      "sha256": "de4149d0e7811ad91782cdb9cfc515eaf1ebc1a71c00943eb53a21759608b61e",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-active-pending.match",
+      "sha256": "f97c1ecefd1c4b0af1220c50db47f933f8c970e75b924bc954ba54dcc2081ff3",
+      "bytes": 375
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-active-restored.match",
+      "sha256": "195dbe331295926ca5f35a020b250bfe171b6f2d12410d6ab4b6d9772fd5cfae",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-active-restored.view",
+      "sha256": "d5148ecccee7068effca8085b20635aa81ff07ab9c10d8ab21ee7d8bcf69c9fe",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-active-source.match",
+      "sha256": "195dbe331295926ca5f35a020b250bfe171b6f2d12410d6ab4b6d9772fd5cfae",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-lobby-copy.match",
+      "sha256": "24f3d82b82453c66d7d45fb2a9b27068fe011a4089665f8b7fb69ecc1befdb05",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-lobby-copy.view",
+      "sha256": "65222ecccd41bb38cf23b67b3b84bbb8d91fbaf6b5af19a709cee70bd3deacea",
+      "bytes": 788
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-lobby-restored.match",
+      "sha256": "73f7f06f157672f49c7eb4f3a0d979a86a139d6ac36e71068ffccfd860524be2",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-lobby-restored.view",
+      "sha256": "65222ecccd41bb38cf23b67b3b84bbb8d91fbaf6b5af19a709cee70bd3deacea",
+      "bytes": 788
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-lobby-source.match",
+      "sha256": "73f7f06f157672f49c7eb4f3a0d979a86a139d6ac36e71068ffccfd860524be2",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-terminal-copy.match",
+      "sha256": "78a2086f4e0c2dc3c367d6af0e500af92d7e9ced06c94be2b1ffea84dbf6612e",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-terminal-copy.view",
+      "sha256": "6aa18f49d2c2bed5253bec708fc93077b19c46ef5452e866b735bb5cc87a95a5",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-terminal-restored.match",
+      "sha256": "78a2086f4e0c2dc3c367d6af0e500af92d7e9ced06c94be2b1ffea84dbf6612e",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-terminal-restored.view",
+      "sha256": "6aa18f49d2c2bed5253bec708fc93077b19c46ef5452e866b735bb5cc87a95a5",
+      "bytes": 789
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old/starter-terminal-source.match",
+      "sha256": "78a2086f4e0c2dc3c367d6af0e500af92d7e9ced06c94be2b1ffea84dbf6612e",
+      "bytes": 366
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "docs/evidence/p8/arena-snapshot-20261128/trace-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ]
+}

@@ -33,6 +33,7 @@ public final class ArenaMatchWorld {
     private long tick;
     private Outcome outcome = Outcome.ACTIVE;
     private List<String> winners = List.of();
+    private Snapshot cachedSnapshot;
     private boolean closed;
 
     public ArenaMatchWorld(ArenaRuleset ruleset) {
@@ -63,6 +64,7 @@ public final class ArenaMatchWorld {
         tick = original.tick;
         outcome = original.outcome;
         winners = original.winners;
+        cachedSnapshot = original.cachedSnapshot;
     }
 
     /** Isolates a proposed transition until its checkpoint has been committed. */
@@ -119,7 +121,8 @@ public final class ArenaMatchWorld {
 
     public Snapshot snapshot() {
         requireOpen();
-        return snapshotInternal();
+        if (cachedSnapshot == null) cachedSnapshot = snapshotInternal();
+        return cachedSnapshot;
     }
 
     public void validateAction(String unitId, Action action) {
@@ -189,12 +192,14 @@ public final class ArenaMatchWorld {
         updateOutcome(controlledCounts);
 
         Snapshot snapshot = snapshotInternal(controlledCounts, control);
+        cachedSnapshot = snapshot;
         return new StepResult(tick, outcome, winners, snapshot.teams(), snapshot.objectives(), snapshot.units(), snapshot.stateHash());
     }
 
     public void close() {
         requireOpen();
         closed = true;
+        cachedSnapshot = null;
         units.clear();
         teamPoints.clear();
     }

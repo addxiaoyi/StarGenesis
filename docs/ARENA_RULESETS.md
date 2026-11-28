@@ -62,6 +62,10 @@ The [review path evidence](evidence/p7/review-storage-paths-20261125.json) recor
 
 ## Validation
 
+The world retains its current immutable snapshot after the first read and replaces it after a successful step. Candidate room copies may share that view while their mutable positions and scores remain independent. Snapshot reads still enforce owner-thread and open-world checks; restoration recomputes and verifies the saved state hash. Closing a world releases its reference without invalidating previously returned immutable views. The cache retains one current view per world and does not collect history.
+
+The 2026-11-28 snapshot build passes eight new lifecycle/candidate tests, 36 focused tests and 1,230 repository tests per JDK. Paper/Folia each pass 43 local room checks with three owned-JVM crashes and one normal exit, including failed partial/full-turn and timeout commits. Independent Python review recomputes 78 checkpoint hashes. Old and new artifacts produce the same 20 room checkpoints and 12 complete snapshot views for four-seat and 64-seat fixtures. Shared-host Java 21 snapshot allocation falls from 6,528/35,200 B to zero; the 64-seat copy/partial-action/checkpoint operation falls from 95.06 to 28.16 μs. These memory-only microbenchmarks exclude storage, scheduling and networking; they do not certify server performance. See [snapshot evidence](evidence/p8/arena-snapshot-20261128.json) for raw samples, both JDK artifacts and limits.
+
 Schema 1 remains a separate wire contract with its existing width, height, duration and unit budget fields. The schema-2 definition is `arena_ruleset-v2.schema.json`; the v1 schema, example and content hash are retained. The global design schema version remains 1 because other design kinds have not changed.
 
 Both formats keep width and height within 4..128, duration within 1..72,000 logical steps, and unit budget within 1..64. Schema 2 bounds obstacles to 512, teams to 2..8, spawn cells per team to 1..16, and objectives to 1..16. The sum of spawn slots cannot exceed the unit budget.

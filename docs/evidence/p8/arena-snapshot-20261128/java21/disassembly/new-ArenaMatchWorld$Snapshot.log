@@ -1,0 +1,296 @@
+Compiled from "ArenaMatchWorld.java"
+public final class dev.stargenesis.sim.ArenaMatchWorld$Snapshot extends java.lang.Record {
+  private final java.lang.String engineVersion;
+
+  private final java.lang.String rulesetId;
+
+  private final java.lang.String rulesetVersion;
+
+  private final java.lang.String rulesetHash;
+
+  private final long durationSteps;
+
+  private final long tick;
+
+  private final int width;
+
+  private final int height;
+
+  private final dev.stargenesis.sim.ArenaMatchWorld$Outcome outcome;
+
+  private final java.util.List<java.lang.String> winners;
+
+  private final java.util.List<dev.stargenesis.design.ArenaRuleset$Cell> obstacles;
+
+  private final java.util.List<dev.stargenesis.sim.ArenaMatchWorld$Unit> units;
+
+  private final java.util.List<dev.stargenesis.sim.ArenaMatchWorld$TeamScore> teams;
+
+  private final java.util.List<dev.stargenesis.sim.ArenaMatchWorld$ObjectiveState> objectives;
+
+  private final java.lang.String stateHash;
+
+  public dev.stargenesis.sim.ArenaMatchWorld$Snapshot(java.lang.String, java.lang.String, java.lang.String, java.lang.String, long, long, int, int, dev.stargenesis.sim.ArenaMatchWorld$Outcome, java.util.List<java.lang.String>, java.util.List<dev.stargenesis.design.ArenaRuleset$Cell>, java.util.List<dev.stargenesis.sim.ArenaMatchWorld$Unit>, java.util.List<dev.stargenesis.sim.ArenaMatchWorld$TeamScore>, java.util.List<dev.stargenesis.sim.ArenaMatchWorld$ObjectiveState>, java.lang.String);
+    Code:
+       0: aload_0
+       1: invokespecial #3                  // Method java/lang/Record."<init>":()V
+       4: ldc           #9                  // String arena/1
+       6: aload_1
+       7: invokevirtual #11                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+      10: ifeq          106
+      13: aload_2
+      14: ifnull        106
+      17: aload_3
+      18: ifnull        106
+      21: aload         4
+      23: ifnull        106
+      26: aload         4
+      28: ldc           #17                 // String [0-9a-f]{64}
+      30: invokevirtual #19                 // Method java/lang/String.matches:(Ljava/lang/String;)Z
+      33: ifeq          106
+      36: lload         5
+      38: lconst_1
+      39: lcmp
+      40: iflt          106
+      43: lload         7
+      45: lconst_0
+      46: lcmp
+      47: iflt          106
+      50: lload         7
+      52: lload         5
+      54: lcmp
+      55: ifgt          106
+      58: iload         9
+      60: iconst_4
+      61: if_icmplt     106
+      64: iload         9
+      66: sipush        128
+      69: if_icmpgt     106
+      72: iload         10
+      74: iconst_4
+      75: if_icmplt     106
+      78: iload         10
+      80: sipush        128
+      83: if_icmpgt     106
+      86: aload         11
+      88: ifnull        106
+      91: aload         17
+      93: ifnull        106
+      96: aload         17
+      98: ldc           #17                 // String [0-9a-f]{64}
+     100: invokevirtual #19                 // Method java/lang/String.matches:(Ljava/lang/String;)Z
+     103: ifne          116
+     106: new           #23                 // class java/lang/IllegalArgumentException
+     109: dup
+     110: ldc           #25                 // String Invalid arena snapshot
+     112: invokespecial #27                 // Method java/lang/IllegalArgumentException."<init>":(Ljava/lang/String;)V
+     115: athrow
+     116: aload         12
+     118: invokestatic  #30                 // InterfaceMethod java/util/List.copyOf:(Ljava/util/Collection;)Ljava/util/List;
+     121: astore        12
+     123: aload         13
+     125: invokestatic  #30                 // InterfaceMethod java/util/List.copyOf:(Ljava/util/Collection;)Ljava/util/List;
+     128: astore        13
+     130: aload         14
+     132: invokestatic  #30                 // InterfaceMethod java/util/List.copyOf:(Ljava/util/Collection;)Ljava/util/List;
+     135: astore        14
+     137: aload         15
+     139: invokestatic  #30                 // InterfaceMethod java/util/List.copyOf:(Ljava/util/Collection;)Ljava/util/List;
+     142: astore        15
+     144: aload         16
+     146: invokestatic  #30                 // InterfaceMethod java/util/List.copyOf:(Ljava/util/Collection;)Ljava/util/List;
+     149: astore        16
+     151: aload         11
+     153: getstatic     #36                 // Field dev/stargenesis/sim/ArenaMatchWorld$Outcome.ACTIVE:Ldev/stargenesis/sim/ArenaMatchWorld$Outcome;
+     156: if_acmpne     169
+     159: aload         12
+     161: invokeinterface #42,  1           // InterfaceMethod java/util/List.isEmpty:()Z
+     166: ifeq          237
+     169: aload         11
+     171: getstatic     #46                 // Field dev/stargenesis/sim/ArenaMatchWorld$Outcome.TEAM_WON:Ldev/stargenesis/sim/ArenaMatchWorld$Outcome;
+     174: if_acmpne     188
+     177: aload         12
+     179: invokeinterface #49,  1           // InterfaceMethod java/util/List.size:()I
+     184: iconst_1
+     185: if_icmpne     237
+     188: aload         11
+     190: getstatic     #53                 // Field dev/stargenesis/sim/ArenaMatchWorld$Outcome.DRAW:Ldev/stargenesis/sim/ArenaMatchWorld$Outcome;
+     193: if_acmpne     206
+     196: aload         12
+     198: invokeinterface #42,  1           // InterfaceMethod java/util/List.isEmpty:()Z
+     203: ifeq          237
+     206: aload         11
+     208: getstatic     #36                 // Field dev/stargenesis/sim/ArenaMatchWorld$Outcome.ACTIVE:Ldev/stargenesis/sim/ArenaMatchWorld$Outcome;
+     211: if_acmpne     222
+     214: lload         7
+     216: lload         5
+     218: lcmp
+     219: ifeq          237
+     222: aload         11
+     224: getstatic     #36                 // Field dev/stargenesis/sim/ArenaMatchWorld$Outcome.ACTIVE:Ldev/stargenesis/sim/ArenaMatchWorld$Outcome;
+     227: if_acmpeq     247
+     230: lload         7
+     232: lconst_0
+     233: lcmp
+     234: ifne          247
+     237: new           #23                 // class java/lang/IllegalArgumentException
+     240: dup
+     241: ldc           #56                 // String Invalid arena match result
+     243: invokespecial #27                 // Method java/lang/IllegalArgumentException."<init>":(Ljava/lang/String;)V
+     246: athrow
+     247: aload_0
+     248: aload_1
+     249: putfield      #58                 // Field engineVersion:Ljava/lang/String;
+     252: aload_0
+     253: aload_2
+     254: putfield      #64                 // Field rulesetId:Ljava/lang/String;
+     257: aload_0
+     258: aload_3
+     259: putfield      #67                 // Field rulesetVersion:Ljava/lang/String;
+     262: aload_0
+     263: aload         4
+     265: putfield      #70                 // Field rulesetHash:Ljava/lang/String;
+     268: aload_0
+     269: lload         5
+     271: putfield      #73                 // Field durationSteps:J
+     274: aload_0
+     275: lload         7
+     277: putfield      #77                 // Field tick:J
+     280: aload_0
+     281: iload         9
+     283: putfield      #80                 // Field width:I
+     286: aload_0
+     287: iload         10
+     289: putfield      #84                 // Field height:I
+     292: aload_0
+     293: aload         11
+     295: putfield      #87                 // Field outcome:Ldev/stargenesis/sim/ArenaMatchWorld$Outcome;
+     298: aload_0
+     299: aload         12
+     301: putfield      #90                 // Field winners:Ljava/util/List;
+     304: aload_0
+     305: aload         13
+     307: putfield      #94                 // Field obstacles:Ljava/util/List;
+     310: aload_0
+     311: aload         14
+     313: putfield      #97                 // Field units:Ljava/util/List;
+     316: aload_0
+     317: aload         15
+     319: putfield      #100                // Field teams:Ljava/util/List;
+     322: aload_0
+     323: aload         16
+     325: putfield      #103                // Field objectives:Ljava/util/List;
+     328: aload_0
+     329: aload         17
+     331: putfield      #106                // Field stateHash:Ljava/lang/String;
+     334: return
+
+  public final java.lang.String toString();
+    Code:
+       0: aload_0
+       1: invokedynamic #109,  0            // InvokeDynamic #0:toString:(Ldev/stargenesis/sim/ArenaMatchWorld$Snapshot;)Ljava/lang/String;
+       6: areturn
+
+  public final int hashCode();
+    Code:
+       0: aload_0
+       1: invokedynamic #113,  0            // InvokeDynamic #0:hashCode:(Ldev/stargenesis/sim/ArenaMatchWorld$Snapshot;)I
+       6: ireturn
+
+  public final boolean equals(java.lang.Object);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokedynamic #117,  0            // InvokeDynamic #0:equals:(Ldev/stargenesis/sim/ArenaMatchWorld$Snapshot;Ljava/lang/Object;)Z
+       7: ireturn
+
+  public java.lang.String engineVersion();
+    Code:
+       0: aload_0
+       1: getfield      #58                 // Field engineVersion:Ljava/lang/String;
+       4: areturn
+
+  public java.lang.String rulesetId();
+    Code:
+       0: aload_0
+       1: getfield      #64                 // Field rulesetId:Ljava/lang/String;
+       4: areturn
+
+  public java.lang.String rulesetVersion();
+    Code:
+       0: aload_0
+       1: getfield      #67                 // Field rulesetVersion:Ljava/lang/String;
+       4: areturn
+
+  public java.lang.String rulesetHash();
+    Code:
+       0: aload_0
+       1: getfield      #70                 // Field rulesetHash:Ljava/lang/String;
+       4: areturn
+
+  public long durationSteps();
+    Code:
+       0: aload_0
+       1: getfield      #73                 // Field durationSteps:J
+       4: lreturn
+
+  public long tick();
+    Code:
+       0: aload_0
+       1: getfield      #77                 // Field tick:J
+       4: lreturn
+
+  public int width();
+    Code:
+       0: aload_0
+       1: getfield      #80                 // Field width:I
+       4: ireturn
+
+  public int height();
+    Code:
+       0: aload_0
+       1: getfield      #84                 // Field height:I
+       4: ireturn
+
+  public dev.stargenesis.sim.ArenaMatchWorld$Outcome outcome();
+    Code:
+       0: aload_0
+       1: getfield      #87                 // Field outcome:Ldev/stargenesis/sim/ArenaMatchWorld$Outcome;
+       4: areturn
+
+  public java.util.List<java.lang.String> winners();
+    Code:
+       0: aload_0
+       1: getfield      #90                 // Field winners:Ljava/util/List;
+       4: areturn
+
+  public java.util.List<dev.stargenesis.design.ArenaRuleset$Cell> obstacles();
+    Code:
+       0: aload_0
+       1: getfield      #94                 // Field obstacles:Ljava/util/List;
+       4: areturn
+
+  public java.util.List<dev.stargenesis.sim.ArenaMatchWorld$Unit> units();
+    Code:
+       0: aload_0
+       1: getfield      #97                 // Field units:Ljava/util/List;
+       4: areturn
+
+  public java.util.List<dev.stargenesis.sim.ArenaMatchWorld$TeamScore> teams();
+    Code:
+       0: aload_0
+       1: getfield      #100                // Field teams:Ljava/util/List;
+       4: areturn
+
+  public java.util.List<dev.stargenesis.sim.ArenaMatchWorld$ObjectiveState> objectives();
+    Code:
+       0: aload_0
+       1: getfield      #103                // Field objectives:Ljava/util/List;
+       4: areturn
+
+  public java.lang.String stateHash();
+    Code:
+       0: aload_0
+       1: getfield      #106                // Field stateHash:Ljava/lang/String;
+       4: areturn
+}
