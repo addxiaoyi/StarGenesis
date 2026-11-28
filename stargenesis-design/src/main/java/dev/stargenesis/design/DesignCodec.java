@@ -50,7 +50,9 @@ public final class DesignCodec {
             throw new DesignValidationException("New document hash must be empty; existing documents must be verified");
         decode(root);
         metadata(root).put("hash", hash(root));
-        return json(canonical(root));
+        String encoded = json(canonical(root));
+        requireDocumentBudget(encoded);
+        return encoded;
     }
 
     public String write(DesignDocument document) {
@@ -147,15 +149,19 @@ public final class DesignCodec {
     }
 
     private ObjectNode parse(String value) {
-        if (value == null || value.length() > MAX_DOCUMENT_BYTES
-                || value.getBytes(StandardCharsets.UTF_8).length > MAX_DOCUMENT_BYTES)
-            throw new DesignValidationException("Document exceeds UTF-8 byte budget");
+        requireDocumentBudget(value);
         try {
             JsonNode node = mapper.readTree(value);
             if (!(node instanceof ObjectNode root)) throw new DesignValidationException("Expected JSON object");
             validateUnicode(root);
             return root;
         } catch (JsonProcessingException ex) { throw new DesignValidationException("Malformed or over-budget JSON", ex); }
+    }
+
+    private static void requireDocumentBudget(String value) {
+        if (value == null || value.length() > MAX_DOCUMENT_BYTES
+                || value.getBytes(StandardCharsets.UTF_8).length > MAX_DOCUMENT_BYTES)
+            throw new DesignValidationException("Document exceeds UTF-8 byte budget");
     }
 
     private void validateUnicode(JsonNode node) {

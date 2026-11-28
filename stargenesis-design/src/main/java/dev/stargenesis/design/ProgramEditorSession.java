@@ -13,6 +13,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,6 +36,8 @@ public final class ProgramEditorSession {
 
     private final UUID actor;
     private final ArrayDeque<Program> undo = new ArrayDeque<>();
+    // Immutable documents already retained by this session; never retains discarded history.
+    private final Map<Program, Integer> documentBytes = new IdentityHashMap<>();
     private Program saved;
     private Program draft;
     private String previewedDocument;
@@ -238,14 +242,21 @@ public final class ProgramEditorSession {
         if (undo.isEmpty()) return false;
         draft = undo.pop();
         previewedDocument = null;
+        discardUnusedSizes();
         return true;
     }
 
     public TypedProgram preview() {
         requireEditPermission();
         TypedProgram compiled = compile(draft);
-        previewedDocument = encodeSigned(draft, new DesignCodec());
-        trimUndoToByteBudget();
+        String preview = encodeSigned(draft, new DesignCodec());
+        try {
+            documentBytes.put(draft, preview.getBytes(StandardCharsets.UTF_8).length);
+            List<Program> retained = retainedUndo(draft, preview, undo);
+            undo.clear();
+            undo.addAll(retained);
+            previewedDocument = preview;
+        } finally { discardUnusedSizes(); }
         return compiled;
     }
 
@@ -259,6 +270,7 @@ public final class ProgramEditorSession {
         draft = saved;
         undo.clear();
         previewedDocument = null;
+        discardUnusedSizes();
         return encoded;
     }
 
@@ -274,11 +286,11 @@ public final class ProgramEditorSession {
                 output.writeLong(actor.getLeastSignificantBits());
                 output.writeInt(undo.size());
                 output.writeInt(parameterChoice);
-                writeText(output, encodeSigned(saved, codec));
-                writeText(output, encodeSigned(draft, codec));
+                writeProgram(output, saved, codec);
+                writeProgram(output, draft, codec);
                 output.writeBoolean(previewedDocument != null);
                 if (previewedDocument != null) writeText(output, previewedDocument);
-                for (Program previous : undo) writeText(output, encodeSigned(previous, codec));
+                for (Program previous : undo) writeProgram(output, previous, codec);
             }
             byte[] checkpoint = bytes.toByteArray();
             if (checkpoint.length > MAX_CHECKPOINT_BYTES)
@@ -329,29 +341,55 @@ public final class ProgramEditorSession {
 
     private void accept(Program candidate) {
         if (candidate.equals(draft)) return;
-        if (undo.size() == MAX_UNDO_STEPS) undo.removeLast();
-        undo.push(draft);
-        draft = candidate;
-        previewedDocument = null;
-        trimUndoToByteBudget();
+        List<Program> history = new ArrayList<>(MAX_UNDO_STEPS);
+        history.add(draft);
+        for (Program previous : undo) {
+            if (history.size() == MAX_UNDO_STEPS) break;
+            history.add(previous);
+        }
+        // Encoding can reject a valid graph that exceeds the document byte budget.
+        // Complete that validation before replacing the draft, preview or undo history.
+        try {
+            List<Program> retained = retainedUndo(candidate, null, history);
+            undo.clear();
+            undo.addAll(retained);
+            draft = candidate;
+            previewedDocument = null;
+        } finally { discardUnusedSizes(); }
     }
 
     /** Keep the newest contiguous undo history that fits the existing checkpoint format and byte limit. */
-    private void trimUndoToByteBudget() {
+    private List<Program> retainedUndo(Program candidate, String preview, Iterable<Program> history) {
         DesignCodec codec = new DesignCodec();
         int remaining = MAX_CHECKPOINT_BYTES - 41
-                - encodeSigned(saved, codec).getBytes(StandardCharsets.UTF_8).length
-                - encodeSigned(draft, codec).getBytes(StandardCharsets.UTF_8).length;
-        if (previewedDocument != null) remaining -= 4 + previewedDocument.getBytes(StandardCharsets.UTF_8).length;
+                - documentSize(saved, codec) - documentSize(candidate, codec);
+        if (preview != null) remaining -= 4 + preview.getBytes(StandardCharsets.UTF_8).length;
         List<Program> retained = new ArrayList<>();
-        for (Program previous : undo) {
-            int cost = 4 + encodeSigned(previous, codec).getBytes(StandardCharsets.UTF_8).length;
+        for (Program previous : history) {
+            int cost = 4 + documentSize(previous, codec);
             if (cost > remaining) break;
             retained.add(previous);
             remaining -= cost;
         }
-        undo.clear();
-        undo.addAll(retained);
+        return retained;
+    }
+
+    private int documentSize(Program program, DesignCodec codec) {
+        return documentBytes.computeIfAbsent(program,
+                value -> encodeSigned(value, codec).getBytes(StandardCharsets.UTF_8).length);
+    }
+
+    private void discardUnusedSizes() {
+        Set<Program> retained = Collections.newSetFromMap(new IdentityHashMap<>());
+        retained.add(saved);
+        retained.add(draft);
+        retained.addAll(undo);
+        documentBytes.keySet().retainAll(retained);
+    }
+
+    private void writeProgram(DataOutputStream output, Program program, DesignCodec codec) throws IOException {
+        int length = writeText(output, encodeSigned(program, codec));
+        documentBytes.put(program, length);
     }
 
     private void requireEditPermission() { requireAuthorized(draft, actor); }
@@ -382,10 +420,11 @@ public final class ProgramEditorSession {
         return text;
     }
 
-    private static void writeText(DataOutputStream output, String text) throws IOException {
+    private static int writeText(DataOutputStream output, String text) throws IOException {
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         output.writeInt(bytes.length);
         output.write(bytes);
+        return bytes.length;
     }
 
     private static Map<String, Program.Node> index(Program program) {

@@ -1,0 +1,4 @@
+{
+  "passed": false,
+  "reason": "Independent audit initially expected two undo entries after the rejected-size legacy edit. At roughly 262144 bytes per document, four length-prefixed documents plus the header exceed the 1 MiB editor budget; the original implementation correctly retained one undo entry. Audit now checks that the one entry is the pre-edit draft; raw evidence is unchanged."
+}
