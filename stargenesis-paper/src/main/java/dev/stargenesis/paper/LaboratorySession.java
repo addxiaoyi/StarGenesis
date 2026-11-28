@@ -62,7 +62,9 @@ final class LaboratorySession {
         GridWorldCheckpoint baseline;
         GridWorldCheckpoint checkpoint;
         List<StepInput> replayInputs;
-        if (GridWorldReplayCheckpointCodec.hasReplayFormat(encoded)) {
+        boolean replayFormat = GridWorldReplayCheckpointCodec.hasReplayFormat(encoded);
+        if (replayFormat) {
+            // The replay decoder restores the baseline and verifies every input and the final snapshot.
             GridWorldReplayCheckpoint replay = GridWorldReplayCheckpointCodec.decode(encoded);
             baseline = replay.baseline();
             checkpoint = replay.current();
@@ -75,20 +77,20 @@ final class LaboratorySession {
         if (!checkpoint.settings().equals(expectedSettings(ownerId, budget, stepDurationMillis))) {
             throw new IllegalArgumentException("Laboratory checkpoint belongs to another player or configuration");
         }
-        try (GridSimulationWorld world = GridSimulationWorld.restore(baseline)) {
-            for (StepInput replayInput : replayInputs) world.step(replayInput);
-            if (!world.snapshot().equals(checkpoint.snapshot()))
-                throw new IllegalArgumentException("Laboratory replay does not match its current checkpoint");
-            return new LaboratorySession(ownerId, baseline, checkpoint, replayInputs);
-        } catch (RuntimeException failure) {
-            throw new IllegalArgumentException("Laboratory checkpoint state is invalid", failure);
+        if (!replayFormat) {
+            // Legacy decoding only parses the record; restore still validates terrain, conservation and hash.
+            try (GridSimulationWorld world = GridSimulationWorld.restore(checkpoint)) {
+                checkpoint = world.checkpoint();
+                baseline = checkpoint;
+            } catch (RuntimeException failure) {
+                throw new IllegalArgumentException("Laboratory checkpoint state is invalid", failure);
+            }
         }
+        return new LaboratorySession(ownerId, baseline, checkpoint, replayInputs);
     }
 
     GridWorldSnapshot snapshot() {
-        try (GridSimulationWorld world = GridSimulationWorld.restore(checkpoint)) {
-            return world.snapshot();
-        }
+        return checkpoint.snapshot();
     }
 
     StepResult act(String action, Map<String, Long> arguments) {
@@ -117,16 +119,14 @@ final class LaboratorySession {
         DesignCodec codec = new DesignCodec();
         DesignDocument verified = codec.load(codec.write(program));
         if (!(verified instanceof Program executable)) throw new IllegalArgumentException("Design is not a program");
-        try (GridSimulationWorld world = GridSimulationWorld.restore(checkpoint)) {
-            if (world.tick() >= checkpoint.settings().budget().maxSteps())
-                throw new IllegalStateException("Laboratory step budget exhausted; reset the experiment to continue");
-            TypedProgram compiled = new ProgramCompiler().compile(executable);
-            if (compiled.maxInstructionsPerStep() > checkpoint.settings().budget().nodesPerAgentStep())
-                throw new IllegalArgumentException("Program instruction budget exceeds the player's simulation budget");
-            GridWorldSnapshot snapshot = world.snapshot();
-            return new ProgramDebugSession(ownerId, executable.metadata().hash(), encodeCheckpoint(), snapshot,
-                    compiled, new ProgramExecutionSession(compiled, view(snapshot), new AgentId(ownerId)));
-        }
+        GridWorldSnapshot snapshot = snapshot();
+        if (snapshot.tick() >= checkpoint.settings().budget().maxSteps())
+            throw new IllegalStateException("Laboratory step budget exhausted; reset the experiment to continue");
+        TypedProgram compiled = new ProgramCompiler().compile(executable);
+        if (compiled.maxInstructionsPerStep() > checkpoint.settings().budget().nodesPerAgentStep())
+            throw new IllegalArgumentException("Program instruction budget exceeds the player's simulation budget");
+        return new ProgramDebugSession(ownerId, executable.metadata().hash(), encodeCheckpoint(), snapshot,
+                compiled, new ProgramExecutionSession(compiled, view(snapshot), new AgentId(ownerId)));
     }
 
     /** The preview remains retryable until the complete next replay has been durably accepted. */

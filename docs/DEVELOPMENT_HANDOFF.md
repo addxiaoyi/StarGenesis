@@ -2,7 +2,17 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的工厂账本与交付重试批次
+## 当前已完成的实验室回放优化批次
+
+生产修改限于 `LaboratorySession`：回放解码已经完成完整重放验证，会话恢复不再执行第二次；旧格式仍恢复验证后再使用不可变快照。查询和调试器不再为了读取快照重建世界。新增 6 项回归覆盖旧存档迁移、哈希/守恒/地形拒绝、有效但不匹配的终态或输入、不可变快照、保存失败重试及 4,096 动作上限。首轮上限测试误用耗尽资源后的 HARVEST，未生成动作；修正为 WAIT，原失败日志保留。
+
+Java 21/25 各 1,196 项 Maven、Java 21 Node/签名互操作 135 项、Python 32 和模块边界通过；Paper/Folia 各 18 项实际调试菜单流程，10 份存档独立解码并重放 16 帧，两端字节一致。各一次自有 JVM SIGKILL 恢复和一次正常退出，记录的 15 个进程均已结束。两份 JAR 相比各自前一工厂账本构件，只有 `LaboratorySession.class` 变化。
+
+工作目录 `.work/laboratory-replay-20261128`，构件在 `java21/plugin.jar` 与 `java25/plugin.jar`，哈希见[75 文件证据](evidence/p3/laboratory-replay-20261128.json)。新夹具 `scripts/fixtures/LaboratoryReplayProbe.java` 在相同输入、三个独立 JVM 下测得 4,096 动作恢复 43.180→22.669 ms，分配 106.92→58.57 MB，快照读取零分配。统计为每轮均值中位数，恢复/调试预热 60 次、五轮各 40 次，快照预热/迭代乘 100；不包含磁盘、网络和调度开销，不计 P11 门。新旧状态哈希、读后重新编码字节保持一致。
+
+构建、Node、实服和基准均已完成，归档 SHA-256、JUnit 原始报告计数、测量中位数及进程退出已复核；无需重跑。外部验收资源仍缺，继续推进有具体依据的本地代码工作，保持真实结算关闭。
+
+## 已完成的前一工厂账本与交付重试批次
 
 后续代码检查修复交付后同 tick 贡献重试被订单终态拒绝的问题：现在回传原账本成功/失败回执，保留参数冲突与新请求拒绝。优化三处整本复制、容量/序号查重、交叉历史校验和哈希排序中的重复字符串转换，存档格式与哈希顺序不变。生产修改限于 `ConservingResourceLedger`、`FactoryWorld`、`FactoryCheckpoint`；新增 10 项测试。
 
@@ -168,7 +178,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/export-storage-durability-20261127/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/laboratory-replay-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 
@@ -178,4 +188,4 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 
 P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 **2026-11-28 07:32:14 UTC**（`docs/evidence/p9/upstream-release-recheck-20261128-0732.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。
 
-2026-11-28 用户明确回复“暂时没有外部验收资源”。该回复针对专用测试环境、至少四名真实玩家、组织签名负责人及已发布的 StarCore 原子转移 API。继续沿用这一事实，待资源或依赖发生变化后执行 [验收操作表](ACCEPTANCE_RUNBOOK.md)；不要重复询问同一资源问题或新建无缺陷依据的测量批次。当前目标未完成，本轮完成的是最后既定性能队列的核验归档及状态更新。
+2026-11-28 用户明确回复“暂时没有外部验收资源”。该回复针对专用测试环境、至少四名真实玩家、组织签名负责人及已发布的 StarCore 原子转移 API。继续沿用这一事实，待资源或依赖发生变化后执行 [验收操作表](ACCEPTANCE_RUNBOOK.md)；不要重复询问同一资源问题或新建无缺陷依据的测量批次。当前目标未完成；全部旧性能队列已归档，后续代码改进和本地验证见本页顶部。
