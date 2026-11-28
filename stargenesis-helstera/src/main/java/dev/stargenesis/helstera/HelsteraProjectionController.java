@@ -2,6 +2,7 @@ package dev.stargenesis.helstera;
 
 import dev.stargenesis.integrations.EntityProjection;
 import dev.stargenesis.integrations.LabProjectionSource;
+import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -9,6 +10,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -16,105 +19,199 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 /** Paper-only command/lifecycle host. The lab worker publishes immutable coordinates through a service. */
 final class HelsteraProjectionController implements Listener, AutoCloseable {
-    private final JavaPlugin plugin;
-    private final HelsteraProjection projection;
-    private final Map<UUID, UUID> tracked = new HashMap<>();
+    private final Plugin plugin;
+    private final Server server;
+    private final EntityProjection projection;
+    private record Session(Player player, UUID world, RegisteredServiceProvider<LabProjectionSource> source) { }
+    private final Map<UUID, Session> tracked = new HashMap<>();
     private final Set<UUID> reported = new HashSet<>();
     private final BukkitTask task;
+    private boolean closed, busy;
+
+    HelsteraProjectionController(Plugin plugin, EntityProjection projection, BukkitTask task) {
+        this.plugin = Objects.requireNonNull(plugin);
+        this.server = Objects.requireNonNull(plugin.getServer());
+        this.projection = Objects.requireNonNull(projection);
+        this.task = Objects.requireNonNull(task);
+    }
 
     HelsteraProjectionController(JavaPlugin plugin, HelsteraProjection projection) {
-        this.plugin = plugin; this.projection = projection;
-        var command = java.util.Objects.requireNonNull(plugin.getCommand("genesisprojection"));
+        this.plugin = plugin; this.server = plugin.getServer(); this.projection = projection;
+        var command = Objects.requireNonNull(plugin.getCommand("genesisprojection"));
         command.setExecutor((sender, ignored, label, args) -> handle(sender, args));
-        command.setTabCompleter((sender, ignored, label, args) -> args.length == 1
+        command.setTabCompleter((sender, ignored, label, args) -> hostAvailable() && args.length == 1
                 && sender.hasPermission("stargenesis.projection")
                 ? List.of("start", "stop", "status").stream().filter(s -> s.startsWith(args[0])).toList() : List.of());
-        plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1, 2);
+        server.getPluginManager().registerEvents(this, plugin);
+        task = server.getScheduler().runTaskTimer(plugin, this::tick, 1, 2);
     }
 
-    private LabProjectionSource source() {
-        var service = plugin.getServer().getServicesManager().getRegistration(LabProjectionSource.class);
-        if (service == null || !service.getPlugin().isEnabled()) throw new IllegalStateException("实验室快照服务不可用");
-        return service.getProvider();
+    private boolean hostAvailable() {
+        return !closed && plugin.isEnabled() && plugin.getServer() == server && server.isPrimaryThread()
+                && "Paper".equals(server.getName()) && "1.21.11".equals(server.getMinecraftVersion());
     }
 
-    private boolean handle(CommandSender sender, String[] args) {
+    private boolean current(Player player) {
+        return hostAvailable() && player.isOnline() && server.getPlayer(player.getUniqueId()) == player;
+    }
+
+    private boolean allowed(Player player, UUID world) {
+        return current(player) && player.hasPermission("stargenesis.projection")
+                && player.getWorld().getUID().equals(world);
+    }
+
+    private RegisteredServiceProvider<LabProjectionSource> source() {
+        var service = server.getServicesManager().getRegistration(LabProjectionSource.class);
+        if (service == null || !service.getPlugin().isEnabled() || service.getProvider() == null)
+            throw new IllegalStateException("Lab snapshot service is unavailable");
+        return service;
+    }
+
+    private void requireCurrent(Session session) {
+        if (!allowed(session.player(), session.world()) || source() != session.source()
+                || !allowed(session.player(), session.world()))
+            throw new IllegalStateException("Projection connection, authorization or snapshot service changed");
+    }
+
+    private void reply(Player player, UUID world, String message) {
+        if (allowed(player, world)) player.sendMessage(message);
+    }
+
+    boolean handle(CommandSender sender, String[] args) {
+        if (busy || !hostAvailable()) return true;
         if (!(sender instanceof Player player)) { sender.sendMessage("模型预览需要在线玩家。"); return true; }
+        if (!current(player)) return true;
         if (!player.hasPermission("stargenesis.projection")) { player.sendMessage("缺少权限：stargenesis.projection"); return true; }
-        UUID owner = player.getUniqueId();
+        UUID owner = player.getUniqueId(), world = player.getWorld().getUID();
+        boolean starting = false;
+        busy = true;
         try {
             if (args.length == 2 && args[0].equalsIgnoreCase("start")) {
-                var frame = source().snapshot(owner).orElseThrow(() -> new IllegalStateException("先启动自己的实验室并保持实验运行"));
+                if (tracked.containsKey(owner)) {
+                    reply(player, world, "请先停止当前模型预览，并等待清理完成。"); return true;
+                }
+                if (tracked.size() >= HelsteraProjection.MAX_SESSIONS)
+                    throw new IllegalStateException("Projection session budget is full");
+                var session = new Session(player, world, source());
+                requireCurrent(session);
+                var frame = session.source().getProvider().snapshot(owner)
+                        .orElseThrow(() -> new IllegalStateException("No running lab snapshot"));
                 var at = player.getLocation();
                 var anchor = new EntityProjection.Anchor(at.getWorld().getUID(), at.getBlockX() + 0.5,
                         at.getBlockY() + 1, at.getBlockZ() + 0.5);
-                try { projection.start(owner, args[1], anchor, frame); }
-                finally { if (projection.status(owner).isPresent()) tracked.put(owner, anchor.world()); }
-                player.sendMessage("模型预览已开启；实验结束、退出或切换世界时自动清理。");
+                requireCurrent(session);
+                if (!anchor.world().equals(world)) throw new IllegalStateException("Projection anchor world changed");
+                tracked.put(owner, session); // Keep cleanup ownership even when start/status throws after a side effect.
+                starting = true;
+                projection.start(owner, args[1], anchor, frame);
+                requireCurrent(session);
+                reply(player, world, "模型预览已开启；实验结束、退出或切换世界时自动清理。");
             } else if (args.length == 1 && args[0].equalsIgnoreCase("stop")) {
                 stop(owner);
-                player.sendMessage("模型预览已停止。");
+                reply(player, world, "模型预览已停止。");
             } else if (args.length == 1 && args[0].equalsIgnoreCase("status")) {
-                player.sendMessage(projection.status(owner).map(status -> "模型预览：" + status.modelId()
+                String message = projection.status(owner).map(status -> "模型预览：" + status.modelId()
                         + " | step=" + status.tick() + " | instances=" + status.instances()
-                        + " | cleanupPending=" + status.cleanupPending()).orElse("当前没有模型预览。"));
-            } else player.sendMessage("/genesisprojection start <已加载模型ID> | stop | status");
+                        + " | cleanupPending=" + status.cleanupPending()).orElse("当前没有模型预览。");
+                reply(player, world, message);
+            } else reply(player, world, "/genesisprojection start <已加载模型ID> | stop | status");
         } catch (RuntimeException | LinkageError failure) {
-            player.sendMessage("模型预览未完成：" + failure.getMessage());
+            if (starting) stopAfterFailure(owner, failure);
+            reply(player, world, "模型预览未完成，请稍后重试或联系管理员。");
+        } finally {
+            discardIfAbsent(owner);
+            busy = false;
         }
         return true;
     }
 
-    private void tick() {
-        for (UUID owner : List.copyOf(tracked.keySet())) {
-            try {
-                Player player = plugin.getServer().getPlayer(owner);
-                if (player == null || !player.isOnline() || !player.hasPermission("stargenesis.projection")
-                        || !player.getWorld().getUID().equals(tracked.get(owner))) stop(owner);
-                else {
-                    var frame = source().snapshot(owner);
+    void tick() {
+        if (busy || !hostAvailable()) return;
+        busy = true;
+        try {
+            for (var entry : List.copyOf(tracked.entrySet())) {
+                if (!hostAvailable()) break;
+                UUID owner = entry.getKey(); Session session = entry.getValue();
+                try {
+                    requireCurrent(session);
+                    var frame = session.source().getProvider().snapshot(owner);
+                    requireCurrent(session);
                     if (frame.isEmpty()) stop(owner);
-                    else projection.update(owner, frame.orElseThrow());
-                }
-            } catch (RuntimeException | LinkageError failure) {
-                // A source/provider failure also closes the disposable view; retries retain its budget.
-                try { stop(owner); }
-                catch (RuntimeException | LinkageError cleanup) { if (failure != cleanup) failure.addSuppressed(cleanup); }
-                if (reported.add(owner)) plugin.getLogger().warning("Projection stopped for " + owner + ": " + failure);
-            } finally {
-                if (projection.status(owner).isEmpty()) { tracked.remove(owner); reported.remove(owner); }
+                    else {
+                        projection.update(owner, frame.orElseThrow());
+                        requireCurrent(session);
+                    }
+                } catch (RuntimeException | LinkageError failure) {
+                    stopAfterFailure(owner, failure);
+                } finally { discardIfAbsent(owner); }
             }
+        } finally { busy = false; }
+    }
+
+    private void report(UUID owner, Throwable failure) {
+        if (tracked.containsKey(owner) && reported.add(owner))
+            plugin.getLogger().warning("Projection cleanup pending for " + owner + ": " + failure.getClass().getSimpleName());
+    }
+
+    private void stopAfterFailure(UUID owner, Throwable failure) {
+        try { stop(owner); }
+        catch (RuntimeException | LinkageError cleanup) {
+            if (failure != cleanup) failure.addSuppressed(cleanup);
+            report(owner, failure);
         }
     }
 
+    private void discardIfAbsent(UUID owner) {
+        if (!tracked.containsKey(owner)) return;
+        try {
+            if (projection.status(owner).isEmpty()) { tracked.remove(owner); reported.remove(owner); }
+        } catch (RuntimeException | LinkageError failure) { report(owner, failure); }
+    }
+
     private void stop(UUID owner) {
+        if (!tracked.containsKey(owner)) return;
         projection.stop(owner);
         tracked.remove(owner); reported.remove(owner);
     }
+
     private void stopFromEvent(UUID owner) {
         try { stop(owner); }
-        catch (RuntimeException | LinkageError failure) {
-            if (reported.add(owner)) plugin.getLogger().severe("Projection cleanup pending for " + owner + ": " + failure);
-        }
+        catch (RuntimeException | LinkageError failure) { report(owner, failure); }
+        finally { discardIfAbsent(owner); }
     }
-    @EventHandler public void onQuit(PlayerQuitEvent event) { stopFromEvent(event.getPlayer().getUniqueId()); }
-    @EventHandler public void onWorldChange(PlayerChangedWorldEvent event) { stopFromEvent(event.getPlayer().getUniqueId()); }
+
+    private void stopPlayer(Player player) {
+        var session = tracked.get(player.getUniqueId());
+        if (session != null && session.player() == player) stopFromEvent(player.getUniqueId());
+    }
+
+    @EventHandler public void onQuit(PlayerQuitEvent event) { stopPlayer(event.getPlayer()); }
+    @EventHandler public void onWorldChange(PlayerChangedWorldEvent event) { stopPlayer(event.getPlayer()); }
     @EventHandler(ignoreCancelled = true) public void onWorldUnload(WorldUnloadEvent event) {
         for (var entry : List.copyOf(tracked.entrySet())) {
-            if (!entry.getValue().equals(event.getWorld().getUID())) continue;
+            if (!entry.getValue().world().equals(event.getWorld().getUID())) continue;
             stopFromEvent(entry.getKey());
-            if (projection.status(entry.getKey()).isPresent()) event.setCancelled(true);
+            if (tracked.containsKey(entry.getKey())) event.setCancelled(true);
         }
     }
+
     @Override public void close() {
-        task.cancel();
-        projection.close();
-        tracked.clear(); reported.clear();
+        closed = true;
+        Throwable failure = null;
+        try { task.cancel(); }
+        catch (RuntimeException | LinkageError next) { failure = next; }
+        try { projection.close(); tracked.clear(); reported.clear(); }
+        catch (RuntimeException | LinkageError next) {
+            if (failure == null) failure = next;
+            else if (failure != next) failure.addSuppressed(next);
+        }
+        if (failure instanceof RuntimeException runtime) throw runtime;
+        if (failure instanceof LinkageError linkage) throw linkage;
     }
 }

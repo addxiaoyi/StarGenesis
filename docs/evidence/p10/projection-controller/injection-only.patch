@@ -1,0 +1,51 @@
+diff --git a/stargenesis-helstera/src/main/java/dev/stargenesis/helstera/HelsteraProjectionController.java b/stargenesis-helstera/src/main/java/dev/stargenesis/helstera/HelsteraProjectionController.java
+index 4fa2eb2..361d318 100644
+--- a/stargenesis-helstera/src/main/java/dev/stargenesis/helstera/HelsteraProjectionController.java
++++ b/stargenesis-helstera/src/main/java/dev/stargenesis/helstera/HelsteraProjectionController.java
+@@ -10,6 +10,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
+ import org.bukkit.event.player.PlayerQuitEvent;
+ import org.bukkit.event.world.WorldUnloadEvent;
+ import org.bukkit.plugin.java.JavaPlugin;
++import org.bukkit.plugin.Plugin;
+ import org.bukkit.scheduler.BukkitTask;
+ 
+ import java.util.HashMap;
+@@ -21,12 +22,18 @@ import java.util.UUID;
+ 
+ /** Paper-only command/lifecycle host. The lab worker publishes immutable coordinates through a service. */
+ final class HelsteraProjectionController implements Listener, AutoCloseable {
+-    private final JavaPlugin plugin;
+-    private final HelsteraProjection projection;
++    private final Plugin plugin;
++    private final EntityProjection projection;
+     private final Map<UUID, UUID> tracked = new HashMap<>();
+     private final Set<UUID> reported = new HashSet<>();
+     private final BukkitTask task;
+ 
++    HelsteraProjectionController(Plugin plugin, EntityProjection projection, BukkitTask task) {
++        this.plugin = java.util.Objects.requireNonNull(plugin);
++        this.projection = java.util.Objects.requireNonNull(projection);
++        this.task = java.util.Objects.requireNonNull(task);
++    }
++
+     HelsteraProjectionController(JavaPlugin plugin, HelsteraProjection projection) {
+         this.plugin = plugin; this.projection = projection;
+         var command = java.util.Objects.requireNonNull(plugin.getCommand("genesisprojection"));
+@@ -44,7 +51,7 @@ final class HelsteraProjectionController implements Listener, AutoCloseable {
+         return service.getProvider();
+     }
+ 
+-    private boolean handle(CommandSender sender, String[] args) {
++    boolean handle(CommandSender sender, String[] args) {
+         if (!(sender instanceof Player player)) { sender.sendMessage("模型预览需要在线玩家。"); return true; }
+         if (!player.hasPermission("stargenesis.projection")) { player.sendMessage("缺少权限：stargenesis.projection"); return true; }
+         UUID owner = player.getUniqueId();
+@@ -71,7 +78,7 @@ final class HelsteraProjectionController implements Listener, AutoCloseable {
+         return true;
+     }
+ 
+-    private void tick() {
++    void tick() {
+         for (UUID owner : List.copyOf(tracked.keySet())) {
+             try {
+                 Player player = plugin.getServer().getPlayer(owner);
