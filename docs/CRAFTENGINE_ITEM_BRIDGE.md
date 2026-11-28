@@ -25,6 +25,8 @@ Windows 使用 `mvnw.cmd`。同时构建Helstera扩展时先准备其固定API�
 
 `ItemCatalog` 提供复制的不可变定义；ID必须完整且不超过128字符，标签最多128项。`ItemStackBridge` 提供 `create`、`capture`、`restore`。每个调用都在Paper主线程重新检查实际提供方与加载状态，并持有CraftEngine的真实 `ResourceOperationCoordinator` lease，排除其异步重载和资源工作流。返回前重新检查提供方身份。重入、停用、替换或未完成启动均拒绝，不跨调用缓存Bukkit物品或定义。基础插件/提供方停用会注销服务，旧引用也拒绝访问。
 
+2026-11-28补强：每次读取固定提供方根身份和实际资源协调器；API包装对象可以变化，但两项身份必须保持。准入捕获后的回调、获取原协调器lease后及返回前均重核就绪、插件状态、主线程/平台和桥接关闭状态，检测到变化就丢弃结果，并释放原lease与读取标记。此检查只观察这些边界，不是原子插件生命周期租约，不能检测两次观察之间发生后又恢复的变化；物品API的返回检查也不回滚提供方已完成的内部操作。
+
 快照保留Paper `serializeAsBytes()` 的原始GZIP NBT字节；持久方可以原样保存。读取时先检查256 KiB压缩、1 MiB展开、4096节点、32层深度及各数组/列表长度，再进入Paper原生解码器，防止其无限堆预算解析恶意长度。数量限1–64并遵守物品实际 `max_stack_size` 组件。材质、数量和DataVersion必须匹配；自定义物品必须仍有当前定义，删除定义不能将其悄悄降为原版物品。
 
 恢复后重新序列化并比较完整的有类型NBT。compound键顺序本身没有语义，Paper实测会改变组件键排列，因此比较忽略这种排列和GZIP表示；字段缺失/增加、tag类型、标量位模式、数组/列表顺序、空列表元素类型、根名称和全部嵌套PDC仍须完全相等。解码忽略未知字段也会被发现并拒绝。原始payload仍保留原字节及其SHA-256；哈希相同不是来源、所有权或交付授权。
@@ -52,3 +54,5 @@ Windows 使用 `mvnw.cmd`。同时构建Helstera扩展时先准备其固定API�
 证据归档于 `evidence/p10/item-bridge/summary.json`。本实现属于RC4之后的SNAPSHOT；完整第三方物品/配方、资源包显示、实际交付、运营trust-root及正式发行验收仍有待完成。
 
 复现时为每次运行准备新的目录及既有已接受的eula.txt，再调用 `scripts/server_craftengine_item_smoke.py`：指定JDK、实际Paper JAR、提供方/base/bridge JAR、Paper libraries目录、CraftEngine libs/config来源和隔离目录。默认顺序启动两次；命令客户端模式额外使用 `--clients --runs 1 --node <node> --node-modules <modules>`。配置仅复制CraftEngine库和配置，关闭测试资源包工作流并创建单个自定义物品；不复制生产world、玩家库存或数据库。
+
+2026-11-28 CraftEngine 生命周期补强：读取固定提供方与真实资源协调器，在获取 lease 后和返回前重核关闭状态、Paper线程/平台、插件就绪与身份，拒绝就绪回调中的关闭、停用、替换或资源协调器更换；失败释放原 lease 和读取标记。旧实现先复现3项失败，新增14项回归后，JDK 21/25各独立编译八模块并通过128项相关测试/14类，保留原114项用例。其中三个可选桥接全部72项通过；默认365份输入与刚完成的1,272项/124类验证逐字节相同，合并覆盖每个JDK的1,344项/128类，具体用例跨JDK一致，失败/错误/跳过均0。这是同源分批单元覆盖，未重新执行整次Maven verify/打包或候选构建。395份输入、编译输出、29份原始XML和锁定API/依赖哈希见 [本次证据](evidence/p10/item-bridge-lifecycle/summary.json)。未重建上游或运行实际服务器/provider/验收；生命周期检查仍是有界观察，不提供原子插件撤销租约。

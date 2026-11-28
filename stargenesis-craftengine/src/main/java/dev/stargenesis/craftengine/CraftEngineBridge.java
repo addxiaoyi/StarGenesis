@@ -5,6 +5,7 @@ import dev.stargenesis.integrations.InstalledPlugin;
 import dev.stargenesis.integrations.ItemCatalog;
 import dev.stargenesis.integrations.ItemPayload;
 import dev.stargenesis.paper.integration.ItemStackBridge;
+import net.momirealms.craftengine.core.plugin.ResourceOperationCoordinator;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Objects;
@@ -41,25 +42,46 @@ public final class CraftEngineBridge implements ItemStackBridge {
                 || !installed.version().equals("26.9.1"))
             throw new IllegalStateException("CraftEngine is missing, disabled or not audited");
     }
-    private CraftEngineAccess current() {
+    private void requireOpen() {
         if (closed) throw new IllegalStateException("Item bridge is closed");
+    }
+    private void requireContext() {
+        requireOpen();
+        thread();
         if (!supportedServer.getAsBoolean()) throw new IllegalStateException("Item bridge requires verified Paper 1.21.11");
+        requireOpen();
+    }
+    private record Snapshot(CraftEngineAccess access, Object identity, ResourceOperationCoordinator resources) { }
+    private Snapshot snapshot() {
+        requireContext();
         requireProvider(inventory.get());
+        requireOpen();
         var access = Objects.requireNonNull(provider.get(), "CraftEngine API is unavailable");
+        var identity = Objects.requireNonNull(access.identity(), "CraftEngine identity is unavailable");
+        var resources = Objects.requireNonNull(access.resources(), "CraftEngine resource coordinator is unavailable");
         if (!access.ready()) throw new IllegalStateException("CraftEngine has not finished loading or is stopping/reloading");
-        return access;
+        requireProvider(inventory.get());
+        var latest = Objects.requireNonNull(provider.get(), "CraftEngine API is unavailable");
+        if (latest.identity() != identity || latest.resources() != resources)
+            throw new IllegalStateException("CraftEngine provider or resource coordinator changed during acquisition");
+        requireContext();
+        return new Snapshot(access, identity, resources);
+    }
+    private void requireCurrent(Snapshot captured) {
+        var current = snapshot();
+        if (current.identity() != captured.identity() || current.resources() != captured.resources())
+            throw new IllegalStateException("CraftEngine provider or resource coordinator changed during read");
     }
     private synchronized <T> T read(Function<CraftEngineAccess, T> action) {
-        thread();
         if (reading) throw new IllegalStateException("Reentrant item bridge access is forbidden");
         reading = true;
         try {
-            var access = current();
-            try (var lease = access.resources().acquire()) {
+            var captured = snapshot();
+            try (var lease = captured.resources().acquire()) {
                 // The real lease excludes asynchronous reloads and resource-pack workflows.
-                if (!access.ready()) throw new IllegalStateException("CraftEngine changed during admission");
-                T result = action.apply(access);
-                if (current().identity() != access.identity()) throw new IllegalStateException("CraftEngine provider changed");
+                requireCurrent(captured);
+                T result = action.apply(captured.access());
+                requireCurrent(captured);
                 return result;
             }
         } finally { reading = false; }

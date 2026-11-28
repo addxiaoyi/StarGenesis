@@ -19,6 +19,8 @@ Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargen
 
 2026-11-28 默认单元覆盖更新：JDK 21/25 分别独立编译，各通过 1,272 项测试/124 个类，失败、错误和跳过均为 0。每个 JDK 由 243 项 Maven 定向测试加四个串行 JUnit 批次组成，覆盖当前五个默认模块；没有重跑整个 Maven verify/打包生命周期或可选桥接。源码、编译产物、依赖和原始报告见[验证证据](docs/evidence/p11/default-unit-refresh/summary.json)。
 
+2026-11-28 CraftEngine 生命周期补强：新增14项回归，JDK 21/25各通过128项相关测试，含三个可选桥接全部72项。与同一源码状态的默认1,272项结果合并，各覆盖1,344项/128类；这是分批单元覆盖，未重新执行整次Maven verify/打包。详见[桥接验证证据](docs/evidence/p10/item-bridge-lifecycle/summary.json)。
+
 可选 `StarGenesisHelstera` 扩展提供 Paper 1.21.11 模型查询与有界实验室投影：先运行 `python scripts/prepare_helstera_api.py --verify-runtime`，再以 `-Phelstera-bridge` 构建。投影要求固定提交加清理补丁的实际提供方，普通旧版仍仅查询。使用 `/genesis lab start 42 2 commands` 后，OP可执行 `/genesisprojection start <已加载模型ID>`。构建、预算和验收范围见 [模型投影](docs/HELSTERA_LAB_PROJECTION.md)，目录接口见 [模型查询](docs/HELSTERA_MODEL_CATALOG.md)。
 
 可选 `StarGenesisCraftEngine` 扩展提供 Paper 1.21.11 / CraftEngine 26.9.1 物品查询与完整状态快照。运行 `python scripts/prepare_craftengine_api.py` 后，以 `-Pcraftengine-bridge` 构建；两个扩展可用 `-Phelstera-bridge,craftengine-bridge` 一起构建。OP命令为 `/genesis item status`、`/genesis item inspect <namespace:item>` 和 `/genesis item held`。API创建脱离背包的物品栈，恢复时保留完整组件/PDC并拒绝隐式迁移或数据丢失。预算、提供方锁、构建来源及实际测试范围见 [物品桥接](docs/CRAFTENGINE_ITEM_BRIDGE.md)。
