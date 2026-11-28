@@ -13,8 +13,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -36,8 +34,9 @@ public final class ProgramEditorSession {
 
     private final UUID actor;
     private final ArrayDeque<Program> undo = new ArrayDeque<>();
-    // Immutable documents already retained by this session; never retains discarded history.
-    private final Map<Program, Integer> documentBytes = new IdentityHashMap<>();
+    // Magic, version, UUID, parameter choice, undo count, two document lengths and preview flag.
+    private final EditorCheckpointBudget<Program> checkpointBudget =
+            new EditorCheckpointBudget<>(MAX_CHECKPOINT_BYTES, 41, MAX_UNDO_STEPS);
     private Program saved;
     private Program draft;
     private String previewedDocument;
@@ -251,7 +250,7 @@ public final class ProgramEditorSession {
         TypedProgram compiled = compile(draft);
         String preview = encodeSigned(draft, new DesignCodec());
         try {
-            documentBytes.put(draft, preview.getBytes(StandardCharsets.UTF_8).length);
+            checkpointBudget.recordSize(draft, preview.getBytes(StandardCharsets.UTF_8).length);
             List<Program> retained = retainedUndo(draft, preview, undo);
             undo.clear();
             undo.addAll(retained);
@@ -361,35 +360,16 @@ public final class ProgramEditorSession {
     /** Keep the newest contiguous undo history that fits the existing checkpoint format and byte limit. */
     private List<Program> retainedUndo(Program candidate, String preview, Iterable<Program> history) {
         DesignCodec codec = new DesignCodec();
-        int remaining = MAX_CHECKPOINT_BYTES - 41
-                - documentSize(saved, codec) - documentSize(candidate, codec);
-        if (preview != null) remaining -= 4 + preview.getBytes(StandardCharsets.UTF_8).length;
-        List<Program> retained = new ArrayList<>();
-        for (Program previous : history) {
-            int cost = 4 + documentSize(previous, codec);
-            if (cost > remaining) break;
-            retained.add(previous);
-            remaining -= cost;
-        }
-        return retained;
-    }
-
-    private int documentSize(Program program, DesignCodec codec) {
-        return documentBytes.computeIfAbsent(program,
-                value -> encodeSigned(value, codec).getBytes(StandardCharsets.UTF_8).length);
+        return checkpointBudget.retainedUndo(saved, candidate, preview, history, value -> encodeSigned(value, codec));
     }
 
     private void discardUnusedSizes() {
-        Set<Program> retained = Collections.newSetFromMap(new IdentityHashMap<>());
-        retained.add(saved);
-        retained.add(draft);
-        retained.addAll(undo);
-        documentBytes.keySet().retainAll(retained);
+        checkpointBudget.discardUnused(saved, draft, undo);
     }
 
     private void writeProgram(DataOutputStream output, Program program, DesignCodec codec) throws IOException {
         int length = writeText(output, encodeSigned(program, codec));
-        documentBytes.put(program, length);
+        checkpointBudget.recordSize(program, length);
     }
 
     private void requireEditPermission() { requireAuthorized(draft, actor); }

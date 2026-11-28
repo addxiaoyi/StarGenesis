@@ -36,6 +36,9 @@ public final class ArenaRulesetEditorSession {
     private final UUID actor;
     private final ArenaRulesetValidator validator = new ArenaRulesetValidator();
     private final ArrayDeque<ArenaRuleset> undo = new ArrayDeque<>();
+    // Magic, version, UUID, undo count, two document lengths and preview flag.
+    private final EditorCheckpointBudget<ArenaRuleset> checkpointBudget =
+            new EditorCheckpointBudget<>(MAX_CHECKPOINT_BYTES, 37, MAX_UNDO_STEPS);
     private ArenaRuleset saved;
     private ArenaRuleset draft;
     private String previewedDocument;
@@ -192,6 +195,9 @@ public final class ArenaRulesetEditorSession {
 
     public void setVictoryThreshold(Metric metric, int threshold) {
         requireLayout();
+        int current = draft.victory().conditions().stream().filter(condition -> condition.metric() == metric)
+                .mapToInt(Condition::threshold).findFirst().orElse(0);
+        if (current == threshold) return;
         List<Condition> conditions = new ArrayList<>(draft.victory().conditions());
         conditions.removeIf(condition -> condition.metric() == metric);
         if (threshold != 0) conditions.add(new Condition(metric, threshold));
@@ -226,13 +232,21 @@ public final class ArenaRulesetEditorSession {
         if (undo.isEmpty()) return false;
         draft = undo.pop();
         previewedDocument = null;
+        discardUnusedSizes();
         return true;
     }
 
     public ArenaRulesetValidator.Analysis preview() {
         requireEditPermission();
         ArenaRulesetValidator.Analysis analysis = validator.analyze(draft);
-        previewedDocument = encodeSigned(draft, new DesignCodec(), actor);
+        String preview = encodeSigned(draft, new DesignCodec(), actor);
+        try {
+            checkpointBudget.recordSize(draft, preview.getBytes(StandardCharsets.UTF_8).length);
+            List<ArenaRuleset> retained = retainedUndo(draft, preview, undo);
+            undo.clear();
+            undo.addAll(retained);
+            previewedDocument = preview;
+        } finally { discardUnusedSizes(); }
         return analysis;
     }
 
@@ -247,6 +261,7 @@ public final class ArenaRulesetEditorSession {
         draft = saved;
         undo.clear();
         previewedDocument = null;
+        discardUnusedSizes();
         return encoded;
     }
 
@@ -261,11 +276,11 @@ public final class ArenaRulesetEditorSession {
                 output.writeLong(actor.getMostSignificantBits());
                 output.writeLong(actor.getLeastSignificantBits());
                 output.writeInt(undo.size());
-                writeText(output, codec.writeEdited(saved, actor));
-                writeText(output, codec.writeEdited(draft, actor));
+                writeRuleset(output, saved, codec);
+                writeRuleset(output, draft, codec);
                 output.writeBoolean(previewedDocument != null);
                 if (previewedDocument != null) writeText(output, previewedDocument);
-                for (ArenaRuleset previous : undo) writeText(output, codec.writeEdited(previous, actor));
+                for (ArenaRuleset previous : undo) writeRuleset(output, previous, codec);
             }
             byte[] checkpoint = bytes.toByteArray();
             if (checkpoint.length > MAX_CHECKPOINT_BYTES)
@@ -279,10 +294,26 @@ public final class ArenaRulesetEditorSession {
     private void accept(ArenaRuleset next) {
         requireEditPermission();
         requireSameDesign(saved, next);
-        undo.push(draft);
-        while (undo.size() > MAX_UNDO_STEPS) undo.removeLast();
-        draft = next;
-        previewedDocument = null;
+        if (next.equals(draft)) return;
+        List<ArenaRuleset> history = new ArrayList<>(undo.size() + 1);
+        history.add(draft);
+        history.addAll(undo);
+        try {
+            List<ArenaRuleset> retained = retainedUndo(next, null, history);
+            undo.clear();
+            undo.addAll(retained);
+            draft = next;
+            previewedDocument = null;
+        } finally { discardUnusedSizes(); }
+    }
+
+    private List<ArenaRuleset> retainedUndo(ArenaRuleset candidate, String preview, Iterable<ArenaRuleset> history) {
+        DesignCodec codec = new DesignCodec();
+        return checkpointBudget.retainedUndo(saved, candidate, preview, history, value -> codec.writeEdited(value, actor));
+    }
+
+    private void discardUnusedSizes() {
+        checkpointBudget.discardUnused(saved, draft, undo);
     }
 
     private void requireEditPermission() { requireAuthorized(saved, actor); }
@@ -363,6 +394,10 @@ public final class ArenaRulesetEditorSession {
         return codec.writeEdited(ruleset, actor);
     }
 
+    private void writeRuleset(DataOutputStream output, ArenaRuleset ruleset, DesignCodec codec) throws IOException {
+        checkpointBudget.recordSize(ruleset, writeText(output, codec.writeEdited(ruleset, actor)));
+    }
+
     private static String nextPatch(String version) {
         String[] parts = version.split("\\.");
         int patch = Integer.parseInt(parts[2]);
@@ -387,11 +422,12 @@ public final class ArenaRulesetEditorSession {
         return text;
     }
 
-    private static void writeText(DataOutputStream output, String text) throws IOException {
+    private static int writeText(DataOutputStream output, String text) throws IOException {
         byte[] encoded = text.getBytes(StandardCharsets.UTF_8);
         if (encoded.length < 1 || encoded.length > DesignCodec.MAX_DOCUMENT_BYTES)
             throw new IllegalArgumentException("Arena checkpoint document exceeds its byte budget");
         output.writeInt(encoded.length);
         output.write(encoded);
+        return encoded.length;
     }
 }

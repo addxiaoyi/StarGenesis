@@ -2,7 +2,17 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的程序文档边界批次
+## 当前已完成的编辑器检查点批次
+
+蓝图和竞技规则编辑现按 1 MiB 检查点预算保留最近连续历史，最多 32 步。预览占用的空间也会纳入预算；三个编辑器共用 `EditorCheckpointBudget`，只缓存仍保留的不可变文档长度。候选验证完成后才更新草稿、预览与历史，实际检查点编码仍完整校验。竞技重复设置相同值保留预览及条件顺序。无效物理/地图草稿仍能保存检查点、恢复、修正和撤销，正式保存继续要求有效预览；线格式未改。
+
+新增七项回归，旧版先行六项中四项失败；修复后定向 38、双 JDK 各 1,247 全仓、各 85 Node 签名互操作/mTLS、Python 32 和模块边界通过。旧/新双 JDK 打包探针确认大设计溢出修复，10 份小设计输出跨四构件一致；程序编辑器共用工具重构的 78 份输出与上批参考完全一致。JAR 新增预算类，改动三个编辑器及两个程序嵌套类，后两者指令/常量反汇编一致。
+
+`scripts/editor_checkpoints_smoke.mjs` 在 Java 21 Paper/Folia 各通过 18 项，每端两名非 OP 离线客户端、一次自有 JVM SIGKILL 和一次正常退出；两类大设计各编辑 40 次，覆盖拒写保留原预览、恢复及撤销。30 份玩家记录跨端相同。首轮夹具误写 `arena-saved-v1`，生产正确拒绝未知字段；改为已注册的 `arena-ruleset-saved-v1` 后重跑通过，生产构件未改。原失败测试、脚本及运行记录均归档。独立 Python 审计复核 172 份编辑检查点、30 份玩家记录、3,483 个设计文档实例。
+
+最终构件在 `.work/editor-checkpoints-20261128/java21|java25/plugin.jar`，基线在 `baseline/`；完整证据见 [editor-checkpoints-20261128.json](evidence/p11/editor-checkpoints-20261128.json)。便携复核：`python3 -B docs/evidence/p11/editor-checkpoints-20261128/audit_evidence.py docs/evidence/p11/editor-checkpoints-20261128`。构建、签名互操作、实服均已结束，不重跑；本批没有性能测量、跨服/集群或长测，不转授前批性能结论。真实结算继续关闭，用户暂无外部验收资源，总目标仍未完成。
+
+## 已完成的前一程序文档边界批次
 
 生产改动为 `DesignCodec` 与 `ProgramEditorSession`。封装后检查含内容哈希的最终 UTF-8 大小；程序编辑先验证候选文档与历史预算，成功后才更新草稿、预览和撤销。拒绝后可恢复原检查点或直接保存原预览。字节预算缓存仅保存当前 saved/draft/undo 所引用不可变文档的整数长度；恢复后冷填充，撤销/保存/裁剪后清理，实际编码仍完整验证输出。未更改 JSON 或编辑检查点格式。
 

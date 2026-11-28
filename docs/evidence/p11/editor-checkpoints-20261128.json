@@ -1,0 +1,74 @@
+{
+  "date_utc": "2026-11-28T12:00:31.127187+00:00",
+  "base_commit": "5896cfd",
+  "scope": "Blueprint/arena bounded editor history, shared accounting with program editor, arena no-op preview preservation.",
+  "artifacts": {
+    "java21": {
+      "junit": {
+        "tests": 1247,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 123
+      },
+      "plugin_sha256": "b222f97f0d889706c7af2745044a7cd76969b1880d581c902e6d930b27fafb3b"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1247,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 123
+      },
+      "plugin_sha256": "d51b6b2e6be3a3250ee06aebd3872359faaa88b5357e272fb7322dd152e4d3ea"
+    }
+  },
+  "tests": {
+    "new_regressions": 7,
+    "baseline_six_test_run": {
+      "tests": 6,
+      "failures": 2,
+      "errors": 2
+    },
+    "focused": 38,
+    "python": 32,
+    "node_per_jdk": 85,
+    "module_boundaries": "passed",
+    "runtime_checks_per_server": 18
+  },
+  "compatibility": {
+    "old_new_small_outputs_identical_across_both_jdks": 10,
+    "program_outputs_identical_to_previous_frozen_references": 78,
+    "corresponding_runtime_player_records_identical": 15
+  },
+  "independent_audit": {
+    "editors": 172,
+    "player_records": 30,
+    "design_document_instances": 3483,
+    "blueprint_preview_hashes": 10
+  },
+  "runtime": {
+    "platforms": [
+      "Paper 1.21.11-132",
+      "Folia 1.21.11-14"
+    ],
+    "jdk": "21",
+    "offline_non_operator_clients_per_server": 2,
+    "owned_jvm_sigkill_per_server": 1,
+    "normal_shutdown_per_server": 1,
+    "edits_per_large_design_per_server": 40
+  },
+  "retained_failures": [
+    "Initial invalid-map unit fixture tried a 513th obstacle; corrected to shrinking the map, preserving the intended invalid-draft test.",
+    "Initial runtime fixture used arena-saved-v1; production rejected the unknown field. Corrected fixture to arena-ruleset-saved-v1 and reran Paper/Folia without changing production code."
+  ],
+  "limitations": [
+    "No new performance measurements; previous artifact performance results are not transferred.",
+    "Offline clients and owned JVM termination do not establish human, dedicated-hardware or physical-power-loss acceptance.",
+    "No cross-server, cluster or endurance rerun. Real settlement remains disabled; all phases are not complete."
+  ],
+  "archive": "editor-checkpoints-20261128/inventory.json",
+  "audit": "editor-checkpoints-20261128-audit.json",
+  "audit_command": "python3 -B docs/evidence/p11/editor-checkpoints-20261128/audit_evidence.py docs/evidence/p11/editor-checkpoints-20261128"
+}

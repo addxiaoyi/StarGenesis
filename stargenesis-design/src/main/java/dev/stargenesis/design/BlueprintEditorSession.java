@@ -27,6 +27,9 @@ public final class BlueprintEditorSession {
     private final ModuleCatalog catalog;
     private final BlueprintAnalyzer analyzer;
     private final ArrayDeque<Blueprint> undo = new ArrayDeque<>();
+    // Magic, length-prefixed UUID, undo count, two document lengths and preview flag.
+    private final EditorCheckpointBudget<Blueprint> checkpointBudget =
+            new EditorCheckpointBudget<>(MAX_CHECKPOINT_BYTES, 57, MAX_UNDO_STEPS);
     private Blueprint saved;
     private Blueprint draft;
     private String previewedShapeHash;
@@ -98,7 +101,13 @@ public final class BlueprintEditorSession {
     public BlueprintPreview preview() {
         requireEditPermission();
         BlueprintPreview preview = analyzer.preview(saved, draft);
-        previewedShapeHash = preview.after().shapeHash();
+        String hash = preview.after().shapeHash();
+        try {
+            List<Blueprint> retained = retainedUndo(draft, hash, undo);
+            undo.clear();
+            undo.addAll(retained);
+            previewedShapeHash = hash;
+        } finally { discardUnusedSizes(); }
         return preview;
     }
     public Blueprint.Component place(String type, int x, int y, int z) {
@@ -148,6 +157,7 @@ public final class BlueprintEditorSession {
         if (undo.isEmpty()) return false;
         draft = undo.pop();
         previewedShapeHash = null;
+        discardUnusedSizes();
         return true;
     }
     public String save(DesignCodec codec) {
@@ -155,7 +165,9 @@ public final class BlueprintEditorSession {
         if (!analyzer.analyze(draft).shapeHash().equals(previewedShapeHash))
             throw new IllegalStateException("Preview the current blueprint before saving");
         String json = java.util.Objects.requireNonNull(codec, "codec").writeEdited(draft, actor);
-        saved = (Blueprint) codec.load(json); draft = saved; undo.clear(); previewedShapeHash = null; return json;
+        saved = (Blueprint) codec.load(json); draft = saved; undo.clear(); previewedShapeHash = null;
+        discardUnusedSizes();
+        return json;
     }
     public byte[] encodeCheckpoint(DesignCodec codec) {
         requireEditPermission();
@@ -166,11 +178,11 @@ public final class BlueprintEditorSession {
                 output.writeInt(CHECKPOINT_MAGIC);
                 writeText(output, actor.toString());
                 output.writeInt(undo.size());
-                writeBlueprint(output, saved, actor, codec);
-                writeBlueprint(output, draft, actor, codec);
+                writeBlueprint(output, saved, codec);
+                writeBlueprint(output, draft, codec);
                 output.writeBoolean(previewedShapeHash != null);
                 if (previewedShapeHash != null) writeText(output, previewedShapeHash);
-                for (Blueprint previous : undo) writeBlueprint(output, previous, actor, codec);
+                for (Blueprint previous : undo) writeBlueprint(output, previous, codec);
             }
             byte[] checkpoint = bytes.toByteArray();
             if (checkpoint.length > MAX_CHECKPOINT_BYTES)
@@ -186,8 +198,23 @@ public final class BlueprintEditorSession {
     }
     private void accept(Blueprint candidate) {
         if (candidate.equals(draft)) return;
-        if (undo.size() == MAX_UNDO_STEPS) undo.removeLast();
-        undo.push(draft); draft = candidate; previewedShapeHash = null;
+        List<Blueprint> history = new ArrayList<>(undo.size() + 1);
+        history.add(draft);
+        history.addAll(undo);
+        try {
+            List<Blueprint> retained = retainedUndo(candidate, null, history);
+            undo.clear();
+            undo.addAll(retained);
+            draft = candidate;
+            previewedShapeHash = null;
+        } finally { discardUnusedSizes(); }
+    }
+    private List<Blueprint> retainedUndo(Blueprint candidate, String preview, Iterable<Blueprint> history) {
+        DesignCodec codec = new DesignCodec();
+        return checkpointBudget.retainedUndo(saved, candidate, preview, history, value -> codec.writeEdited(value, actor));
+    }
+    private void discardUnusedSizes() {
+        checkpointBudget.discardUnused(saved, draft, undo);
     }
     private String nextComponentId() {
         Set<String> existing = new HashSet<>(); draft.components().forEach(c -> existing.add(c.id()));
@@ -214,8 +241,8 @@ public final class BlueprintEditorSession {
         if (!(document instanceof Blueprint blueprint)) throw new IllegalArgumentException("Checkpoint contains a non-blueprint design");
         return blueprint;
     }
-    private static void writeBlueprint(DataOutputStream output, Blueprint blueprint, UUID actor, DesignCodec codec) throws IOException {
-        writeText(output, codec.writeEdited(blueprint, actor));
+    private void writeBlueprint(DataOutputStream output, Blueprint blueprint, DesignCodec codec) throws IOException {
+        checkpointBudget.recordSize(blueprint, writeText(output, codec.writeEdited(blueprint, actor)));
     }
     private static String readText(DataInputStream input, int maximumBytes) throws IOException {
         int length = input.readInt();
@@ -227,10 +254,11 @@ public final class BlueprintEditorSession {
             throw new IllegalArgumentException("Invalid UTF-8 in blueprint editor checkpoint");
         return value;
     }
-    private static void writeText(DataOutputStream output, String value) throws IOException {
+    private static int writeText(DataOutputStream output, String value) throws IOException {
         byte[] encoded = value.getBytes(StandardCharsets.UTF_8);
         output.writeInt(encoded.length);
         output.write(encoded);
+        return encoded.length;
     }
     private static void requireSameDocument(Blueprint saved, Blueprint candidate) {
         DesignMetadata expected = saved.metadata();
