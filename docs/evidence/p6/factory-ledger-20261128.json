@@ -1,0 +1,574 @@
+{
+  "phase": "P6 delivered-contribution retries and bounded factory ledger work",
+  "created_at_utc": "2026-11-28T08:26:44.721146+00:00",
+  "source_base_commit": "6ed3c7335cb2c4810a59ba9e73126df85372f687",
+  "source_sha256": {
+    "stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java": "e44437b0232f802c85dc94b0719bd0ba41b26f0f03074e81daa1d78766dbe861",
+    "stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryCheckpoint.java": "d30d831c432c689fb7ee628ee6a2add1f3ae0ea010d4788150ece892c16a1646",
+    "stargenesis-sim/src/main/java/dev/stargenesis/sim/ConservingResourceLedger.java": "40e65715fb06dca04d5d5d2eda03808341995968b585274ee165256ff9a45ed3",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/FactorySessionTest.java": "6e642b334555e002cc8220093dbc740555d4c066f2e71036051a32692ed94852",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryServiceTest.java": "0fa223800c5075987320fdbf5cee4753d1665264d5724d49834a29daa33b1894",
+    "stargenesis-sim/src/test/java/dev/stargenesis/sim/FactoryWorldTest.java": "b3e22b6c7ccf25ce8372bb16554268da616fd5c19ed419180ecf74a10e431f8b",
+    "stargenesis-sim/src/test/java/dev/stargenesis/sim/SimulationContractsTest.java": "8b8314b5ffcddbcfa2fd1e5d0f051af0abdcf0aea006f57362d577e42c3abac4",
+    "scripts/fixtures/FactoryMutationProbe.java": "4f1c04c463c2f72b578807769a1f9465e8df2654c6243d863d1b2ecf004ac85a",
+    "scripts/factory_production_smoke.mjs": "236ef43e07564005c9f03ea598f93e15468bc08c3c02264272e8567e0ac15d5c"
+  },
+  "baseline_plugin_sha256": "b3d08068e2c2452ae92b38f36ceba6e6ab7877184dac1a4efc88bc3893a1a011",
+  "builds": {
+    "java21": {
+      "source_base": "6ed3c7335cb2c4810a59ba9e73126df85372f687",
+      "plugin_sha256": "fd2030c5e9d466da24eac15df53301c9ce7ff9cc03d5e36d6d44c1edaff4456b",
+      "junit": {
+        "tests": 1190,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 113
+      }
+    },
+    "java25": {
+      "source_base": "6ed3c7335cb2c4810a59ba9e73126df85372f687",
+      "plugin_sha256": "bf780c34f3eae1479c68b3610c14c5d342e9f95835dcedd9f3dd9d553da27d4d",
+      "junit": {
+        "tests": 1190,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 113
+      }
+    }
+  },
+  "new_junit_tests": 10,
+  "checks": {
+    "maven_per_jdk": 1190,
+    "jdk_versions": [
+      21,
+      25
+    ],
+    "python_tests": 32,
+    "boundary_check": "pass",
+    "paper_runtime": 28,
+    "folia_runtime": 28,
+    "runtime_jdk": 21,
+    "decoded_runtime_checkpoints": 28,
+    "runtime_equal_retry_pairs": 16
+  },
+  "mutation_microbenchmark": {
+    "idle": {
+      "baseline": {
+        "station queue factory:frame 240000000 1": {
+          "samples": 15,
+          "median_ns_per_op": 68580.392,
+          "median_bytes_per_op": 157945.92,
+          "min_ns_per_op": 60310.16,
+          "max_ns_per_op": 226259.252,
+          "staged_sha256": "e86ca40ae65190f9c27b7b981fccacbdaea5e46958fe2934ffc392fed6e2f817"
+        },
+        "station cancel 240000001": {
+          "samples": 15,
+          "median_ns_per_op": 50976.804,
+          "median_bytes_per_op": 113664.0,
+          "min_ns_per_op": 40125.02,
+          "max_ns_per_op": 163252.516,
+          "staged_sha256": "e91b4fc5a4a6e7fe101c5b75419120f56fa38ab94f785cf8f5cd874d3d3374d2"
+        },
+        "advance 0 1": {
+          "samples": 15,
+          "median_ns_per_op": 53018.824,
+          "median_bytes_per_op": 124104.96,
+          "min_ns_per_op": 47550.052,
+          "max_ns_per_op": 134405.972,
+          "staged_sha256": "228b805e5f3ab2835e4d69314eddd66df4a21ee0096cb7a26b80b76051904bd8"
+        }
+      },
+      "java21": {
+        "station queue factory:frame 240000000 1": {
+          "samples": 15,
+          "median_ns_per_op": 36829.368,
+          "median_bytes_per_op": 98411.84,
+          "min_ns_per_op": 33055.916,
+          "max_ns_per_op": 95542.888,
+          "staged_sha256": "e86ca40ae65190f9c27b7b981fccacbdaea5e46958fe2934ffc392fed6e2f817"
+        },
+        "station cancel 240000001": {
+          "samples": 15,
+          "median_ns_per_op": 25720.652,
+          "median_bytes_per_op": 70800.0,
+          "min_ns_per_op": 22296.416,
+          "max_ns_per_op": 37088.572,
+          "staged_sha256": "e91b4fc5a4a6e7fe101c5b75419120f56fa38ab94f785cf8f5cd874d3d3374d2"
+        },
+        "advance 0 1": {
+          "samples": 15,
+          "median_ns_per_op": 29004.456,
+          "median_bytes_per_op": 78392.0,
+          "min_ns_per_op": 24549.076,
+          "max_ns_per_op": 53706.86,
+          "staged_sha256": "228b805e5f3ab2835e4d69314eddd66df4a21ee0096cb7a26b80b76051904bd8"
+        }
+      }
+    },
+    "history": {
+      "baseline": {
+        "station queue factory:frame 240000000 1": {
+          "samples": 15,
+          "median_ns_per_op": 3634507.516,
+          "median_bytes_per_op": 12715984.0,
+          "min_ns_per_op": 3405519.28,
+          "max_ns_per_op": 4591116.512,
+          "staged_sha256": "c5ab99b60fdb20df3da73efbb4f5eead3ad6404219b11a3cea4780f5c1c29743"
+        },
+        "station cancel 240000001": {
+          "samples": 15,
+          "median_ns_per_op": 3707530.468,
+          "median_bytes_per_op": 13010024.32,
+          "min_ns_per_op": 3477308.1,
+          "max_ns_per_op": 4208617.748,
+          "staged_sha256": "bcb6e3a7759ca3ebe7c26343f86e6f23d226607f190f48dd8a9ea64c86f9a6da"
+        },
+        "advance 0 1": {
+          "samples": 15,
+          "median_ns_per_op": 4661177.14,
+          "median_bytes_per_op": 16544049.6,
+          "min_ns_per_op": 4331176.012,
+          "max_ns_per_op": 5322060.436,
+          "staged_sha256": "bdb7445de681f6fc260e603c5575b2ae29120042c18c6f57e0e64ecc64535790"
+        }
+      },
+      "java21": {
+        "station queue factory:frame 240000000 1": {
+          "samples": 15,
+          "median_ns_per_op": 2689992.78,
+          "median_bytes_per_op": 11281712.0,
+          "min_ns_per_op": 2660686.108,
+          "max_ns_per_op": 2730725.88,
+          "staged_sha256": "c5ab99b60fdb20df3da73efbb4f5eead3ad6404219b11a3cea4780f5c1c29743"
+        },
+        "station cancel 240000001": {
+          "samples": 15,
+          "median_ns_per_op": 2686845.66,
+          "median_bytes_per_op": 11285536.0,
+          "min_ns_per_op": 2661432.876,
+          "max_ns_per_op": 2760060.736,
+          "staged_sha256": "bcb6e3a7759ca3ebe7c26343f86e6f23d226607f190f48dd8a9ea64c86f9a6da"
+        },
+        "advance 0 1": {
+          "samples": 15,
+          "median_ns_per_op": 3560209.28,
+          "median_bytes_per_op": 14775480.0,
+          "min_ns_per_op": 3517740.076,
+          "max_ns_per_op": 3590662.852,
+          "staged_sha256": "bdb7445de681f6fc260e603c5575b2ae29120042c18c6f57e0e64ecc64535790"
+        }
+      }
+    }
+  },
+  "measurement_method": {
+    "java": "21.0.10",
+    "jvm_flags": [
+      "-Xms128m",
+      "-Xmx512m",
+      "-XX:+UseG1GC"
+    ],
+    "warmup_per_command": 200,
+    "iterations_per_round": 250,
+    "rounds_per_fork": 5,
+    "forks_per_variant_and_fixture": 3,
+    "aggregation": "Median of 15 per-round arithmetic means; not individual-operation latency percentiles.",
+    "allocation_counter": "ThreadMXBean.getThreadAllocatedBytes on the current thread",
+    "fixtures": {
+      "idle": "New four-member factory at tick 0. Queue starts a job, cancel records NO_JOB, advance steps an idle world.",
+      "history": "64 awarded orders, 256 bid actions, 516 production actions, 1096 ledger attempts and four active plate jobs. Queue records STATION_BUSY, cancel refunds one active job, advance completes all four jobs."
+    },
+    "state_isolation": "Every timed command starts from the same immutable validated session; each result is staged and discarded. Restore, capacity/dedup checks, action, hash/codec validation and formatting are included.",
+    "limits": [
+      "Shared local host, unrelated services preserved; no owned build or server workload overlapped the measured probes.",
+      "No storage, service scheduling, relay/network, target hardware or human acceptance measurement.",
+      "State hashes and complete encoded-checkpoint SHA-256 values are checked against the frozen prior artifact.",
+      "These results do not replace the earlier P11 30-minute server measurements."
+    ]
+  },
+  "host": {
+    "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+    "logical_cpu_count": 32
+  },
+  "file_count": 94,
+  "files": {
+    "FactoryLedgerStateAudit.java": {
+      "bytes": 3425,
+      "sha256": "2509d70b74ce54c7192063285a8c04ec415f74735364585f430561c257857d4a"
+    },
+    "baseline/build.json": {
+      "bytes": 146,
+      "sha256": "39af9ee7440cd7ecfa2777ac2da50d95036a54cfb6493d3c0b9220d93150cabf"
+    },
+    "baseline-regression.log": {
+      "bytes": 7977,
+      "sha256": "5926d36c85522f58c0d82153f1254b6f33e255e076babf28405849ce548958f6"
+    },
+    "baseline-source/stargenesis-sim/src/main/java/dev/stargenesis/sim/ConservingResourceLedger.java": {
+      "bytes": 8350,
+      "sha256": "2a1f43706d60419b4f5d2505e939bfda68e58a0c6762251804bc643807f976d1"
+    },
+    "baseline-source/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryCheckpoint.java": {
+      "bytes": 4021,
+      "sha256": "02a74bd3248d5eaf9835a64fcecf5c513d0ee81b2b98f1b915c67d3b5a17e744"
+    },
+    "baseline-source/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java": {
+      "bytes": 53546,
+      "sha256": "db222cd3bc2ec8cf3c97596239a43a8a0c8e738d54748371c3743d2b6e73df63"
+    },
+    "boundaries.log": {
+      "bytes": 89,
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e"
+    },
+    "changes.patch": {
+      "bytes": 34948,
+      "sha256": "7ebfc8ab2fd103bb23b7138372528a625feafab5a96d0551e24bac6facec1053"
+    },
+    "class-comparison.json": {
+      "bytes": 874,
+      "sha256": "e60fc4923f3b83605a66a38d9377560a6779fd059180ec70f2b2f9537cd11f67"
+    },
+    "focused-tests.log": {
+      "bytes": 10339,
+      "sha256": "b86fa8ba96540b679f176ff0ca5ac1e04d3973783c16a256f6a3b3fadab0acc0"
+    },
+    "folia/final.checkpoint": {
+      "bytes": 6188,
+      "sha256": "9f3739f71d1b8393ada114efc0cae6497f8375b593654a5c6f5f72bcbff53ce4"
+    },
+    "folia/production-smoke.log": {
+      "bytes": 6778,
+      "sha256": "b3566fdae81d5f57edc58fb32655a3b1bae3d33766ed824f23a56abbbbcdeab8"
+    },
+    "folia/retry-checkpoints/cancelled-after-retry.checkpoint": {
+      "bytes": 1742,
+      "sha256": "54661a9b7c8cb6388708dc27f77a8891c7c22820285b00154440e1f847675e6a"
+    },
+    "folia/retry-checkpoints/cancelled-before-retry.checkpoint": {
+      "bytes": 1742,
+      "sha256": "54661a9b7c8cb6388708dc27f77a8891c7c22820285b00154440e1f847675e6a"
+    },
+    "folia/retry-checkpoints/contribution-restart-after.checkpoint": {
+      "bytes": 5583,
+      "sha256": "728632db2aec593e236bbf8bd1d3a82dcc865c3cde571fb9ad6b44aa908d6e63"
+    },
+    "folia/retry-checkpoints/contribution-restart-before.checkpoint": {
+      "bytes": 5583,
+      "sha256": "728632db2aec593e236bbf8bd1d3a82dcc865c3cde571fb9ad6b44aa908d6e63"
+    },
+    "folia/retry-checkpoints/delivered-after-failure-retry.checkpoint": {
+      "bytes": 4369,
+      "sha256": "79833ce012b1d732d4c4d08ce8d1bce0d7d57e34882ea71c15c24ce9a93f20e2"
+    },
+    "folia/retry-checkpoints/delivered-after-rejections.checkpoint": {
+      "bytes": 4369,
+      "sha256": "79833ce012b1d732d4c4d08ce8d1bce0d7d57e34882ea71c15c24ce9a93f20e2"
+    },
+    "folia/retry-checkpoints/delivered-after-success-retry.checkpoint": {
+      "bytes": 4369,
+      "sha256": "79833ce012b1d732d4c4d08ce8d1bce0d7d57e34882ea71c15c24ce9a93f20e2"
+    },
+    "folia/retry-checkpoints/delivered-before-retries.checkpoint": {
+      "bytes": 4369,
+      "sha256": "79833ce012b1d732d4c4d08ce8d1bce0d7d57e34882ea71c15c24ce9a93f20e2"
+    },
+    "folia/retry-checkpoints/replacement-after-conflict.checkpoint": {
+      "bytes": 2203,
+      "sha256": "257be4b9c156f4ab8227bde4001647d58f774da02bed0ed1f76702111713b130"
+    },
+    "folia/retry-checkpoints/replacement-after-retry.checkpoint": {
+      "bytes": 2203,
+      "sha256": "257be4b9c156f4ab8227bde4001647d58f774da02bed0ed1f76702111713b130"
+    },
+    "folia/retry-checkpoints/replacement-before-retry.checkpoint": {
+      "bytes": 2203,
+      "sha256": "257be4b9c156f4ab8227bde4001647d58f774da02bed0ed1f76702111713b130"
+    },
+    "folia/retry-checkpoints/restart-after.checkpoint": {
+      "bytes": 5583,
+      "sha256": "728632db2aec593e236bbf8bd1d3a82dcc865c3cde571fb9ad6b44aa908d6e63"
+    },
+    "folia/retry-checkpoints/restart-before.checkpoint": {
+      "bytes": 5583,
+      "sha256": "728632db2aec593e236bbf8bd1d3a82dcc865c3cde571fb9ad6b44aa908d6e63"
+    },
+    "folia/server-lifecycle.log": {
+      "bytes": 36024,
+      "sha256": "2db09f38f998511e1bec8314362f602dda6562ccc8d3c42ec3b863ea1eaead08"
+    },
+    "folia-checkpoint-audit.jsonl": {
+      "bytes": 3558,
+      "sha256": "3aef88e1bb79d393898c73f5434c4942b24967c5a858532af1c95cee8055797a"
+    },
+    "folia-launch.log": {
+      "bytes": 6017,
+      "sha256": "c303a6c49f40984c1ac38ad52387d4d4b11b54aa9f90a26505f70f7eaecb2f93"
+    },
+    "folia-runtime.json": {
+      "bytes": 5817,
+      "sha256": "63592aae908a7ff4981cd71181717d00989ce98bd0ed49432437ac9450de42cc"
+    },
+    "java21/build.json": {
+      "bytes": 260,
+      "sha256": "01748fb4382b5706bc2d670a0cd3239bd21d678616039cff2516d7908f6ea43e"
+    },
+    "java21/reports/TEST-dev.stargenesis.paper.FactoryCheckpointStoreTest.xml": {
+      "bytes": 17842,
+      "sha256": "6581dbc4cb75d06ecf621e69305038afaf55dce47de57467e65280d3eac6e88d"
+    },
+    "java21/reports/TEST-dev.stargenesis.paper.FactoryServiceTest.xml": {
+      "bytes": 18923,
+      "sha256": "38f0c614bfd64e0a0b0c851c2a5bea36f1ad815ee54f4feaf5b2a2ec071a54b9"
+    },
+    "java21/reports/TEST-dev.stargenesis.paper.FactorySessionTest.xml": {
+      "bytes": 19991,
+      "sha256": "78ccca72f837a39d10f40602be1b4a4824fec68fa575054ebc8cd38007623894"
+    },
+    "java21/reports/TEST-dev.stargenesis.sim.FactoryCheckpointCodecTest.xml": {
+      "bytes": 7210,
+      "sha256": "3d66baf695e859f1ef749858a95323ba002e4c09b22c431b0888b10f701e7852"
+    },
+    "java21/reports/TEST-dev.stargenesis.sim.FactoryWorldTest.xml": {
+      "bytes": 8999,
+      "sha256": "0bca7eb3dc54a15221afa18cd377dbaad5489e027dd65e4b382406c41012f564"
+    },
+    "java21/reports/TEST-dev.stargenesis.sim.SimulationContractsTest.xml": {
+      "bytes": 10658,
+      "sha256": "190aad4f5aeb4c8445be5961394dfdaf8776a091af42a61e9e4c4468ad4636f0"
+    },
+    "java21-verify.log": {
+      "bytes": 37112,
+      "sha256": "0d51f247b5fb5401a795f30259fd10fd83e53ea899e7fcb18d238ff5bc22e4d4"
+    },
+    "java25/build.json": {
+      "bytes": 260,
+      "sha256": "6024d17b0064aea2d546b8df2d9182a3ee3f100661aeb1b0c92a32d190b6aa2c"
+    },
+    "java25/reports/TEST-dev.stargenesis.paper.FactoryCheckpointStoreTest.xml": {
+      "bytes": 17889,
+      "sha256": "7a031a920cfb4c45273bbe34b86a91f3604fb267b1fbc7b258b8219d4323c911"
+    },
+    "java25/reports/TEST-dev.stargenesis.paper.FactoryServiceTest.xml": {
+      "bytes": 18971,
+      "sha256": "2b10d062424a242e7d346a1891514aa89e3b199e094ed6adc9df2a49a2c25ca0"
+    },
+    "java25/reports/TEST-dev.stargenesis.paper.FactorySessionTest.xml": {
+      "bytes": 20038,
+      "sha256": "ea2f8ad5b6b6ec07d1071d011db0718617648024dec951664cb81dd8007f6f28"
+    },
+    "java25/reports/TEST-dev.stargenesis.sim.FactoryCheckpointCodecTest.xml": {
+      "bytes": 7258,
+      "sha256": "1edba1edcf8c80be663485173e25460ef97669a5b1fa36078bd3b1002d3aaf35"
+    },
+    "java25/reports/TEST-dev.stargenesis.sim.FactoryWorldTest.xml": {
+      "bytes": 9052,
+      "sha256": "2c7877229a9b8406683868ae5d948326ad6bc44f4f45320c289b8e75d105798d"
+    },
+    "java25/reports/TEST-dev.stargenesis.sim.SimulationContractsTest.xml": {
+      "bytes": 10704,
+      "sha256": "eeecd270a8206269ce5d0c6c5abb62ab5f9f9adb586bc11f03106787fabbdccf"
+    },
+    "java25-verify.log": {
+      "bytes": 36620,
+      "sha256": "fa982a9b06de3d9302f91a42ca782eab6441fdadf7fdfc41b5adebd075e049ef"
+    },
+    "measurement-method.json": {
+      "bytes": 1435,
+      "sha256": "607bc2836f9a29e1d149c521281a7534d79f930e6c01aac41591a457207a8266"
+    },
+    "mutation-comparison.json": {
+      "bytes": 3923,
+      "sha256": "ee0f3525c44481ac197e17c9328753aff5158eb79ca54df732fcc3dcebe4191d"
+    },
+    "mutations/baseline/commands.json": {
+      "bytes": 3795,
+      "sha256": "bd9e5cd52f84082683e4d97c4eb54854f5dfcad9a51b1bb3974e90bd96f0dcc2"
+    },
+    "mutations/baseline/history-1.jsonl": {
+      "bytes": 2111,
+      "sha256": "1d921563d59486c71ac5b3ead5e657d580cb46eac778ec79cee6163754893651"
+    },
+    "mutations/baseline/history-2.jsonl": {
+      "bytes": 2111,
+      "sha256": "531fe67a163577cbf7c09b439d832d6e0e99419c5e32aac7052eca69fbbc8027"
+    },
+    "mutations/baseline/history-3.jsonl": {
+      "bytes": 2111,
+      "sha256": "8e06af0b1054208a51cd4bd8f75ca6bfee4cd98cfdac8da6ed84c0eb43806c6b"
+    },
+    "mutations/baseline/idle-1.jsonl": {
+      "bytes": 2046,
+      "sha256": "bb0288c47c181f778c987299f079fe998d7626509085147124ab9efafe1dc7b1"
+    },
+    "mutations/baseline/idle-2.jsonl": {
+      "bytes": 2045,
+      "sha256": "a8f8cc1c9abb8e308a10a3d913282470a569065500b78b7013da2f05bb934468"
+    },
+    "mutations/baseline/idle-3.jsonl": {
+      "bytes": 2044,
+      "sha256": "5f024df9daaa74f57a733cc8c0f75256125459cf87ae81962fc07267033a8a5e"
+    },
+    "mutations/inputs/history.checkpoint": {
+      "bytes": 254083,
+      "sha256": "777e83fe31f0361da957de42f935e024c49fbc40550c37d7581d66c950991495"
+    },
+    "mutations/inputs/idle.checkpoint": {
+      "bytes": 887,
+      "sha256": "c3626507e4b45166bc55b707ddcedf8b9678ce572e0da9fb6f109344e2cfdf9f"
+    },
+    "mutations/java21/commands.json": {
+      "bytes": 3771,
+      "sha256": "e7a231b8d64e908d540e15eb3e3d97f3ff95a716c42e93ffca4531fce9514394"
+    },
+    "mutations/java21/history-1.jsonl": {
+      "bytes": 2111,
+      "sha256": "bfff13c78a9ab478e404d307a475d66e6060c364156b58f0e6b0e53641c10a9d"
+    },
+    "mutations/java21/history-2.jsonl": {
+      "bytes": 2111,
+      "sha256": "31672855d385193abfb5f93d0b5157559796153660958c4c5121ed11814642d7"
+    },
+    "mutations/java21/history-3.jsonl": {
+      "bytes": 2111,
+      "sha256": "2656e32a6649c8123b8af1cb1b1c2c007f7a169391619001a985c559f0c0b9f7"
+    },
+    "mutations/java21/idle-1.jsonl": {
+      "bytes": 2030,
+      "sha256": "197f15d504cc6af329027586aade0c8964bab4bfe1f14e13a4db3c9b5186c0bc"
+    },
+    "mutations/java21/idle-2.jsonl": {
+      "bytes": 2030,
+      "sha256": "0429b7f97f3128f93a107134a1df459b6dd8042dbda61029ad15db835527ffec"
+    },
+    "mutations/java21/idle-3.jsonl": {
+      "bytes": 2029,
+      "sha256": "9a80cb09eb014c7b49c58b66db80e029a133611f070526b779f86b716e410f1b"
+    },
+    "paper/final.checkpoint": {
+      "bytes": 6188,
+      "sha256": "8fdd6c7da2cb322bb64cbdf4a90ca94dd501c7a12ab326d812fc01e65d99db5b"
+    },
+    "paper/production-smoke.log": {
+      "bytes": 6778,
+      "sha256": "a77563045aa148253121b9f4e7c08940abefa0784faf8ee7830192608b976249"
+    },
+    "paper/retry-checkpoints/cancelled-after-retry.checkpoint": {
+      "bytes": 1742,
+      "sha256": "3b2d75c512a629dfd62a2aedc8059c3e6dbccff582011e1fc92a65d4bbaca726"
+    },
+    "paper/retry-checkpoints/cancelled-before-retry.checkpoint": {
+      "bytes": 1742,
+      "sha256": "3b2d75c512a629dfd62a2aedc8059c3e6dbccff582011e1fc92a65d4bbaca726"
+    },
+    "paper/retry-checkpoints/contribution-restart-after.checkpoint": {
+      "bytes": 5583,
+      "sha256": "8b059be8efd7bdc8a1afc9f5b9c0fc9e2489b2dcb0ac9f26bd0e7bde261c0694"
+    },
+    "paper/retry-checkpoints/contribution-restart-before.checkpoint": {
+      "bytes": 5583,
+      "sha256": "8b059be8efd7bdc8a1afc9f5b9c0fc9e2489b2dcb0ac9f26bd0e7bde261c0694"
+    },
+    "paper/retry-checkpoints/delivered-after-failure-retry.checkpoint": {
+      "bytes": 4369,
+      "sha256": "e41c27f869b71ca07d5828b99a58b551fcc4b971e5141ea54388f6e1a03a9f72"
+    },
+    "paper/retry-checkpoints/delivered-after-rejections.checkpoint": {
+      "bytes": 4369,
+      "sha256": "e41c27f869b71ca07d5828b99a58b551fcc4b971e5141ea54388f6e1a03a9f72"
+    },
+    "paper/retry-checkpoints/delivered-after-success-retry.checkpoint": {
+      "bytes": 4369,
+      "sha256": "e41c27f869b71ca07d5828b99a58b551fcc4b971e5141ea54388f6e1a03a9f72"
+    },
+    "paper/retry-checkpoints/delivered-before-retries.checkpoint": {
+      "bytes": 4369,
+      "sha256": "e41c27f869b71ca07d5828b99a58b551fcc4b971e5141ea54388f6e1a03a9f72"
+    },
+    "paper/retry-checkpoints/replacement-after-conflict.checkpoint": {
+      "bytes": 2203,
+      "sha256": "574d1dd4457155ec6bc365a85101420cd4524b3fda99a41c28e1f0c7a38739de"
+    },
+    "paper/retry-checkpoints/replacement-after-retry.checkpoint": {
+      "bytes": 2203,
+      "sha256": "574d1dd4457155ec6bc365a85101420cd4524b3fda99a41c28e1f0c7a38739de"
+    },
+    "paper/retry-checkpoints/replacement-before-retry.checkpoint": {
+      "bytes": 2203,
+      "sha256": "574d1dd4457155ec6bc365a85101420cd4524b3fda99a41c28e1f0c7a38739de"
+    },
+    "paper/retry-checkpoints/restart-after.checkpoint": {
+      "bytes": 5583,
+      "sha256": "8b059be8efd7bdc8a1afc9f5b9c0fc9e2489b2dcb0ac9f26bd0e7bde261c0694"
+    },
+    "paper/retry-checkpoints/restart-before.checkpoint": {
+      "bytes": 5583,
+      "sha256": "8b059be8efd7bdc8a1afc9f5b9c0fc9e2489b2dcb0ac9f26bd0e7bde261c0694"
+    },
+    "paper/server-lifecycle.log": {
+      "bytes": 35551,
+      "sha256": "95a57fd266ef054e8d35a25d6eafa03a60d736a0137b0989ab57121ac035363d"
+    },
+    "paper-checkpoint-audit.jsonl": {
+      "bytes": 3558,
+      "sha256": "9c710798ca5383ed11710954286050770c99d1c0ddd05c1bb9904250af130e79"
+    },
+    "paper-launch.log": {
+      "bytes": 6020,
+      "sha256": "e9d4b308a715a08c56c6890637dd5c80b5d6403620af668a6ae881d1cce19dd1"
+    },
+    "paper-runtime.json": {
+      "bytes": 5820,
+      "sha256": "125f1b6eb32af80302d5cce03cde742aef71cb5c0be03df4bb32c435c8c536bb"
+    },
+    "python-tests.log": {
+      "bytes": 131,
+      "sha256": "b9972efdb4cde5b8bab4786465e54a3a0ac04dc36bfbd1cbe57b31164e982aea"
+    },
+    "runtime-commands.json": {
+      "bytes": 2165,
+      "sha256": "c5780aa66b112aa6f92ba377056cce41aea4e008828d8a6b85c9f24ad0d92b6a"
+    },
+    "source/scripts/factory_production_smoke.mjs": {
+      "bytes": 21627,
+      "sha256": "236ef43e07564005c9f03ea598f93e15468bc08c3c02264272e8567e0ac15d5c"
+    },
+    "source/scripts/fixtures/FactoryMutationProbe.java": {
+      "bytes": 4299,
+      "sha256": "4f1c04c463c2f72b578807769a1f9465e8df2654c6243d863d1b2ecf004ac85a"
+    },
+    "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryServiceTest.java": {
+      "bytes": 13960,
+      "sha256": "0fa223800c5075987320fdbf5cee4753d1665264d5724d49834a29daa33b1894"
+    },
+    "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactorySessionTest.java": {
+      "bytes": 22429,
+      "sha256": "6e642b334555e002cc8220093dbc740555d4c066f2e71036051a32692ed94852"
+    },
+    "source/stargenesis-sim/src/main/java/dev/stargenesis/sim/ConservingResourceLedger.java": {
+      "bytes": 8695,
+      "sha256": "40e65715fb06dca04d5d5d2eda03808341995968b585274ee165256ff9a45ed3"
+    },
+    "source/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryCheckpoint.java": {
+      "bytes": 4078,
+      "sha256": "d30d831c432c689fb7ee628ee6a2add1f3ae0ea010d4788150ece892c16a1646"
+    },
+    "source/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java": {
+      "bytes": 54438,
+      "sha256": "e44437b0232f802c85dc94b0719bd0ba41b26f0f03074e81daa1d78766dbe861"
+    },
+    "source/stargenesis-sim/src/test/java/dev/stargenesis/sim/FactoryWorldTest.java": {
+      "bytes": 22030,
+      "sha256": "b3e22b6c7ccf25ce8372bb16554268da616fd5c19ed419180ecf74a10e431f8b"
+    },
+    "source/stargenesis-sim/src/test/java/dev/stargenesis/sim/SimulationContractsTest.java": {
+      "bytes": 20759,
+      "sha256": "8b8314b5ffcddbcfa2fd1e5d0f051af0abdcf0aea006f57362d577e42c3abac4"
+    },
+    "verification.json": {
+      "bytes": 3109,
+      "sha256": "14569da7383e6a7bfbb797061355b9659da647e556afe6fb5a05090f25eb9d96"
+    }
+  }
+}

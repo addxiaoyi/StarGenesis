@@ -1,0 +1,568 @@
+diff --git a/scripts/factory_production_smoke.mjs b/scripts/factory_production_smoke.mjs
+index 145cd38..5d6e4c4 100644
+--- a/scripts/factory_production_smoke.mjs
++++ b/scripts/factory_production_smoke.mjs
+@@ -375,12 +375,30 @@ try {
+   checks.frame_recipe_queued = firstQueue.includes('生产任务已排入')
+   const activeStatus = await command('/genesis factory station status', '运行中 factory:frame')
+   checks.station_status_reports_active_job = activeStatus.includes('完成 tick 4')
++  if (options['contribution-checks'] === 'true') {
++    await command('/genesis factory order factory:retry-order 4 10 1 10', '订单已创建')
++    await command('/genesis factory bid factory:retry-order 60 5', '竞价已记录')
++  }
+   await command('/genesis factory advance 0 4', '当前 tick 4')
+   const firstFinished = await command('/genesis factory station status', '工位矿石 0')
+   checks.frame_recipe_completed = firstFinished.includes('组件 8')
+   await command('/genesis factory station collect 42 8', '已领取 8 个组件')
+   checks.completed_components_collected = true
+ 
++  if (options['contribution-checks'] === 'true') {
++    await command('/genesis factory contribute factory:retry-order 61 4', '贡献 4 个虚拟组件')
++    await command('/genesis factory contribute factory:retry-order 62 100', '本次失败尝试已记录')
++    await command('/genesis factory fulfill factory:retry-order', '已交付')
++    const delivered = recordRetryCheckpoint('delivered-before-retries')
++    await command('/genesis factory contribute factory:retry-order 61 4', '该贡献已登记')
++    checks.delivered_contribution_returns_success_receipt = recordRetryCheckpoint('delivered-after-success-retry') === delivered
++    await command('/genesis factory contribute factory:retry-order 62 100', '本次失败尝试已记录')
++    checks.delivered_contribution_returns_failure_receipt = recordRetryCheckpoint('delivered-after-failure-retry') === delivered
++    await command('/genesis factory contribute factory:retry-order 61 5', 'different transfer')
++    await command('/genesis factory contribute factory:retry-order 63 4', 'Contribution is not valid')
++    checks.delivered_order_rejects_conflicting_and_new_contributions = recordRetryCheckpoint('delivered-after-rejections') === delivered
++  }
++
+   await command('/genesis factory station queue factory:plate 43 4', '预计 tick 8')
+   if (options['retry-checks'] === 'true') {
+     await command('/genesis factory station cancel 47', '原料已退回')
+@@ -388,6 +406,7 @@ try {
+     recordRetryCheckpoint('restart-before')
+   }
+   checks.second_job_queued_for_restart = true
++  if (options['contribution-checks'] === 'true') recordRetryCheckpoint('contribution-restart-before')
+   await disconnect()
+   await stopServer()
+   await startServer()
+@@ -400,6 +419,12 @@ try {
+   }
+   const resumedStatus = await command('/genesis factory station status', '运行中 factory:plate')
+   checks.pending_job_restored_after_restart = resumedStatus.includes('完成 tick 8')
++  if (options['contribution-checks'] === 'true') {
++    await command('/genesis factory contribute factory:retry-order 61 4', '该贡献已登记')
++    await command('/genesis factory contribute factory:retry-order 62 100', '本次失败尝试已记录')
++    checks.delivered_contribution_receipts_survive_restart = recordRetryCheckpoint('contribution-restart-after')
++      === retryCheckpoints['contribution-restart-before'].sha256
++  }
+   await command('/genesis factory advance 4 4', '当前 tick 8')
+   const secondFinished = await command('/genesis factory station status', '工位矿石 0')
+   checks.plate_recipe_completed = secondFinished.includes('组件 12')
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryServiceTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryServiceTest.java
+index 97fe691..463c373 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryServiceTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryServiceTest.java
+@@ -166,6 +166,39 @@ class FactoryServiceTest {
+         assertEquals(before, files());
+     }
+ 
++    @Test
++    void deliveredContributionRetryGetsADurableRelayReceiptWithoutChangingTheLedger() throws Exception {
++        FactorySession delivered = FactorySession.start(MEMBERS).command(ACTOR,
++                new String[] {"order", "factory:delivered", "4", "10", "1", "2"}).session();
++        for (UUID member : MEMBERS)
++            delivered = delivered.command(member, new String[] {"bid", "factory:delivered", "1", "5"}).session();
++        String[] contribution = {"contribute", "factory:delivered", "2", "4"};
++        delivered = delivered.command(ACTOR, contribution).session();
++        delivered = delivered.command(ACTOR, new String[] {"fulfill", "factory:delivered"}).session();
++        new FactoryCheckpointStore(directory).save(delivered.checkpoint());
++        byte[] original = Files.readAllBytes(directory.resolve("factory-v1.checkpoint"));
++        FactoryRelayPacket packet = request(contribution);
++        FactoryService service = new FactoryService(directory, queue::add, List::of,
++                warnings::add, new PlayerRequestGate(clock::get));
++        service.executeRelayed(packet, replies::add);
++        drain();
++        String response = replies.getLast();
++        assertTrue(response.contains("该贡献已登记"));
++        assertEquals(FactoryRelayReceiptStore.State.DONE,
++                service.relayReceipts().find(packet.requestId()).orElseThrow().state());
++        assertArrayEquals(original, Files.readAllBytes(directory.resolve("factory-v1.checkpoint")));
++        service.close();
++        FactoryService restored = new FactoryService(directory, queue::add, List::of,
++                warnings::add, new PlayerRequestGate(clock::get));
++        Map<String, String> committed = files();
++        restored.executeRelayed(packet, replies::add);
++        drain();
++        assertEquals(response, replies.getLast());
++        assertEquals(committed, files());
++        assertTrue(warnings.isEmpty());
++        restored.close();
++    }
++
+     @Test
+     void schedulerRejectionReleasesPermitsAndKeepsPeerRequestsRetryable() throws Exception {
+         AtomicBoolean reject = new AtomicBoolean(true);
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactorySessionTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactorySessionTest.java
+index df7db50..d00d409 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactorySessionTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactorySessionTest.java
+@@ -93,6 +93,24 @@ class FactorySessionTest {
+         assertEquals(FactoryWorld.OrderStatus.OPEN, afterOrder.orders().getFirst().status());
+     }
+ 
++    @Test
++    void contributionRetryAfterDeliveryAndRecoveryReturnsTheReceiptWithoutChangingSavedBytes() {
++        FactorySession session = FactorySession.start(MEMBERS).command(MEMBERS.getFirst(),
++                new String[] {"order", "factory:retry", "4", "10", "1", "2"}).session();
++        for (UUID member : MEMBERS)
++            session = session.command(member, new String[] {"bid", "factory:retry", "1", "5"}).session();
++        String[] contribution = {"contribute", "factory:retry", "2", "4"};
++        session = session.command(MEMBERS.getFirst(), contribution).session();
++        session = session.command(MEMBERS.getFirst(), new String[] {"fulfill", "factory:retry"}).session();
++        FactorySession recovered = FactorySession.restore(FactoryCheckpointCodec.decode(session.encode()));
++        byte[] before = recovered.encode();
++        FactorySession.CommandResult retry = recovered.command(MEMBERS.getFirst(), contribution);
++        assertFalse(retry.changed());
++        assertSame(recovered, retry.session());
++        assertTrue(retry.message().contains("该贡献已登记"));
++        assertArrayEquals(before, retry.session().encode());
++    }
++
+     @Test
+     void actionSequenceMakesBidRetryIdempotentWithinTheSameTick() {
+         FactorySession session = FactorySession.start(MEMBERS);
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ConservingResourceLedger.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ConservingResourceLedger.java
+index 47044bf..5e490fe 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ConservingResourceLedger.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ConservingResourceLedger.java
+@@ -88,7 +88,18 @@ public final class ConservingResourceLedger implements ResourceLedger {
+ 
+     /** Full in-memory restart value, including failed and successful idempotency history. */
+     public Checkpoint checkpoint() {
+-        owner.check(); return new Checkpoint(snapshot(), List.copyOf(attempts.values()), maxAttempts);
++        owner.check(); return new Checkpoint(balances, List.copyOf(attempts.values()), maxAttempts);
++    }
++
++    /** Owner-thread lookups for simulation preflight; no mutable state escapes. */
++    boolean containsAttempt(EvidenceId key) {
++        owner.check();
++        return attempts.containsKey(Objects.requireNonNull(key, "evidence ID"));
++    }
++
++    int remainingAttempts() {
++        owner.check();
++        return maxAttempts - attempts.size();
+     }
+ 
+     /** The restored instance belongs to the thread executing this method. No file IO is performed. */
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryCheckpoint.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryCheckpoint.java
+index 5d09612..8ddfe17 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryCheckpoint.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryCheckpoint.java
+@@ -3,7 +3,9 @@ package dev.stargenesis.sim;
+ import dev.stargenesis.api.sim.EvidenceId;
+ 
+ import java.util.List;
++import java.util.HashSet;
+ import java.util.Objects;
++import java.util.Set;
+ 
+ /** In-memory recovery value for a factory, including its ledger deduplication history. */
+ public record FactoryCheckpoint(FactorySettings settings, long tick, List<FactoryWorld.Order> orders,
+@@ -46,12 +48,13 @@ public record FactoryCheckpoint(FactorySettings settings, long tick, List<Factor
+                 || !productionActions.isEmpty())) {
+             throw new IllegalArgumentException("Invalid legacy factory checkpoint metadata");
+         }
+-        if (bidActions.size() > FactoryWorld.MAX_BID_ACTIONS
+-                || bidActions.stream().map(FactoryWorld.BidAction::evidenceId).distinct().count() != bidActions.size()) {
++        if (bidActions.size() > FactoryWorld.MAX_BID_ACTIONS) {
+             throw new IllegalArgumentException("Invalid factory bid history");
+         }
++        Set<EvidenceId> bidEvidence = new HashSet<>();
+         for (FactoryWorld.BidAction action : bidActions) {
+             EvidenceId evidenceId = action.evidenceId();
++            if (!bidEvidence.add(evidenceId)) throw new IllegalArgumentException("Invalid factory bid history");
+             if (!settings.worldId().equals(evidenceId.world()) || evidenceId.tick() > tick) {
+                 throw new IllegalArgumentException("Factory bid history belongs to another world or future tick");
+             }
+@@ -59,7 +62,7 @@ public record FactoryCheckpoint(FactorySettings settings, long tick, List<Factor
+         for (FactoryWorld.ProductionAction action : productionActions) {
+             EvidenceId evidenceId = action.evidenceId();
+             if (!settings.worldId().equals(evidenceId.world()) || evidenceId.tick() > tick
+-                    || bidActions.stream().anyMatch(bid -> bid.evidenceId().equals(evidenceId))) {
++                    || bidEvidence.contains(evidenceId)) {
+                 throw new IllegalArgumentException("Factory production history has foreign, future or reused evidence");
+             }
+         }
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java
+index 4449a71..c76c074 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java
+@@ -15,10 +15,12 @@ import java.util.ArrayList;
+ import java.util.Collections;
+ import java.util.Comparator;
+ import java.util.HexFormat;
++import java.util.HashSet;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Objects;
++import java.util.Set;
+ import java.util.TreeMap;
+ 
+ /** Deterministic four-player contract auction and virtual component delivery. */
+@@ -175,13 +177,17 @@ public final class FactoryWorld implements AutoCloseable {
+         requireOpen();
+         int memberIndex = requireMember(contributor);
+         MutableOrder order = requireOrder(orderId);
+-        if (order.status != OrderStatus.AWARDED || amount < 1 || amount > FactorySettings.MAX_BALANCE) {
++        if (amount < 1 || amount > FactorySettings.MAX_BALANCE) {
+             throw new IllegalArgumentException("Contribution is not valid for this factory order");
+         }
+         EvidenceId evidenceId = playerEvidence(actionSequence, memberIndex);
+         if (productionActions.containsKey(evidenceId) || bidActions.containsKey(evidenceId)) {
+             throw new IllegalArgumentException("Factory action sequence was already used for another action");
+         }
++        // A terminal order still owes the original receipt; the ledger verifies the complete request.
++        if (order.status != OrderStatus.AWARDED && !ledger.containsAttempt(evidenceId)) {
++            throw new IllegalArgumentException("Contribution is not valid for this factory order");
++        }
+         TransferResult result = ledger.transfer(evidenceId, playerAccount(contributor), bufferAccount(orderId),
+                 COMPONENT_RESOURCE, amount);
+         if (result == TransferResult.APPLIED) {
+@@ -347,15 +353,18 @@ public final class FactoryWorld implements AutoCloseable {
+ 
+     public FactorySnapshot snapshot() {
+         requireOpen();
+-        return new FactorySnapshot(settings.worldId(), tick, orderSnapshots(), ledger.snapshot(), stateHashInternal());
++        ConservingResourceLedger.Checkpoint ledgerCheckpoint = ledger.checkpoint();
++        return new FactorySnapshot(settings.worldId(), tick, orderSnapshots(), ledgerCheckpoint.balances(),
++                stateHashInternal(true, ledgerCheckpoint));
+     }
+ 
+     public FactoryCheckpoint checkpoint() {
+         requireOpen();
+-        return new FactoryCheckpoint(settings, tick, orderSnapshots(), ledger.checkpoint(),
++        ConservingResourceLedger.Checkpoint ledgerCheckpoint = ledger.checkpoint();
++        return new FactoryCheckpoint(settings, tick, orderSnapshots(), ledgerCheckpoint,
+                 List.copyOf(bidActions.values()), List.copyOf(stationJobs.values()),
+                 List.copyOf(productionActions.values()), productionMaterialsSeeded, 2,
+-                nextAutomaticSequence, stateHashInternal());
++                nextAutomaticSequence, stateHashInternal(true, ledgerCheckpoint));
+     }
+ 
+     public long balance(String account, String resource) {
+@@ -483,7 +492,7 @@ public final class FactoryWorld implements AutoCloseable {
+ 
+     private void requireUnusedPlayerEvidence(EvidenceId evidenceId) {
+         if (bidActions.containsKey(evidenceId) || productionActions.containsKey(evidenceId)
+-                || ledger.checkpoint().attempts().stream().anyMatch(attempt -> attempt.key().equals(evidenceId))) {
++                || ledger.containsAttempt(evidenceId)) {
+             throw new IllegalArgumentException("Factory action sequence was already used for another action");
+         }
+     }
+@@ -527,8 +536,7 @@ public final class FactoryWorld implements AutoCloseable {
+ 
+     private void ensureAutomaticCapacity(int transfers) {
+         if (transfers < 0) throw new IllegalArgumentException("Invalid automatic transfer count");
+-        ConservingResourceLedger.Checkpoint ledgerCheckpoint = ledger.checkpoint();
+-        if ((long) ledgerCheckpoint.attempts().size() + transfers > ledgerCheckpoint.maxAttempts()
++        if (transfers > ledger.remainingAttempts()
+                 || (long) nextAutomaticSequence + transfers > MAX_INTERNAL_SEQUENCE) {
+             throw new IllegalStateException("Factory settlement evidence budget exhausted before mutation");
+         }
+@@ -560,16 +568,17 @@ public final class FactoryWorld implements AutoCloseable {
+     }
+ 
+     private void validateState() {
++        ConservingResourceLedger.Checkpoint ledgerCheckpoint = ledger.checkpoint();
+         if (tick > settings.maxSteps() || orders.size() > settings.maxOrders()
+                 || bidActions.size() > MAX_BID_ACTIONS || productionActions.size() > MAX_PRODUCTION_ACTIONS
+                 || nextAutomaticSequence < INTERNAL_SEQUENCE_BASE
+                 || nextAutomaticSequence > MAX_INTERNAL_SEQUENCE
+-                || ledger.checkpoint().maxAttempts() != MAX_LEDGER_ATTEMPTS
+-                || ledger.checkpoint().attempts().size() > MAX_LEDGER_ATTEMPTS) {
++                || ledgerCheckpoint.maxAttempts() != MAX_LEDGER_ATTEMPTS
++                || ledgerCheckpoint.attempts().size() > MAX_LEDGER_ATTEMPTS) {
+             throw new IllegalArgumentException("Factory checkpoint exceeds its scenario bounds");
+         }
+         for (MutableOrder order : orders.values()) validateOrder(order);
+-        validateLedgerTotals();
++        validateLedgerTotals(ledgerCheckpoint.balances());
+         validateStationJobs();
+         for (BidAction action : bidActions.values()) {
+             if (!settings.members().contains(action.bidder()) || action.evidenceId().tick() > tick
+@@ -593,7 +602,9 @@ public final class FactoryWorld implements AutoCloseable {
+                 throw new IllegalArgumentException("Factory checkpoint contains invalid production evidence");
+             }
+         }
+-        for (ConservingResourceLedger.Attempt attempt : ledger.checkpoint().attempts()) {
++        Set<String> bufferAccounts = new HashSet<>();
++        for (MutableOrder order : orders.values()) bufferAccounts.add(bufferAccount(order.id));
++        for (ConservingResourceLedger.Attempt attempt : ledgerCheckpoint.attempts()) {
+             EvidenceId evidence = attempt.key();
+             if (!settings.worldId().equals(evidence.world()) || evidence.tick() > tick) {
+                 throw new IllegalArgumentException("Factory ledger contains foreign or future evidence");
+@@ -605,9 +616,8 @@ public final class FactoryWorld implements AutoCloseable {
+             if (sequence <= MAX_ACTION_SEQUENCE * FactorySettings.MEMBER_COUNT + 3) {
+                 int memberIndex = sequence % FactorySettings.MEMBER_COUNT;
+                 AgentId member = settings.members().get(memberIndex);
+-                boolean knownBuffer = orders.values().stream()
+-                        .anyMatch(order -> bufferAccount(order.id).equals(attempt.target()));
+-                boolean contribution = playerAccount(member).equals(attempt.source()) && knownBuffer
++                boolean contribution = playerAccount(member).equals(attempt.source())
++                        && bufferAccounts.contains(attempt.target())
+                         && COMPONENT_RESOURCE.equals(attempt.resource());
+                 boolean collection = workstationAccount(member).equals(attempt.source())
+                         && playerAccount(member).equals(attempt.target())
+@@ -671,8 +681,7 @@ public final class FactoryWorld implements AutoCloseable {
+         }
+     }
+ 
+-    private void validateLedgerTotals() {
+-        Map<String, Map<String, Long>> balances = ledger.snapshot();
++    private void validateLedgerTotals(Map<String, Map<String, Long>> balances) {
+         long materialMass = 0;
+         long credits = 0;
+         long expectedMass = scenarioMaterialMass();
+@@ -748,14 +757,15 @@ public final class FactoryWorld implements AutoCloseable {
+     }
+ 
+     private String stateHashInternal() {
+-        return stateHashInternal(true);
++        return stateHashInternal(true, ledger.checkpoint());
+     }
+ 
+     private String legacyStateHashInternal() {
+-        return stateHashInternal(false);
++        return stateHashInternal(false, ledger.checkpoint());
+     }
+ 
+-    private String stateHashInternal(boolean includeProductionState) {
++    private String stateHashInternal(boolean includeProductionState,
++                                     ConservingResourceLedger.Checkpoint ledgerCheckpoint) {
+         try {
+             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+             try (DataOutputStream output = new DataOutputStream(bytes)) {
+@@ -770,7 +780,6 @@ public final class FactoryWorld implements AutoCloseable {
+                 output.writeInt(nextAutomaticSequence);
+                 output.writeInt(orders.size());
+                 for (MutableOrder order : orders.values()) writeOrder(output, order.snapshot());
+-                ConservingResourceLedger.Checkpoint ledgerCheckpoint = ledger.checkpoint();
+                 writeBalances(output, ledgerCheckpoint.balances());
+                 output.writeInt(ledgerCheckpoint.maxAttempts());
+                 output.writeInt(ledgerCheckpoint.attempts().size());
+@@ -782,11 +791,14 @@ public final class FactoryWorld implements AutoCloseable {
+                     output.writeLong(attempt.amount());
+                     output.writeInt(attempt.result().ordinal());
+                 }
+-                List<BidAction> actions = bidActions.values().stream()
+-                        .sorted(Comparator.comparing(action -> action.evidenceId().toString())).toList();
++                // Keep the persisted lexical order while formatting each evidence ID only once.
++                List<Map.Entry<String, BidAction>> actions = bidActions.values().stream()
++                        .map(action -> Map.entry(action.evidenceId().toString(), action))
++                        .sorted(Map.Entry.comparingByKey()).toList();
+                 output.writeInt(actions.size());
+-                for (BidAction action : actions) {
+-                    writeText(output, action.evidenceId().toString());
++                for (Map.Entry<String, BidAction> entry : actions) {
++                    BidAction action = entry.getValue();
++                    writeText(output, entry.getKey());
+                     writeText(output, action.bidder().value().toString());
+                     writeText(output, action.fingerprint());
+                 }
+@@ -800,11 +812,13 @@ public final class FactoryWorld implements AutoCloseable {
+                         output.writeLong(job.startedAt());
+                         output.writeLong(job.completesAt());
+                     }
+-                    List<ProductionAction> production = productionActions.values().stream()
+-                            .sorted(Comparator.comparing(action -> action.evidenceId().toString())).toList();
++                    List<Map.Entry<String, ProductionAction>> production = productionActions.values().stream()
++                            .map(action -> Map.entry(action.evidenceId().toString(), action))
++                            .sorted(Map.Entry.comparingByKey()).toList();
+                     output.writeInt(production.size());
+-                    for (ProductionAction action : production) {
+-                        writeText(output, action.evidenceId().toString());
++                    for (Map.Entry<String, ProductionAction> entry : production) {
++                        ProductionAction action = entry.getValue();
++                        writeText(output, entry.getKey());
+                         writeText(output, action.member().value().toString());
+                         writeText(output, action.fingerprint());
+                         output.writeInt(action.result().ordinal());
+diff --git a/stargenesis-sim/src/test/java/dev/stargenesis/sim/FactoryWorldTest.java b/stargenesis-sim/src/test/java/dev/stargenesis/sim/FactoryWorldTest.java
+index 95e68d3..cf613c2 100644
+--- a/stargenesis-sim/src/test/java/dev/stargenesis/sim/FactoryWorldTest.java
++++ b/stargenesis-sim/src/test/java/dev/stargenesis/sim/FactoryWorldTest.java
+@@ -112,6 +112,124 @@ class FactoryWorldTest {
+         }
+     }
+ 
++    @Test
++    void successfulAndFailedContributionRetriesSurviveDeliveryAndRecovery() {
++        try (FactoryWorld world = new FactoryWorld(SETTINGS)) {
++            openWinningOrder(world, 4, 100);
++            assertEquals(TransferResult.APPLIED, world.contribute(MEMBERS.getFirst(), ORDER, 2, 4));
++            assertEquals(TransferResult.INSUFFICIENT_FUNDS, world.contribute(MEMBERS.get(3), ORDER, 2, 21));
++            assertTrue(world.fulfill(MEMBERS.get(1), ORDER));
++            FactoryCheckpoint delivered = world.checkpoint();
++            assertEquals(TransferResult.ALREADY_APPLIED, world.contribute(MEMBERS.getFirst(), ORDER, 2, 4));
++            assertEquals(TransferResult.INSUFFICIENT_FUNDS, world.contribute(MEMBERS.get(3), ORDER, 2, 21));
++            assertEquals(delivered, world.checkpoint());
++            try (FactoryWorld recovered = FactoryWorld.restore(FactoryCheckpointCodec.decode(
++                    FactoryCheckpointCodec.encode(delivered)))) {
++                assertEquals(TransferResult.ALREADY_APPLIED, recovered.contribute(MEMBERS.getFirst(), ORDER, 2, 4));
++                assertEquals(TransferResult.INSUFFICIENT_FUNDS, recovered.contribute(MEMBERS.get(3), ORDER, 2, 21));
++                assertEquals(delivered, recovered.checkpoint());
++            }
++        }
++    }
++
++    @Test
++    void deliveredOrderStillRejectsNewOrConflictingContributionRequests() {
++        try (FactoryWorld world = new FactoryWorld(SETTINGS)) {
++            openWinningOrder(world, 4, 100);
++            world.contribute(MEMBERS.getFirst(), ORDER, 2, 4);
++            world.collectProduction(MEMBERS.get(2), 3, 1);
++            assertTrue(world.fulfill(MEMBERS.get(1), ORDER));
++            FactoryCheckpoint delivered = world.checkpoint();
++            assertThrows(IllegalArgumentException.class, () -> world.contribute(MEMBERS.getFirst(), ORDER, 2, 5));
++            assertThrows(IllegalArgumentException.class, () -> world.contribute(MEMBERS.getFirst(), ORDER, 4, 4));
++            assertThrows(IllegalArgumentException.class, () -> world.contribute(MEMBERS.get(2), ORDER, 3, 1));
++            assertThrows(IllegalArgumentException.class, () -> world.contribute(MEMBERS.getFirst(), ORDER, 1, 4));
++            assertThrows(SecurityException.class,
++                    () -> world.contribute(new AgentId(new UUID(0, 9)), ORDER, 2, 4));
++            assertEquals(delivered, world.checkpoint());
++            world.step();
++            FactoryCheckpoint nextTick = world.checkpoint();
++            assertThrows(IllegalArgumentException.class, () -> world.contribute(MEMBERS.getFirst(), ORDER, 2, 4));
++            assertEquals(nextTick, world.checkpoint());
++        }
++    }
++
++    @Test
++    void fullLedgerStillReturnsOriginalContributionReceiptsAfterSettlement() {
++        try (FactoryWorld world = new FactoryWorld(SETTINGS)) {
++            openWinningOrder(world, 4, 100);
++            world.contribute(MEMBERS.getFirst(), ORDER, 2, 4);
++            for (int i = 0; i < FactoryWorld.MAX_LEDGER_ATTEMPTS - 5; i++)
++                assertEquals(TransferResult.INSUFFICIENT_FUNDS,
++                        world.contribute(MEMBERS.getFirst(), ORDER, 10L + i, 17));
++            assertTrue(world.fulfill(MEMBERS.get(1), ORDER));
++            FactoryCheckpoint full = world.checkpoint();
++            assertEquals(FactoryWorld.MAX_LEDGER_ATTEMPTS, full.ledger().attempts().size());
++            assertEquals(TransferResult.ALREADY_APPLIED, world.contribute(MEMBERS.getFirst(), ORDER, 2, 4));
++            assertEquals(TransferResult.INSUFFICIENT_FUNDS, world.contribute(MEMBERS.getFirst(), ORDER, 10, 17));
++            assertThrows(IllegalStateException.class, () -> world.collectProduction(MEMBERS.getFirst(), 6_000, 1));
++            assertEquals(full, world.checkpoint());
++        }
++    }
++
++    @Test
++    void productionCapacityFailureChangesNeitherIngredientNorActionHistory() {
++        try (FactoryWorld world = new FactoryWorld(SETTINGS)) {
++            AgentId actor = MEMBERS.getFirst();
++            world.queueProduction(actor, 1, new DesignId("factory:frame"), 1);
++            for (int i = 0; i < FactoryWorld.MAX_LEDGER_ATTEMPTS - 3; i++)
++                world.collectProduction(actor, 10L + i, 1);
++            FactoryCheckpoint before = world.checkpoint();
++            assertEquals(FactoryWorld.MAX_LEDGER_ATTEMPTS - 1, before.ledger().attempts().size());
++            assertThrows(IllegalStateException.class, () -> world.cancelProduction(actor, 5_000));
++            assertThrows(IllegalStateException.class,
++                    () -> world.queueProduction(MEMBERS.get(1), 5_001, new DesignId("factory:plate"), 1));
++            assertEquals(before, world.checkpoint());
++            world.step();
++            world.step();
++            assertEquals(TransferResult.APPLIED, world.collectProduction(actor, 5_002, 4));
++            assertEquals(FactoryWorld.MAX_LEDGER_ATTEMPTS, world.checkpoint().ledger().attempts().size());
++            FactoryCheckpointCodec.decode(FactoryCheckpointCodec.encode(world.checkpoint()));
++        }
++    }
++
++    @Test
++    void aggregateRefundBudgetFailsBeforeAdvancingAnyOrderOrTick() {
++        try (FactoryWorld world = new FactoryWorld(SETTINGS)) {
++            DesignId second = new DesignId("factory:second");
++            for (DesignId order : List.of(ORDER, second)) {
++                world.createOrder(MEMBERS.getFirst(), order, 4, 10, 1, 1);
++                world.placeBid(MEMBERS.getFirst(), order, order.equals(ORDER) ? 1 : 2, 5);
++            }
++            world.step();
++            world.contribute(MEMBERS.getFirst(), ORDER, 10, 1);
++            world.contribute(MEMBERS.getFirst(), second, 11, 1);
++            for (int i = 0; i < FactoryWorld.MAX_LEDGER_ATTEMPTS - 7; i++)
++                world.contribute(MEMBERS.getFirst(), ORDER, 100L + i, 19);
++            FactoryCheckpoint before = world.checkpoint();
++            assertEquals(FactoryWorld.MAX_LEDGER_ATTEMPTS - 3, before.ledger().attempts().size());
++            assertThrows(IllegalStateException.class, world::step);
++            assertEquals(before, world.checkpoint());
++        }
++    }
++
++    @Test
++    void checkpointRejectsDuplicateBidsAndProductionEvidenceCollisions() {
++        try (FactoryWorld world = new FactoryWorld(SETTINGS)) {
++            openWinningOrder(world, 4, 100);
++            FactoryCheckpoint checkpoint = world.checkpoint();
++            FactoryWorld.BidAction first = checkpoint.bidActions().getFirst();
++            assertThrows(IllegalArgumentException.class, () -> new FactoryCheckpoint(SETTINGS, 0,
++                    checkpoint.orders(), checkpoint.ledger(), List.of(first, first), List.of(), List.of(),
++                    true, 2, checkpoint.nextAutomaticSequence(), checkpoint.stateHash()));
++            FactoryWorld.ProductionAction collision = new FactoryWorld.ProductionAction(first.evidenceId(),
++                    first.bidder(), "cancel", FactoryWorld.ProductionActionResult.NO_JOB);
++            assertThrows(IllegalArgumentException.class, () -> new FactoryCheckpoint(SETTINGS, 0,
++                    checkpoint.orders(), checkpoint.ledger(), checkpoint.bidActions(), List.of(), List.of(collision),
++                    true, 2, checkpoint.nextAutomaticSequence(), checkpoint.stateHash()));
++        }
++    }
++
+     @Test
+     void emptyAuctionCancelsAndReturnsRewardEscrow() {
+         try (FactoryWorld world = new FactoryWorld(SETTINGS)) {
+diff --git a/stargenesis-sim/src/test/java/dev/stargenesis/sim/SimulationContractsTest.java b/stargenesis-sim/src/test/java/dev/stargenesis/sim/SimulationContractsTest.java
+index 78d3534..2a775a1 100644
+--- a/stargenesis-sim/src/test/java/dev/stargenesis/sim/SimulationContractsTest.java
++++ b/stargenesis-sim/src/test/java/dev/stargenesis/sim/SimulationContractsTest.java
+@@ -163,6 +163,47 @@ class SimulationContractsTest {
+         assertEquals(9, ledger.balance("mine", "ore"));
+     }
+ 
++    @Test void preflightLookupsIncludeFailuresAndRemainBoundedAfterRestore() throws Exception {
++        var ledger = new ConservingResourceLedger(Map.of("mine", Map.of("ore", 10L)), 2);
++        assertEquals(2, ledger.remainingAttempts());
++        assertFalse(ledger.containsAttempt(key(0)));
++        ledger.transfer(key(0), "mine", "base", "ore", 1);
++        ledger.transfer(key(1), "mine", "base", "ore", 100);
++        var before = ledger.checkpoint();
++        assertEquals(0, ledger.remainingAttempts());
++        assertTrue(ledger.containsAttempt(key(0)));
++        assertTrue(ledger.containsAttempt(key(1)));
++        assertFalse(ledger.containsAttempt(key(2)));
++        assertThrows(NullPointerException.class, () -> ledger.containsAttempt(null));
++        assertEquals(TransferResult.ALREADY_APPLIED, ledger.transfer(key(0), "mine", "base", "ore", 1));
++        assertEquals(0, ConservingResourceLedger.restore(before).remainingAttempts());
++        assertEquals(before, ledger.checkpoint());
++        try (var worker = Executors.newSingleThreadExecutor()) {
++            assertTrue(worker.submit(() -> {
++                assertThrows(IllegalStateException.class, () -> ledger.containsAttempt(key(0)));
++                assertThrows(IllegalStateException.class, ledger::remainingAttempts);
++                return true;
++            }).get());
++        }
++    }
++
++    @Test void checkpointBalancesAndHistoryStayDetachedFromBothLiveAndRestoredLedgers() {
++        var ledger = ledger();
++        ledger.transfer(key(0), "mine", "base", "ore:iron", 10);
++        var saved = ledger.checkpoint();
++        var restored = ConservingResourceLedger.restore(saved);
++        ledger.transfer(key(1), "mine", "base", "ore:iron", 20);
++        restored.transfer(key(2), "base", "mine", "ore:iron", 5);
++        assertEquals(90, saved.balances().get("mine").get("ore:iron"));
++        assertEquals(10, saved.balances().get("base").get("ore:iron"));
++        assertEquals(1, saved.attempts().size());
++        assertEquals(70, ledger.balance("mine", "ore:iron"));
++        assertEquals(95, restored.balance("mine", "ore:iron"));
++        assertThrows(UnsupportedOperationException.class, () -> saved.balances().clear());
++        assertThrows(UnsupportedOperationException.class, () -> saved.balances().get("mine").clear());
++        assertThrows(UnsupportedOperationException.class, () -> saved.attempts().clear());
++    }
++
+     @Test void accountBudgetRejectsBeforeDebitOrEvidenceReservation() {
+         var initial = new HashMap<String, Map<String, Long>>();
+         initial.put("mine", Map.of("ore", 10L));

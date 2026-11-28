@@ -3,7 +3,9 @@ package dev.stargenesis.sim;
 import dev.stargenesis.api.sim.EvidenceId;
 
 import java.util.List;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 /** In-memory recovery value for a factory, including its ledger deduplication history. */
 public record FactoryCheckpoint(FactorySettings settings, long tick, List<FactoryWorld.Order> orders,
@@ -46,12 +48,13 @@ public record FactoryCheckpoint(FactorySettings settings, long tick, List<Factor
                 || !productionActions.isEmpty())) {
             throw new IllegalArgumentException("Invalid legacy factory checkpoint metadata");
         }
-        if (bidActions.size() > FactoryWorld.MAX_BID_ACTIONS
-                || bidActions.stream().map(FactoryWorld.BidAction::evidenceId).distinct().count() != bidActions.size()) {
+        if (bidActions.size() > FactoryWorld.MAX_BID_ACTIONS) {
             throw new IllegalArgumentException("Invalid factory bid history");
         }
+        Set<EvidenceId> bidEvidence = new HashSet<>();
         for (FactoryWorld.BidAction action : bidActions) {
             EvidenceId evidenceId = action.evidenceId();
+            if (!bidEvidence.add(evidenceId)) throw new IllegalArgumentException("Invalid factory bid history");
             if (!settings.worldId().equals(evidenceId.world()) || evidenceId.tick() > tick) {
                 throw new IllegalArgumentException("Factory bid history belongs to another world or future tick");
             }
@@ -59,7 +62,7 @@ public record FactoryCheckpoint(FactorySettings settings, long tick, List<Factor
         for (FactoryWorld.ProductionAction action : productionActions) {
             EvidenceId evidenceId = action.evidenceId();
             if (!settings.worldId().equals(evidenceId.world()) || evidenceId.tick() > tick
-                    || bidActions.stream().anyMatch(bid -> bid.evidenceId().equals(evidenceId))) {
+                    || bidEvidence.contains(evidenceId)) {
                 throw new IllegalArgumentException("Factory production history has foreign, future or reused evidence");
             }
         }

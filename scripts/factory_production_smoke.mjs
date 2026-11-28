@@ -375,11 +375,29 @@ try {
   checks.frame_recipe_queued = firstQueue.includes('生产任务已排入')
   const activeStatus = await command('/genesis factory station status', '运行中 factory:frame')
   checks.station_status_reports_active_job = activeStatus.includes('完成 tick 4')
+  if (options['contribution-checks'] === 'true') {
+    await command('/genesis factory order factory:retry-order 4 10 1 10', '订单已创建')
+    await command('/genesis factory bid factory:retry-order 60 5', '竞价已记录')
+  }
   await command('/genesis factory advance 0 4', '当前 tick 4')
   const firstFinished = await command('/genesis factory station status', '工位矿石 0')
   checks.frame_recipe_completed = firstFinished.includes('组件 8')
   await command('/genesis factory station collect 42 8', '已领取 8 个组件')
   checks.completed_components_collected = true
+
+  if (options['contribution-checks'] === 'true') {
+    await command('/genesis factory contribute factory:retry-order 61 4', '贡献 4 个虚拟组件')
+    await command('/genesis factory contribute factory:retry-order 62 100', '本次失败尝试已记录')
+    await command('/genesis factory fulfill factory:retry-order', '已交付')
+    const delivered = recordRetryCheckpoint('delivered-before-retries')
+    await command('/genesis factory contribute factory:retry-order 61 4', '该贡献已登记')
+    checks.delivered_contribution_returns_success_receipt = recordRetryCheckpoint('delivered-after-success-retry') === delivered
+    await command('/genesis factory contribute factory:retry-order 62 100', '本次失败尝试已记录')
+    checks.delivered_contribution_returns_failure_receipt = recordRetryCheckpoint('delivered-after-failure-retry') === delivered
+    await command('/genesis factory contribute factory:retry-order 61 5', 'different transfer')
+    await command('/genesis factory contribute factory:retry-order 63 4', 'Contribution is not valid')
+    checks.delivered_order_rejects_conflicting_and_new_contributions = recordRetryCheckpoint('delivered-after-rejections') === delivered
+  }
 
   await command('/genesis factory station queue factory:plate 43 4', '预计 tick 8')
   if (options['retry-checks'] === 'true') {
@@ -388,6 +406,7 @@ try {
     recordRetryCheckpoint('restart-before')
   }
   checks.second_job_queued_for_restart = true
+  if (options['contribution-checks'] === 'true') recordRetryCheckpoint('contribution-restart-before')
   await disconnect()
   await stopServer()
   await startServer()
@@ -400,6 +419,12 @@ try {
   }
   const resumedStatus = await command('/genesis factory station status', '运行中 factory:plate')
   checks.pending_job_restored_after_restart = resumedStatus.includes('完成 tick 8')
+  if (options['contribution-checks'] === 'true') {
+    await command('/genesis factory contribute factory:retry-order 61 4', '该贡献已登记')
+    await command('/genesis factory contribute factory:retry-order 62 100', '本次失败尝试已记录')
+    checks.delivered_contribution_receipts_survive_restart = recordRetryCheckpoint('contribution-restart-after')
+      === retryCheckpoints['contribution-restart-before'].sha256
+  }
   await command('/genesis factory advance 4 4', '当前 tick 8')
   const secondFinished = await command('/genesis factory station status', '工位矿石 0')
   checks.plate_recipe_completed = secondFinished.includes('组件 12')

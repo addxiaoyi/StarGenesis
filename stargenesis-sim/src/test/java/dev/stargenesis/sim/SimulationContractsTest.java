@@ -163,6 +163,47 @@ class SimulationContractsTest {
         assertEquals(9, ledger.balance("mine", "ore"));
     }
 
+    @Test void preflightLookupsIncludeFailuresAndRemainBoundedAfterRestore() throws Exception {
+        var ledger = new ConservingResourceLedger(Map.of("mine", Map.of("ore", 10L)), 2);
+        assertEquals(2, ledger.remainingAttempts());
+        assertFalse(ledger.containsAttempt(key(0)));
+        ledger.transfer(key(0), "mine", "base", "ore", 1);
+        ledger.transfer(key(1), "mine", "base", "ore", 100);
+        var before = ledger.checkpoint();
+        assertEquals(0, ledger.remainingAttempts());
+        assertTrue(ledger.containsAttempt(key(0)));
+        assertTrue(ledger.containsAttempt(key(1)));
+        assertFalse(ledger.containsAttempt(key(2)));
+        assertThrows(NullPointerException.class, () -> ledger.containsAttempt(null));
+        assertEquals(TransferResult.ALREADY_APPLIED, ledger.transfer(key(0), "mine", "base", "ore", 1));
+        assertEquals(0, ConservingResourceLedger.restore(before).remainingAttempts());
+        assertEquals(before, ledger.checkpoint());
+        try (var worker = Executors.newSingleThreadExecutor()) {
+            assertTrue(worker.submit(() -> {
+                assertThrows(IllegalStateException.class, () -> ledger.containsAttempt(key(0)));
+                assertThrows(IllegalStateException.class, ledger::remainingAttempts);
+                return true;
+            }).get());
+        }
+    }
+
+    @Test void checkpointBalancesAndHistoryStayDetachedFromBothLiveAndRestoredLedgers() {
+        var ledger = ledger();
+        ledger.transfer(key(0), "mine", "base", "ore:iron", 10);
+        var saved = ledger.checkpoint();
+        var restored = ConservingResourceLedger.restore(saved);
+        ledger.transfer(key(1), "mine", "base", "ore:iron", 20);
+        restored.transfer(key(2), "base", "mine", "ore:iron", 5);
+        assertEquals(90, saved.balances().get("mine").get("ore:iron"));
+        assertEquals(10, saved.balances().get("base").get("ore:iron"));
+        assertEquals(1, saved.attempts().size());
+        assertEquals(70, ledger.balance("mine", "ore:iron"));
+        assertEquals(95, restored.balance("mine", "ore:iron"));
+        assertThrows(UnsupportedOperationException.class, () -> saved.balances().clear());
+        assertThrows(UnsupportedOperationException.class, () -> saved.balances().get("mine").clear());
+        assertThrows(UnsupportedOperationException.class, () -> saved.attempts().clear());
+    }
+
     @Test void accountBudgetRejectsBeforeDebitOrEvidenceReservation() {
         var initial = new HashMap<String, Map<String, Long>>();
         initial.put("mine", Map.of("ore", 10L));

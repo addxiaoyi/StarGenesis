@@ -167,6 +167,39 @@ class FactoryServiceTest {
     }
 
     @Test
+    void deliveredContributionRetryGetsADurableRelayReceiptWithoutChangingTheLedger() throws Exception {
+        FactorySession delivered = FactorySession.start(MEMBERS).command(ACTOR,
+                new String[] {"order", "factory:delivered", "4", "10", "1", "2"}).session();
+        for (UUID member : MEMBERS)
+            delivered = delivered.command(member, new String[] {"bid", "factory:delivered", "1", "5"}).session();
+        String[] contribution = {"contribute", "factory:delivered", "2", "4"};
+        delivered = delivered.command(ACTOR, contribution).session();
+        delivered = delivered.command(ACTOR, new String[] {"fulfill", "factory:delivered"}).session();
+        new FactoryCheckpointStore(directory).save(delivered.checkpoint());
+        byte[] original = Files.readAllBytes(directory.resolve("factory-v1.checkpoint"));
+        FactoryRelayPacket packet = request(contribution);
+        FactoryService service = new FactoryService(directory, queue::add, List::of,
+                warnings::add, new PlayerRequestGate(clock::get));
+        service.executeRelayed(packet, replies::add);
+        drain();
+        String response = replies.getLast();
+        assertTrue(response.contains("该贡献已登记"));
+        assertEquals(FactoryRelayReceiptStore.State.DONE,
+                service.relayReceipts().find(packet.requestId()).orElseThrow().state());
+        assertArrayEquals(original, Files.readAllBytes(directory.resolve("factory-v1.checkpoint")));
+        service.close();
+        FactoryService restored = new FactoryService(directory, queue::add, List::of,
+                warnings::add, new PlayerRequestGate(clock::get));
+        Map<String, String> committed = files();
+        restored.executeRelayed(packet, replies::add);
+        drain();
+        assertEquals(response, replies.getLast());
+        assertEquals(committed, files());
+        assertTrue(warnings.isEmpty());
+        restored.close();
+    }
+
+    @Test
     void schedulerRejectionReleasesPermitsAndKeepsPeerRequestsRetryable() throws Exception {
         AtomicBoolean reject = new AtomicBoolean(true);
         FactoryService service = service(work -> {

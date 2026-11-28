@@ -1,0 +1,25 @@
+{
+  "java": "21.0.10",
+  "jvm_flags": [
+    "-Xms128m",
+    "-Xmx512m",
+    "-XX:+UseG1GC"
+  ],
+  "warmup_per_command": 200,
+  "iterations_per_round": 250,
+  "rounds_per_fork": 5,
+  "forks_per_variant_and_fixture": 3,
+  "aggregation": "Median of 15 per-round arithmetic means; not individual-operation latency percentiles.",
+  "allocation_counter": "ThreadMXBean.getThreadAllocatedBytes on the current thread",
+  "fixtures": {
+    "idle": "New four-member factory at tick 0. Queue starts a job, cancel records NO_JOB, advance steps an idle world.",
+    "history": "64 awarded orders, 256 bid actions, 516 production actions, 1096 ledger attempts and four active plate jobs. Queue records STATION_BUSY, cancel refunds one active job, advance completes all four jobs."
+  },
+  "state_isolation": "Every timed command starts from the same immutable validated session; each result is staged and discarded. Restore, capacity/dedup checks, action, hash/codec validation and formatting are included.",
+  "limits": [
+    "Shared local host, unrelated services preserved; no owned build or server workload overlapped the measured probes.",
+    "No storage, service scheduling, relay/network, target hardware or human acceptance measurement.",
+    "State hashes and complete encoded-checkpoint SHA-256 values are checked against the frozen prior artifact.",
+    "These results do not replace the earlier P11 30-minute server measurements."
+  ]
+}

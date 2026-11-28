@@ -88,7 +88,18 @@ public final class ConservingResourceLedger implements ResourceLedger {
 
     /** Full in-memory restart value, including failed and successful idempotency history. */
     public Checkpoint checkpoint() {
-        owner.check(); return new Checkpoint(snapshot(), List.copyOf(attempts.values()), maxAttempts);
+        owner.check(); return new Checkpoint(balances, List.copyOf(attempts.values()), maxAttempts);
+    }
+
+    /** Owner-thread lookups for simulation preflight; no mutable state escapes. */
+    boolean containsAttempt(EvidenceId key) {
+        owner.check();
+        return attempts.containsKey(Objects.requireNonNull(key, "evidence ID"));
+    }
+
+    int remainingAttempts() {
+        owner.check();
+        return maxAttempts - attempts.size();
     }
 
     /** The restored instance belongs to the thread executing this method. No file IO is performed. */

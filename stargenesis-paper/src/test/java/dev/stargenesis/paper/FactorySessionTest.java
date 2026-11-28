@@ -94,6 +94,24 @@ class FactorySessionTest {
     }
 
     @Test
+    void contributionRetryAfterDeliveryAndRecoveryReturnsTheReceiptWithoutChangingSavedBytes() {
+        FactorySession session = FactorySession.start(MEMBERS).command(MEMBERS.getFirst(),
+                new String[] {"order", "factory:retry", "4", "10", "1", "2"}).session();
+        for (UUID member : MEMBERS)
+            session = session.command(member, new String[] {"bid", "factory:retry", "1", "5"}).session();
+        String[] contribution = {"contribute", "factory:retry", "2", "4"};
+        session = session.command(MEMBERS.getFirst(), contribution).session();
+        session = session.command(MEMBERS.getFirst(), new String[] {"fulfill", "factory:retry"}).session();
+        FactorySession recovered = FactorySession.restore(FactoryCheckpointCodec.decode(session.encode()));
+        byte[] before = recovered.encode();
+        FactorySession.CommandResult retry = recovered.command(MEMBERS.getFirst(), contribution);
+        assertFalse(retry.changed());
+        assertSame(recovered, retry.session());
+        assertTrue(retry.message().contains("该贡献已登记"));
+        assertArrayEquals(before, retry.session().encode());
+    }
+
+    @Test
     void actionSequenceMakesBidRetryIdempotentWithinTheSameTick() {
         FactorySession session = FactorySession.start(MEMBERS);
         session = session.command(MEMBERS.getFirst(), new String[] {
