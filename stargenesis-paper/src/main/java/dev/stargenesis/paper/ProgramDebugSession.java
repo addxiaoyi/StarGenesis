@@ -70,16 +70,41 @@ final class ProgramDebugSession {
     }
 
     void requireApplicable(UUID actor, byte[] current) {
+        prepareApplication(actor).requireApplicable(actor, current);
+    }
+
+    /** Capture on the player thread. Background commits never access this mutable debugger. */
+    Application prepareApplication(UUID actor) {
         if (!owner.equals(actor)) throw new SecurityException("调试预览属于另一位玩家。");
         requireUnapplied();
         if (!canApply()) throw new IllegalStateException("请先成功运行完整行为图，再应用动作。");
-        if (!Arrays.equals(baseline, current))
-            throw new IllegalStateException("实验室状态已变化，请重新打开调试器。");
+        return new Application(owner, baseline, result());
     }
 
     void markApplied() { applied = true; }
 
     private void requireUnapplied() {
         if (applied) throw new IllegalStateException("调试结果已经应用，请重新打开调试器。");
+    }
+
+    static final class Application {
+        private final UUID owner;
+        private final byte[] baseline;
+        private final ProgramExecutionResult result;
+
+        private Application(UUID owner, byte[] baseline, ProgramExecutionResult result) {
+            this.owner = owner;
+            this.baseline = baseline.clone();
+            this.result = result;
+        }
+
+        void requireApplicable(UUID actor, byte[] current) {
+            if (!owner.equals(actor)) throw new SecurityException("调试预览属于另一位玩家。");
+            if (!Arrays.equals(baseline, current))
+                throw new IllegalStateException("实验室状态已变化，请重新打开调试器。");
+        }
+
+        ProgramExecutionResult result() { return result; }
+        int retainedBytes() { return baseline.length + dev.stargenesis.design.DesignCodec.MAX_DOCUMENT_BYTES; }
     }
 }

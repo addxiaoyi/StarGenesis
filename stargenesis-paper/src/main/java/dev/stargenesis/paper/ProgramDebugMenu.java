@@ -32,12 +32,19 @@ final class ProgramDebugMenu implements Listener {
 
     void open(Player player, Program program) {
         if (!player.hasPermission("stargenesis.program")) throw new SecurityException("你没有调试行为图的权限。");
-        ProgramDebugSession session = laboratory.debugProgram(player, program);
-        if (session == null) return;
-        DebugHolder holder = new DebugHolder(player.getUniqueId(), session);
-        holder.inventory = Bukkit.createInventory(holder, 54, Component.text("行为图单步调试器"));
-        holder.inventory.setContents(render(holder));
-        player.openInventory(holder.inventory);
+        var store = laboratory.store();
+        var request = store.beginView(player);
+        store.debug(player, program, (session, failure) -> {
+            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.program")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法调试行为图：", failure)));
+                return;
+            }
+            DebugHolder holder = new DebugHolder(player.getUniqueId(), session);
+            holder.inventory = Bukkit.createInventory(holder, 54, Component.text("行为图单步调试器"));
+            holder.inventory.setContents(render(holder));
+            player.openInventory(holder.inventory);
+        });
     }
 
     @EventHandler
@@ -50,6 +57,8 @@ final class ProgramDebugMenu implements Listener {
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= 54) return;
         if (slot == 53) { player.closeInventory(); return; }
+        if (holder.busy) return;
+        laboratory.store().cancelView(player);
         try {
             ProgramDebugSession debug = holder.session;
             if (slot < NODES_PER_PAGE) {
@@ -61,7 +70,7 @@ final class ProgramDebugMenu implements Listener {
                 case 46 -> debug.step();
                 case 47 -> debug.continueExecution();
                 case 48 -> debug.clearBreakpoints();
-                case 49 -> laboratory.applyDebug(player, debug);
+                case 49 -> apply(player, holder);
                 case 50 -> holder.page = Math.min(pages(debug) - 1, holder.page + 1);
                 default -> { }
             }
@@ -69,6 +78,25 @@ final class ProgramDebugMenu implements Listener {
             player.sendMessage(Component.text("调试操作未应用：" + failure.getMessage()));
         }
         inventory.setContents(render(holder));
+    }
+
+    private void apply(Player player, DebugHolder holder) {
+        var application = holder.session.prepareApplication(player.getUniqueId());
+        holder.busy = true;
+        laboratory.store().apply(player, application, (result, failure) -> {
+            holder.busy = false;
+            if (failure == null) holder.session.markApplied();
+            if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
+            if (!player.hasPermission("stargenesis.program")) { player.closeInventory(); return; }
+            if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("调试操作未应用：", failure)));
+            else {
+                var run = result.run();
+                player.sendMessage(Component.text("调试动作已保存 | 实验步 " + run.step().tick()
+                        + " | 动作 " + run.execution().commands().size()));
+                LaboratoryMenu.sendOutcome(player, run.step());
+            }
+            holder.inventory.setContents(render(holder));
+        });
     }
 
     @EventHandler
@@ -139,6 +167,7 @@ final class ProgramDebugMenu implements Listener {
         private final ProgramDebugSession session;
         private Inventory inventory;
         private int page;
+        private boolean busy;
         private DebugHolder(UUID owner, ProgramDebugSession session) { this.owner = owner; this.session = session; }
         @Override public Inventory getInventory() { return inventory; }
     }

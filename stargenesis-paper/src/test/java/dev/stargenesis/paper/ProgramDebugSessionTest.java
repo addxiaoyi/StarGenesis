@@ -89,6 +89,23 @@ class ProgramDebugSessionTest {
     }
 
     @Test
+    void capturedApplicationDoesNotMutateDebuggerAndCannotCommitTwice() {
+        LaboratorySession lab = lab();
+        ProgramDebugSession debug = lab.debug(harvest()); debug.continueExecution();
+        var application = debug.prepareApplication(OWNER);
+        debug.toggleBreakpoint("harvest");
+        assertThrows(UnsupportedOperationException.class, () -> application.result().commands().clear());
+        AtomicInteger writes = new AtomicInteger();
+        lab.apply(application, bytes -> writes.incrementAndGet());
+        assertFalse(debug.applied(), "Only the player callback may mark the debugger applied");
+        assertEquals(1, lab.snapshot().tick());
+        assertThrows(IllegalStateException.class, () -> lab.apply(application, bytes -> fail("duplicate write")));
+        assertEquals(1, writes.get());
+        debug.markApplied();
+        assertThrows(IllegalStateException.class, () -> debug.prepareApplication(OWNER));
+    }
+
+    @Test
     void ambiguousWriteCannotReapplyAgainstRecoveredCommittedReplay() {
         LaboratorySession lab = lab();
         ProgramDebugSession debug = lab.debug(harvest()); debug.continueExecution();

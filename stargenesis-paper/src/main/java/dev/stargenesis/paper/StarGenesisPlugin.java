@@ -1090,6 +1090,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         boolean factoryStopped = factoryService == null || factoryService.close();
         boolean ecologyStopped = sharedEcology == null || sharedEcology.close();
         boolean personalEcologyStopped = ecosystemMenu == null || ecosystemMenu.close();
+        boolean laboratoryStopped = laboratory == null || laboratory.close();
         protocolNetwork = null;
         factoryCommandRelay = null;
         if (capabilityRegistry != null) {
@@ -1117,9 +1118,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         boolean arenaStopped = arenaMatches == null || arenaMatches.closeAll();
         arenaMatches = null;
         arenaRulesetMenu = null;
-        if (settlementStopped && arenaStopped && ecologyStopped && personalEcologyStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped)
+        if (settlementStopped && arenaStopped && ecologyStopped && personalEcologyStopped && laboratoryStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped)
             getLogger().info("StarGenesis stopped cleanly; no workers, entity projections or settlement jobs remain.");
-        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, arena, shared ecology, personal ecology, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit was not confirmed.");
+        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, arena, shared ecology, personal ecology, laboratory, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit was not confirmed.");
     }
 
     private static UUID parseArenaRoomId(String value) {

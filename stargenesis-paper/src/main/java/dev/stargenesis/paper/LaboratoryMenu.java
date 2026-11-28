@@ -8,12 +8,14 @@ import dev.stargenesis.sim.GridWorldSnapshot;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -31,29 +33,37 @@ final class LaboratoryMenu implements Listener {
     private static final int MAP_HEIGHT = 4;
     private static final int MAP_CELLS = MAP_WIDTH * MAP_HEIGHT;
 
-    private final JavaPlugin plugin;
     private final SimulationBudget budget;
-    private final long stepDurationMillis;
-    private final PlayerStateStore stateStore;
-    private final NamespacedKey checkpointKey;
+    private final LaboratoryPlayerStore store;
 
     LaboratoryMenu(JavaPlugin plugin, SimulationBudget budget, long stepDurationMillis, PlayerStateFileStore files) {
-        this.plugin = plugin;
         this.budget = budget;
-        this.stepDurationMillis = stepDurationMillis;
-        checkpointKey = new NamespacedKey(plugin, "laboratory-checkpoint-v1");
-        stateStore = new PlayerStateStore(files, "laboratory", checkpointKey);
+        store = new LaboratoryPlayerStore(plugin, budget, stepDurationMillis, files);
+    }
+
+    @EventHandler public void onJoin(PlayerJoinEvent event) { store.connected(event.getPlayer()); }
+    @EventHandler public void onQuit(PlayerQuitEvent event) { store.disconnected(event.getPlayer()); }
+    @EventHandler public void onClose(InventoryCloseEvent event) {
+        if (event.getPlayer() instanceof Player player) store.cancelView(player);
     }
 
     void open(Player player, boolean reset) {
-        LaboratorySession session = load(player, reset);
-        if (session == null) return;
-        Inventory inventory = createInventory(player.getUniqueId());
-        inventory.setContents(render(session.snapshot()));
-        player.openInventory(inventory);
+        if (!player.hasPermission("stargenesis.lab")) return;
+        var request = store.beginView(player);
+        store.load(player, reset, (state, failure) -> {
+            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.lab")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法打开实验室：", failure)));
+                return;
+            }
+            Inventory inventory = createInventory(player.getUniqueId(), state);
+            inventory.setContents(render(state.snapshot()));
+            player.openInventory(inventory);
+        });
     }
 
     void close(Player player) {
+        store.cancelView(player);
         if (player.getOpenInventory().getTopInventory().getHolder() instanceof LaboratoryHolder holder
                 && holder.playerId.equals(player.getUniqueId())) {
             player.closeInventory();
@@ -61,35 +71,33 @@ final class LaboratoryMenu implements Listener {
     }
 
     void runProgram(Player player, Program program) {
-        LaboratorySession session = load(player, false);
-        if (session == null) return;
-        LaboratorySession.ProgramRun run = session.run(program);
-        stateStore.set(player, checkpointKey, run.checkpoint());
-        ProgramExecutionResult execution = run.execution();
-        player.sendMessage(Component.text("行为图 " + execution.status() + " | 指令 " + execution.instructionsExecuted()
-                + " | 生成动作 " + execution.commands().size()));
-        execution.trace().stream().filter(event -> !event.nodeId().isEmpty()).limit(8)
-                .forEach(event -> player.sendMessage(Component.text(event.nodeId() + " " + event.operation()
-                        + (event.output().isEmpty() ? "" : " -> " + event.output()))));
-        if (run.step() != null) sendOutcome(player, run.step());
-        Inventory open = player.getOpenInventory().getTopInventory();
-        if (open.getHolder() instanceof LaboratoryHolder holder && holder.playerId.equals(player.getUniqueId()))
-            open.setContents(render(session.snapshot()));
+        if (!player.hasPermission("stargenesis.program")) return;
+        Inventory origin = player.getOpenInventory().getTopInventory();
+        store.cancelView(player);
+        store.run(player, program, (result, failure) -> {
+            if (!player.hasPermission("stargenesis.program")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图运行未保存：", failure)));
+                return;
+            }
+            LaboratorySession.ProgramRun run = result.run();
+            ProgramExecutionResult execution = run.execution();
+            player.sendMessage(Component.text("行为图 " + execution.status() + " | 指令 " + execution.instructionsExecuted()
+                    + " | 生成动作 " + execution.commands().size()));
+            execution.trace().stream().filter(event -> !event.nodeId().isEmpty()).limit(8)
+                    .forEach(event -> player.sendMessage(Component.text(event.nodeId() + " " + event.operation()
+                            + (event.output().isEmpty() ? "" : " -> " + event.output()))));
+            if (run.step() != null) sendOutcome(player, run.step());
+            if (player.getOpenInventory().getTopInventory() == origin && origin.getHolder() instanceof LaboratoryHolder holder
+                    && holder.playerId.equals(player.getUniqueId())) {
+                holder.state = result.state();
+                origin.setContents(render(result.state().snapshot()));
+            }
+        });
     }
 
-    ProgramDebugSession debugProgram(Player player, Program program) {
-        LaboratorySession session = load(player, false);
-        return session == null ? null : session.debug(program);
-    }
-
-    void applyDebug(Player player, ProgramDebugSession debug) {
-        LaboratorySession session = load(player, false);
-        if (session == null) throw new IllegalStateException("无法读取当前实验室状态。");
-        LaboratorySession.ProgramRun run = session.apply(debug, bytes -> stateStore.set(player, checkpointKey, bytes));
-        player.sendMessage(Component.text("调试动作已保存 | 实验步 " + run.step().tick()
-                + " | 动作 " + run.execution().commands().size()));
-        sendOutcome(player, run.step());
-    }
+    LaboratoryPlayerStore store() { return store; }
+    boolean close() { return store.close(); }
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
@@ -110,30 +118,21 @@ final class LaboratoryMenu implements Listener {
             player.closeInventory();
             return;
         }
-
-        try {
-            LaboratorySession session = load(player, false);
-            if (session == null) return;
-            GridWorldSnapshot before = session.snapshot();
-            if (before.tick() >= budget.maxSteps() && button.action != null) {
-                player.sendMessage(Component.text("实验步数预算已用完。使用 /genesis lab reset 开始新实验。"));
-                return;
+        if (holder.busy) return;
+        holder.busy = true;
+        store.cancelView(player);
+        store.act(player, holder.state, button.action, button.arguments, (change, failure) -> {
+            holder.busy = false;
+            if (player.getOpenInventory().getTopInventory() != top) return;
+            if (!player.hasPermission("stargenesis.lab")) { player.closeInventory(); return; }
+            if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("实验室操作未保存：", failure)));
+            else {
+                holder.state = change.state();
+                if (change.message() != null) player.sendMessage(Component.text(change.message()));
+                if (change.step() != null) sendOutcome(player, change.step());
             }
-            if (button.action != null) {
-                Map<String, Long> arguments = button.arguments;
-                if (button == Button.DEPOSIT) {
-                    long inventory = before.agents().getFirst().inventory();
-                    arguments = Map.of("amount", Math.max(1, inventory));
-                }
-                StepResult result = session.act(button.action, arguments);
-                stateStore.set(player, checkpointKey,
-                        session.encodeCheckpoint());
-                sendOutcome(player, result);
-            }
-            top.setContents(render(session.snapshot()));
-        } catch (IllegalArgumentException | IllegalStateException failure) {
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("实验室操作未保存：", failure)));
-        }
+            top.setContents(render(holder.state.snapshot()));
+        });
     }
 
     @EventHandler
@@ -143,24 +142,8 @@ final class LaboratoryMenu implements Listener {
         }
     }
 
-    private LaboratorySession load(Player player, boolean reset) {
-        byte[] stored = stateStore.get(player, checkpointKey);
-        if (reset || stored == null) {
-            LaboratorySession created = LaboratorySession.start(player.getUniqueId(), budget, stepDurationMillis);
-            stateStore.set(player, checkpointKey, created.encodeCheckpoint());
-            return created;
-        }
-        try {
-            return LaboratorySession.resume(player.getUniqueId(), stored, budget, stepDurationMillis);
-        } catch (IllegalArgumentException failure) {
-            player.sendMessage(Component.text("实验室存档无效或配置已变化。使用 /genesis lab reset 创建新实验。"));
-            plugin.getLogger().warning("Rejected laboratory checkpoint for " + player.getUniqueId() + ": " + failure.getMessage());
-            return null;
-        }
-    }
-
-    private Inventory createInventory(UUID playerId) {
-        LaboratoryHolder holder = new LaboratoryHolder(playerId);
+    private Inventory createInventory(UUID playerId, LaboratoryPlayerStore.State state) {
+        LaboratoryHolder holder = new LaboratoryHolder(playerId, state);
         Inventory inventory = Bukkit.createInventory(holder, MENU_SIZE, Component.text("创世实验室"));
         holder.inventory = inventory;
         return inventory;
@@ -232,7 +215,7 @@ final class LaboratoryMenu implements Listener {
         return stack;
     }
 
-    private static void sendOutcome(Player player, StepResult result) {
+    static void sendOutcome(Player player, StepResult result) {
         if (result.events().isEmpty()) return;
         var event = result.events().getFirst();
         String status = event.type().equals("action.applied") ? "完成" : "拒绝：" + event.data().get("reason");
@@ -243,8 +226,10 @@ final class LaboratoryMenu implements Listener {
     private static final class LaboratoryHolder implements InventoryHolder {
         private final UUID playerId;
         private Inventory inventory;
+        private LaboratoryPlayerStore.State state;
+        private boolean busy;
 
-        private LaboratoryHolder(UUID playerId) { this.playerId = playerId; }
+        private LaboratoryHolder(UUID playerId, LaboratoryPlayerStore.State state) { this.playerId = playerId; this.state = state; }
 
         @Override public Inventory getInventory() { return inventory; }
     }

@@ -131,9 +131,16 @@ final class LaboratorySession {
 
     /** The preview remains retryable until the complete next replay has been durably accepted. */
     ProgramRun apply(ProgramDebugSession debug, java.util.function.Consumer<byte[]> persist) {
+        ProgramRun run = apply(debug.prepareApplication(ownerId), persist);
+        debug.markApplied();
+        return run;
+    }
+
+    /** Immutable input allows persistence on a worker without sharing debugger execution state. */
+    ProgramRun apply(ProgramDebugSession.Application application, java.util.function.Consumer<byte[]> persist) {
         Objects.requireNonNull(persist, "persist");
-        debug.requireApplicable(ownerId, encodeCheckpoint());
-        ProgramExecutionResult result = debug.result();
+        application.requireApplicable(ownerId, encodeCheckpoint());
+        ProgramExecutionResult result = application.result();
         try (GridSimulationWorld world = GridSimulationWorld.restore(checkpoint)) {
             StepInput input = new StepInput(world.tick(), result.commands());
             StepResult step = world.step(input);
@@ -142,7 +149,6 @@ final class LaboratorySession {
             persist.accept(encoded.clone());
             checkpoint = staged.checkpoint;
             replayInputs = staged.replayInputs;
-            debug.markApplied();
             return new ProgramRun(result, step, encoded);
         }
     }

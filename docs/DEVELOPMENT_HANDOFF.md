@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的个人生态后台存储批次
+## 当前已完成的实验室后台存储批次
+
+工作目录 `.work/laboratory-player-worker-20261128`，基线 `972f181`。新增 `LaboratoryPlayerStore`，将读取、重放校验、迁移、重置、手动动作、程序运行及调试创建/应用统一串行执行。每次只读一次权威记录，内容不变不重写；手动动作核对完整旧检查点。玩家线程只采集限量 PDC、检查权限和操作 Inventory，返回不可变已提交视图。沿用全局 256 / 每玩家 4 个请求、32 MiB 快照预算、30 秒期限和五秒关闭等待。
+
+`ProgramDebugSession.Application` 捕获 owner、克隆基线和不可变结果；后台不访问可变调试器。`LaboratorySession` 核对最新基线，持久成功才在玩家线程标记 applied，拒写保留重试。共享 lab/debug 打开标识及原 Inventory 身份防止迟到回调覆盖，忙碌仍允许关闭。按具体连接取消未开始请求，已开始提交可完成，停服汇总包含实验室 worker。`PlayerStorageWorker` 将 SecurityException 视为单次请求失败，私有程序拒绝不暂停其他玩家。
+
+新增 Java 回归 13：`LaboratoryPlayerStoreTest` 11、调试器和 worker 各 1。首轮定向 67 项中一个错误：故障夹具在原子替换抛普通 IOException，生产正确暂停不确定提交；改用保证未移动的 AtomicMoveNotSupportedException 后 67 项通过。最后两项 store 测试加入后，Java 21/25 全仓各 **1,398** 项、137 套通过。Python 32、Node helper 4、边界和语法通过。源码在双构建前冻结于 `source/`，之后无 Java 变更；失败源码、报告和日志保留于 `first-focused-*`。
+
+旧 Paper 同脚本完整 35 项、21 项隔离失败，无运行错误，正常退出。新 Paper/Folia 后台专项各 65 项，覆盖七类慢存储、菜单切换/关闭、共享最新打开、普通运行后拒绝旧调试、31.5 秒实际排队过期、断线及停服取消排队 reset。已开始动作仍提交，重启保留 tick 6，下一动作到 tick 7，每端三次正常 JVM 退出。既有 debugger 菜单各 18 项（各一次自有 SIGKILL 和一次正常恢复退出），验证拒写重试、重复应用、旧预览、分页/错误与崩溃恢复。共 **166** 项成功运行，均为同一 Java 21 构件。
+
+归档第一次拒绝 `design_exchange.mjs` 的私钥头字符串字面量，随后的审计因归档未产出而失败；首次修正又匹配自身保留源码字面量。`first-archive/`、`second-archive/`、失败命令和日志均保留。终版仅允许两个已审查源码的精确摘要，真实 PEM 及未知标记仍拒绝。最终归档和 cwd `/` 便携审计通过：221 份载荷，独立核验 68 份实验室记录、136 个网格哈希、149 帧已记录单智能体动作、11 份程序记录/37 个文档哈希和 10 份协议记录；全部 25 份最终玩家文件与末次捕获绑定。Paper/Folia 对应记录字节一致，旧基线共同检查点一致。见[证据摘要](evidence/p3/laboratory-player-worker-20261128.json)和[审计结果](evidence/p3/laboratory-player-worker-20261128-audit.json)。
+
+终稿 `.work/laboratory-player-worker-20261128/java21|java25/plugin.jar`：Java 21 SHA-256 `9ea5d1d28a7652405a42f1d0109689a0063869f37cf18a8c030c16cc61acb4aa`，Java 25 `802f3df687b7d5eec7a91456cb0dd37b94e12458f9e9d3394c493f6112ff17a6`。target 已恢复相同 Java 21 JAR，见 `target-artifact.json`。JAR 比较新增八类、移除零类，十个既有条目改变；诊断夹具不在生产构件内。34 个记录 PID 已退出，全部构建/驱动句柄已收取，无待观察任务，**不要重跑已完成驱动**。便携复核：`python3 -B docs/evidence/p3/laboratory-player-worker-20261128/audit_evidence.py docs/evidence/p3/laboratory-player-worker-20261128`。没有部署、推送或发布。
+
+下一项应统一程序域访问：`ProgramEditorMenu` 的 draft/saved 读写、`runSaved/debugSaved` 的程序读取、`DesignCloneMenu` 的草稿覆盖与 `DesignExportMenu` 的保存程序读取目前各持独立 `PlayerStateStore`，必须共享提交顺序，不能只改编辑器。实验室延迟夹具仅匹配实验室栈，未将程序文档读取冒称后台化。蓝图/工坊/装配及竞技规则个人域仍需处理。用户已确认无外部验收资源，不重复追问；合成延迟不代表专用硬件性能，真实结算关闭，总目标 active。
+
+## 已完成的前一个人生态后台存储批次
 
 工作目录 `.work/ecology-player-worker-20261128`，基线 `8a95292`。新增 `EcologyPlayerStore`，读取、迁移、重置、步进、基因编辑和配方增删统一串行执行；玩家线程只采集限量 PDC、检查权限和操作 Inventory。提取 `PlayerStorageWorker` 供协议与生态分别实例化，保持原准入/期限/关闭逻辑；每个 worker 全局 256 / 每玩家 4 个请求、32 MiB 快照预算，额度覆盖回调。共享执行器改名及配置差异见 `worker-source-diff.txt`，协议线程名未变。
 

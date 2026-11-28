@@ -158,6 +158,17 @@ class PlayerStorageWorkerTest {
         assertEquals(2, failures.size()); assertEquals(1, warnings.size());
     }
 
+    @Test void authorizationDenialDoesNotPauseOtherPlayersStorage() throws Exception {
+        var failures = new ArrayList<RuntimeException>();
+        assertTrue(worker.submit(ACTOR, connected::get, 0,
+                () -> new PlayerStorageWorker.Prepared<>(0, () -> { throw new SecurityException("private program"); }),
+                schedule, value -> fail(), failures::add, () -> fail()));
+        take().run();
+        assertInstanceOf(SecurityException.class, failures.getFirst());
+        assertTrue(submit(new UUID(0, 2), () -> 1)); take().run();
+        assertEquals(1, completed.get()); assertTrue(warnings.isEmpty());
+    }
+
     private boolean submit(UUID actor, Supplier<Integer> operation) {
         return worker.submit(actor, connected::get, 0, () -> new PlayerStorageWorker.Prepared<>(0, operation),
                 schedule, result -> completed.addAndGet(result), failure -> fail(failure), abandoned::incrementAndGet);

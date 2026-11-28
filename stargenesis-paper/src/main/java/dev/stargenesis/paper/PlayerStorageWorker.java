@@ -97,7 +97,7 @@ final class PlayerStorageWorker {
                 T result = prepared.operation().get();
                 completion = () -> success.accept(result);
             }
-        } catch (IllegalArgumentException | IllegalStateException problem) {
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException problem) {
             completion = () -> failure.accept(problem);
         } catch (RuntimeException | LinkageError problem) {
             failed = true;

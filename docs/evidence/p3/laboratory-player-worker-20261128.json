@@ -1,0 +1,271 @@
+{
+  "date": "2026-11-28",
+  "phase": "P3",
+  "scope": "Laboratory background computation, persistence and debugger application",
+  "base_commit": "972f181db8c5418fea32dab30f8ff068d38d7386",
+  "work_directory": ".work/laboratory-player-worker-20261128",
+  "problem": "Laboratory replay validation, simulation and durable storage blocked player schedulers. Mutable debugger state and late menu callbacks needed explicit ownership when persistence moved to a worker.",
+  "production_changes": [
+    "LaboratoryPlayerStore serializes reads, replay validation, migration, reset, manual actions, program execution, debugger creation and application. The owning player thread captures bounded legacy PDC and publishes immutable committed views.",
+    "A transaction reads one authoritative record and skips writes for unchanged bytes. Manual actions compare the complete checkpoint from their originating view; stale views refresh without applying the action.",
+    "ProgramDebugSession.Application captures owner, cloned baseline and immutable execution result. The worker checks the latest checkpoint and never accesses the mutable player debugger. Successful persistence precedes marking the debugger applied; rejected writes remain retryable.",
+    "Shared laboratory/debugger view tokens and original Inventory identity prevent late replacement or reopening. Busy menus allow close. Exact connection identity cancels queued work on disconnect.",
+    "The dedicated PlayerStorageWorker retains global 256 / per-player 4 quotas through callbacks, a 32 MiB capture budget, 30-second queue deadline and five-second shutdown wait. Private-program SecurityException is an expected request failure, not a global worker fault."
+  ],
+  "baseline": {
+    "passed": false,
+    "lifecycle": "completed",
+    "checks": 35,
+    "failed_checks": [
+      "open-read_storage_on_worker",
+      "open-read_global_heartbeat_before_release",
+      "open-read_player_heartbeat_before_release",
+      "action-write_storage_on_worker",
+      "action-write_global_heartbeat_before_release",
+      "action-write_player_heartbeat_before_release",
+      "run-read_storage_on_worker",
+      "run-read_global_heartbeat_before_release",
+      "run-read_player_heartbeat_before_release",
+      "run-write_storage_on_worker",
+      "run-write_global_heartbeat_before_release",
+      "run-write_player_heartbeat_before_release",
+      "debug-read_storage_on_worker",
+      "debug-read_global_heartbeat_before_release",
+      "debug-read_player_heartbeat_before_release",
+      "debug-write_storage_on_worker",
+      "debug-write_global_heartbeat_before_release",
+      "debug-write_player_heartbeat_before_release",
+      "reset-write_storage_on_worker",
+      "reset-write_global_heartbeat_before_release",
+      "reset-write_player_heartbeat_before_release"
+    ],
+    "lifecycles": [
+      {
+        "pid": 1434072,
+        "ready": true,
+        "exit_code": 0,
+        "signal": null
+      }
+    ],
+    "plugin_sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7"
+  },
+  "validation": {
+    "payload_files": 221,
+    "full_junit_tests_per_jdk": 1398,
+    "junit_suites": 137,
+    "new_java_tests": 13,
+    "focused_tests_before_last_two_additions": 67,
+    "python_tests": 32,
+    "node_helper_tests": 4,
+    "runtime_checks": 166,
+    "worker_checks_per_server": 65,
+    "debugger_checks_per_server": 18,
+    "baseline_checks": 35,
+    "baseline_failed_checks": 21,
+    "first_focused_errors": 1,
+    "decoded_laboratory_records": 68,
+    "recomputed_grid_hashes": 136,
+    "independently_replayed_frames": 149,
+    "decoded_program_records": 11,
+    "recomputed_program_hashes": 37,
+    "decoded_protocol_records": 10,
+    "final_player_files": 25,
+    "recorded_pids_exited": 34
+  },
+  "runtime": {
+    "baseline-paper": {
+      "passed": false,
+      "lifecycle": "completed",
+      "checks": 35,
+      "failed_checks": [
+        "open-read_storage_on_worker",
+        "open-read_global_heartbeat_before_release",
+        "open-read_player_heartbeat_before_release",
+        "action-write_storage_on_worker",
+        "action-write_global_heartbeat_before_release",
+        "action-write_player_heartbeat_before_release",
+        "run-read_storage_on_worker",
+        "run-read_global_heartbeat_before_release",
+        "run-read_player_heartbeat_before_release",
+        "run-write_storage_on_worker",
+        "run-write_global_heartbeat_before_release",
+        "run-write_player_heartbeat_before_release",
+        "debug-read_storage_on_worker",
+        "debug-read_global_heartbeat_before_release",
+        "debug-read_player_heartbeat_before_release",
+        "debug-write_storage_on_worker",
+        "debug-write_global_heartbeat_before_release",
+        "debug-write_player_heartbeat_before_release",
+        "reset-write_storage_on_worker",
+        "reset-write_global_heartbeat_before_release",
+        "reset-write_player_heartbeat_before_release"
+      ],
+      "lifecycles": [
+        {
+          "pid": 1434072,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7"
+    },
+    "fixed-paper": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 65,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1436447,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1439603,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1439879,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "9ea5d1d28a7652405a42f1d0109689a0063869f37cf18a8c030c16cc61acb4aa"
+    },
+    "fixed-folia": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 65,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1440371,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1442036,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1442267,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "9ea5d1d28a7652405a42f1d0109689a0063869f37cf18a8c030c16cc61acb4aa"
+    },
+    "menus-paper": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 18,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1436343,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1437185,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "9ea5d1d28a7652405a42f1d0109689a0063869f37cf18a8c030c16cc61acb4aa"
+    },
+    "menus-folia": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 18,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1438197,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1438774,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "9ea5d1d28a7652405a42f1d0109689a0063869f37cf18a8c030c16cc61acb4aa"
+    }
+  },
+  "artifact_provenance": {
+    "baseline": {
+      "java21": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7",
+      "java25": "7730e46438afb5526786be8e0711de3ec787c4524dbcde1ee70648baf05f29f6"
+    },
+    "verified_artifacts": {
+      "java21": "9ea5d1d28a7652405a42f1d0109689a0063869f37cf18a8c030c16cc61acb4aa",
+      "java25": "802f3df687b7d5eec7a91456cb0dd37b94e12458f9e9d3394c493f6112ff17a6"
+    },
+    "frozen_java_source": "source/",
+    "java_source_unchanged_after_builds": true,
+    "target": {
+      "source": "/home/add/stargenesis/.work/laboratory-player-worker-20261128/java21/plugin.jar",
+      "target": "/home/add/stargenesis/stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar",
+      "sha256": "9ea5d1d28a7652405a42f1d0109689a0063869f37cf18a8c030c16cc61acb4aa",
+      "restored_utc": "2026-11-28T20:05:33.993284+00:00",
+      "frozen_java_source_matches": true
+    },
+    "full_builds_include_last_two_store_tests": true,
+    "runtime_artifact": "java21"
+  },
+  "retained_corrections": [
+    "First focused run: 67 tests with one error. The retry fixture threw a generic IOException at atomic replacement; production correctly treated that as an uncertain commit and fenced storage. The fixture now throws AtomicMoveNotSupportedException, which guarantees no move. Original source, reports and logs are preserved; production protection was unchanged.",
+    "Initial archive scanning rejected a literal encrypted-private-key header in scripts/design_exchange.mjs, not actual key material. The next audit command was premature because that archive had not produced audit_evidence.py. The first scanner correction then rejected the literal in its own retained source. Both archive versions, all failed command records and logs remain in the payload.",
+    "Final scanner accepts only exact reviewed source digests for the two literal-bearing sources, continues rejecting actual PEM blocks and unreviewed markers. The completed archive and portable audit passed. Runtime scripts and Java artifacts did not change during archive corrections."
+  ],
+  "archive": {
+    "path": "docs/evidence/p3/laboratory-player-worker-20261128",
+    "payload_files": 221,
+    "payload_bytes": 370161,
+    "inventory": "inventory.json",
+    "portable_audit": "audit_evidence.py",
+    "independent_decoders": [
+      "review_replays.py",
+      "review_programs.py",
+      "protocol_review.py"
+    ],
+    "audit_command": {
+      "command": [
+        "python3",
+        "-B",
+        "/home/add/stargenesis/docs/evidence/p3/laboratory-player-worker-20261128/audit_evidence.py",
+        "/home/add/stargenesis/docs/evidence/p3/laboratory-player-worker-20261128"
+      ],
+      "started_utc": "2026-11-28T20:09:14.173061+00:00",
+      "pid": 1444983,
+      "exit_code": 0,
+      "finished_utc": "2026-11-28T20:09:14.278514+00:00"
+    },
+    "includes_final_player_files": 25
+  },
+  "limitations": [
+    "Synthetic delays establish scheduler isolation, queue expiry and commit ordering; they are not dedicated-hardware performance measurements.",
+    "Automated isolated Paper/Folia clients do not replace real-player, organization identity, long-duration or physical-failure acceptance.",
+    "Independent replay covers the recorded single-agent wait, gather and empty-action frames, not arbitrary simulation programs.",
+    "Saved-program loading in ProgramEditorMenu.runSaved/debugSaved and program editor, clone/export, blueprint/workshop/assembly and arena ruleset personal storage remain synchronous. The laboratory read-delay fixture deliberately targets laboratory stack frames; program-document I/O is outside this batch.",
+    "No new cross-server, cluster or long-duration run is claimed. Evidence belongs to the frozen artifacts only.",
+    "Real settlement remains disabled. External acceptance resources and a published StarCore atomic transfer API are still unavailable."
+  ],
+  "goal_complete": false,
+  "real_settlement_enabled": false
+}
