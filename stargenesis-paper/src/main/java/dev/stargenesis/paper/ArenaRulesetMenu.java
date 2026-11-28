@@ -18,7 +18,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
@@ -83,7 +82,7 @@ final class ArenaRulesetMenu implements Listener {
     private final ArenaRuleset legacyStarter;
 
     ArenaRulesetMenu(JavaPlugin plugin, PublishedDesignStore releases, ArenaReviewQueue reviews,
-                     ArenaMatchService matches, PlayerStateFileStore files, DesignCommandWorker commands) {
+                     ArenaMatchService matches, PlayerStateFileStore files, DesignCommandWorker commands, PlayerMenuRequests menus) {
         this.plugin = plugin;
         this.releases = releases;
         this.reviews = reviews;
@@ -91,16 +90,13 @@ final class ArenaRulesetMenu implements Listener {
         this.commands = commands;
         starter = loadStarter();
         legacyStarter = loadLegacyStarter();
-        store = new ArenaPlayerStore(plugin, files, releases, reviews, starter);
+        store = new ArenaPlayerStore(plugin, files, releases, reviews, starter, menus);
     }
 
     ArenaPlayerStore store() { return store; }
     boolean close() { return store.close(); }
     @EventHandler public void onJoin(PlayerJoinEvent event) { store.connected(event.getPlayer()); }
     @EventHandler public void onQuit(PlayerQuitEvent event) { store.disconnected(event.getPlayer()); }
-    @EventHandler public void onClose(InventoryCloseEvent event) {
-        if (event.getPlayer() instanceof Player player) store.cancelView(player);
-    }
 
     void seedBundledRelease() throws IOException {
         releases.seedBundled(legacyStarter);

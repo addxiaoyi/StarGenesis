@@ -6,7 +6,6 @@ import dev.stargenesis.design.ProtocolPayloadCodec;
 import dev.stargenesis.sim.ProtocolMessage;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
@@ -28,22 +27,30 @@ final class ProtocolPlayerStore {
     private static final int MAX_CHIP_BYTES = 16_384;
     private final PlayerCallbacks callbacks;
     private final PlayerStorageWorker worker;
+    private final PlayerMenuRequests menus;
     private final PlayerStateStore chips;
     private final NamespacedKey chipKey;
     private final ProtocolInboxStore inbox;
     private final LongSupplier millis;
     private final Map<UUID, Connection> connections = new ConcurrentHashMap<>();
 
-    ProtocolPlayerStore(JavaPlugin plugin, PlayerStateFileStore files) {
+    ProtocolPlayerStore(JavaPlugin plugin, PlayerStateFileStore files, PlayerMenuRequests menus) {
         this(new NamespacedKey(plugin, "protocol-chips-v1"), new NamespacedKey(plugin, "protocol-inbox-v1"), files,
                 (player, work, retired) -> player.getScheduler().execute(plugin, work, retired, 1L),
                 (message, failure) -> plugin.getLogger().log(java.util.logging.Level.WARNING, message, failure),
-                System::nanoTime, System::currentTimeMillis);
+                System::nanoTime, System::currentTimeMillis, menus);
     }
 
     ProtocolPlayerStore(NamespacedKey chipKey, NamespacedKey inboxKey, PlayerStateFileStore files,
                         PlayerCallbacks callbacks, BiConsumer<String, Throwable> warning,
                         LongSupplier nanos, LongSupplier millis) {
+        this(chipKey, inboxKey, files, callbacks, warning, nanos, millis, new PlayerMenuRequests());
+    }
+
+    ProtocolPlayerStore(NamespacedKey chipKey, NamespacedKey inboxKey, PlayerStateFileStore files,
+                        PlayerCallbacks callbacks, BiConsumer<String, Throwable> warning,
+                        LongSupplier nanos, LongSupplier millis, PlayerMenuRequests menus) {
+        this.menus = java.util.Objects.requireNonNull(menus);
         this.callbacks = callbacks;
         this.chipKey = chipKey;
         chips = new PlayerStateStore(files, "protocol-chips", chipKey);
@@ -55,13 +62,13 @@ final class ProtocolPlayerStore {
     void connected(Player player) {
         Connection current = new Connection(player);
         Connection previous = connections.put(player.getUniqueId(), current);
-        if (previous != null) previous.active.set(false);
+        if (previous != null) { previous.active.set(false); menus.cancel(previous.player); }
     }
 
     void disconnected(Player player) {
         connections.computeIfPresent(player.getUniqueId(), (id, connection) -> {
             if (connection.player != player) return connection;
-            connection.active.set(false);
+            connection.active.set(false); menus.cancel(player);
             return null;
         });
     }
@@ -188,41 +195,34 @@ final class ProtocolPlayerStore {
             result.accept(null, new IllegalStateException(ProtocolPlayerStore.BUSY));
     }
 
-    ViewRequest beginView(Player player) {
+    PlayerMenuRequests.Request beginView(Player player) {
         Connection connection = connections.get(player.getUniqueId());
-        if (connection == null || connection.player != player) return null;
-        ViewRequest request = new ViewRequest(connection, player.getOpenInventory().getTopInventory());
-        connection.view = request;
-        return request;
+        if (connection == null || connection.player != player || !connection.active.get()) return null;
+        return menus.begin(player);
     }
 
-    boolean takeView(Player player, ViewRequest request) {
-        if (request == null || request.connection.view != request) return false;
-        request.connection.view = null;
-        return isConnected(player) && player.getOpenInventory().getTopInventory() == request.origin;
+    boolean takeView(Player player, PlayerMenuRequests.Request request) {
+        Connection connection = connections.get(player.getUniqueId());
+        if (connection == null || connection.player != player || !connection.active.get()) return false;
+        return menus.take(player, request);
     }
 
-    void cancelView(Player player) {
+    boolean currentView(Player player, PlayerMenuRequests.Request request) {
         Connection connection = connections.get(player.getUniqueId());
-        if (connection != null && connection.player == player) connection.view = null;
+        return connection != null && connection.player == player && connection.active.get() && menus.current(player, request);
     }
+
+    void cancelView(Player player) { menus.cancel(player); }
 
     boolean close() {
-        connections.values().forEach(connection -> connection.active.set(false));
+        connections.values().forEach(connection -> { connection.active.set(false); menus.cancel(connection.player); });
         connections.clear();
         return worker.close();
-    }
-
-    static final class ViewRequest {
-        private final Connection connection;
-        private final Inventory origin;
-        private ViewRequest(Connection connection, Inventory origin) { this.connection = connection; this.origin = origin; }
     }
 
     private static final class Connection {
         final Player player;
         final AtomicBoolean active = new AtomicBoolean(true);
-        ViewRequest view; // Owning player thread only.
         Connection(Player player) { this.player = player; }
     }
 

@@ -30,10 +30,12 @@ final class FactoryOrganizationMenu implements Listener {
 
     private final JavaPlugin plugin;
     private final FactoryService service;
+    private final PlayerMenuRequests menus;
 
-    FactoryOrganizationMenu(JavaPlugin plugin, FactoryService service) {
+    FactoryOrganizationMenu(JavaPlugin plugin, FactoryService service, PlayerMenuRequests menus) {
         this.plugin = plugin;
         this.service = service;
+        this.menus = menus;
     }
 
     void open(Player player) {
@@ -45,17 +47,24 @@ final class FactoryOrganizationMenu implements Listener {
     }
 
     private void refresh(Player player, OrganizationHolder expected) {
+        refresh(player, expected, menus.begin(player));
+    }
+
+    private void refresh(Player player, OrganizationHolder expected, PlayerMenuRequests.Request request) {
         Inventory origin = expected == null ? player.getOpenInventory().getTopInventory() : expected.getInventory();
+        if (!isOpen(player, origin) || !menus.current(player, request)) return;
+        if (expected != null) expected.busy = true;
         service.inspectOrganization(player.getUniqueId(), view -> onPlayer(player, () -> {
-            if (!isOpen(player, origin)) return;
+            if (expected != null) expected.busy = false;
+            if (!menus.take(player, request) || !isOpen(player, origin)) return;
             if (!player.hasPermission("stargenesis.factory")) {
                 player.closeInventory();
                 return;
             }
             open(player, view, 0);
         }), message -> onPlayer(player, () -> {
-            if (!isOpen(player, origin)) return;
             if (expected != null) expected.busy = false;
+            if (!menus.take(player, request) || !isOpen(player, origin)) return;
             player.sendMessage(Component.text(message));
         }));
     }
@@ -132,10 +141,12 @@ final class FactoryOrganizationMenu implements Listener {
 
     private void mutate(Player player, OrganizationHolder holder, String operation, UUID member) {
         holder.busy = true;
+        var request = menus.begin(player);
         service.execute(player.getUniqueId(), new String[] {"org", operation, member.toString()}, message ->
                 onPlayer(player, () -> {
                     player.sendMessage(Component.text(message));
-                    if (isOpen(player, holder.getInventory())) refresh(player, holder);
+                    holder.busy = false;
+                    if (menus.current(player, request)) refresh(player, holder, request);
                 }));
     }
 

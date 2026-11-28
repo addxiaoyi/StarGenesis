@@ -14,7 +14,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
@@ -47,8 +46,8 @@ final class BlueprintEditorMenu implements Listener {
     private final BlueprintPlayerStore store;
     private final List<ModuleDefinition> placeable;
 
-    BlueprintEditorMenu(JavaPlugin plugin, PlayerStateFileStore files) {
-        store = new BlueprintPlayerStore(plugin, files);
+    BlueprintEditorMenu(JavaPlugin plugin, PlayerStateFileStore files, PlayerMenuRequests menus) {
+        store = new BlueprintPlayerStore(plugin, files, menus);
         placeable = catalog.definitions().stream().filter(definition -> !definition.isCore())
                 .sorted(java.util.Comparator.comparing(ModuleDefinition::type)).toList();
     }
@@ -57,9 +56,6 @@ final class BlueprintEditorMenu implements Listener {
     boolean close() { return store.close(); }
     @EventHandler public void onJoin(PlayerJoinEvent event) { store.connected(event.getPlayer()); }
     @EventHandler public void onQuit(PlayerQuitEvent event) { store.disconnected(event.getPlayer()); }
-    @EventHandler public void onClose(InventoryCloseEvent event) {
-        if (event.getPlayer() instanceof Player player) store.cancelView(player);
-    }
 
     void open(Player player, boolean reset) { loadView(player, reset, null); }
 

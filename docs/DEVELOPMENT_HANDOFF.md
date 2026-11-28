@@ -2,7 +2,19 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的共享设计命令批次
+## 当前已完成的跨功能菜单请求批次
+
+工作目录 `.work/menu-request-coordination-20261128`，基线 `aeb5117`。插件注入同一个 `PlayerMenuRequests` 到六个个人 store 与共享生态/工厂组织菜单。请求绑定精确连接和原 Inventory，最新有效意图替换旧意图；关闭/退出/停服取消。两阶段 debug 和 shared/factory mutation→refresh 使用原 token；失效回调复位 busy，不重新 begin。移除六个重复 close 监听及旧 ViewRequest 类。独立存储队列和事务格式保持原边界。
+
+新增 `PlayerMenuRequestsTest` 14 项，含所有六域成对竞争的两种完成顺序、共享/个人交叉、同 UUID 重连、关闭同 origin、两阶段 debug；定向 95。终稿 Java21/25 各 **1,475** 项 / **142** 套，Python32、Node helper4、边界和新脚本语法通过。`source/` 与 `final-source/` 各 399 文件，唯一差别为测试使用当前 PlayerQuitEvent 构造器。初轮 Java25 及一次 -e 重试在诊断格式化出现 UnsharedNameTable NPE；fork 编译揭示弃用警告，修复测试后默认全量双构建通过。首次定向5错来自夹具所有权，完整报告与原测试在 focused-failure/。
+
+旧 Paper 菜单完整95项、40预期失败；新 Java21 Paper/Folia 各95菜单+18调试+27克隆，共 **280** 项。诊断插件仅在独立实服，通过15秒有界 worker queue gate 控制先后，调用真实玩家命令，不替换存储/回调。Java21 `e355f6a51153c86861c43575d68e70e8013e421381e2e46b688020d258670d7a` 初轮与终稿字节相同，所有实服都归属该构件；Java25终稿 `f16473c623eea956eec86093b3463eaeeac2b837952f6517ba5ca96c0fdfb83f`。target 已恢复 Java21；JAR 新增2类、移除6个旧 ViewRequest、改变70条目，无诊断夹具。
+
+归档 `docs/evidence/p11/menu-request-coordination-20261128/`，cwd `/` 便携审计通过：1,564份payload、85玩家记录、49最终玩家文件、179文档哈希、66网格哈希、42帧重放、10签名包、3组织/3共享生态组。首次审计把 tick 当采集量，实际首步采集后资源耗尽，后续空动作已独立重放；原审计/日志/清单保存在 audit-history/，第二次仓库cwd通过、第三次cwd `/`通过，未重跑实服。42个记录PID退出，全部外层会话已收取。**不要重跑已完成驱动。**
+
+本批解决先前已复现的跨功能待打开竞争。后续继续从代码/运行证据识别剩余逻辑和性能问题；不要把队列门控结果当作硬件性能验收。外部资源仍缺，真实结算关闭，整体 goal active。用户无须再次提供或确认不存在的资源。
+
+## 前一共享设计命令批次
 
 工作目录 `.work/design-command-worker-20261128`，基线 `ce5dc4e`。新增 `DesignCommandWorker` / `DesignAdminCommands`，信任、导入、归档、玩家目录、审核、发布目录及显式版本 play 查询统一有界后台执行。入口/执行/回复权限检查在所属调度器；精确连接身份、30 秒期限、512 行 / 128 KiB 响应与 256 参数 / 4096 字符预算，关闭等待 worker 和已开始权限回调。已开始存储操作可完成，排队/断线旧请求不再执行。
 

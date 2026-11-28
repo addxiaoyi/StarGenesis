@@ -13,7 +13,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
@@ -36,16 +35,13 @@ final class LaboratoryMenu implements Listener {
     private final SimulationBudget budget;
     private final LaboratoryPlayerStore store;
 
-    LaboratoryMenu(JavaPlugin plugin, SimulationBudget budget, long stepDurationMillis, PlayerStateFileStore files) {
+    LaboratoryMenu(JavaPlugin plugin, SimulationBudget budget, long stepDurationMillis, PlayerStateFileStore files, PlayerMenuRequests menus) {
         this.budget = budget;
-        store = new LaboratoryPlayerStore(plugin, budget, stepDurationMillis, files);
+        store = new LaboratoryPlayerStore(plugin, budget, stepDurationMillis, files, menus);
     }
 
     @EventHandler public void onJoin(PlayerJoinEvent event) { store.connected(event.getPlayer()); }
     @EventHandler public void onQuit(PlayerQuitEvent event) { store.disconnected(event.getPlayer()); }
-    @EventHandler public void onClose(InventoryCloseEvent event) {
-        if (event.getPlayer() instanceof Player player) store.cancelView(player);
-    }
 
     void open(Player player, boolean reset) {
         if (!player.hasPermission("stargenesis.lab")) return;

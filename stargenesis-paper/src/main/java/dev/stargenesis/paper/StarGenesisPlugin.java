@@ -78,6 +78,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
     private DesignExportMenu designExportMenu;
     private ProtocolMenu protocolMenu;
     private ProtocolPlayerStore protocolPlayers;
+    private PlayerMenuRequests menuRequests;
     private ProtocolNetworkService protocolNetwork;
     private ProtocolInboxMenu protocolInboxMenu;
     private EcosystemMenu ecosystemMenu;
@@ -119,17 +120,19 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             reconcileTrustedExtensions();
             refreshIntegrationStatuses();
             PlayerStateFileStore playerStates = new PlayerStateFileStore(getDataFolder().toPath());
-            laboratory = new LaboratoryMenu(this, budget, stepDuration, playerStates);
+            menuRequests = new PlayerMenuRequests();
+            getServer().getPluginManager().registerEvents(menuRequests, this);
+            laboratory = new LaboratoryMenu(this, budget, stepDuration, playerStates, menuRequests);
             getServer().getPluginManager().registerEvents(laboratory, this);
-            blueprintEditor = new BlueprintEditorMenu(this, playerStates);
+            blueprintEditor = new BlueprintEditorMenu(this, playerStates, menuRequests);
             getServer().getPluginManager().registerEvents(blueprintEditor, this);
             blueprintAssembly = new BlueprintAssemblyMenu(blueprintEditor.store());
             getServer().getPluginManager().registerEvents(blueprintAssembly, this);
             ProgramDebugMenu programDebugger = new ProgramDebugMenu(laboratory);
             getServer().getPluginManager().registerEvents(programDebugger, this);
-            programEditor = new ProgramEditorMenu(this, laboratory, programDebugger, playerStates);
+            programEditor = new ProgramEditorMenu(this, laboratory, programDebugger, playerStates, menuRequests);
             getServer().getPluginManager().registerEvents(programEditor, this);
-            protocolPlayers = new ProtocolPlayerStore(this, playerStates);
+            protocolPlayers = new ProtocolPlayerStore(this, playerStates, menuRequests);
             protocolInboxMenu = new ProtocolInboxMenu(protocolPlayers);
             getServer().getPluginManager().registerEvents(protocolInboxMenu, this);
             ProtocolRelaySettings relaySettings = ProtocolRelaySettings.from(getConfig());
@@ -149,7 +152,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             protocolMenu = new ProtocolMenu(this, protocolNetwork, protocolInboxMenu, protocolPlayers);
             protocolNetwork.start(protocolMenu::receiveRelay);
             getServer().getPluginManager().registerEvents(protocolMenu, this);
-            ecosystemMenu = new EcosystemMenu(this, playerStates);
+            ecosystemMenu = new EcosystemMenu(this, playerStates, menuRequests);
             ecologyRecipeMenu = new EcologyRecipeMenu(ecosystemMenu);
             ecosystemMenu.setRecipeMenu(ecologyRecipeMenu);
             getServer().getPluginManager().registerEvents(ecosystemMenu, this);
@@ -159,7 +162,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             } catch (IOException failure) {
                 throw new IllegalStateException("Cannot restore shared ecology checkpoints", failure);
             }
-            sharedEcologyMenu = new SharedEcologyMenu(this, sharedEcology);
+            sharedEcologyMenu = new SharedEcologyMenu(this, sharedEcology, menuRequests);
             getServer().getPluginManager().registerEvents(sharedEcologyMenu, this);
             try {
                 factoryService = new FactoryService(this);
@@ -169,7 +172,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             } catch (IOException failure) {
                 throw new IllegalStateException("Cannot load virtual factory or relay checkpoints", failure);
             }
-            factoryOrganizationMenu = new FactoryOrganizationMenu(this, factoryService);
+            factoryOrganizationMenu = new FactoryOrganizationMenu(this, factoryService, menuRequests);
             getServer().getPluginManager().registerEvents(factoryOrganizationMenu, this);
             SettlementStorage settlementStorage = new SettlementStorage(getDataFolder().toPath());
             SettlementSagaFileStore settlementSagas = new SettlementSagaFileStore(settlementStorage);
@@ -209,7 +212,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             arenaReviewCommands = new ArenaReviewCommands(arenaReviews);
             arenaReviewRecoveryCommands = new ArenaReviewRecoveryCommands(arenaReviews);
             arenaMatches = new ArenaMatchService(this, publishedDesigns, arenaNetworkPolicy, arenaCluster);
-            arenaRulesetMenu = new ArenaRulesetMenu(this, publishedDesigns, arenaReviews, arenaMatches, playerStates, designCommands);
+            arenaRulesetMenu = new ArenaRulesetMenu(this, publishedDesigns, arenaReviews, arenaMatches, playerStates, designCommands, menuRequests);
             designExportMenu = new DesignExportMenu(
                     new DesignExportService(new DesignExportStore(getDataFolder().toPath())),
                     programEditor.store(), blueprintEditor.store(), arenaRulesetMenu.store());
@@ -981,6 +984,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             }
         }
         settlementExecutor = null;
+        if (menuRequests != null) menuRequests.close();
         boolean designCommandsStopped = designCommands == null || designCommands.close();
         designCommands = null;
         designAdmin = null;

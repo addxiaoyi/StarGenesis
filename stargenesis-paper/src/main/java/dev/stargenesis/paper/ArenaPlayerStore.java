@@ -7,7 +7,6 @@ import dev.stargenesis.design.ArenaRulesetEditorSession;
 import dev.stargenesis.design.ArenaRulesetValidator;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
@@ -28,6 +27,7 @@ final class ArenaPlayerStore {
     private static final int MAX_RECORD = 2 * MAX_FIELD;
     private final PlayerStateStore stateStore;
     private final PlayerStorageWorker worker;
+    private final PlayerMenuRequests menus;
     private final PlayerCallbacks callbacks;
     private final PublishedDesignStore releases;
     private final ArenaEditService edits;
@@ -37,15 +37,22 @@ final class ArenaPlayerStore {
     private final DesignCodec codec = new DesignCodec();
     private final Map<UUID, Connection> connections = new ConcurrentHashMap<>();
 
-    ArenaPlayerStore(JavaPlugin plugin, PlayerStateFileStore files, PublishedDesignStore releases, ArenaReviewQueue reviews, ArenaRuleset starter) {
+    ArenaPlayerStore(JavaPlugin plugin, PlayerStateFileStore files, PublishedDesignStore releases, ArenaReviewQueue reviews, ArenaRuleset starter, PlayerMenuRequests menus) {
         this(plugin.getName().toLowerCase(java.util.Locale.ROOT), files, releases, reviews, starter,
                 (player, work, retired) -> player.getScheduler().execute(plugin, work, retired, 1L),
-                (message, failure) -> plugin.getLogger().log(java.util.logging.Level.WARNING, message, failure), System::nanoTime);
+                (message, failure) -> plugin.getLogger().log(java.util.logging.Level.WARNING, message, failure), System::nanoTime, menus);
     }
 
     ArenaPlayerStore(String namespace, PlayerStateFileStore files, PublishedDesignStore releases, ArenaReviewQueue reviews,
                      ArenaRuleset starter, PlayerCallbacks callbacks,
                        BiConsumer<String, Throwable> warning, LongSupplier nanos) {
+        this(namespace, files, releases, reviews, starter, callbacks, warning, nanos, new PlayerMenuRequests());
+    }
+
+    ArenaPlayerStore(String namespace, PlayerStateFileStore files, PublishedDesignStore releases, ArenaReviewQueue reviews,
+                     ArenaRuleset starter, PlayerCallbacks callbacks,
+                       BiConsumer<String, Throwable> warning, LongSupplier nanos, PlayerMenuRequests menus) {
+        this.menus = java.util.Objects.requireNonNull(menus);
         this.callbacks = callbacks;
         this.releases = releases; this.reviews = reviews; this.starter = starter;
         edits = new ArenaEditService(releases); clones = new ArenaCloneService(releases);
@@ -55,13 +62,13 @@ final class ArenaPlayerStore {
 
     void connected(Player player) {
         Connection previous = connections.put(player.getUniqueId(), new Connection(player));
-        if (previous != null) previous.active.set(false);
+        if (previous != null) { previous.active.set(false); menus.cancel(previous.player); }
     }
 
     void disconnected(Player player) {
         connections.computeIfPresent(player.getUniqueId(), (id, connection) -> {
             if (connection.player != player) return connection;
-            connection.active.set(false); return null;
+            connection.active.set(false); menus.cancel(player); return null;
         });
     }
 
@@ -269,32 +276,27 @@ final class ArenaPlayerStore {
             result.accept(null, new IllegalStateException(PlayerStorageWorker.busy("竞技规则")));
     }
 
-    ViewRequest beginView(Player player) {
+    PlayerMenuRequests.Request beginView(Player player) {
         Connection connection = connections.get(player.getUniqueId());
         if (connection == null || connection.player != player || !connection.active.get()) return null;
-        var request = new ViewRequest(connection, player.getOpenInventory().getTopInventory());
-        connection.view = request; return request;
+        return menus.begin(player);
     }
 
-    boolean takeView(Player player, ViewRequest request) {
-        boolean current = currentView(player, request);
-        if (request != null && request.connection.view == request) request.connection.view = null;
-        return current;
-    }
-
-    boolean currentView(Player player, ViewRequest request) {
-        return request != null && request.connection.view == request
-                && connections.get(player.getUniqueId()) == request.connection && request.connection.active.get()
-                && player.getOpenInventory().getTopInventory() == request.origin;
-    }
-
-    void cancelView(Player player) {
+    boolean takeView(Player player, PlayerMenuRequests.Request request) {
         Connection connection = connections.get(player.getUniqueId());
-        if (connection != null && connection.player == player) connection.view = null;
+        if (connection == null || connection.player != player || !connection.active.get()) return false;
+        return menus.take(player, request);
     }
+
+    boolean currentView(Player player, PlayerMenuRequests.Request request) {
+        Connection connection = connections.get(player.getUniqueId());
+        return connection != null && connection.player == player && connection.active.get() && menus.current(player, request);
+    }
+
+    void cancelView(Player player) { menus.cancel(player); }
 
     boolean close() {
-        connections.values().forEach(connection -> connection.active.set(false)); connections.clear();
+        connections.values().forEach(connection -> { connection.active.set(false); menus.cancel(connection.player); }); connections.clear();
         return worker.close();
     }
 
@@ -348,15 +350,9 @@ final class ArenaPlayerStore {
         }
         DesignExportService.Prepared prepared() { return prepared; }
     }
-    static final class ViewRequest {
-        private final Connection connection;
-        private final Inventory origin;
-        private ViewRequest(Connection connection, Inventory origin) { this.connection = connection; this.origin = origin; }
-    }
     private static final class Connection {
         private final Player player;
         private final AtomicBoolean active = new AtomicBoolean(true);
-        private ViewRequest view; // Player thread only.
         private Connection(Player player) { this.player = player; }
     }
     @FunctionalInterface private interface Transaction<T> { T apply(PlayerStateStore.Snapshot snapshot, Map<String, byte[]> fields) throws IOException; }

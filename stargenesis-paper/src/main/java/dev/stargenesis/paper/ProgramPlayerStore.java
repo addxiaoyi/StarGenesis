@@ -7,7 +7,6 @@ import dev.stargenesis.design.ProgramEditorSession;
 import dev.stargenesis.design.TypedProgram;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
@@ -29,18 +28,25 @@ final class ProgramPlayerStore {
     private static final int MAX_RECORD = 2 * MAX_FIELD;
     private final PlayerStateStore stateStore;
     private final PlayerStorageWorker worker;
+    private final PlayerMenuRequests menus;
     private final PlayerCallbacks callbacks;
     private final DesignCodec codec = new DesignCodec();
     private final Map<UUID, Connection> connections = new ConcurrentHashMap<>();
 
-    ProgramPlayerStore(JavaPlugin plugin, PlayerStateFileStore files) {
+    ProgramPlayerStore(JavaPlugin plugin, PlayerStateFileStore files, PlayerMenuRequests menus) {
         this(plugin.getName().toLowerCase(java.util.Locale.ROOT), files,
                 (player, work, retired) -> player.getScheduler().execute(plugin, work, retired, 1L),
-                (message, failure) -> plugin.getLogger().log(java.util.logging.Level.WARNING, message, failure), System::nanoTime);
+                (message, failure) -> plugin.getLogger().log(java.util.logging.Level.WARNING, message, failure), System::nanoTime, menus);
     }
 
     ProgramPlayerStore(String namespace, PlayerStateFileStore files, PlayerCallbacks callbacks,
                        BiConsumer<String, Throwable> warning, LongSupplier nanos) {
+        this(namespace, files, callbacks, warning, nanos, new PlayerMenuRequests());
+    }
+
+    ProgramPlayerStore(String namespace, PlayerStateFileStore files, PlayerCallbacks callbacks,
+                       BiConsumer<String, Throwable> warning, LongSupplier nanos, PlayerMenuRequests menus) {
+        this.menus = java.util.Objects.requireNonNull(menus);
         this.callbacks = callbacks;
         stateStore = new PlayerStateStore(files, "program", new NamespacedKey(namespace, DRAFT), new NamespacedKey(namespace, SAVED));
         worker = new PlayerStorageWorker("program-player", "行为图", warning, nanos);
@@ -48,13 +54,13 @@ final class ProgramPlayerStore {
 
     void connected(Player player) {
         Connection previous = connections.put(player.getUniqueId(), new Connection(player));
-        if (previous != null) previous.active.set(false);
+        if (previous != null) { previous.active.set(false); menus.cancel(previous.player); }
     }
 
     void disconnected(Player player) {
         connections.computeIfPresent(player.getUniqueId(), (id, connection) -> {
             if (connection.player != player) return connection;
-            connection.active.set(false); return null;
+            connection.active.set(false); menus.cancel(player); return null;
         });
     }
 
@@ -177,32 +183,27 @@ final class ProgramPlayerStore {
             result.accept(null, new IllegalStateException(PlayerStorageWorker.busy("行为图")));
     }
 
-    ViewRequest beginView(Player player) {
+    PlayerMenuRequests.Request beginView(Player player) {
         Connection connection = connections.get(player.getUniqueId());
         if (connection == null || connection.player != player || !connection.active.get()) return null;
-        var request = new ViewRequest(connection, player.getOpenInventory().getTopInventory());
-        connection.view = request; return request;
+        return menus.begin(player);
     }
 
-    boolean takeView(Player player, ViewRequest request) {
-        boolean current = currentView(player, request);
-        if (request != null && request.connection.view == request) request.connection.view = null;
-        return current;
-    }
-
-    boolean currentView(Player player, ViewRequest request) {
-        return request != null && request.connection.view == request
-                && connections.get(player.getUniqueId()) == request.connection && request.connection.active.get()
-                && player.getOpenInventory().getTopInventory() == request.origin;
-    }
-
-    void cancelView(Player player) {
+    boolean takeView(Player player, PlayerMenuRequests.Request request) {
         Connection connection = connections.get(player.getUniqueId());
-        if (connection != null && connection.player == player) connection.view = null;
+        if (connection == null || connection.player != player || !connection.active.get()) return false;
+        return menus.take(player, request);
     }
+
+    boolean currentView(Player player, PlayerMenuRequests.Request request) {
+        Connection connection = connections.get(player.getUniqueId());
+        return connection != null && connection.player == player && connection.active.get() && menus.current(player, request);
+    }
+
+    void cancelView(Player player) { menus.cancel(player); }
 
     boolean close() {
-        connections.values().forEach(connection -> connection.active.set(false)); connections.clear();
+        connections.values().forEach(connection -> { connection.active.set(false); menus.cancel(connection.player); }); connections.clear();
         return worker.close();
     }
 
@@ -244,15 +245,9 @@ final class ProgramPlayerStore {
         }
         DesignExportService.Prepared prepared() { return prepared; }
     }
-    static final class ViewRequest {
-        private final Connection connection;
-        private final Inventory origin;
-        private ViewRequest(Connection connection, Inventory origin) { this.connection = connection; this.origin = origin; }
-    }
     private static final class Connection {
         private final Player player;
         private final AtomicBoolean active = new AtomicBoolean(true);
-        private ViewRequest view; // Player thread only.
         private Connection(Player player) { this.player = player; }
     }
     @FunctionalInterface private interface CapturedTransaction<T> { T apply(PlayerStateStore.Snapshot snapshot) throws IOException; }

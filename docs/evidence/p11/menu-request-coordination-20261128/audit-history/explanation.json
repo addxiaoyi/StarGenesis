@@ -1,0 +1,4 @@
+{
+  "reason": "Audit incorrectly equated laboratory tick count with successful gathers. Independent replay already verified that after the first gather depleted the cell, later steps contain zero commands and keep inventory at 1. All runtime results and archived source/log bytes remain unchanged.",
+  "change": "Require inventory == 1 for these recorded debugger snapshots; continue independent per-frame replay and state-hash verification."
+}

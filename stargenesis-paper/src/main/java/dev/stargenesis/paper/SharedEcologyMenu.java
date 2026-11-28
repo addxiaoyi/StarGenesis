@@ -34,10 +34,12 @@ final class SharedEcologyMenu implements Listener {
 
     private final JavaPlugin plugin;
     private final SharedEcologyService service;
+    private final PlayerMenuRequests menus;
 
-    SharedEcologyMenu(JavaPlugin plugin, SharedEcologyService service) {
+    SharedEcologyMenu(JavaPlugin plugin, SharedEcologyService service, PlayerMenuRequests menus) {
         this.plugin = plugin;
         this.service = service;
+        this.menus = menus;
     }
 
     void open(Player player) {
@@ -155,18 +157,25 @@ final class SharedEcologyMenu implements Listener {
 
     private void executeAndRefresh(Player player, SharedHolder holder, String[] arguments, UUID selectedGroupId) {
         holder.busy = true;
+        var request = menus.begin(player);
         service.execute(player.getUniqueId(), arguments, message -> onPlayer(player, () -> {
             player.sendMessage(Component.text(message));
-            refresh(player, selectedGroupId, holder.groupListPage, holder);
+            holder.busy = false;
+            if (menus.current(player, request)) refresh(player, selectedGroupId, holder.groupListPage, holder, request);
         }));
     }
 
     private void refresh(Player player, UUID selectedGroupId, int groupListPage, SharedHolder expected) {
+        refresh(player, selectedGroupId, groupListPage, expected, menus.begin(player));
+    }
+
+    private void refresh(Player player, UUID selectedGroupId, int groupListPage, SharedHolder expected, PlayerMenuRequests.Request request) {
         Inventory origin = expected == null ? player.getOpenInventory().getTopInventory() : expected.getInventory();
-        if (!isOpen(player, origin)) return;
+        if (!isOpen(player, origin) || !menus.current(player, request)) return;
         if (expected != null) expected.busy = true;
         service.inspect(player.getUniqueId(), view -> onPlayer(player, () -> {
-            if (!isOpen(player, origin)) return;
+            if (expected != null) expected.busy = false;
+            if (!menus.take(player, request) || !isOpen(player, origin)) return;
             if (!player.hasPermission("stargenesis.ecosystem")) {
                 player.closeInventory();
                 return;
@@ -180,8 +189,8 @@ final class SharedEcologyMenu implements Listener {
             if (selected == null) openGroups(player, view, groupListPage);
             else openGroup(player, view, selected, groupListPage, 0);
         }), message -> onPlayer(player, () -> {
-            if (!isOpen(player, origin)) return;
             if (expected != null) expected.busy = false;
+            if (!menus.take(player, request) || !isOpen(player, origin)) return;
             player.sendMessage(Component.text(message));
         }));
     }

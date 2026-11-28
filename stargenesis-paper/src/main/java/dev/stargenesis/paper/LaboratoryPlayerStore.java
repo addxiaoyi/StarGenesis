@@ -8,7 +8,6 @@ import dev.stargenesis.sim.GridWorldReplayCheckpointCodec;
 import dev.stargenesis.sim.GridWorldSnapshot;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Arrays;
@@ -27,20 +26,27 @@ final class LaboratoryPlayerStore {
     private static final int MAX_CHECKPOINT = GridWorldReplayCheckpointCodec.MAX_ENCODED_BYTES;
     private final PlayerStateStore stateStore;
     private final PlayerStorageWorker worker;
+    private final PlayerMenuRequests menus;
     private final PlayerCallbacks callbacks;
     private final SimulationBudget budget;
     private final long stepDurationMillis;
     private final Map<UUID, Connection> connections = new ConcurrentHashMap<>();
 
-    LaboratoryPlayerStore(JavaPlugin plugin, SimulationBudget budget, long stepDurationMillis, PlayerStateFileStore files) {
+    LaboratoryPlayerStore(JavaPlugin plugin, SimulationBudget budget, long stepDurationMillis, PlayerStateFileStore files, PlayerMenuRequests menus) {
         this(plugin.getName().toLowerCase(java.util.Locale.ROOT), budget, stepDurationMillis, files,
                 (player, work, retired) -> player.getScheduler().execute(plugin, work, retired, 1L),
                 (message, failure) -> plugin.getLogger().log(java.util.logging.Level.WARNING, message, failure),
-                System::nanoTime);
+                System::nanoTime, menus);
     }
 
     LaboratoryPlayerStore(String namespace, SimulationBudget budget, long stepDurationMillis, PlayerStateFileStore files,
                           PlayerCallbacks callbacks, BiConsumer<String, Throwable> warning, LongSupplier nanos) {
+        this(namespace, budget, stepDurationMillis, files, callbacks, warning, nanos, new PlayerMenuRequests());
+    }
+
+    LaboratoryPlayerStore(String namespace, SimulationBudget budget, long stepDurationMillis, PlayerStateFileStore files,
+                          PlayerCallbacks callbacks, BiConsumer<String, Throwable> warning, LongSupplier nanos, PlayerMenuRequests menus) {
+        this.menus = java.util.Objects.requireNonNull(menus);
         this.budget = budget;
         this.stepDurationMillis = stepDurationMillis;
         this.callbacks = callbacks;
@@ -50,13 +56,13 @@ final class LaboratoryPlayerStore {
 
     void connected(Player player) {
         Connection previous = connections.put(player.getUniqueId(), new Connection(player));
-        if (previous != null) previous.active.set(false);
+        if (previous != null) { previous.active.set(false); menus.cancel(previous.player); }
     }
 
     void disconnected(Player player) {
         connections.computeIfPresent(player.getUniqueId(), (id, connection) -> {
             if (connection.player != player) return connection;
-            connection.active.set(false);
+            connection.active.set(false); menus.cancel(player);
             return null;
         });
     }
@@ -150,28 +156,27 @@ final class LaboratoryPlayerStore {
             result.accept(null, new IllegalStateException(PlayerStorageWorker.busy("实验室")));
     }
 
-    ViewRequest beginView(Player player) {
+    PlayerMenuRequests.Request beginView(Player player) {
         Connection connection = connections.get(player.getUniqueId());
         if (connection == null || connection.player != player || !connection.active.get()) return null;
-        ViewRequest request = new ViewRequest(connection, player.getOpenInventory().getTopInventory());
-        connection.view = request;
-        return request;
+        return menus.begin(player);
     }
 
-    boolean takeView(Player player, ViewRequest request) {
-        if (request == null || request.connection.view != request) return false;
-        request.connection.view = null;
-        return connections.get(player.getUniqueId()) == request.connection && request.connection.active.get()
-                && player.getOpenInventory().getTopInventory() == request.origin;
-    }
-
-    void cancelView(Player player) {
+    boolean takeView(Player player, PlayerMenuRequests.Request request) {
         Connection connection = connections.get(player.getUniqueId());
-        if (connection != null && connection.player == player) connection.view = null;
+        if (connection == null || connection.player != player || !connection.active.get()) return false;
+        return menus.take(player, request);
     }
+
+    boolean currentView(Player player, PlayerMenuRequests.Request request) {
+        Connection connection = connections.get(player.getUniqueId());
+        return connection != null && connection.player == player && connection.active.get() && menus.current(player, request);
+    }
+
+    void cancelView(Player player) { menus.cancel(player); }
 
     boolean close() {
-        connections.values().forEach(connection -> connection.active.set(false));
+        connections.values().forEach(connection -> { connection.active.set(false); menus.cancel(connection.player); });
         connections.clear();
         return worker.close();
     }
@@ -189,16 +194,9 @@ final class LaboratoryPlayerStore {
     record Change(State state, StepResult step, String message) { }
     record Run(State state, LaboratorySession.ProgramRun run) { }
 
-    static final class ViewRequest {
-        final Connection connection;
-        final Inventory origin;
-        ViewRequest(Connection connection, Inventory origin) { this.connection = connection; this.origin = origin; }
-    }
-
     private static final class Connection {
         final Player player;
         final AtomicBoolean active = new AtomicBoolean(true);
-        ViewRequest view; // Owning player thread only.
         Connection(Player player) { this.player = player; }
     }
 

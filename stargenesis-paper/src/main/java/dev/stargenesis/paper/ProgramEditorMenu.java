@@ -12,7 +12,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
@@ -44,19 +43,16 @@ final class ProgramEditorMenu implements Listener {
     private final ProgramDebugMenu debugger;
     private final ProgramPlayerStore store;
 
-    ProgramEditorMenu(JavaPlugin plugin, LaboratoryMenu laboratory, ProgramDebugMenu debugger, PlayerStateFileStore files) {
+    ProgramEditorMenu(JavaPlugin plugin, LaboratoryMenu laboratory, ProgramDebugMenu debugger, PlayerStateFileStore files, PlayerMenuRequests menus) {
         this.laboratory = laboratory;
         this.debugger = debugger;
-        store = new ProgramPlayerStore(plugin, files);
+        store = new ProgramPlayerStore(plugin, files, menus);
     }
 
     ProgramPlayerStore store() { return store; }
     boolean close() { return store.close(); }
     @EventHandler public void onJoin(PlayerJoinEvent event) { store.connected(event.getPlayer()); }
     @EventHandler public void onQuit(PlayerQuitEvent event) { store.disconnected(event.getPlayer()); }
-    @EventHandler public void onClose(InventoryCloseEvent event) {
-        if (event.getPlayer() instanceof Player player) store.cancelView(player);
-    }
 
     void open(Player player, boolean reset) {
         if (!player.hasPermission("stargenesis.program")) {
@@ -82,7 +78,6 @@ final class ProgramEditorMenu implements Listener {
         if (!player.hasPermission("stargenesis.program")) return;
         Inventory origin = player.getOpenInventory().getTopInventory();
         store.cancelView(player);
-        laboratory.store().cancelView(player);
         store.saved(player, (program, failure) -> {
             if (!player.hasPermission("stargenesis.program")) return;
             if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("已保存行为图无效：", failure)));
@@ -94,14 +89,13 @@ final class ProgramEditorMenu implements Listener {
     void debugSaved(Player player) {
         if (!player.hasPermission("stargenesis.program")) return;
         var request = store.beginView(player);
-        var laboratoryRequest = laboratory.store().beginView(player);
         store.saved(player, (program, failure) -> {
             if (!store.currentView(player, request) || !player.hasPermission("stargenesis.program")) return;
             if (failure != null || program == null) {
                 store.takeView(player, request);
                 player.sendMessage(Component.text(failure != null ? PlayerStateStore.failureMessage("无法调试行为图：", failure)
                         : "请先在 /genesis program 中编译并保存行为图。"));
-            } else debugger.open(player, program, laboratoryRequest, () -> store.takeView(player, request));
+            } else debugger.open(player, program, request);
         });
     }
 
