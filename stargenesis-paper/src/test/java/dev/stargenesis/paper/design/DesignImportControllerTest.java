@@ -13,6 +13,67 @@ class DesignImportControllerTest {
     @TempDir Path root;
     private final Sender sender = new Sender();
 
+    @Test void signedArenaCloneCommandCreatesOnlyAPrivateDraft() throws Exception {
+        var keys = trusted(root, KEY); stageArena(root, keys, "arena");
+        new SignedDesignPackageStore(root).install(OWNER, "arena");
+        var controller = new DesignImportController(root);
+        controller.handle(sender.player, new String[]{"CLONE-ARENA", "player:arena", "player:copy"});
+        var store = new dev.stargenesis.paper.arena.ArenaRulesetStore(root.resolve("arenas"));
+        var saved = store.loadDraft(OWNER, new dev.stargenesis.api.design.DesignId("player:copy")).orElseThrow();
+        assertFalse(saved.metadata().permissions().publicRead());
+        assertTrue(store.pendingReviews().isEmpty());
+        assertTrue(store.latestPublished(saved.metadata().id()).isEmpty());
+        assertTrue(sender.messages.getFirst().contains("已保存私有竞技规则草稿 player:copy"));
+        assertEquals("编辑：/genesis arena open player:copy", sender.messages.getLast());
+        assertEquals(List.of("clone-blueprint", "clone-arena"), controller.complete(sender.player, new String[]{"clone"}));
+    }
+
+    @Test void arenaCloneCompletionAndDispatchRequireArenaAndImportPermissions() throws Exception {
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+        var service = new SignedArenaImportService((owner, id) -> { reads.incrementAndGet(); throw new IOException("Must not read"); }, copy -> { fail("No save"); return null; });
+        var controller = new DesignImportController(new ImportAccess(null), null, null, service);
+        sender.arenas = false;
+        controller.handle(sender.player, new String[]{"clone-arena", "player:arena", "player:copy"});
+        assertTrue(sender.messages.getLast().contains("stargenesis.arena"));
+        assertTrue(controller.complete(sender.player, new String[]{"clone"}).isEmpty());
+        sender.arenas = true; sender.imports = false;
+        controller.handle(sender.player, new String[]{"clone-arena", "player:arena", "player:copy"});
+        assertTrue(sender.messages.getLast().contains("stargenesis.import"));
+        assertTrue(controller.complete(sender.player, new String[]{"clone"}).isEmpty());
+        assertEquals(0, reads.get());
+    }
+
+    @Test void malformedArenaCloneArgumentsDoNotReadStorageOrExposePrivateIdentifiers() {
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+        var service = new SignedArenaImportService((owner, id) -> { reads.incrementAndGet(); throw new IOException("No read"); }, copy -> { fail("No save"); return null; });
+        var controller = new DesignImportController(new ImportAccess(null), null, null, service);
+        for (var args : List.of(new String[]{"clone-arena"}, new String[]{"clone-arena", "player:a"},
+                new String[]{"clone-arena", "../source", "player:copy"}, new String[]{"clone-arena", "player:a", "../copy"},
+                new String[]{"clone-arena", "player:a", "player:a"}, new String[]{"clone-arena", "player:a", "player:b", OTHER.toString()}))
+            controller.handle(sender.player, args);
+        assertEquals(0, reads.get());
+        assertTrue(controller.complete(sender.console, new String[]{"clone"}).isEmpty());
+        assertTrue(controller.complete(sender.player, new String[]{"clone-arena", ""}).isEmpty());
+    }
+
+    @Test void arenaCloneErrorHidesStorageDetails() {
+        var service = new SignedArenaImportService((owner, id) -> { throw new IOException("C:/private/signed-payload"); }, copy -> { fail("No save"); return null; });
+        new DesignImportController(new ImportAccess(null), null, null, service).handle(sender.player,
+                new String[]{"clone-arena", "player:a", "player:b"});
+        assertEquals(1, sender.messages.size()); assertFalse(sender.messages.getFirst().contains("payload")); safeLines(sender.messages);
+    }
+
+    @Test void failedArenaCloneResponseLeavesOneSavedDraftAndRetryCannotOverwrite() throws Exception {
+        var keys = trusted(root, KEY); stageArena(root, keys, "arena"); new SignedDesignPackageStore(root).install(OWNER, "arena");
+        var controller = new DesignImportController(root); sender.failSend = true;
+        controller.handle(sender.player, new String[]{"clone-arena", "player:arena", "player:copy"});
+        assertEquals(1, sender.sendCalls);
+        var store = new dev.stargenesis.paper.arena.ArenaRulesetStore(root.resolve("arenas"));
+        assertEquals(1, store.listDrafts(OWNER).size()); var before = savedData(root);
+        sender.failSend = false; controller.handle(sender.player, new String[]{"clone-arena", "player:arena", "player:copy"});
+        assertEquals(before, savedData(root)); assertFalse(sender.messages.getLast().contains("已保存"));
+    }
+
     @Test void signedCloneCommandCreatesAnEditorDocumentWithoutOpeningOrReplacingAWorkspace() throws Exception {
         imports(root, 1);
         var controller = new DesignImportController(root);

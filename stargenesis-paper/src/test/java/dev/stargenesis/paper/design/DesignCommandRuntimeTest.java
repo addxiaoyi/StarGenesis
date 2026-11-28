@@ -39,6 +39,65 @@ import static org.junit.jupiter.api.Assertions.*;
 class DesignCommandRuntimeTest {
     @TempDir Path directory;
 
+    @Test void signedArenaCloneUsesWorkerCapturedArgumentsAndRepeatableReceiptWithoutPublication() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "arena-a"); f.manual = true;
+            String[] args = {"clone-arena", "player:arena-a", "player:copy"};
+            String token = f.playerCommand(args); args[1] = "player:missing"; args[2] = "player:wrong";
+            assertEquals(0, f.operations.get()); f.fire(f.next()); f.idle(); f.fire(f.next());
+            var saved = f.arenas.listDrafts(OWNER).getFirst();
+            assertEquals("player:copy", saved.metadata().id().value()); assertEquals(OWNER, saved.metadata().author());
+            assertTrue(f.arenas.latestPublished(saved.metadata().id()).isEmpty()); assertTrue(f.arenas.pendingReviews().isEmpty());
+            var before = savedData(directory);
+            assertTrue(f.pollPlayer(token).getFirst().contains("已保存私有竞技规则草稿")); f.pollPlayer(token);
+            assertEquals(1, f.operations.get()); assertEquals(before, savedData(directory));
+        }
+    }
+
+    @Test void queuedArenaCloneRechecksBothPermissionsAndIgnoresBlueprintPermission() throws Exception {
+        for (boolean withdrawArena : List.of(false, true)) {
+            try (var f = new Fixture(directory.resolve(Boolean.toString(withdrawArena)), true)) {
+                f.importStore.install(OWNER, "arena-a"); f.manual = true;
+                String token = f.playerCommand("clone-arena", "player:arena-a", "player:copy");
+                var check = f.next(); f.onRegion(() -> { if (withdrawArena) f.arenaAllowed = false; else f.allowed = false; });
+                f.fire(check); f.idle(); assertEquals(0, f.operations.get()); assertTrue(f.arenas.listDrafts(OWNER).isEmpty());
+                f.onRegion(() -> f.allowed = true); assertTrue(f.pollPlayer(token).getFirst().contains("尚未开始"));
+            }
+        }
+    }
+
+    @Test void arenaClonePermissionDeniedAtAdmissionDoesNotConsumeARequestSlot() throws Exception {
+        try (var f = new Fixture(directory, true, 1, Duration.ofSeconds(5), System::nanoTime)) {
+            f.importStore.install(OWNER, "arena-a");
+            f.onRegion(() -> f.arenaAllowed = false);
+            assertEquals("", f.playerCommand("clone-arena", "player:arena-a", "player:copy"));
+            assertEquals(0, f.operations.get());
+            f.onRegion(() -> { f.arenaAllowed = true; f.blueprintAllowed = false; });
+            assertFalse(f.playerCommand("clone-arena", "player:arena-a", "player:copy").isEmpty());
+            f.idle(); assertEquals(1, f.arenas.listDrafts(OWNER).size());
+        }
+    }
+
+    @Test void queuedArenaCloneRevalidatesCurrentPublisherTrust() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "arena-a"); f.manual = true;
+            String token = f.playerCommand("clone-arena", "player:arena-a", "player:copy");
+            var check = f.next(); f.trustStore.revoke(KEY, "queued withdrawal");
+            f.fire(check); f.idle(); assertEquals(1, f.operations.get()); assertTrue(f.arenas.listDrafts(OWNER).isEmpty());
+            assertTrue(f.pollPlayer(token).getFirst().contains("未确认完成"));
+        }
+    }
+
+    @Test void arenaCloneRejectsPlayerReplacementAndKeepsReceiptPrivate() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "arena-a"); f.manual = true;
+            String token = f.playerCommand("clone-arena", "player:arena-a", "player:copy");
+            var check = f.next(); f.onRegion(() -> f.player = f.newPlayer());
+            f.fire(check); f.idle(); assertEquals(0, f.operations.get()); assertTrue(f.arenas.listDrafts(OWNER).isEmpty());
+            assertTrue(f.pollPlayer(token).getFirst().contains("不属于"));
+        }
+    }
+
     @Test void signedCloneRunsOnWorkerAndPollingReturnsTheSavedOutcomeWithoutAnotherCopy() throws Exception {
         try (var f = new Fixture(directory, true)) {
             f.importStore.install(OWNER, "design-a");
@@ -730,7 +789,7 @@ class DesignCommandRuntimeTest {
         private final List<Callback> callbacks = new CopyOnWriteArrayList<>();
         private final BlockingQueue<Callback> pending = new LinkedBlockingQueue<>();
         private final AtomicInteger operations = new AtomicInteger();
-        private volatile boolean enabled = true, online = true, allowed = true, blueprintAllowed = true, sameServer = true, manual, failSend;
+        private volatile boolean enabled = true, online = true, allowed = true, blueprintAllowed = true, arenaAllowed = true, sameServer = true, manual, failSend;
         private volatile String scheduleMode = "normal";
         private volatile Runnable beforeStorage = () -> { }, afterStorage = () -> { }, onSend = () -> { };
         private volatile IOException storageFailure;
@@ -743,6 +802,7 @@ class DesignCommandRuntimeTest {
         private final EntityScheduler entityScheduler;
         private final SignedDesignPackageStore importStore;
         private final dev.stargenesis.paper.blueprint.BlueprintStore blueprints;
+        private final dev.stargenesis.paper.arena.ArenaRulesetStore arenas;
         private final PublisherKeyStore trustStore;
         private final Path leasePath;
         private final PersistentWorker worker;
@@ -781,10 +841,12 @@ class DesignCommandRuntimeTest {
             });
             var keys = trusted(directory, KEY);
             stage(directory, keys, "design-a", "worker-test");
+            stageArena(directory, keys, "arena-a");
             Files.createDirectories(directory.resolve("publisher-inbox"));
             Files.writeString(directory.resolve("publisher-inbox/incoming.pub"), pem(keys));
             importStore = new SignedDesignPackageStore(directory);
             blueprints = new dev.stargenesis.paper.blueprint.BlueprintStore(directory.resolve("blueprints"), new dev.stargenesis.design.DesignCodec());
+            arenas = new dev.stargenesis.paper.arena.ArenaRulesetStore(directory.resolve("arenas"));
             trustStore = new PublisherKeyStore(directory.resolve("trusted-publishers"));
             leasePath = directory.resolve(importing ? ".import-commands" : ".publisher-commands");
             worker = PersistentWorker.commands("test-design-command-worker", leasePath, capacity);
@@ -799,7 +861,9 @@ class DesignCommandRuntimeTest {
                     storage(); var result = importStore.install(owner, alias); afterStorage.run(); return result;
                 }
             }, runtime, new SignedBlueprintImportService((owner, id) -> { storage(); return importStore.loadVerified(owner, id); },
-                    copy -> { var saved = blueprints.save(copy.metadata().author(), copy, ""); afterStorage.run(); return saved; }));
+                    copy -> { var saved = blueprints.save(copy.metadata().author(), copy, ""); afterStorage.run(); return saved; }),
+                    new SignedArenaImportService((owner, id) -> { storage(); return importStore.loadVerified(owner, id); },
+                    copy -> { var saved = arenas.saveDraft(copy.metadata().author(), copy, ""); afterStorage.run(); return saved; }));
             publishers = new PublisherTrustController(new PublisherTrustController.Access() {
                 public List<PublisherKeyStore.PublisherEntry> listEntries() throws IOException { storage(); return trustStore.listEntries(); }
                 public PublisherKeyStore.PublisherEntry addFromInbox(String key, String alias) throws IOException { storage(); return trustStore.addFromInbox(key, alias); }
@@ -852,8 +916,9 @@ class DesignCommandRuntimeTest {
         private Object senderCall(String method, Object[] args) {
             return switch (method) {
                 case "hasPermission" -> {
-                    assertTrue(List.of(DesignImportController.PERMISSION, PublisherTrustController.PERMISSION, DesignImportController.BLUEPRINT_PERMISSION).contains(args[0]));
-                    yield DesignImportController.BLUEPRINT_PERMISSION.equals(args[0]) ? blueprintAllowed : allowed;
+                    assertTrue(List.of(DesignImportController.PERMISSION, PublisherTrustController.PERMISSION, DesignImportController.BLUEPRINT_PERMISSION, DesignImportController.ARENA_PERMISSION).contains(args[0]));
+                    yield DesignImportController.BLUEPRINT_PERMISSION.equals(args[0]) ? blueprintAllowed
+                            : DesignImportController.ARENA_PERMISSION.equals(args[0]) ? arenaAllowed : allowed;
                 }
                 case "sendMessage" -> {
                     if (failSend) throw new IllegalStateException("Closed response buffer");

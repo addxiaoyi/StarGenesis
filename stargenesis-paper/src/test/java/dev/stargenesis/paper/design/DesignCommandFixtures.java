@@ -33,7 +33,7 @@ final class DesignCommandFixtures {
 
     static final class Sender {
         final List<String> messages = new ArrayList<>();
-        boolean imports = true, publishers = true, blueprints = true, failPermission, failSend;
+        boolean imports = true, publishers = true, blueprints = true, arenas = true, failPermission, failSend;
         int sendCalls;
         UUID owner = OWNER;
         Runnable afterMessage = () -> { };
@@ -50,6 +50,7 @@ final class DesignCommandFixtures {
                             case "stargenesis.import" -> imports;
                             case "stargenesis.publishers" -> publishers;
                             case "stargenesis.blueprint" -> blueprints;
+                            case "stargenesis.arena" -> arenas;
                             default -> throw new AssertionError("Unexpected permission: " + args[0]);
                         };
                     }
@@ -96,6 +97,17 @@ final class DesignCommandFixtures {
         var document = new Blueprint(new DesignMetadata(new DesignId("player:" + alias), 1, "1.0.0", OWNER,
                 source, List.of(), "", new DesignPermissions(false, false, Set.of())),
                 List.of(new Blueprint.Component("core", "core", 0, 0, 0, 0)), List.of());
+        return stageDocument(root, keys, alias, document);
+    }
+
+    static dev.stargenesis.design.ArenaRuleset stageArena(Path root, KeyPair keys, String alias) throws Exception {
+        var metadata = new DesignMetadata(new DesignId("player:" + alias), 1, "1.0.0", OWNER,
+                "signed-arena-test", List.of(), "", new DesignPermissions(false, false, Set.of()));
+        return (dev.stargenesis.design.ArenaRuleset) stageDocument(root, keys, alias,
+                new dev.stargenesis.design.ArenaRuleset(metadata, 24, 18, 900, 8));
+    }
+
+    static DesignDocument stageDocument(Path root, KeyPair keys, String alias, DesignDocument document) throws Exception {
         var designs = new DesignCodec();
         var sealed = designs.load(designs.seal(document));
         Files.createDirectories(root.resolve("design-inbox"));
