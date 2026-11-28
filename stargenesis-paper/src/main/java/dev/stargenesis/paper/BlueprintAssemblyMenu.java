@@ -98,19 +98,22 @@ final class BlueprintAssemblyMenu implements Listener {
             }
         }
         holder.busy = true;
+        var request = store.beginView(player);
         if (slot == RESTART) {
-            store.assembly(player, true, (state, failure) -> completed(player, holder, state, null, failure, true));
+            store.assembly(player, true, (state, failure) -> completed(player, holder, request, state, null, failure, true));
         } else store.place(player, holder.session, holder.centerX + slot % WIDTH - WIDTH / 2,
                 holder.centerY + slot / WIDTH - HEIGHT / 2, holder.layer,
-                (change, failure) -> completed(player, holder, change == null ? null : change.state(),
+                (change, failure) -> completed(player, holder, request, change == null ? null : change.state(),
                         change == null ? null : change.message(), failure, false));
     }
 
-    private void completed(Player player, AssemblyHolder holder, BlueprintPlayerStore.AssemblyState state,
+    private void completed(Player player, AssemblyHolder holder, PlayerMenuRequests.Request request,
+                           BlueprintPlayerStore.AssemblyState state,
                            String message, RuntimeException failure, boolean reset) {
         holder.busy = false;
+        boolean current = store.takeView(player, request);
         if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
-        if (!player.hasPermission("stargenesis.blueprint")) { player.closeInventory(); return; }
+        if (!player.hasPermission("stargenesis.blueprint")) { if (current) player.closeInventory(); return; }
         if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("装配步骤未完成：", failure)));
         else {
             holder.session = state;

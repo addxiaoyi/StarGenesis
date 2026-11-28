@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-28",
+  "phase": "P11 / permission revocation during menu completion",
+  "base_commit": "98da86f3fa1962b9d7c4b2ed5b84b5961b4085fe",
+  "change": "Asynchronous editor, assembly, debug, laboratory, ecology, recipe and protocol callbacks retain their original menu request. Revoked permission suppresses feedback; only a still-current request may close its original menu. Superseded confirmations use the same rule. Storage admission and transaction authorization boundaries are unchanged.",
+  "validation": {
+    "passed": true,
+    "base_commit": "98da86f3fa1962b9d7c4b2ed5b84b5961b4085fe",
+    "payload_files": 1421,
+    "junit_tests_per_jdk": 1475,
+    "junit_suites": 142,
+    "new_java_tests": 0,
+    "python_tests": 32,
+    "node_helper_tests": 4,
+    "runtime_checks": 382,
+    "checks_by_run": {
+      "baseline-paper": 116,
+      "completion-folia": 37,
+      "completion-paper": 37,
+      "fixed-folia": 154,
+      "fixed-paper": 154
+    },
+    "baseline_failed_checks": 54,
+    "permission_case_count": 19,
+    "decoded": {
+      "player_records": 390,
+      "empty_records": 19,
+      "editor_records": 222,
+      "protocol_records": 26,
+      "laboratory_records": 37,
+      "assembly_records": 19,
+      "ecology_records": 67,
+      "final_player_files": 39,
+      "signed_packages": 10,
+      "exports": 15
+    },
+    "grid_hashes": 74,
+    "replayed_frames": 104,
+    "document_hashes": 926,
+    "recorded_pids_exited": 40,
+    "artifacts": {
+      "java21": "e96a4aed6044290d693f57b276c6c37e68120635f7f663e440b5c63b2b1cae81",
+      "java25": "aec9185c1aac45df0f9f60a4b253f1e350ffb7a004121cab139bdb3d5672c9ca"
+    },
+    "goal_complete": false
+  },
+  "source_attribution": {
+    "source": "399 frozen source/resource/POM files, with 12 production menu files changed; no Java tests changed. Production did not change after build start.",
+    "baseline_driver": "116 checks over 19 operations with and without a competing request. Original script retained in baseline-script/.",
+    "final_driver": "Adds normal-permission completions for all 19 operations after the unchanged baseline scenarios: 154 checks. Confirmation regression adds 37 checks per platform.",
+    "runtime": "All successful real-server tests use the same Java21 artifact. Java25 is full-build/unit-test validated; no Java25 runtime claim."
+  },
+  "failures_retained": [
+    "Old Paper reproduces 54 ordering failures across 18 operations. Arena preview already preserves request identity; all 19 no-competing cases close their revoked menus correctly."
+  ],
+  "scope_notes": [
+    "Permission was granted when each action was submitted. This change governs completion UI and does not cancel admitted storage transactions.",
+    "The second ecology assimilation increment reaches the existing limit of 4 and is a no-op; it still exercises the asynchronous completion.",
+    "Queue gates and temporary permission attachments are console-only, confined to disposable local servers; no filesystem operation or production callback is replaced."
+  ],
+  "limitations": [
+    "No new dedicated-hardware performance measurement or human acceptance.",
+    "User confirmed no external acceptance resources. Real settlement remains disabled and all phases remain incomplete."
+  ],
+  "audit_command": "python3 -B docs/evidence/p11/menu-permission-completion-20261128/audit_evidence.py docs/evidence/p11/menu-permission-completion-20261128",
+  "audit_executed_from": "/",
+  "audit_first_attempt": true,
+  "processes_exited": true,
+  "goal_status": "active"
+}

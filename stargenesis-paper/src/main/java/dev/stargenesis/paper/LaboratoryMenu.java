@@ -119,11 +119,12 @@ final class LaboratoryMenu implements Listener {
         }
         if (holder.busy) return;
         holder.busy = true;
-        store.cancelView(player);
+        var request = store.beginView(player);
         store.act(player, holder.state, button.action, button.arguments, (change, failure) -> {
             holder.busy = false;
+            boolean current = store.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != top) return;
-            if (!player.hasPermission("stargenesis.lab")) { player.closeInventory(); return; }
+            if (!player.hasPermission("stargenesis.lab")) { if (current) player.closeInventory(); return; }
             if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("实验室操作未保存：", failure)));
             else {
                 holder.state = change.state();

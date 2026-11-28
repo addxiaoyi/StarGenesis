@@ -129,8 +129,9 @@ final class EcologyRecipeMenu implements Listener {
 
     private void addRecipe(Player player, RecipeHolder holder) {
         holder.busy = true;
+        var request = ecosystemMenu.store().beginView(player);
         ecosystemMenu.store().addRecipe(player, holder.state, holder.inputTerms, holder.outputTerms, holder.maxFirings,
-                (change, failure) -> complete(player, holder, change, failure, true, "配方未保存："));
+                (change, failure) -> complete(player, holder, request, change, failure, true, "配方未保存："));
     }
 
     private void removeSelected(Player player, RecipeHolder holder, List<MatterReaction> reactions) {
@@ -140,15 +141,18 @@ final class EcologyRecipeMenu implements Listener {
         }
         MatterReaction selected = reactions.get(Math.floorMod(holder.selectedReactionIndex, reactions.size()));
         holder.busy = true;
+        var request = ecosystemMenu.store().beginView(player);
         ecosystemMenu.store().removeRecipe(player, holder.state, selected.id(),
-                (change, failure) -> complete(player, holder, change, failure, false, "配方未删除："));
+                (change, failure) -> complete(player, holder, request, change, failure, false, "配方未删除："));
     }
 
-    private void complete(Player player, RecipeHolder holder, EcologyPlayerStore.Change change,
+    private void complete(Player player, RecipeHolder holder, PlayerMenuRequests.Request request,
+                          EcologyPlayerStore.Change change,
                           RuntimeException failure, boolean added, String prefix) {
         holder.busy = false;
+        boolean current = ecosystemMenu.store().takeView(player, request);
         if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
-        if (!player.hasPermission("stargenesis.ecosystem")) { player.closeInventory(); return; }
+        if (!player.hasPermission("stargenesis.ecosystem")) { if (current) player.closeInventory(); return; }
         if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage(prefix, failure)));
         else {
             holder.state = change.state();

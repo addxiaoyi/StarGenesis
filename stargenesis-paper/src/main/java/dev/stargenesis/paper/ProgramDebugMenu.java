@@ -86,11 +86,13 @@ final class ProgramDebugMenu implements Listener {
     private void apply(Player player, DebugHolder holder) {
         var application = holder.session.prepareApplication(player.getUniqueId());
         holder.busy = true;
+        var request = laboratory.store().beginView(player);
         laboratory.store().apply(player, application, (result, failure) -> {
             holder.busy = false;
             if (failure == null) holder.session.markApplied();
+            boolean current = laboratory.store().takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
-            if (!player.hasPermission("stargenesis.program")) { player.closeInventory(); return; }
+            if (!player.hasPermission("stargenesis.program")) { if (current) player.closeInventory(); return; }
             if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("调试操作未应用：", failure)));
             else {
                 var run = result.run();

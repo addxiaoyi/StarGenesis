@@ -145,7 +145,7 @@ final class ProtocolMenu implements Listener {
         if (slot == INBOX_SLOT) { inboxMenu.open(player); return; }
         if (slot == CLOSE_SLOT) { player.closeInventory(); return; }
         if (slot != ACTION_SLOT || holder.busy) return;
-        store.cancelView(player);
+        var request = store.beginView(player);
         holder.busy = true;
         ProtocolChipState expected = holder.state;
         String protocolId = starterProtocol.metadata().id().value();
@@ -163,8 +163,9 @@ final class ProtocolMenu implements Listener {
         }
         store.changeChip(player, expected, current -> staged, (change, failure) -> {
             holder.busy = false;
+            boolean current = store.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != inventory) return;
-            if (!player.hasPermission("stargenesis.protocol")) { player.closeInventory(); return; }
+            if (!player.hasPermission("stargenesis.protocol")) { if (current) player.closeInventory(); return; }
             if (failure != null) {
                 player.sendMessage(Component.text(PlayerStateStore.failureMessage("协议芯片状态未更改：", failure)));
                 return;

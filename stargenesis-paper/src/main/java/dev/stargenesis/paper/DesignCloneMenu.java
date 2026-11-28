@@ -86,7 +86,7 @@ final class DesignCloneMenu implements Listener {
                 holder.busy = false;
                 boolean current = programState.takeView(player, request);
                 if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
-                if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
+                if (!player.hasPermission(permission(holder.kind))) { if (current) player.closeInventory(); return; }
                 if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("复制未应用：", failure)));
                 else cloned(player, holder, current);
             });
@@ -98,7 +98,7 @@ final class DesignCloneMenu implements Listener {
             holder.busy = false;
             boolean current = blueprintState.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
-            if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
+            if (!player.hasPermission(permission(holder.kind))) { if (current) player.closeInventory(); return; }
             if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("复制未应用：", failure)));
             else cloned(player, holder, current);
         });

@@ -88,13 +88,14 @@ final class ProtocolInboxMenu implements Listener {
                 && (slot >= MESSAGE_SLOTS || slot >= holder.visibleEntries.size())) return;
         if (holder.busy) return;
         if (slot == CLEAR_SLOT) { clear(player); return; }
-        store.cancelView(player);
+        var request = store.beginView(player);
         holder.busy = true;
         int page = holder.page + (slot == NEXT_SLOT ? 1 : slot == PREVIOUS_SLOT ? -1 : 0);
         java.util.function.BiConsumer<ProtocolInboxCheckpoint, RuntimeException> result = (checkpoint, failure) -> {
             holder.busy = false;
+            boolean current = store.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != inventory) return;
-            if (!player.hasPermission("stargenesis.protocol")) { player.closeInventory(); return; }
+            if (!player.hasPermission("stargenesis.protocol")) { if (current) player.closeInventory(); return; }
             if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("收件箱操作未完成：", failure)));
             else render(holder, checkpoint, page);
         };

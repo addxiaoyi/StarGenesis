@@ -162,10 +162,12 @@ final class ProgramEditorMenu implements Listener {
             }
             ProgramPlayerStore.Edit edit = editFor(holder, slot, nodeIndex);
             holder.busy = true;
+            var request = store.beginView(player);
             store.change(player, holder.session, edit, (change, failure) -> {
                 holder.busy = false;
+                boolean current = store.takeView(player, request);
                 if (player.getOpenInventory().getTopInventory() != inventory) return;
-                if (!player.hasPermission("stargenesis.program")) { player.closeInventory(); return; }
+                if (!player.hasPermission("stargenesis.program")) { if (current) player.closeInventory(); return; }
                 if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图操作未应用：", failure)));
                 else {
                     int previousCount = holder.session.draft().nodes().size();

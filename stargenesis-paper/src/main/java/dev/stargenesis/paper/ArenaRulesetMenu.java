@@ -164,7 +164,7 @@ final class ArenaRulesetMenu implements Listener {
             holder.busy = false;
             boolean current = store.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
-            if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
+            if (!player.hasPermission("stargenesis.arena")) { if (current) player.closeInventory(); return; }
             if (failure != null) {
                 player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技编辑未应用：", failure)));
                 return;
@@ -210,7 +210,7 @@ final class ArenaRulesetMenu implements Listener {
             holder.busy = false;
             boolean current = store.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
-            if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
+            if (!player.hasPermission("stargenesis.arena")) { if (current) player.closeInventory(); return; }
             if (failure != null) {
                 player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技复制未应用：", failure)));
                 return;

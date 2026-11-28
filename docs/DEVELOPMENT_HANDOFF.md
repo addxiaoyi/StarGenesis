@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的确认完成请求批次
+## 当前已完成的权限撤销回调批次
+
+工作目录 `.work/menu-permission-completion-20261128`，基线 `98da86f`。生产12个菜单改动：程序/蓝图编辑、装配、实验室、调试、生态及配方、协议芯片及收件箱的操作保留 beginView/takeView 身份；复制、导出、竞技确认在权限撤销时仅 current 才关窗。busy 始终释放，调试已提交标记仍更新；权限已撤销时不反馈操作结果。只控制完成 UI，未改存储准入、权限和持久事务边界。
+
+新 `scripts/menu_permission_smoke.mjs` 覆盖19种操作，有/无后续请求各一次。console-only fixture 在玩家所属调度器设置临时权限。旧 Paper 完整 **116** 项中54项顺序失败，其余无运行错误；竞技预览已在上批保护，不计入复现的18类。之后追加19种恢复权限后的正常完成检查，基线脚本保留 baseline-script/，之前38个场景不变。两端新专项各 **154**，既有确认专项各 **37**，合计 **382** 项首次通过。
+
+双 JDK clean verify 各 **1,475** 项 / **142** 套，无新增 Java 单测。Python32、Node helper4、边界/语法通过。399文件在构建前冻结，之后生产未改；所有实服使用同一 Java21 JAR。构件仅12个菜单及其内部类共25条目变化，无新增/删除类。独立审计首次 cwd `/` 通过：1,421载荷、390玩家记录、全部39最终文件、926文档哈希、10签名包、15导出、67生态记录哈希/守恒、74网格哈希及104帧重放。共同场景的基线/新存档相同，Paper/Folia对应记录相同。
+
+生态同化率的第一次增加从3到4，第二次及正常重试达到原上限4不改存档，仍实际执行异步回调；scope-notes和审计明确验证此边界。没有编译或实服驱动故障；未重跑已完成运行。见[证据](evidence/p11/menu-permission-completion-20261128.json)与[审计结果](evidence/p11/menu-permission-completion-20261128-audit.json)。
+
+Java21 SHA-256 `e96a4aed6044290d693f57b276c6c37e68120635f7f663e440b5c63b2b1cae81`；Java25 `aec9185c1aac45df0f9f60a4b253f1e350ffb7a004121cab139bdb3d5672c9ca`。target 已恢复相同Java21构件，40个记录PID退出，全部构建、实服外层句柄已收取，无待观察任务。不要重跑已完成驱动。没有部署、推送或发布。
+
+后续继续依据代码和可复现证据推进性能/逻辑审查，不将这批门控结果当成目标硬件性能。暂无外部资源已由用户确认，不再追问；真实结算关闭，整体 goal active。
+
+## 前一批已完成的确认完成请求
 
 工作目录 `.work/menu-completion-20261128`，基线 `da0a4af`。生产只改 `DesignCloneMenu`、`DesignExportMenu`、`ArenaRulesetMenu`：确认开始时 beginView，提交回调 takeView。旧请求仍释放 busy、在原页面反馈已提交结果，但只有 current 才自动关窗/跳编辑器。竞技常规修改也保留 token，防止地图撤销升级后的自动返回覆盖新请求。
 

@@ -107,7 +107,7 @@ final class DesignExportMenu implements Listener {
                 holder.busy = false;
                 boolean current = programState.takeView(player, request);
                 if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
-                if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
+                if (!player.hasPermission(permission(holder.kind))) { if (current) player.closeInventory(); return; }
                 if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("导出未完成：", failure)));
                 else exported(player, holder, result, current);
             });
@@ -120,7 +120,7 @@ final class DesignExportMenu implements Listener {
                 holder.busy = false;
                 boolean current = blueprintState.takeView(player, request);
                 if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
-                if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
+                if (!player.hasPermission(permission(holder.kind))) { if (current) player.closeInventory(); return; }
                 if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("导出未完成：", failure)));
                 else exported(player, holder, result, current);
             });
@@ -132,7 +132,7 @@ final class DesignExportMenu implements Listener {
             holder.busy = false;
             boolean current = arenaState.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
-            if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
+            if (!player.hasPermission(permission(holder.kind))) { if (current) player.closeInventory(); return; }
             if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("导出未完成：", failure)));
             else exported(player, holder, result, current);
         });

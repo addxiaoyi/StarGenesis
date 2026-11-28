@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 public final class MenuRequestFixture extends JavaPlugin {
     private final Map<String, ThreadPoolExecutor> workers = new ConcurrentHashMap<>();
     private final Map<String, CountDownLatch> gates = new ConcurrentHashMap<>();
+    private final Map<UUID, org.bukkit.permissions.PermissionAttachment> permissions = new ConcurrentHashMap<>();
 
     @Override public void onEnable() {
         try {
@@ -65,6 +66,15 @@ public final class MenuRequestFixture extends JavaPlugin {
                 }));
             } else if (args[0].equals("close") && args.length == 3) {
                 onPlayer(UUID.fromString(args[2]), player -> { player.closeInventory(); report("CLOSED " + label); });
+            } else if (args[0].equals("permission") && args.length == 5) {
+                String feature = args[3];
+                if (!java.util.Set.of("program", "blueprint", "lab", "protocol", "ecosystem", "arena").contains(feature)
+                        || !java.util.Set.of("true", "false").contains(args[4])) return false;
+                onPlayer(UUID.fromString(args[2]), player -> {
+                    var attachment = permissions.computeIfAbsent(player.getUniqueId(), ignored -> player.addAttachment(this));
+                    attachment.setPermission("stargenesis." + feature, Boolean.parseBoolean(args[4]));
+                    report("PERMISSION " + label + " allowed=" + player.hasPermission("stargenesis." + feature));
+                });
             } else if (args[0].equals("seed") && args.length == 2) {
                 Object genesis = getServer().getPluginManager().getPlugin("StarGenesis");
                 var plugin = (JavaPlugin) genesis;

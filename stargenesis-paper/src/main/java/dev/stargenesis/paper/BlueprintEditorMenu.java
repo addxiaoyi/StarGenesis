@@ -134,10 +134,12 @@ final class BlueprintEditorMenu implements Listener {
             }
             BlueprintPlayerStore.Edit edit = editFor(holder, slot);
             holder.busy = true;
+            var request = store.beginView(player);
             store.change(player, holder.editor, edit, (change, failure) -> {
                 holder.busy = false;
+                boolean current = store.takeView(player, request);
                 if (player.getOpenInventory().getTopInventory() != inventory) return;
-                if (!player.hasPermission("stargenesis.blueprint")) { player.closeInventory(); return; }
+                if (!player.hasPermission("stargenesis.blueprint")) { if (current) player.closeInventory(); return; }
                 if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("蓝图操作未应用：", failure)));
                 else {
                     holder.editor = change.state();

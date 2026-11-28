@@ -107,23 +107,24 @@ final class EcosystemMenu implements Listener {
             if (event.getClick() != ClickType.LEFT && event.getClick() != ClickType.RIGHT) return;
             int direction = event.getClick() == ClickType.RIGHT ? -1 : 1;
             holder.busy = true;
-            store.cancelView(player);
+            var request = store.beginView(player);
             store.editGenome(player, holder.state, holder.selectedOrganismId, slot - FIRST_GENE_SLOT, direction,
-                    (change, failure) -> complete(player, holder, inventory, change, failure, "基因编辑未应用："));
+                    (change, failure) -> complete(player, holder, inventory, request, change, failure, "基因编辑未应用："));
             return;
         }
         if (slot != STEP_SLOT) return;
         holder.busy = true;
-        store.cancelView(player);
+        var request = store.beginView(player);
         store.step(player, holder.state,
-                (change, failure) -> complete(player, holder, inventory, change, failure, "生态步未保存："));
+                (change, failure) -> complete(player, holder, inventory, request, change, failure, "生态步未保存："));
     }
 
-    private void complete(Player player, EcosystemHolder holder, Inventory inventory,
+    private void complete(Player player, EcosystemHolder holder, Inventory inventory, PlayerMenuRequests.Request request,
                           EcologyPlayerStore.Change change, RuntimeException failure, String prefix) {
         holder.busy = false;
+        boolean current = store.takeView(player, request);
         if (player.getOpenInventory().getTopInventory() != inventory) return;
-        if (!player.hasPermission("stargenesis.ecosystem")) { player.closeInventory(); return; }
+        if (!player.hasPermission("stargenesis.ecosystem")) { if (current) player.closeInventory(); return; }
         if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage(prefix, failure)));
         else {
             holder.state = change.state();
