@@ -36,13 +36,24 @@ The initial release gate assumes the supplied four-core, 8 GiB host, four offlin
 
 If a run stops after collecting samples, the result still includes summary statistics and individual gate outcomes. `passed` remains false unless the requested duration, workload, sample coverage, performance and memory gates, and normal server exit all complete.
 
-## Active export queue: 2026-11-27
+## Export-durability candidate: completed 2026-11-28
 
-The latest `bd88108` export-durability queue started automatically at **22:55:49 UTC**, after the preceding asynchronous-settlement measurements, archive, relocation audit and all associated processes completed. Paper default is sampling; no profile has a complete result yet.
+Production source `bd88108`, Java 21 plugin SHA-256 `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`, completed four sequential 1,800-second profiles at **2026-11-28 00:56:34 UTC** and archive review at **00:56:35 UTC**. The queue started automatically on November 27 at 22:55:49 UTC after the preceding asynchronous-settlement measurements, archive, relocation audit and associated process exits. All scheduled queues are now complete.
 
-The [queue plan](evidence/p11/export-candidate-benchmarks-20261127-plan.json) freezes plugin SHA-256 `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`, the unchanged benchmark/numerical tools, the final-state decoder and the queue scripts. Preflight verifies its completed 1,171-test build, 28 native scenarios, 100 runtime checks and archive/checkout audits. It runs Paper/Folia default and explicit reserve20 profiles sequentially for 1,800 seconds each, then independently reviews the metrics and persisted factory state. A measured failure remains a failure; it does not prevent evidence review or replace the default result with a tuned result.
+The [queue plan](evidence/p11/export-candidate-benchmarks-20261127-plan.json) fixed the plugin, benchmark/numerical tools, final-state decoder and queue scripts before execution. Input checks at each stage/profile bound the run to the completed 1,171-test build, 28 native scenarios, 100 runtime checks and their archive/checkout audits. Each profile collected 119 regular samples and 30 heap samples. Four offline clients completed 720 advances and 72,000 ticks in every profile. Folia default recorded **3,596** status queries; the other three recorded **3,600** each. All satisfy the unchanged independent review threshold of at least 3,500 queries. All four servers exited normally; no profile recorded a full GC. The nine measurement processes and queue coordinator have exited.
 
-These four-client factory runs do not exercise export writes, all systems together or a real settlement provider. Target hardware and human acceptance remain open. Live state and continuation instructions are in [the handoff](DEVELOPMENT_HANDOFF.md); do not restart completed profiles or alter frozen artifacts.
+| Profile | TPS P50 | Sampled tick metric P95 | RSS peak MiB | Periodic heap peak MiB | GC peak MiB (rounded) | Outcome |
+|---|---:|---:|---:|---:|---:|---|
+| Paper default | 20 | 7.3 ms | 1,013.77 | 467.67 | 485 | Periodic gate passes; supplemental heap check fails |
+| Folia default | 20 | 0.22 ms | 1,003.59 | 474.93 | 484 | Periodic gate passes; supplemental heap check fails |
+| Paper reserve20 | 20 | 8.0 ms | 1,019.61 | 432.95 | 434 | Periodic gate and supplemental heap check pass |
+| Folia reserve20 | 20 | 0.30 ms | 959.99 | 429.67 | 437 | Periodic gate and supplemental heap check pass |
+
+The four recorded passes apply to periodic sampling and the existing workload gates. Both default profiles exceed 480 MiB in rounded pre-GC observations, so they fail the supplemental check that all observed heap remains below the limit. The [PNG](evidence/p11/export-candidate-benchmarks-20261127/heap-observations.png) and [SVG](evidence/p11/export-candidate-benchmarks-20261127/heap-observations.svg) retain those observations. Paper uses the sample P95 of reported tick P95, while Folia uses the sample P95 of regional mean MSPT; they are different measurements. Tuned results do not replace default outcomes, and periodic passes do not erase earlier candidates' heap failures.
+
+The [71-file archive](evidence/p11/export-candidate-benchmarks-20261127.json) and [relocation audit](evidence/p11/export-candidate-benchmarks-20261127-audit.json) preserve raw results, logs, configurations, frozen tools and overlap records. Independent review verified four final factory states and four organization rosters: 72,000 ticks, 1,000 virtual credits and 224 material mass per profile. Default/reserve20 checkpoint and roster bytes match within each server kind. Four altered-state fixtures were rejected. A relocated copy passed from cwd `/`; fabricated heap statistics and a shortened checkpoint with a recomputed valid hash were rejected after outer file hashes were recomputed.
+
+These shared-host results bind only the recorded snapshot artifact and idle factory workload. They do not measure export writes, active factory jobs, all systems together, a real settlement provider or the differently hashed local release packages. Target hardware, human acceptance and formal release remain open; real settlement stayed disabled. Do not rerun the completed sequence, archive, figure generation or relocation scripts. The archived `portable_archive_audit.py` is the read-only review entry point.
 
 ## Asynchronous-settlement candidate: 2026-11-27
 

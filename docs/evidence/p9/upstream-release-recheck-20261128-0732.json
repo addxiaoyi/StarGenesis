@@ -1,0 +1,99 @@
+{
+  "checked_at": "2026-11-28 07:32:14 UTC",
+  "repository": "addxiaoyi/starcore",
+  "source": "Read-only authenticated GitHub connector GETs.",
+  "observations": {
+    "main": {
+      "url": "https://api.github.com/repos/addxiaoyi/starcore/commits/main",
+      "data": {
+        "sha": "f769e62799e769a18fe51305b545869a17f80cd1",
+        "node_id": "C_kwDOSubpqdoAKGY3NjllNjI3OTllNzY5YTE4ZmU1MTMwNWI1NDU4NjlhMTdmODBjZDE",
+        "commit": {
+          "author": {
+            "name": "Hermes Dev",
+            "email": "dev@hermes.local",
+            "date": "2026-11-18T23:34:47Z"
+          },
+          "committer": {
+            "name": "Hermes Dev",
+            "email": "dev@hermes.local",
+            "date": "2026-11-18T23:34:47Z"
+          },
+          "message": "docs: record final shared budget Paper acceptance",
+          "tree": {
+            "sha": "dcc939e29db54def8b7d52c77f9317d657989bc1",
+            "url": "https://api.github.com/repos/addxiaoyi/starcore/git/trees/dcc939e29db54def8b7d52c77f9317d657989bc1"
+          },
+          "url": "https://api.github.com/repos/addxiaoyi/starcore/git/commits/f769e62799e769a18fe51305b545869a17f80cd1",
+          "comment_count": 0,
+          "verification": {
+            "verified": false,
+            "reason": "unsigned",
+            "signature": null,
+            "payload": null,
+            "verified_at": null
+          }
+        },
+        "url": "https://api.github.com/repos/addxiaoyi/starcore/commits/f769e62799e769a18fe51305b545869a17f80cd1",
+        "html_url": "https://github.com/addxiaoyi/starcore/commit/f769e62799e769a18fe51305b545869a17f80cd1",
+        "comments_url": "https://api.github.com/repos/addxiaoyi/starcore/commits/f769e62799e769a18fe51305b545869a17f80cd1/comments",
+        "author": null,
+        "committer": null,
+        "parents": [
+          {
+            "sha": "d02e50df223f0616ba5b83afa7514e5a761f3ca5",
+            "url": "https://api.github.com/repos/addxiaoyi/starcore/commits/d02e50df223f0616ba5b83afa7514e5a761f3ca5",
+            "html_url": "https://github.com/addxiaoyi/starcore/commit/d02e50df223f0616ba5b83afa7514e5a761f3ca5"
+          }
+        ],
+        "stats": {
+          "total": 8,
+          "additions": 8,
+          "deletions": 0
+        },
+        "files": [
+          {
+            "sha": "ebdda712b545fea435a5965fb8d52e5e734da467",
+            "filename": "docs/HANDOVER_2026-11-18.md",
+            "status": "modified",
+            "additions": 8,
+            "deletions": 0,
+            "changes": 8,
+            "blob_url": "https://github.com/addxiaoyi/starcore/blob/f769e62799e769a18fe51305b545869a17f80cd1/docs%2FHANDOVER_2026-11-18.md",
+            "raw_url": "https://github.com/addxiaoyi/starcore/raw/f769e62799e769a18fe51305b545869a17f80cd1/docs%2FHANDOVER_2026-11-18.md",
+            "contents_url": "https://api.github.com/repos/addxiaoyi/starcore/contents/docs%2FHANDOVER_2026-11-18.md?ref=f769e62799e769a18fe51305b545869a17f80cd1",
+            "patch": "@@ -841,6 +841,14 @@ has `productionEvidence=false`. The initial failed diagnostic report is retained\n at `target/policy-multi-instance-java25/report.json`; the successful report and\n archive are under `target/policy-multi-instance-budget-sql/` (ignored).\n \n+After making the MariaDB InnoDB requirement explicit in the live collector, a\n+final clean run at `d02e50df223f0616ba5b83afa7514e5a761f3ca5` passed again in\n+**58.343 seconds**. The replay independently verified both public snapshots as\n+`spent=400.00`, `remaining=100.00`, `totalBudget=500.00`, the same two durable SQL\n+receipts, InnoDB engine, all six paired stages, clean source identity, and normal\n+shutdown of all three Paper processes and the disposable database. Final report:\n+`target/policy-multi-instance-budget-sql-final/report.json` (ignored).\n+\n Financial boundary remains: the SQL budget receipt and treasury balance debit\n use separate transactions. A definitely failed budget save compensates its own\n debit. An attempted commit with lost acknowledgement does not issue an unsafe"
+          }
+        ]
+      }
+    },
+    "releases": {
+      "url": "https://api.github.com/repos/addxiaoyi/starcore/releases?per_page=20",
+      "data": []
+    },
+    "tags": {
+      "url": "https://api.github.com/repos/addxiaoyi/starcore/git/matching-refs/tags/",
+      "data": [
+        {
+          "ref": "refs/tags/latest",
+          "node_id": "REF_kwDOSubpqbByZWZzL3RhZ3MvbGF0ZXN0",
+          "url": "https://api.github.com/repos/addxiaoyi/starcore/git/refs/tags/latest",
+          "object": {
+            "sha": "0411fc1b497105fa08bcd04fc3f0b4d4e5726f6c",
+            "type": "commit",
+            "url": "https://api.github.com/repos/addxiaoyi/starcore/git/commits/0411fc1b497105fa08bcd04fc3f0b4d4e5726f6c"
+          }
+        }
+      ]
+    }
+  },
+  "query_limitations": [
+    {
+      "url": "https://api.github.com/repos/addxiaoyi/starcore/tags?per_page=20",
+      "error": "HTTPError: 400: GitHub Fetch URL is not an allowed public GitHub repository or search endpoint. (Response: None)",
+      "resolution": "Read matching-refs/tags/ through the same connector."
+    }
+  ],
+  "conclusion": "Main remains f769e62799e769a18fe51305b545869a17f80cd1; releases remain empty and the latest tag is unchanged. No new published dependency for the required atomic, authority-domain-bound settlement contract was identified. Other distribution channels are outside this query.",
+  "action": "Keep real settlement disabled and the production adapter gate open."
+}
