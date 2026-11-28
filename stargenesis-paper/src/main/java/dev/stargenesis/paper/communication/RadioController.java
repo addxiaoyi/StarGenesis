@@ -27,13 +27,15 @@ import java.util.concurrent.RejectedExecutionException;
 public final class RadioController implements Listener, AutoCloseable {
     private final Plugin plugin;
     private final RadioRuntime runtime;
+    private final RadioDefinitions definitions;
     private final NamespacedKey chipProtocolKey;
     private final NamespacedKey chipHashKey;
     private ScheduledTask ticker;
     private final int messagesPerTick;
 
     public RadioController(JavaPlugin plugin, int messagesPerTick) throws java.io.IOException {
-        this(plugin, new RadioRuntime(plugin.getDataFolder().toPath(), messagesPerTick, plugin.getLogger()), messagesPerTick);
+        this(plugin, new RadioRuntime(RadioProfile.open(plugin.getDataFolder().toPath(), RadioProfile.Settings.from(plugin.getConfig())),
+                messagesPerTick, plugin.getLogger()), messagesPerTick);
         try {
             plugin.getServer().getOnlinePlayers().forEach(player -> runtime.connected(player.getUniqueId()));
             plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -47,6 +49,7 @@ public final class RadioController implements Listener, AutoCloseable {
     /** Shares the actual command route with offline thread/scheduler tests; server lifecycle is registered above. */
     RadioController(Plugin plugin, RadioRuntime runtime, int messagesPerTick) {
         this.plugin = plugin; this.runtime = runtime; this.messagesPerTick = messagesPerTick;
+        definitions = runtime.profile().definitions();
         try {
             chipProtocolKey = new NamespacedKey(plugin, "knowledge_chip_protocol");
             chipHashKey = new NamespacedKey(plugin, "knowledge_chip_hash");
@@ -99,7 +102,7 @@ public final class RadioController implements Listener, AutoCloseable {
                 yield service -> { service.leave(owner); return List.of("已离开虚拟无线网络；未确认消息保留在收件箱。"); };
             }
             case "send" -> {
-                var command = RadioSendCommand.parse(args);
+                var command = RadioSendCommand.parse(args, definitions);
                 yield service -> {
                     var submission = service.send(owner, command.protocol(), command.recipient(), command.sequence(), command.payload());
                     return List.of(submission.queued() ? "消息已排入 tick=" + (service.tick() + 1) + " 可领取的虚拟信箱。"
@@ -112,7 +115,7 @@ public final class RadioController implements Listener, AutoCloseable {
                 yield service -> service.inbox(owner, limit);
             }
             case "ack" -> {
-                var command = RadioAcknowledgement.parse(args);
+                var command = RadioAcknowledgement.parse(args, definitions);
                 yield service -> List.of(service.acknowledge(owner, command) ? "消息已确认。" : "消息此前已确认。");
             }
             case "status" -> {
@@ -121,10 +124,12 @@ public final class RadioController implements Listener, AutoCloseable {
                 yield service -> List.of("虚拟无线 tick=" + service.tick() + " · participants=" + service.participantCount()
                                 + "/" + VirtualMessageBus.MAX_PARTICIPANTS + " · retained=" + service.retainedEvidenceCount()
                                 + "/" + VirtualMessageBus.MAX_RETAINED_EVIDENCE
-                                + " · archives=" + service.archiveCount() + "/" + RadioPersistence.MAX_ARCHIVES + " · messageBudget=" + budget,
-                        "协议 " + RadioProtocol.ID.value() + " · hash=" + RadioProtocol.protocol().metadata().hash().substring(0, 12),
-                        "Service protocol " + ServiceContractDefinition.PROTOCOL_ID.value() + " · hash="
-                                + ServiceContractDefinition.protocol().metadata().hash().substring(0, 12) + " · active contracts=" + service.activeContracts());
+                                + " · archives=" + service.archiveCount() + "/" + RadioPersistence.MAX_ARCHIVES + " · messageBudget=" + budget
+                                + " · profile=" + runtime.profile().name(),
+                        "协议 " + definitions.radio().metadata().id().value() + " · hash=" + definitions.radio().metadata().hash().substring(0, 12),
+                        "Service protocol " + definitions.service().metadata().id().value() + " · hash="
+                                + definitions.service().metadata().hash().substring(0, 12) + " · contract=" + definitions.contract().metadata().id().value()
+                                + "#" + definitions.contract().metadata().hash().substring(0, 12) + " · active contracts=" + service.activeContracts());
             }
             case "contract" -> {
                 requireLength(args, 2);
@@ -149,6 +154,13 @@ public final class RadioController implements Listener, AutoCloseable {
     }
     public boolean isStopped() { return runtime.isStopped(); }
 
+    public List<String> description() {
+        return List.of("Virtual radio profile | " + runtime.profile().name(),
+                "Virtual radio protocol pinned | " + definitions.radio().metadata().id().value() + " | hash=" + definitions.radio().metadata().hash(),
+                "Virtual service protocol pinned | " + definitions.service().metadata().id().value() + " | hash=" + definitions.service().metadata().hash(),
+                "Virtual service contract pinned | " + definitions.contract().metadata().id().value() + " | hash=" + definitions.contract().metadata().hash());
+    }
+
     @EventHandler public void onJoin(PlayerJoinEvent event) {
         if (runtime.isClosed()) return;
         try { runtime.connected(event.getPlayer().getUniqueId()); }
@@ -159,7 +171,7 @@ public final class RadioController implements Listener, AutoCloseable {
 
     private void chip(Player player, RadioPlayerAccess access, String[] args) {
         if (args.length > 2) throw new IllegalArgumentException("用法：/genesis radio chip [protocol ID]");
-        ProtocolSelection selection = protocol(args.length == 2 ? args[1] : RadioProtocol.ID.value());
+        ProtocolSelection selection = protocol(args.length == 2 ? args[1] : definitions.radio().metadata().id().value());
         ItemStack item = new ItemStack(Material.PAPER);
         var meta = item.getItemMeta();
         meta.displayName(Component.text("Knowledge Chip · " + selection.id().value()));
@@ -192,10 +204,12 @@ public final class RadioController implements Listener, AutoCloseable {
     }
 
     private void help(RadioPlayerAccess access) {
-        access.send(List.of("/genesis radio chip [genesis:radio|genesis:service] | join <network> <x> <y> <z> <range> | leave | status",
+        String choices = definitions.radio().metadata().id().value() + "|" + definitions.service().metadata().id().value();
+        access.send(List.of("/genesis radio chip [" + choices + "] | join <network> <x> <y> <z> <range> | leave | status",
                 "/genesis radio send <recipient UUID> <sequence> <channel> <value>",
                 "/genesis radio send contract <recipient UUID> <sequence> <contract> <offer|accept|fulfill|reject|cancel> <units>",
-                "/genesis radio inbox [limit] | ack <sender UUID> <message tick> <sequence> [genesis:radio|genesis:service] | contract <contract ID>"));
+                "/genesis radio send fields <protocol ID|contract> <recipient UUID> <sequence> [field=value ...]",
+                "/genesis radio inbox [limit] | ack <sender UUID> <message tick> <sequence> [" + choices + "] | contract <contract ID>"));
         if (access.mayManage())
             access.send(List.of("/genesis radio rotate · 仅在无待确认消息及活跃契约时归档，旧身份不可复用。"));
         access.send(List.of("虚拟无线使用 schema 校验与 tick 投递，不调用 Minecraft 聊天、世界或玩家库存。"));
@@ -204,16 +218,14 @@ public final class RadioController implements Listener, AutoCloseable {
     private int integer(String value) { return Integer.parseInt(value); }
 
     private ProtocolSelection protocol(String id) {
-        ProtocolSelection selection = protocolCatalog().get(id);
-        if (selection == null) throw new IllegalArgumentException("未知或未安装 protocol " + id);
-        return selection;
+        Protocol protocol = definitions.protocol(id);
+        return new ProtocolSelection(protocol.metadata().id(), protocol);
     }
 
     private Map<String, ProtocolSelection> protocolCatalog() {
         return Map.of(
-                RadioProtocol.ID.value(), new ProtocolSelection(RadioProtocol.ID, RadioProtocol.protocol()),
-                ServiceContractDefinition.PROTOCOL_ID.value(), new ProtocolSelection(
-                        ServiceContractDefinition.PROTOCOL_ID, ServiceContractDefinition.protocol()));
+                definitions.radio().metadata().id().value(), new ProtocolSelection(definitions.radio().metadata().id(), definitions.radio()),
+                definitions.service().metadata().id().value(), new ProtocolSelection(definitions.service().metadata().id(), definitions.service()));
     }
 
     private record ProtocolSelection(dev.stargenesis.api.design.DesignId id, Protocol protocol) { }

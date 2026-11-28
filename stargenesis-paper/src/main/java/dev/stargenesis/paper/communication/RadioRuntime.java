@@ -21,6 +21,7 @@ final class RadioRuntime implements AutoCloseable {
     private final PersistentWorker worker;
     private final PlayerCommandQueue commands;
     private final RadioService service;
+    private final RadioProfile profile;
     private final Logger logger;
     private final AtomicBoolean closed = new AtomicBoolean();
     private final AtomicBoolean failed = new AtomicBoolean();
@@ -30,11 +31,18 @@ final class RadioRuntime implements AutoCloseable {
     private boolean checkpointFailureReported;
 
     RadioRuntime(Path directory, int messagesPerTick, Logger logger) throws IOException {
+        this(RadioProfile.builtin(directory), messagesPerTick, logger);
+    }
+
+    RadioRuntime(RadioProfile profile, int messagesPerTick, Logger logger) throws IOException {
+        this.profile = profile;
+        Path directory = profile.directory();
         this.logger = logger;
         worker = PersistentWorker.commands("StarGenesis-Radio", directory.resolve("radio-runtime"), 128);
         try {
-            var persistence = new RadioPersistence(directory.resolve("radio-state.json"), RadioProtocol.protocol(),
-                    ServiceContractDefinition.protocol(), ServiceContractDefinition.contract());
+            var definitions = profile.definitions();
+            var persistence = new RadioPersistence(directory.resolve("radio-state.json"), definitions.radio(),
+                    definitions.service(), definitions.contract());
             service = new RadioService(persistence, messagesPerTick);
             commands = new PlayerCommandQueue(worker, service::disconnected, service::retainOnline);
             logger.info("P4 radio state ready | tick=" + service.tick() + " | retained=" + service.retainedEvidenceCount()
@@ -48,6 +56,8 @@ final class RadioRuntime implements AutoCloseable {
     void disconnected(UUID player) { commands.disconnected(player); }
     boolean isClosed() { return closed.get() || failed.get(); }
     boolean isStopped() { return closed.get() && worker.isStopped() && shutdownSaved; }
+
+    RadioProfile profile() { return profile; }
 
     void execute(Connection connection, Operation operation, Consumer<List<String>> response) {
         execute(connection, null, operation, response);

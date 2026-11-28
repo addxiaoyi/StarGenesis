@@ -18,6 +18,7 @@ import java.security.NoSuchAlgorithmException;
 /** Serialized simulation-only radio transactions. Candidates become visible only after an atomic save. */
 final class RadioService implements AutoCloseable {
     private final RadioPersistence persistence;
+    private final RadioDefinitions definitions;
     private State state;
     private List<RadioPersistence.ArchiveReference> archives;
     private final Map<VirtualMessageBus.MessageIdentity, String> retiredMessages = new HashMap<>();
@@ -27,6 +28,7 @@ final class RadioService implements AutoCloseable {
 
     RadioService(RadioPersistence persistence, int messagesPerTick) throws IOException {
         this.persistence = persistence;
+        definitions = persistence.definitions();
         var journal = persistence.loadJournal();
         archives = journal.references();
         long lowerTick = 0;
@@ -46,7 +48,7 @@ final class RadioService implements AutoCloseable {
         } else state = new State(new VirtualMessageBus(0, messagesPerTick), runtime(0));
     }
 
-    private static State restore(RadioPersistence.Snapshot snapshot, int messagesPerTick, long lowerTick) throws IOException {
+    private State restore(RadioPersistence.Snapshot snapshot, int messagesPerTick, long lowerTick) throws IOException {
         try {
             if (snapshot.radio().tick() < lowerTick
                     || snapshot.radio().evidence().stream().anyMatch(message -> message.tick() < lowerTick)
@@ -54,8 +56,8 @@ final class RadioService implements AutoCloseable {
                     || snapshot.contracts().events().stream().anyMatch(event -> event.tick() < lowerTick))
                 throw new IOException("Radio journal segments are not chronological");
             var bus = new VirtualMessageBus(snapshot.radio().tick(), messagesPerTick);
-            bus.restore(snapshot.radio(), pinnedProtocols());
-            var contracts = ContractRuntime.restore(ServiceContractDefinition.contract(), ServiceContractDefinition.protocol(),
+            bus.restore(snapshot.radio(), definitions.protocols());
+            var contracts = ContractRuntime.restore(definitions.contract(), definitions.service(),
                     ContractRuntime.MAX_RETAINED_CONTRACTS, snapshot.contracts());
             var evidence = Set.copyOf(snapshot.radio().evidence());
             var acknowledged = Set.copyOf(snapshot.radio().acknowledged());
@@ -73,7 +75,7 @@ final class RadioService implements AutoCloseable {
         for (var message : snapshot.radio().evidence()) {
             if (retiredMessages.containsKey(identity(message)))
                 throw new IOException("Radio journal reuses a message identity from an archived segment");
-            if (message.protocol().equals(ServiceContractDefinition.PROTOCOL_ID)
+            if (message.protocol().equals(definitions.service().metadata().id())
                     && retiredContracts.containsKey(message.payload().get("contract")))
                 throw new IOException("Radio journal references an archived contract");
         }
@@ -88,8 +90,8 @@ final class RadioService implements AutoCloseable {
         for (var contract : snapshot.contracts().states()) retiredContracts.put(contract.id(), contract);
     }
 
-    private static ContractRuntime runtime(long tick) {
-        return new ContractRuntime(ServiceContractDefinition.contract(), ServiceContractDefinition.protocol(),
+    private ContractRuntime runtime(long tick) {
+        return new ContractRuntime(definitions.contract(), definitions.service(),
                 tick, ContractRuntime.MAX_RETAINED_CONTRACTS);
     }
 
@@ -129,9 +131,9 @@ final class RadioService implements AutoCloseable {
             throw new IllegalStateException("Resolve every pending message and active contract before rotation");
         State candidate = new State(state.bus.rotated(), runtime(state.bus.tick()));
         var snapshot = new RadioPersistence.Snapshot(RadioPersistence.SNAPSHOT_VERSION,
-                RadioProtocol.ID.value(), RadioProtocol.protocol().metadata().hash(),
-                ServiceContractDefinition.PROTOCOL_ID.value(), ServiceContractDefinition.protocol().metadata().hash(),
-                ServiceContractDefinition.contract().metadata().id().value(), ServiceContractDefinition.contract().metadata().hash(),
+                definitions.radio().metadata().id().value(), definitions.radio().metadata().hash(),
+                definitions.service().metadata().id().value(), definitions.service().metadata().hash(),
+                definitions.contract().metadata().id().value(), definitions.contract().metadata().hash(),
                 state.bus.snapshot(), state.contracts.snapshot());
         rejectRetiredOverlap(snapshot);
         // The CAS in persistence also rejects a different writer between these two atomic publications.
@@ -148,6 +150,7 @@ final class RadioService implements AutoCloseable {
 
     synchronized void join(UUID player, VirtualMessageBus.Endpoint endpoint, Set<VirtualMessageBus.ProtocolKey> protocols) {
         requireOpen();
+        if (!definitions.protocols().keySet().containsAll(protocols)) throw new SecurityException("Protocol is not installed in this radio profile");
         state.bus.register(player, endpoint, protocols);
     }
 
@@ -175,6 +178,8 @@ final class RadioService implements AutoCloseable {
     synchronized VirtualMessageBus.Submission send(UUID sender, Protocol protocol, UUID recipient,
                                                  int sequence, Map<String, String> payload) throws IOException {
         requireOpen();
+        if (!protocol.equals(definitions.protocols().get(RadioDefinitions.key(protocol))))
+            throw new SecurityException("Protocol is not installed in this radio profile");
         var codec = new ProtocolMessageCodec();
         String encoded = codec.encode(protocol, sender, recipient, state.bus.tick(), sequence, payload);
         var message = codec.decode(protocol, encoded);
@@ -183,7 +188,7 @@ final class RadioService implements AutoCloseable {
             if (!retired.equals(requestHash(message))) throw new IllegalArgumentException("Archived message sequence reused with different content");
             return new VirtualMessageBus.Submission(encoded, false);
         }
-        if (message.protocol().equals(ServiceContractDefinition.PROTOCOL_ID)
+        if (message.protocol().equals(definitions.service().metadata().id())
                 && retiredContracts.containsKey(message.payload().get("contract")))
             throw new IllegalArgumentException("Archived contract identity cannot be reused");
         State candidate = state.copy();
@@ -218,8 +223,8 @@ final class RadioService implements AutoCloseable {
         boolean changed = false;
         List<String> output = new ArrayList<>();
         for (var message : messages) {
-            if (!message.protocol().equals(ServiceContractDefinition.PROTOCOL_ID)
-                    || !message.protocolHash().equals(ServiceContractDefinition.protocol().metadata().hash())) {
+            if (!message.protocol().equals(definitions.service().metadata().id())
+                    || !message.protocolHash().equals(definitions.service().metadata().hash())) {
                 output.add("from=" + message.sender() + " · protocol=" + message.protocol().value()
                         + " · tick=" + message.tick() + " · seq=" + message.sequence() + " · " + message.payload());
                 continue;
@@ -281,10 +286,6 @@ final class RadioService implements AutoCloseable {
     }
 
     private void requireOpen() { if (closed) throw new IllegalStateException("虚拟无线信箱已停止。"); }
-
-    private static Map<VirtualMessageBus.ProtocolKey, Protocol> pinnedProtocols() {
-        return Map.of(RadioProtocol.key(), RadioProtocol.protocol(), ServiceContractDefinition.key(), ServiceContractDefinition.protocol());
-    }
 
     private record State(VirtualMessageBus bus, ContractRuntime contracts) {
         State copy() { return new State(bus.copy(), contracts.copy()); }

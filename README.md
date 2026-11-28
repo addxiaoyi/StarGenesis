@@ -119,7 +119,7 @@ P3 typed-program 工作区提供35个有类型原语、个人程序保存和断�
 
 程序服务也最多打开64个工作区，每位玩家一个。断线清除未保存指令、undo、虚拟输入、seed/tick、断点和解释器执行状态；重新打开从已保存程序和空调试上下文开始。已准入同步保存先完成再关闭会话，关闭服务后拒绝新建/打开/保存，文件格式不变。
 
-P4 虚拟无线使用已哈希封存的 `genesis:radio` 与 `genesis:service` 协议。玩家分别注册虚拟网络坐标与范围后，可按 tick 向安装同哈希协议且位于覆盖范围内的玩家发送消息：
+P4 虚拟无线默认使用已哈希封存的 `genesis:radio` 与 `genesis:service` 协议。玩家分别注册虚拟网络坐标与范围后，可按 tick 向安装同哈希协议且位于覆盖范围内的玩家发送消息：
 
 ```text
 /genesis radio chip
@@ -143,7 +143,7 @@ Contract 玩家流程使用双方各自的 `genesis:service` 芯片：
 
 有效 service 消息在 `inbox` 中推进模拟 Contract 并确认投递。不符合状态或参与者方向的消息保留在信箱中。合同状态查询只允许请求方或提供方。默认 `genesis:service_contract` 模板为 schema v1、版本 `1.0.0`，超时 200 个逻辑 tick，单位上限 64。
 
-发送格式中的`contract`使用固定的`genesis:service`协议，也兼容`radio send genesis:service ...`完整ID写法；双方仍需安装对应芯片。命令与重启恢复验证见[通信生命周期测试](docs/RADIO_LIFECYCLE_TEST.md)。
+默认配置中，发送格式的`contract`使用固定的`genesis:service`协议，也兼容`radio send genesis:service ...`完整ID写法；双方仍需安装对应芯片。命令与重启恢复验证见[通信生命周期测试](docs/RADIO_LIFECYCLE_TEST.md)。
 
 `chip` 主动生成 PDC 绑定当前协议 ID/hash 的纸质知识芯片，`join` 检查玩家背包持有对应芯片。消息下一逻辑 tick 送达。`plugins/StarGenesis/radio-state.json` 以 schema v1 保存消息幂等证据、未确认投递、发送/确认事件、Contract 状态与协议/定义哈希，文件上限16 MiB。排队、确认和Contract收件先在候选状态中执行，原子保存成功后才生效；保存失败保留原内存与文件，可用相同sequence或原消息重试，失败动作不会在关服时被补写。Contract超时立即保存；普通逻辑时钟每20步检查点保存，失败时停在前一逻辑tick并重试，关服保存可重试。
 
@@ -152,6 +152,8 @@ Contract 玩家流程使用双方各自的 `genesis:service` 芯片：
 `ack` 的短格式只接受当前已安装协议中唯一匹配的已投递消息。同一发送者、tick和sequence在多个协议下出现时，命令拒绝确认并要求末尾指定 `genesis:radio` 或 `genesis:service`（也支持 `contract` 别名）；显式选择继续核对固定协议hash，不会确认另一协议的消息。合同中的确认仍表示移除投递，只有 `inbox` 会把有效契约消息应用到契约状态；详见 [通信确认规则](docs/RADIO_ACKNOWLEDGEMENT.md)。
 
 无线命令在后台进入服务前回到原玩家区域重核权限；`rotate`还要求管理权限，回应逐行复核。授权最多等待5秒、请求开始期限30秒，关闭取消当前等待；已进入服务的操作仍可能在随后撤权时提交，详见[无线命令授权](docs/RADIO_COMMAND_AUTHORIZATION.md)。
+
+管理员可显式启用公开且允许复用的签名协议/契约，使用独立命名存档，每次启动重新验签并校验原定义。玩家可用 `radio send fields <protocol ID|contract> <recipient UUID> <sequence> [field=value ...]` 发送自定义字段；当前协议、契约及配置名可用 `radio status` 查询。配置、32字段限制、重启和信任快照边界见[签名无线配置](docs/SIGNED_RADIO_PROFILES.md)。功能默认关闭，未进行实际服务器验收。
 
 空信箱会及时回收，玩家反复加入/退出不累积空记录；有待确认消息的离线信箱继续保留。消息幂等证据上限4,096，确认不会释放sequence；满额后仍可确认已有消息。新增单元测试验证10,000身份进出、完整消息容量恢复和256份契约的超时落盘，规则与样本边界见[通信容量说明](docs/RADIO_RETENTION.md)。
 

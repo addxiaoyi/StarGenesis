@@ -10,8 +10,6 @@ import dev.stargenesis.paper.blueprint.BlueprintStore;
 import dev.stargenesis.paper.program.ProgramController;
 import dev.stargenesis.paper.program.ProgramStore;
 import dev.stargenesis.paper.communication.RadioController;
-import dev.stargenesis.paper.communication.RadioProtocol;
-import dev.stargenesis.paper.communication.ServiceContractDefinition;
 import dev.stargenesis.paper.ecology.EcologyController;
 import dev.stargenesis.paper.factory.FactoryController;
 import dev.stargenesis.paper.arena.ArenaController;
@@ -108,10 +106,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
             publisherTrust = PublisherTrustController.open(this, getDataFolder().toPath());
             settlements = SettlementController.open(this, getDataFolder().toPath().resolve("settlements"), reviewSettings, executionSettings, migrationSettings);
             radio = new RadioController(this, budget.messagesPerStep());
-            getLogger().info("Virtual radio protocol pinned | " + RadioProtocol.ID.value() + " | hash="
-                    + RadioProtocol.protocol().metadata().hash());
-            getLogger().info("Virtual service contract pinned | " + ServiceContractDefinition.CONTRACT_ID.value()
-                    + " | hash=" + ServiceContractDefinition.contract().metadata().hash());
+            radio.description().forEach(getLogger()::info);
             PluginCommand command = Objects.requireNonNull(getCommand("genesis"), "Missing genesis command");
             command.setExecutor(this::execute);
             command.setTabCompleter((sender, cmd, alias, args) -> {

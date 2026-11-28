@@ -46,10 +46,12 @@ public final class RadioPersistence {
     private final String contractId;
     private final String contractHash;
     private final ObjectMapper mapper;
+    private final RadioDefinitions definitions;
     private boolean observed;
     private String expectedHash;
 
     public RadioPersistence(Path file, Protocol radioProtocol, Protocol serviceProtocol, Contract contract) throws IOException {
+        definitions = new RadioDefinitions(radioProtocol, serviceProtocol, contract);
         this.file = file.toAbsolutePath().normalize();
         temporary = this.file.resolveSibling(this.file.getFileName() + ".tmp");
         archiveDirectory = this.file.resolveSibling(this.file.getFileName() + ".archives");
@@ -80,6 +82,8 @@ public final class RadioPersistence {
     }
 
     public synchronized Optional<Snapshot> load() throws IOException { return loadJournal().active(); }
+
+    RadioDefinitions definitions() { return definitions; }
 
     synchronized LoadedJournal loadJournal() throws IOException {
         return locked(() -> {
@@ -200,6 +204,11 @@ public final class RadioPersistence {
         if (appended != null && (current.active().isEmpty() || !sameHistoryAtOrAfter(current.active().get(), appended)))
             throw new IOException("Rotation archive must preserve the current committed radio history");
         var radio = bus.snapshot();
+        if (!contracts.contract().equals(definitions.contract())) throw new IOException("Contract runtime differs from the journal definition");
+        var protocolCatalog = definitions.protocols();
+        if (radio.evidence().stream().anyMatch(message -> !protocolCatalog.containsKey(
+                new VirtualMessageBus.ProtocolKey(message.protocol(), message.protocolHash()))))
+            throw new IOException("Message protocol is outside the journal definitions");
         var contractState = contracts.snapshot();
         Snapshot snapshot = new Snapshot(SNAPSHOT_VERSION, radioProtocolId, radioProtocolHash,
                 serviceProtocolId, serviceProtocolHash, contractId, contractHash, radio, contractState);

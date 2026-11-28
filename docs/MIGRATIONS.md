@@ -36,6 +36,8 @@ P3 预算修复继续使用同一typed-program schema与内容hash。执行时�
 
 P4 radio wire message 引用已封存 Protocol ID 与 SHA-256，不引入 wire message 格式变化。PDC chip 记录 protocol ID/hash，不构成数字签名或身份授权。Paper 将 mailbox、发送/确认事件、sequence 去重、ContractRuntime 状态以及当前 Protocol/Contract ID 与 hash 写入 `radio-state.json` schemaVersion=1，文件上限16 MiB并通过原子替换更新。入队、确认、成功处理的 Contract 消息和关服时立即保存，逻辑 tick 每20步检查点保存。未知 schema、pinned hash 变化、tick 不一致或超预算时拒绝恢复，不自动丢弃或迁移数据。在线端点不落盘，重启后玩家须重新 join。当前固定 service Contract 定义变化需要后续显式迁移，不能直接替换后复用旧快照。
 
+签名无线配置不迁移上述历史。默认关闭时路径、内置hash和快照格式保持不变；显式开启后选择 `radio-profiles/<name>/`，先原子绑定schema-v1 `definitions.json`，再使用相同v1快照/v2归档机制。清单保存导入者、名称、签署方及三份完整规范设计，重启与当前重新验签的来源按规范字节比较；同名改变来源或缺失清单时拒绝恢复。自定义pin不会写入原内置目录，切换名称不重放或迁移旧请求。保留原导入和受管理信任历史以便重启，运行中信任快照不是公钥撤销租约。旧版本不读取新配置和命名目录，不能用旧版启动成功推断自定义历史已恢复；详见 `SIGNED_RADIO_PROFILES.md`。
+
 P4 稳定性续开发仍使用同一schema-v1和固定协议/契约定义。发送、ack和契约收件在隔离候选状态中执行，原子保存成功才替换当前状态；失败保留原内存、消息额度、在线端点和文件，可按原幂等键重试。收件批次的成功契约处理与ack一起提交，非法消息继续保留；失败批次不会在关服时写入。契约超时必须先成功保存，失败时两边时钟均不前移；普通时钟仍每20步检查点，失败检查点可自动重试。恢复从当前tick的发送证据重建已用预算，降低配置额度后也不会清零历史用量。
 
 ContractRuntime恢复按实际消息、处理tick和deadline重演全部事件，核对最终状态和去重证据；处理巨大空闲tick时跳过无事件区间，不逐tick循环。Paper另核对每条已应用契约消息确有相同的radio消息与ack。旧版本曾接受的矛盾状态现在明确拒绝，不静默修补。固定 `stargenesis-paper/src/test/resources/radio-v1-pending-fulfillment.json` 从 `4411675` 的已验证JAR导出，含OFFERED/ACCEPTED历史和一个待投递fulfill；新实现可按原消息继续部分及最终履约，文件格式和固定设计hash不变。

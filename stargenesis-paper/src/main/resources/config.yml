@@ -8,6 +8,19 @@ simulation:
   max-steps: 3000
   sensor-radius: 16
   messages-per-step: 64
+# Optional shared simulation definitions; startup rechecks trusted signatures and public reuse licenses.
+# Named profiles have separate immutable identities and journals. Changing a pin requires a new name.
+radio:
+  signed-profile:
+    enabled: false
+    name: ''
+    import-owner: ''
+    # Select one or both exact signed source pins from this owner's private imports.
+    # An omitted pair keeps its built-in definition. Custom Contract protocols are resolved by their pin.
+    protocol-id: ''
+    protocol-hash: ''
+    contract-id: ''
+    contract-hash: ''
 # Real settlement stays disabled until a provider is configured and audited.
 integrations:
   allow-real-settlement: false

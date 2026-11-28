@@ -33,6 +33,45 @@ class RadioCommandAuthorizationTest {
     private static final UUID ALICE = new UUID(0, 9001), BOB = new UUID(0, 9002);
     private static final Duration WAIT = Duration.ofSeconds(3);
 
+    @Test void customFieldsCommandRechecksPermissionAndUsesSelectedProtocolOnRetry() throws Exception {
+        var signed = new SignedRadioFixture(directory); var profile = signed.open("custom_commands");
+        try (var f = new Fixture(profile)) {
+            f.joinBoth();
+            String[] command = {"send", "fields", "example:telemetry", BOB.toString(), "1", "count=1", "enabled=true", "position=1,2,3", "resource=iron"};
+            f.command(command); var check = f.next(); f.onRegion(() -> f.allowed = false); f.fire(check); f.idle(); f.fire(f.next());
+            assertEquals(List.of("0"), f.query(s -> List.of(Integer.toString(s.retainedEvidenceCount())))); assertFalse(Files.exists(f.stateFile()));
+            f.onRegion(() -> f.allowed = true); f.command(command); f.fire(f.next()); f.idle(); f.fire(f.next());
+            assertEquals(signed.radio.metadata().hash(), f.store().load().orElseThrow().radio().evidence().getFirst().protocolHash());
+            assertTrue(f.messages.getLast().contains("已排入"));
+        }
+    }
+
+    @Test void actualAckCommandResolvesCustomPinAndRejectsBuiltinIdWithoutStorageChanges() throws Exception {
+        var signed = new SignedRadioFixture(directory); var profile = signed.open("custom_ack");
+        try (var f = new Fixture(profile)) {
+            f.joinBoth(); f.query(s -> { s.send(BOB, signed.radio, ALICE, 4, SignedRadioFixture.payload()); s.advance(); return List.of(); });
+            byte[] before = Files.readAllBytes(f.stateFile());
+            f.command("ack", BOB.toString(), "0", "4", "genesis:radio"); assertTrue(f.pending.isEmpty());
+            assertArrayEquals(before, Files.readAllBytes(f.stateFile()));
+            f.command("ack", BOB.toString(), "0", "4", "example:telemetry"); f.fire(f.next()); f.idle(); f.fire(f.next());
+            assertTrue(f.messages.getLast().contains("消息已确认"));
+            assertEquals(1, f.store().load().orElseThrow().radio().acknowledged().size());
+        }
+    }
+
+    @Test void actualInboxAndStatusUseTheCustomContractAndProfile() throws Exception {
+        var signed = new SignedRadioFixture(directory); var profile = signed.open("custom_contract");
+        try (var f = new Fixture(profile)) {
+            f.joinBoth(); f.query(s -> { s.send(BOB, signed.service, ALICE, 1, SignedRadioFixture.control("custom", "offer", 5)); s.advance(); return List.of(); });
+            f.command("inbox"); f.fire(f.next()); f.idle(); f.fire(f.next());
+            assertEquals(4, f.store().load().orElseThrow().contracts().states().getFirst().expiresAt());
+            f.messages.clear(); f.command("status"); f.fire(f.next()); f.idle(); f.fire(f.next());
+            assertEquals(3, f.messages.size()); assertTrue(f.messages.getFirst().contains("profile=custom_contract"));
+            assertTrue(f.messages.get(1).contains("example:telemetry")); assertTrue(f.messages.getLast().contains("example:contract#"));
+            assertTrue(f.controller.description().stream().anyMatch(line -> line.contains(signed.contract.metadata().hash())));
+        }
+    }
+
     @Test void queuedRotationCannotRunAfterManagementPermissionIsWithdrawn() throws Exception {
         try (var f = new Fixture(directory)) {
             f.seedResolvedMessage(); byte[] before = Files.readAllBytes(f.stateFile());
@@ -276,9 +315,10 @@ class RadioCommandAuthorizationTest {
         volatile String mode = "normal";
         volatile Runnable onSend = () -> { }, onPermission = () -> { };
 
-        @SuppressWarnings("unchecked") Fixture(Path root) throws Exception {
-            this.root = root; var logger = Logger.getAnonymousLogger(); logger.setLevel(Level.OFF);
-            runtime = new RadioRuntime(root, 64, logger); connection = runtime.connected(ALICE);
+        Fixture(Path root) throws Exception { this(RadioProfile.builtin(root)); }
+        @SuppressWarnings("unchecked") Fixture(RadioProfile profile) throws Exception {
+            this.root = profile.directory(); var logger = Logger.getAnonymousLogger(); logger.setLevel(Level.OFF);
+            runtime = new RadioRuntime(profile, 64, logger); connection = runtime.connected(ALICE);
             scheduler = proxy(EntityScheduler.class, (method, args) -> {
                 assertEquals("run", method); assertNotSame(regionThread.get(), Thread.currentThread());
                 if (mode.equals("null")) return null;
@@ -363,8 +403,8 @@ class RadioCommandAuthorizationTest {
             runtime.connected(BOB);
             query(s -> {
                 var endpoint = new VirtualMessageBus.Endpoint("authorization", 0, 0, 0, 16);
-                s.join(ALICE, endpoint, Set.of(RadioProtocol.key(), ServiceContractDefinition.key()));
-                s.join(BOB, endpoint, Set.of(RadioProtocol.key(), ServiceContractDefinition.key())); return List.of();
+                s.join(ALICE, endpoint, runtime.profile().definitions().protocols().keySet());
+                s.join(BOB, endpoint, runtime.profile().definitions().protocols().keySet()); return List.of();
             });
         }
         void seedResolvedMessage() throws Exception {
@@ -374,7 +414,7 @@ class RadioCommandAuthorizationTest {
             });
         }
         Path stateFile() { return root.resolve("radio-state.json"); }
-        RadioPersistence store() throws Exception { return new RadioPersistence(stateFile(), RadioProtocol.protocol(), ServiceContractDefinition.protocol(), ServiceContractDefinition.contract()); }
+        RadioPersistence store() throws Exception { return SignedRadioFixture.persistence(runtime.profile()); }
         @Override public void close() {
             try { assertTrue(runtime.close(WAIT, WAIT).complete()); }
             finally { region.shutdownNow(); try { assertTrue(region.awaitTermination(3, TimeUnit.SECONDS)); } catch (InterruptedException failure) { Thread.currentThread().interrupt(); throw new AssertionError(failure); } }
