@@ -625,6 +625,70 @@ class SettlementDiagnosticsRuntimeTest {
         }
     }
 
+    @Test void migrationDetailReadsInWorkerAndReturnsThroughPlayerScheduler() throws Exception {
+        try (var f = new Fixture(directory, 4, Duration.ofSeconds(10), System::nanoTime, false)) {
+            var audit = migrate(f.store, "fixture:migration");
+            byte[] original = f.bytes();
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            f.onRead = () -> { entered.countDown(); uninterruptible(release); };
+            try {
+                f.playerCommand(new String[]{"migration", ID.toString()});
+                await(entered);
+                f.onRegion(() -> assertTrue(f.messages.isEmpty()));
+                assertEquals(1, f.reads.get());
+            } finally { release.countDown(); }
+            until(() -> f.messages.size() == 9);
+            assertTrue(f.messages.contains("sourceSha256=" + audit.source().sha256()));
+            assertEquals(2, f.callbacks.size());
+            assertTrue(f.callbacks.stream().allMatch(call -> call.player));
+            assertArrayEquals(original, f.bytes());
+        }
+    }
+
+    @Test void migrationPollingUsesItsOwnQueryAndRechecksPermissionBeforeCollection() throws Exception {
+        try (var f = new Fixture(directory, 4, Duration.ofSeconds(10), System::nanoTime, false)) {
+            var audit = migrate(f.store, "fixture:migration");
+            var migration = new String[]{"migration", ID.toString()};
+            f.globalCommand(f.remote, migration); f.idle();
+            f.messages.clear();
+            f.globalCommand(f.remote, INSPECT); f.idle();
+            assertEquals(List.of("查询处理中，请稍后重试同一命令获取结果。"), f.messages);
+            f.messages.clear();
+            f.allowed = false;
+            f.globalCommand(f.remote, migration);
+            assertEquals(1, f.messages.size());
+            assertTrue(f.messages.getFirst().contains("permission denied"));
+            f.allowed = true; f.messages.clear();
+            f.globalCommand(f.otherRemote, migration);
+            assertTrue(f.messages.contains("sourceSha256=" + audit.source().sha256()));
+            assertEquals(9, f.messages.size());
+            assertEquals(2, f.reads.get());
+            f.messages.clear();
+            f.globalCommand(f.otherRemote, INSPECT);
+            assertTrue(f.messages.stream().anyMatch(line -> line.startsWith("requestHash=")));
+            assertFalse(f.messages.stream().anyMatch(line -> line.startsWith("sourceSha256=")));
+            assertEquals(2, f.reads.get());
+        }
+    }
+
+    @Test void migrationResponseDoesNotDiscloseEvidenceAfterPermissionOrSessionLoss() throws Exception {
+        for (boolean replacement : List.of(false, true)) {
+            try (var f = new Fixture(directory.resolve(Boolean.toString(replacement)), 4, Duration.ofSeconds(10), System::nanoTime, false)) {
+                migrate(f.store, "fixture:migration");
+                f.manual = true;
+                f.playerCommand(new String[]{"migration", ID.toString()});
+                f.fire(f.next());
+                var response = f.next();
+                if (replacement) f.onRegion(() -> f.player = f.newPlayer());
+                else f.onSend = () -> f.allowed = false;
+                f.fire(response); f.fire(response);
+                assertEquals(replacement ? 0 : 1, f.messages.size());
+                assertFalse(f.messages.stream().anyMatch(line -> line.contains("fixture:migration")));
+            }
+        }
+    }
+
     private static String[] inspection(int index) { return new String[]{"inspect", new UUID(0, 1000 + index).toString()}; }
     private static SettlementDiagnosticsController.Query query(int index) {
         return new SettlementDiagnosticsController.Query("inspect", new UUID(0, 1000 + index), null, 1);
@@ -676,8 +740,11 @@ class SettlementDiagnosticsRuntimeTest {
 
         private Fixture(Path directory) throws IOException { this(directory, 4); }
         private Fixture(Path directory, int capacity) throws IOException { this(directory, capacity, Duration.ofSeconds(10), System::nanoTime); }
-        @SuppressWarnings("unchecked")
         private Fixture(Path directory, int capacity, Duration lifetime, LongSupplier time) throws IOException {
+            this(directory, capacity, lifetime, time, true);
+        }
+        @SuppressWarnings("unchecked")
+        private Fixture(Path directory, int capacity, Duration lifetime, LongSupplier time, boolean bound) throws IOException {
             this.directory = directory;
             entityScheduler = proxy(EntityScheduler.class, (method, args) -> {
                 assertEquals("run", method);
@@ -705,7 +772,7 @@ class SettlementDiagnosticsRuntimeTest {
                 default -> throw new AssertionError(method);
             });
             store = new FileSettlementSagaRepository(directory);
-            seed(store, true, 1);
+            seed(store, bound, 1);
             worker = PersistentWorker.commands("test-diagnostic-worker", directory.resolve(".diagnostics"), capacity);
             runtime = new SettlementDiagnosticsRuntime(plugin, worker, capacity, lifetime, time);
             controller = new SettlementDiagnosticsController(id -> {

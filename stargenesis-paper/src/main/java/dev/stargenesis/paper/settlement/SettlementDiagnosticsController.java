@@ -20,7 +20,7 @@ import java.util.function.Function;
 public final class SettlementDiagnosticsController implements AutoCloseable {
     public static final String PERMISSION = "stargenesis.settlement.inspect";
     private static final int PAGE_SIZE = 4;
-    private static final String USAGE = "/genesis settlement status | inspect <saga-uuid> | reviews <saga-uuid> [1-4] | review <saga-uuid> <review-uuid>";
+    private static final String USAGE = "/genesis settlement status | inspect <saga-uuid> | reviews <saga-uuid> [1-4] | review <saga-uuid> <review-uuid> | migration <saga-uuid>";
     private final Function<UUID, Optional<FileSettlementSagaRepository.Inspection>> inspect;
     private final SettlementDiagnosticsRuntime runtime;
 
@@ -49,10 +49,11 @@ public final class SettlementDiagnosticsController implements AutoCloseable {
         }
         String action = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
         if (action.equals("status") && args.length == 1) {
-            sender.sendMessage("结算执行入口已关闭；可查看已保存的结算和审核记录。");
+            sender.sendMessage("结算执行入口已关闭；可查看已保存的结算、审核和绑定迁移记录。");
             return true;
         }
         if (!(action.equals("inspect") && args.length == 2)
+                && !(action.equals("migration") && args.length == 2)
                 && !(action.equals("reviews") && (args.length == 2 || args.length == 3))
                 && !(action.equals("review") && args.length == 3)) {
             sender.sendMessage(USAGE);
@@ -90,6 +91,7 @@ public final class SettlementDiagnosticsController implements AutoCloseable {
                     case "inspect" -> summary(snapshot);
                     case "reviews" -> reviews(snapshot, query.page());
                     case "review" -> review(snapshot, query.reviewId());
+                    case "migration" -> migration(snapshot);
                     default -> throw new IllegalStateException("Unknown diagnostic action");
                 };
             }
@@ -103,7 +105,7 @@ public final class SettlementDiagnosticsController implements AutoCloseable {
         if (!authorized(sender)) return List.of();
         if (args.length == 1) {
             String prefix = args[0].toLowerCase(Locale.ROOT);
-            return List.of("status", "inspect", "reviews", "review").stream().filter(value -> value.startsWith(prefix)).toList();
+            return List.of("status", "inspect", "reviews", "review", "migration").stream().filter(value -> value.startsWith(prefix)).toList();
         }
         if (args.length == 3 && args[0].equalsIgnoreCase("reviews")) {
             try { uuid(args[1]); }
@@ -154,7 +156,28 @@ public final class SettlementDiagnosticsController implements AutoCloseable {
             messages.add("creditsAuthority=" + binding.credits().assetAuthorityId() + " history=" + binding.credits().idempotencyHistoryId());
             messages.add("itemAuthority=" + binding.item().assetAuthorityId() + " history=" + binding.item().idempotencyHistoryId());
         }
+        snapshot.bindingMigration().ifPresent(migration -> messages.add("migration=" + migration.request().migrationId()
+                + " sourceFormat=v" + migration.source().schemaVersion() + " sourceRevision=" + migration.source().saga().revision()));
         return List.copyOf(messages);
+    }
+
+    private static List<String> migration(FileSettlementSagaRepository.Inspection snapshot) {
+        if (snapshot.bindingMigration().isEmpty()) return List.of(header(snapshot),
+                "该结算没有已保存的绑定迁移记录；绑定=" + (snapshot.authorityBinding().isEmpty() ? "UNBOUND_LEGACY" : "RECORDED") + "。");
+        var audit = snapshot.bindingMigration().orElseThrow();
+        var source = audit.source();
+        var request = audit.request();
+        var binding = request.authorityBinding();
+        return List.of(header(snapshot),
+                "migration=" + request.migrationId() + " reviewer=" + request.reviewer() + " tick=" + audit.logicalTick(),
+                "case=" + text(request.caseReference()),
+                "sourceFormat=v" + source.schemaVersion() + " state=" + source.saga().state()
+                        + " revision=" + source.saga().revision() + " reviews=" + source.reviews().size(),
+                "sourceSha256=" + source.sha256(),
+                "policy=" + text(audit.authorization().policyId()) + " evidence=" + text(audit.authorization().evidenceId()),
+                "creditsAuthority=" + binding.credits().assetAuthorityId() + " history=" + binding.credits().idempotencyHistoryId(),
+                "itemAuthority=" + binding.item().assetAuthorityId() + " history=" + binding.item().idempotencyHistoryId(),
+                "迁移审计仅记录旧档绑定；未查询外部资产，未重新验证当前迁移授权策略。");
     }
 
     private static List<String> reviews(FileSettlementSagaRepository.Inspection snapshot, int page) {

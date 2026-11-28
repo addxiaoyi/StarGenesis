@@ -139,5 +139,56 @@ class SettlementInspectionTest {
         assertEquals("not a directory", Files.readString(root));
     }
 
+    @Test void migratedInspectionRetainsOriginalAuditAlongsideCurrentReviews() throws Exception {
+        var store = new FileSettlementSagaRepository(directory);
+        seed(store, false, 2);
+        var migration = migrate(store, "fixture:migration");
+        byte[] before = Files.readAllBytes(file());
+        var value = new FileSettlementSagaRepository(directory).inspect(ID).orElseThrow();
+        assertEquals(migration, value.bindingMigration().orElseThrow());
+        assertEquals(migration.source().saga(), value.saga());
+        assertEquals(migration.source().reviews(), value.reviews());
+        assertEquals(BINDING, value.authorityBinding().orElseThrow());
+        assertThrows(UnsupportedOperationException.class, () -> value.bindingMigration().orElseThrow().source().reviews().clear());
+        assertArrayEquals(before, Files.readAllBytes(file()));
+    }
+
+    @Test void concurrentMigrationCannotMixLegacySnapshotWithNewBindingOrAudit() throws Exception {
+        var writer = new FileSettlementSagaRepository(directory);
+        seed(writer, false, 1);
+        var replace = new AtomicBoolean(true);
+        var reads = new AtomicInteger();
+        var reader = new FileSettlementSagaRepository(directory, file -> {
+            byte[] captured = FileSettlementSagaRepository.readSnapshot(file);
+            reads.incrementAndGet();
+            if (replace.getAndSet(false)) migrate(writer, "fixture:migration");
+            return captured;
+        });
+        var old = reader.inspect(ID).orElseThrow();
+        assertEquals(1, reads.get());
+        assertTrue(old.authorityBinding().isEmpty());
+        assertTrue(old.bindingMigration().isEmpty());
+        var current = reader.inspect(ID).orElseThrow();
+        assertEquals(2, reads.get());
+        assertEquals(BINDING, current.authorityBinding().orElseThrow());
+        assertEquals(old.saga(), current.bindingMigration().orElseThrow().source().saga());
+        assertEquals(old.reviews(), current.bindingMigration().orElseThrow().source().reviews());
+        assertTrue(old.bindingMigration().isEmpty());
+    }
+
+    @Test void fabricatedInspectionCannotAttachAnAuditToAnotherBindingOrMissingHistory() throws Exception {
+        var store = new FileSettlementSagaRepository(directory);
+        seed(store, false, 1);
+        var migration = migrate(store, "fixture:migration");
+        var value = store.inspect(ID).orElseThrow();
+        assertThrows(IllegalArgumentException.class, () -> new FileSettlementSagaRepository.Inspection(value.saga(), value.reviews(),
+                java.util.Optional.empty(), value.bindingMigration()));
+        assertThrows(IllegalArgumentException.class, () -> new FileSettlementSagaRepository.Inspection(value.saga(), List.of(),
+                value.authorityBinding(), java.util.Optional.of(migration)));
+        assertThrows(IllegalArgumentException.class, () -> new FileSettlementSagaRepository.Inspection(initial(), value.reviews(),
+                value.authorityBinding(), value.bindingMigration()));
+        assertTrue(new FileSettlementSagaRepository.Inspection(initial(), List.of(), java.util.Optional.empty()).bindingMigration().isEmpty());
+    }
+
     private Path file() { return directory.resolve(ID + ".settlement.json"); }
 }

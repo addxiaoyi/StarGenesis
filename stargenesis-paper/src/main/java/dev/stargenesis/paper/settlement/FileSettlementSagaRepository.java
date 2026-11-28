@@ -98,17 +98,26 @@ public final class FileSettlementSagaRepository implements SettlementSagaReposit
     /** One validated atomic envelope; does not acquire/create a saga lock or contact an asset provider. */
     public Optional<Inspection> inspect(UUID sagaId) {
         return loadStored(sagaId).map(stored -> new Inspection(stored.saga(), stored.reviews(),
-                Optional.ofNullable(stored.authorityBinding())));
+                Optional.ofNullable(stored.authorityBinding()), Optional.ofNullable(stored.migration())));
     }
 
     public record Inspection(SettlementSaga saga, List<SettlementReview> reviews,
-                             Optional<SettlementAuthorityBinding> authorityBinding) {
+                             Optional<SettlementAuthorityBinding> authorityBinding,
+                             Optional<SettlementBindingMigration> bindingMigration) {
+        public Inspection(SettlementSaga saga, List<SettlementReview> reviews,
+                          Optional<SettlementAuthorityBinding> authorityBinding) {
+            this(saga, reviews, authorityBinding, Optional.empty());
+        }
+
         public Inspection {
             Objects.requireNonNull(saga, "saga");
             reviews = List.copyOf(reviews);
             Objects.requireNonNull(authorityBinding, "authorityBinding");
+            Objects.requireNonNull(bindingMigration, "bindingMigration");
             if (reviews.size() > SettlementReview.MAX_REVIEWS)
                 throw new IllegalArgumentException("Settlement review history budget exhausted");
+            if (bindingMigration.isPresent())
+                new StoredState(saga, reviews, authorityBinding.orElse(null), bindingMigration.orElseThrow());
         }
     }
 

@@ -272,6 +272,8 @@ P9 settlement saga 已定义显式授权 permit、credits/item 双腿、稳定�
 
 管理员可用 `/genesis settlement inspect <saga-uuid>` 查看已保存的结算快照，`reviews <saga-uuid> [page]`分页查看审核历史，`review <saga-uuid> <review-uuid>`查看单条证据。权限为`stargenesis.settlement.inspect`（默认OP）；数据来自`plugins/StarGenesis/settlements`，后台读取，不查询或变更外部资产。玩家/本地控制台稍后接收结果；RCON及其他调用者再次执行同一命令领取结果。最多32项在途查询，10秒过期，每行返回前重新检查权限。旧档缺少原始绑定时明确显示`UNBOUND_LEGACY`，不会采用当前provider补认。命令与测试范围见[结算诊断合同](docs/SETTLEMENT_PROVIDER_CONTRACT.md#已保存记录的诊断命令)。
 
+管理员还可用 `/genesis settlement migration <saga-uuid>` 查看已保存的旧档绑定迁移审计，包括原文件哈希、迁移前状态、审核员及授权证据；`inspect`会显示已有迁移编号。此命令复用只读诊断权限、后台worker和逐行权限检查，查询结果不重验当前迁移策略，也不会执行迁移。
+
 复核协议持续核验原审核授权，撤权或证据替换时保留原状态与历史。Paper玩家权限策略检查身份、会话和区域线程，`stargenesis.settlement.review`默认false。后台复核服务已接插件启停和默认关闭的`reconcile`命令，显式选择提供方后只查询三项外部历史、保存复核记录，不能执行扣款、交付或退款。请求/结果受32项总量和每玩家8项限制；结果绑定原连接，玩家用`reconcile-result`领取，重复领取不重复操作。`reconcile-cancel`请求取消且保留真实提交结果；30秒开始期限覆盖排队/锁等待，取消任务实际离开队列前仍占额度。配置、完整参数、历史重试和provider注册失效规则见[复核命令](docs/SETTLEMENT_REVIEW_COMMANDS.md)。真实provider与实际故障验收仍待完成，查看诊断不会取得审核权，真实资产执行保持关闭。
 
 P10 signed design import 使用 Ed25519 envelope。管理员先把 publisher 的 X.509 PEM 公钥暂存到 `publisher-inbox`，再用 OP 命令显式加入信任列表；签名包放入固定 inbox，玩家导入到自己的私有目录：

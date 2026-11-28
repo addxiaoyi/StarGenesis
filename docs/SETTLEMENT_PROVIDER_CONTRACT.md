@@ -115,13 +115,14 @@ Paper已提供`PlayerSettlementReviewAuthorizer`作为玩家权限策略组件�
 | 命令 | 输出 |
 |---|---|
 | `status` | 当前执行入口关闭，可查看持久记录 |
-| `inspect <saga-uuid>` | 同一快照的状态、revision、交易双方、数量、request hash、审核数量和原始资产/历史绑定 |
+| `inspect <saga-uuid>` | 同一快照的状态、revision、交易双方、数量、request hash、审核数量、原始资产/历史绑定及已有迁移编号 |
 | `reviews <saga-uuid> [1-4]` | 每页4条审核，最多16条，显示审核人、前后revision、结果与case reference |
 | `review <saga-uuid> <review-uuid>` | 指定审核的授权证据、provider声明、已知操作和三阶段历史观察结果 |
+| `migration <saga-uuid>` | 已保存的绑定迁移编号、审核员、时间、case、原文件哈希、原格式/状态/revision/审核数量、迁移授权证据及绑定 |
 
-记录来自`plugins/StarGenesis/settlements/<完整UUID>.settlement.json`。仓库在插件初始化时创建目录；查询不存在的UUID不会创建交易、saga锁或临时文件。`FileSettlementSagaRepository.inspect`只打开一次有界文件，把已有完整性检查通过的状态、审核和绑定一起返回。合作写入者以原子替换发布时，诊断返回读取到的整份旧或新记录，不混合三个单独getter的版本；它不等待操作锁，也不证明在途资产操作已完成。根目录被移除或替换为非目录、记录超64 KiB、身份/历史/JSON校验失败时报告不可读，不输出半份结果。
+记录来自`plugins/StarGenesis/settlements/<完整UUID>.settlement.json`。仓库在插件初始化时创建目录；查询不存在的UUID不会创建交易、saga锁或临时文件。`FileSettlementSagaRepository.inspect`只打开一次有界文件，把已有完整性检查通过的状态、审核、绑定和可选迁移审计一起返回。合作写入者以原子替换发布时，诊断返回读取到的整份旧或新记录，不混合不同读取的版本；它不等待操作锁，也不证明在途资产操作已完成。根目录被移除或替换为非目录、记录超64 KiB、身份/历史/JSON校验失败时报告不可读，不输出半份结果。
 
-schema-v1/v2没有原始绑定，显示`UNBOUND_LEGACY`并保持原字节；v3显示`RECORDED`，表示已记录声明，不代表当前provider已认证或可恢复。所有结果注明是持久快照、未查询外部资产。命令没有begin、advance、reconcile、退款、迁移或绑定写入路径；查看审核记录不授予审核权限，真实交易启用条件保持原合同。
+schema-v1/v2没有原始绑定，显示`UNBOUND_LEGACY`并保持原字节；v3/v4显示`RECORDED`，表示已记录声明，不代表当前provider已认证或可恢复。v4的`inspect`另列迁移编号与原格式/revision；`migration`最多9行，区分“交易不存在”“记录没有迁移审计”与“已有迁移审计”，不重验当前迁移策略或重新签发授权，不输出原交易permit证据。所有结果注明是持久快照、未查询外部资产。这些只读诊断命令没有交易执行、复核提交或迁移写入路径；查看记录不授予审核或迁移权限，真实交易启用条件保持原合同。
 
 诊断控制器现通过`SettlementDiagnosticsRuntime`后台读取和格式化，插件启动时建立专用串行worker并持有`settlements/.diagnostics/.worker.lock`，关闭时显式停止。独立子目录lease不占用未来复核worker的目录lease；诊断只观察原子发布的整份快照，不持有saga排他锁。最多32项请求/结果槽，额度包含排队、正在读取、待回复及待领取结果；满额立即提示繁忙，不扩展队列。同一玩家UUID、本地控制台和全部轮询sender分别最多占8项，玩家重连及RCON更换sender不能重置额度，检查与占槽使用同一临界区。所有无专属调度器的sender共享轮询额度；该限制不声称识别各RCON操作者，也不保证严格公平调度。
 

@@ -42,4 +42,12 @@ final class SettlementDiagnosticFixtures {
                 "fixture-provider-evidence", 200 + index, before, SettlementReview.previouslyApplied(before, history),
                 Map.of(PAYMENT, UNKNOWN, DELIVERY, UNKNOWN, COMPENSATION, UNKNOWN), after);
     }
+
+    static SettlementBindingMigration migrate(FileSettlementSagaRepository store, String display) {
+        var source = store.bindingMigrationSource(ID).orElseThrow();
+        var request = new SettlementBindingMigrationRequest(new UUID(2, 0), ID, REVIEWER, source.saga().revision(),
+                source.sha256(), BINDING, display);
+        return new SettlementBindingMigrationCoordinator((observed, input, tick) ->
+                new SettlementBindingMigrationAuthorizer.Authorization(display, display), store).migrate(request, 300);
+    }
 }

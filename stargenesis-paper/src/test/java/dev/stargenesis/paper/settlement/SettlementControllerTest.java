@@ -61,10 +61,15 @@ class SettlementControllerTest {
              var commands = SettlementController.open(f.plugin, directory, new SettlementReviewController.Settings(false, ""))) {
             byte[] original = f.bytes();
             f.inspectAllowed = true; f.allowed = false;
-            assertEquals(List.of("status", "inspect", "reviews", "review"),
+            assertEquals(List.of("status", "inspect", "reviews", "review", "migration"),
                     f.onRegion(() -> commands.complete(f.player, new String[]{""})));
             f.onRegion(() -> commands.handle(f.player, new String[]{"status"}));
             assertTrue(f.messages.getLast().contains("执行入口已关闭"));
+            f.onRegion(() -> commands.handle(f.player, new String[]{"migration", ID.toString()}));
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (f.messages.size() < 3 && System.nanoTime() < deadline) Thread.sleep(2);
+            assertEquals(3, f.messages.size());
+            assertTrue(f.messages.getLast().contains("没有已保存的绑定迁移记录"));
             int size = f.messages.size();
             f.onRegion(() -> commands.handle(f.player, f.request(UUID.randomUUID(), "1", "200", "denied")));
             assertEquals(size, f.messages.size());
