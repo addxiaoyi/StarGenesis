@@ -1,0 +1,156 @@
+{
+  "phase": "P5 ecology menu storage and migration consistency",
+  "date": "2026-11-28",
+  "base_commit": "f29538f",
+  "source_files": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/EcosystemMenu.java",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/EcologyRecipeMenu.java"
+  ],
+  "changes": [
+    "Stop reading fallback fields once the highest-priority present checkpoint has been found. Reopened current canonical state is validated without replacement; migrated bytes are saved before the menu opens.",
+    "Genome controls compare encoded before/after candidates, skipping persistence for a clamped value. Actual changes publish the candidate session only after saving.",
+    "Recipe Return catches storage/read failures, sends feedback and preserves the current draft view for retry. Recipe add/remove use the existing uncertain-commit-aware player-state feedback helper."
+  ],
+  "preserved_contracts": [
+    "Original schema and state hashes, owner/configuration validation, current-first fallback priority, first-access PDC migration.",
+    "Historical v1/v2/v3 and missing reaction-catalog migration must durably save before opening. Retained older fields are unchanged, damaged current state never falls back.",
+    "Real gene edits, explicit reset, ecology steps and recipe mutations still require persistence; existing uncertain-commit pause remains active.",
+    "New ecosystem starts with finite biomass; migrated legacy catalog has zero inventory and preserves population, spatial state, matter and energy."
+  ],
+  "artifacts": {
+    "java21": "c2eff3a355da0bf77a317ed445f02202c9ca62a63251513efb7964081fb7a4e1",
+    "java25": "8582edd1bf86f92a9c9a803ea9eaa87eaa9c8376fe190c30f7a00425a5af7d15"
+  },
+  "baseline_artifacts": {
+    "java21": "603480724bb5c26f7b0b9f23eb363f03b7c8cc7e273cf4ad884ac0d64a55273b",
+    "java25": "07bec93c64aaed5c03da09a5825f6710920b9936b92e9d5e2779285f5580470b"
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/EcologyRecipeMenu$RecipeHolder.class",
+        "dev/stargenesis/paper/EcologyRecipeMenu.class",
+        "dev/stargenesis/paper/EcosystemMenu$EcosystemHolder.class",
+        "dev/stargenesis/paper/EcosystemMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/EcologyRecipeMenu$RecipeHolder.class": true,
+        "dev/stargenesis/paper/EcosystemMenu$EcosystemHolder.class": true
+      }
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/EcologyRecipeMenu$RecipeHolder.class",
+        "dev/stargenesis/paper/EcologyRecipeMenu.class",
+        "dev/stargenesis/paper/EcosystemMenu$EcosystemHolder.class",
+        "dev/stargenesis/paper/EcosystemMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/EcologyRecipeMenu$RecipeHolder.class": true,
+        "dev/stargenesis/paper/EcosystemMenu$EcosystemHolder.class": true
+      }
+    }
+  },
+  "baseline_observation": {
+    "platform": "Java 21 Paper",
+    "product_failing_checks": 12,
+    "script_label_typo": "The exact first baseline script is retained as baseline-script.mjs. It incorrectly searched for the gene caption 代谢 2 instead of the actual 代谢成本 2; this caused one false failing check even though the recorded gene retry state is correct. The final script corrects only that text assertion. The independent audit checks the saved maintenance gene equals 2 in old and new records. Twelve other baseline failures identify the real reopen/no-op/return defects.",
+    "failures": "Opening current state and returning from the recipe menu rewrite identical bytes and fail with denied writes. Read-denied Return escapes into the event handler without player feedback. Clamped genes still save identical bytes.",
+    "terminal_lifecycle": "Baseline completed all 39 checks, then failed aggregate assertion; owned SIGKILL/restart and normal exit complete."
+  },
+  "validation": {
+    "junit_each_jdk": {
+      "tests": 1252,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 124
+    },
+    "new_java_tests": 0,
+    "python_tests": 32,
+    "module_boundaries": "passed",
+    "script_syntax": "passed",
+    "runtime_each_server": {
+      "java": 21,
+      "platforms": [
+        "Paper",
+        "Folia"
+      ],
+      "checks": 39,
+      "clients": 2,
+      "operators": 0,
+      "no_op_observations": 11,
+      "mutation_write_failures": 5,
+      "recipe_return_read_failure": 1,
+      "explicit_reset_write_failure": 1,
+      "migration_write_failures": 4,
+      "real_migration_formats": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "owned_sigkill": 1,
+      "normal_exit": 1,
+      "script": "scripts/ecology_menu_storage_smoke.mjs",
+      "fixture_scope": "Initial ecology, ordinary edits, recipes and steps use player menus. Historical v1/v2/v3 and empty-catalog v4 inputs are explicitly prepared valid initial records with independent hashes; migration populates zero-inventory catalogs. Manual malformed older fields and current magic corruption exercise priority and refusal, and are not real machine failures."
+    },
+    "independent_audit": {
+      "passed": true,
+      "payload_files": 156,
+      "junit_each_jdk": 1252,
+      "python_tests": 32,
+      "runtime_checks_per_server": 39,
+      "baseline_product_failures": 12,
+      "baseline_label_typo": 1,
+      "decoded_player_records": 84,
+      "rehashed_current_checkpoints": 69,
+      "rehashed_legacy_checkpoints": 24,
+      "intentionally_invalid_inner_fields": 24,
+      "identical_record_triplets": 28,
+      "observed_no_op_actions_per_server": 11,
+      "recorded_processes_exited": 14,
+      "limitations": "Shared host offline clients and prepared historical records; confirms decoding, migration, persistence and invariants. No human, physical power loss, simulation replay or latency benchmark."
+    },
+    "process_lifecycle": {
+      "observed_utc": "2026-11-28T13:50:50.701963+00:00",
+      "pids": [
+        573927,
+        573961,
+        577519,
+        579289,
+        582319,
+        582320,
+        582321,
+        583744,
+        584921,
+        584929,
+        585932,
+        586688,
+        586696,
+        587771
+      ],
+      "live_recorded_pids": [],
+      "all_exited": true
+    }
+  },
+  "performance": "Unchanged bytes, inode, mtime and ctime prove removal of needless record replacement. Current-key load skips three redundant fallback reads by construction. No new latency, allocation, fsync-count or whole-server throughput measurement.",
+  "evidence": {
+    "directory": "docs/evidence/p5/ecology-menu-storage-20261128",
+    "inventory": "inventory.json",
+    "payload": "payload.tar.gz",
+    "audit_command": "python3 -B docs/evidence/p5/ecology-menu-storage-20261128/audit_evidence.py docs/evidence/p5/ecology-menu-storage-20261128",
+    "portable_audit_from_root_directory": "passed"
+  },
+  "limitations": [
+    "Shared Linux host and offline clients, no humans or dedicated target hardware.",
+    "Prepared historical data and controlled file permissions; owned JVM SIGKILL does not prove physical power-loss behavior.",
+    "Independent audit rehashes and checks expected mutations/conservation, but does not rerun simulation transitions.",
+    "No Node signature/mTLS, proxy/cluster, endurance or latency benchmark in this batch. Prior artifact results do not transfer.",
+    "Real settlement disabled; no push, tag, deployment or publication. External acceptance and P9 production API remain open; full goal incomplete."
+  ]
+}

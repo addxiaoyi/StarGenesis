@@ -23,6 +23,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -100,11 +101,15 @@ final class EcosystemMenu implements Listener {
             if (event.getClick() != ClickType.LEFT && event.getClick() != ClickType.RIGHT) return;
             EcologySession committed = holder.session;
             try {
-                holder.session = EcologySession.resume(holder.playerId, committed.encodeCheckpoint(holder.playerId));
+                byte[] before = committed.encodeCheckpoint(holder.playerId);
+                EcologySession candidate = EcologySession.resume(holder.playerId, before);
                 int direction = event.getClick() == ClickType.RIGHT ? -1 : 1;
-                holder.session.editGenome(holder.playerId, holder.selectedOrganismId,
+                candidate.editGenome(holder.playerId, holder.selectedOrganismId,
                         slot - FIRST_GENE_SLOT, direction);
-                persist(player, holder);
+                byte[] updated = candidate.encodeCheckpoint(holder.playerId);
+                if (Arrays.equals(before, updated)) return;
+                stateStore.set(player, checkpointKey, updated);
+                holder.session = candidate;
                 inventory.setContents(render(holder));
             } catch (IllegalArgumentException | IllegalStateException failure) {
                 holder.session = committed;
@@ -137,19 +142,20 @@ final class EcosystemMenu implements Listener {
 
     private EcologySession load(Player player, boolean reset) {
         byte[] stored = stateStore.get(player, checkpointKey);
-        byte[] versionThree = stateStore.get(player, versionThreeCheckpointKey);
-        byte[] versionTwo = stateStore.get(player, versionTwoCheckpointKey);
-        byte[] legacy = stateStore.get(player, legacyCheckpointKey);
-        if (reset || stored == null && versionThree == null && versionTwo == null && legacy == null) {
+        byte[] checkpoint = stored;
+        if (!reset && checkpoint == null) checkpoint = stateStore.get(player, versionThreeCheckpointKey);
+        if (!reset && checkpoint == null) checkpoint = stateStore.get(player, versionTwoCheckpointKey);
+        if (!reset && checkpoint == null) checkpoint = stateStore.get(player, legacyCheckpointKey);
+        if (reset || checkpoint == null) {
             EcologySession created = EcologySession.start(player.getUniqueId());
             persist(player, created);
             return created;
         }
         try {
-            byte[] checkpoint = stored != null ? stored : versionThree != null ? versionThree
-                    : versionTwo != null ? versionTwo : legacy;
             EcologySession resumed = EcologySession.resume(player.getUniqueId(), checkpoint);
-            persist(player, resumed);
+            byte[] canonical = resumed.encodeCheckpoint(player.getUniqueId());
+            // Old keys, wire formats and missing catalogs still require a durable migration.
+            if (!Arrays.equals(stored, canonical)) stateStore.set(player, checkpointKey, canonical);
             return resumed;
         } catch (IllegalArgumentException failure) {
             player.sendMessage(Component.text("生态实验存档无效。使用 /genesis ecosystem reset 创建新生态。"));

@@ -79,7 +79,11 @@ final class EcologyRecipeMenu implements Listener {
         EcologySettings settings = holder.session.settings(holder.playerId);
         List<MatterSpecies> species = settings.reactionSpecies();
         if (slot == RETURN_SLOT) {
-            ecosystemMenu.open(player, false);
+            try {
+                ecosystemMenu.open(player, false);
+            } catch (IllegalArgumentException | IllegalStateException failure) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法返回生态实验室：", failure)));
+            }
             return;
         }
         if (slot >= INPUT_FIRST_SLOT && slot < INPUT_FIRST_SLOT + MAX_TERMS) {
@@ -140,7 +144,7 @@ final class EcologyRecipeMenu implements Listener {
             holder.selectedReactionIndex = holder.session.settings(holder.playerId).matterReactions().size() - 1;
         } catch (IllegalArgumentException | IllegalStateException failure) {
             holder.session = committed;
-            player.sendMessage(Component.text("配方未保存：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("配方未保存：", failure)));
         }
     }
 
@@ -159,7 +163,7 @@ final class EcologyRecipeMenu implements Listener {
             player.sendMessage(Component.text("已删除配方 " + selected.id().value()));
         } catch (IllegalArgumentException | IllegalStateException failure) {
             holder.session = committed;
-            player.sendMessage(Component.text("配方未删除：" + failure.getMessage()));
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("配方未删除：", failure)));
         }
     }
 
