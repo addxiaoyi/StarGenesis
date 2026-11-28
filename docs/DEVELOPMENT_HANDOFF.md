@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的蓝图共享后台事务批次
+## 当前已完成的竞技个人共享后台事务批次
+
+工作目录 `.work/arena-player-worker-20261128`，基线 `c245c05`。新增 `ArenaPlayerStore`，全部竞技个人域路径统一串行执行：读取/迁移/reset、编辑/地图/出生位、grant/revoke、预览/保存、已发布 edit/clone 确认、提交审核、开局前 saved 读取及 export。每次事务读取一次记录，checkpoint/saved 双重比较防止旧操作覆盖；相同字节跳过替换。当前发布 ACL 在恢复会话时再次检查。保存后审核失败保留已提交视图，直接重试不需预览或改写个人记录。
+
+不可变 State 与捕获的 map tool/cell 跨线程；确认 applied 标志只由 worker 访问。竞技各入口共享 view token，原 Inventory、具体连接及当前权限保护回调。保留 256 全局 / 4 每玩家、32 MiB、8 burst / 250 ms、30 秒排队与五秒关闭。插件关闭结果包含竞技个人 worker。
+
+新增 18 项单测，定向 82；双 JDK 全仓各 1,446 项 / 140 套，Python 32、Node helper 4、边界/语法通过。`focused-01` 漏 Metric 导入；`focused-02` 四项测试比较/夹具错误（canonical hash、已有障碍、非法宽度）；原源码、日志与失败 XML 保留，`focused-03` 通过。构建前冻结 465 份源码/POM，之后无生产 Java 变更。旧 Paper 完整 62 项、42 个预期隔离失败；新 Paper/Folia 后台各 90、交互各 31、协作各 22、授权各 18、复制各 27、导出各 25、出生位各 22，共 470 项。六个既有驱动同步改为真实提交/反馈等待与 carried item 同步，全部实服首次通过。
+
+专项每端三次正常退出，六类既有场景每端各一次自有 SIGKILL 和一次正常恢复退出。31.5 秒排队过期、断线、提交中关闭与重启均核验；最后竞技宽度 22，队列 reset 未执行。归档在最外层 driver 退出后生成；独立审计 1371 份载荷，290 竞技 / 48 协议记录，全部 86 最终玩家文件；58 审核签名、作者导出签名、规范导出与发布文件、64 出生位房间哈希均独立核验，Paper/Folia 对应字节一致。62 个记录 PID 均退出。见[证据摘要](evidence/p7/arena-player-worker-20261128.json)及[审计结果](evidence/p7/arena-player-worker-20261128-audit.json)。复核：`python3 -B docs/evidence/p7/arena-player-worker-20261128/audit_evidence.py docs/evidence/p7/arena-player-worker-20261128`，需 cryptography。
+
+构件 `.work/arena-player-worker-20261128/java21|java25/plugin.jar`：Java 21 `608389aa1acb6b0e92e4ffe7de0031d8d28e9ea68beb4fb920a5325faa3abf69`；Java 25 `c833090b4a4af210fe781e24ab77579b97c5c6d245b4e19c18ecee62f85bc0ac`。target 恢复相同 Java 21 JAR。各包新增 12 类，改变 10 条目，无移除；诊断夹具不在生产 JAR。所有构建和实服驱动均已退出，**不要重跑已完成驱动**。无部署、推送或发布。
+
+下一批：`DesignLibraryCommands`、发布目录和显式版本 play、`ArenaReviewCommands` / recovery、审核 approve/reject 及 `StarGenesisPlugin` design 管理/信任/导入仍同步。采用有界共享命令 worker，在正确的玩家/全局调度器检查当前权限，后台操作只使用不可变 actor/参数及消息收集器，保留服务验签、版本和恢复边界。`.work/design-command-worker-20261128/draft/DesignCommandWorker.java` 是未编译草稿，尚未接入生产，不具有本批验证结论；检查后继续。更完整设计见本批 `next-area-notes.json`。跨域 pending view 另行复现和协调，当前不能声称全局最新请求保护。用户已确认无外部资源，不重复追问，真实结算关闭，总目标 active。
+
+## 已完成的前一蓝图共享后台事务批次
 
 工作目录 `.work/blueprint-player-worker-20261128`，基线 `1857e87`。新增 `BlueprintPlayerStore`，蓝图编辑、克隆、导出和装配共用串行 worker；每次只读一次所涉域，相同字节不写。编辑同时 compare draft/saved；每次装配重新核对已保存蓝图和当前装配字节，旧进度只刷新，保存版本变化拒绝放置，reset 明确绑定最新保存。单次操作只写一个域，未声称跨记录原子提交。
 

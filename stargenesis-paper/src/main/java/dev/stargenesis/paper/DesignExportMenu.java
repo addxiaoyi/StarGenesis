@@ -5,7 +5,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -14,26 +13,22 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
 final class DesignExportMenu implements Listener {
     private final DesignExportService service;
     private final BlueprintPlayerStore blueprintState;
-    private final PlayerStateStore arenaState;
-    private final NamespacedKey arenaSaved;
+    private final ArenaPlayerStore arenaState;
 
     private final ProgramPlayerStore programState;
 
-    DesignExportMenu(JavaPlugin plugin, PlayerStateFileStore files, DesignExportService service, ProgramPlayerStore programs, BlueprintPlayerStore blueprints) {
+    DesignExportMenu(DesignExportService service, ProgramPlayerStore programs, BlueprintPlayerStore blueprints, ArenaPlayerStore arenas) {
         this.service = service;
         programState = programs;
         blueprintState = blueprints;
-        arenaSaved = new NamespacedKey(plugin, "arena-ruleset-saved-v1");
-        arenaState = new PlayerStateStore(files, "arena", new NamespacedKey(plugin, "arena-editor-checkpoint-v1"), arenaSaved);
+        arenaState = arenas;
     }
 
     void open(Player player, DesignKind kind, String id, String version, String sharing) {
@@ -42,13 +37,14 @@ final class DesignExportMenu implements Listener {
             var request = DesignExportService.Request.parse(id, version, sharing);
             blueprintState.cancelView(player);
             programState.cancelView(player);
+            arenaState.cancelView(player);
             if (kind == DesignKind.PROGRAM) {
                 var view = programState.beginView(player);
                 programState.prepareExport(player, service, request, (export, failure) -> {
                     if (!programState.takeView(player, view) || !player.hasPermission(permission(kind))) return;
                     if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法导出设计：", failure)));
                     else {
-                        Holder holder = new Holder(player.getUniqueId(), kind, null);
+                        Holder holder = new Holder(player.getUniqueId(), kind);
                         holder.programExport = export;
                         show(player, holder, export.prepared(), request);
                     }
@@ -61,17 +57,23 @@ final class DesignExportMenu implements Listener {
                     if (!blueprintState.takeView(player, view) || !player.hasPermission(permission(kind))) return;
                     if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法导出设计：", failure)));
                     else {
-                        Holder holder = new Holder(player.getUniqueId(), kind, null);
+                        Holder holder = new Holder(player.getUniqueId(), kind);
                         holder.blueprintExport = export;
                         show(player, holder, export.prepared(), request);
                     }
                 });
                 return;
             }
-            byte[] saved = saved(player, kind);
-            var prepared = service.prepare(player.getUniqueId(), saved, kind, request);
-            Holder holder = new Holder(player.getUniqueId(), kind, new DesignExportService.Confirmation(player.getUniqueId(), kind, request, saved));
-            show(player, holder, prepared, request);
+            var view = arenaState.beginView(player);
+            arenaState.prepareExport(player, service, request, (export, failure) -> {
+                if (!arenaState.takeView(player, view) || !player.hasPermission(permission(kind))) return;
+                if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法导出设计：", failure)));
+                else {
+                    Holder holder = new Holder(player.getUniqueId(), kind);
+                    holder.arenaExport = export;
+                    show(player, holder, export.prepared(), request);
+                }
+            });
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text("无法导出设计：" + failure.getMessage()));
         }
@@ -100,6 +102,7 @@ final class DesignExportMenu implements Listener {
         if (event.getRawSlot() != 11 || holder.busy) return;
         programState.cancelView(player);
         blueprintState.cancelView(player);
+        arenaState.cancelView(player);
         if (holder.kind == DesignKind.PROGRAM) {
             holder.busy = true;
             programState.export(player, service, holder.programExport, (result, failure) -> {
@@ -122,12 +125,14 @@ final class DesignExportMenu implements Listener {
             });
             return;
         }
-        try {
-            var result = holder.confirmation.apply(player.getUniqueId(), service, saved(player, holder.kind));
-            exported(player, holder, result);
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("导出未完成：" + failure.getMessage()));
-        }
+        holder.busy = true;
+        arenaState.export(player, service, holder.arenaExport, (result, failure) -> {
+            holder.busy = false;
+            if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
+            if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
+            if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("导出未完成：", failure)));
+            else exported(player, holder, result);
+        });
     }
 
     private void exported(Player player, Holder holder, DesignExportStore.Exported result) {
@@ -144,12 +149,6 @@ final class DesignExportMenu implements Listener {
         if (event.getView().getTopInventory().getHolder() instanceof Holder) event.setCancelled(true);
     }
 
-    private byte[] saved(Player player, DesignKind kind) {
-        return switch (kind) {
-            case ARENA_RULESET -> arenaState.get(player, arenaSaved);
-            default -> throw new IllegalArgumentException("不支持导出此设计类型。");
-        };
-    }
     private static String permission(DesignKind kind) {
         return switch (kind) {
             case BLUEPRINT -> "stargenesis.blueprint";
@@ -166,13 +165,13 @@ final class DesignExportMenu implements Listener {
     private static final class Holder implements InventoryHolder {
         private final UUID owner;
         private final DesignKind kind;
-        private final DesignExportService.Confirmation confirmation;
         private Inventory inventory;
         private ProgramPlayerStore.Export programExport;
         private BlueprintPlayerStore.Export blueprintExport;
+        private ArenaPlayerStore.Export arenaExport;
         private boolean busy;
-        Holder(UUID owner, DesignKind kind, DesignExportService.Confirmation confirmation) {
-            this.owner = owner; this.kind = kind; this.confirmation = confirmation;
+        Holder(UUID owner, DesignKind kind) {
+            this.owner = owner; this.kind = kind;
         }
         @Override public Inventory getInventory() { return inventory; }
     }

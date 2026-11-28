@@ -1,0 +1,281 @@
+{
+  "date": "2026-11-28",
+  "phase": "P7 / P10",
+  "scope": "Serialized personal arena transactions and reviewed export lifecycle",
+  "base_commit": "c245c05ad848a90aa4f6c9558aabaa55400159ed",
+  "work_directory": ".work/arena-player-worker-20261128",
+  "problem": "Arena drafts, map/spawn edits, published edit/clone confirmations and exports synchronously accessed player storage and shared publication services on player threads.",
+  "production_changes": [
+    "ArenaPlayerStore serializes all personal arena reads, migration, reset, map/spawn edits, grants, preview/save, reviewed submission, saved lookup, published edit/clone and export. Each transaction reads one authoritative arena record; identical bytes skip replacement.",
+    "Editor actions compare both current checkpoint and separately saved fields. Stale views refresh without mutation; reconstruction rechecks current published ACL. Immutable view state and map input cross thread boundaries; mutable sessions and confirmation applied flags remain worker-owned.",
+    "A local save commits before review submission. Review failure returns committed state and a separate error, so unchanged content can retry without another preview or player-state write.",
+    "Existing edit/clone/export services retain current permission, exact source and target version, stale confirmation, duplicate and safe retry checks. Player-store uncertain commits remain fenced.",
+    "Editor, map, published edit/clone and arena export use a shared arena request token, original inventory and exact connection. Busy views can close; queued work expires or cancels on disconnect/shutdown; admitted commits can finish.",
+    "Limits retained: 256 global / four actor pending, 32 MiB captured bytes, eight burst tokens with one per 250 ms, 30-second queue deadline and five-second shutdown wait."
+  ],
+  "baseline": {
+    "lifecycle": "completed",
+    "passed": false,
+    "plugin_sha256": "4b3bcbfcde973bce9eb4652677693b08b9e2abd143ce957583a707a3f069f7d0",
+    "script_sha256": "fcd205fe1e4ad754038d7d11acff8cddb0257bfc9fae9ecd5b55eb94c0f43283",
+    "lifecycles": [
+      {
+        "pid": 1770160,
+        "ready": true,
+        "exit_code": 0,
+        "signal": null
+      }
+    ],
+    "checks": 62,
+    "failed_checks": [
+      "open-read_storage_on_worker",
+      "open-read_global_heartbeat_before_release",
+      "open-read_player_heartbeat_before_release",
+      "width-write_storage_on_worker",
+      "width-write_global_heartbeat_before_release",
+      "width-write_player_heartbeat_before_release",
+      "preview-write_storage_on_worker",
+      "preview-write_global_heartbeat_before_release",
+      "preview-write_player_heartbeat_before_release",
+      "save-write_storage_on_worker",
+      "save-write_global_heartbeat_before_release",
+      "save-write_player_heartbeat_before_release",
+      "map-read_storage_on_worker",
+      "map-read_global_heartbeat_before_release",
+      "map-read_player_heartbeat_before_release",
+      "map-write_storage_on_worker",
+      "map-write_global_heartbeat_before_release",
+      "map-write_player_heartbeat_before_release",
+      "spawn-write_storage_on_worker",
+      "spawn-write_global_heartbeat_before_release",
+      "spawn-write_player_heartbeat_before_release",
+      "grant-write_storage_on_worker",
+      "grant-write_global_heartbeat_before_release",
+      "grant-write_player_heartbeat_before_release",
+      "publish-read_storage_on_worker",
+      "publish-read_global_heartbeat_before_release",
+      "publish-read_player_heartbeat_before_release",
+      "clone-read_storage_on_worker",
+      "clone-read_global_heartbeat_before_release",
+      "clone-read_player_heartbeat_before_release",
+      "clone-write_storage_on_worker",
+      "clone-write_global_heartbeat_before_release",
+      "clone-write_player_heartbeat_before_release",
+      "export-read_storage_on_worker",
+      "export-read_global_heartbeat_before_release",
+      "export-read_player_heartbeat_before_release",
+      "export-confirm-read_storage_on_worker",
+      "export-confirm-read_global_heartbeat_before_release",
+      "export-confirm-read_player_heartbeat_before_release",
+      "reset-write_storage_on_worker",
+      "reset-write_global_heartbeat_before_release",
+      "reset-write_player_heartbeat_before_release"
+    ]
+  },
+  "validation": {
+    "payload_files": 1371,
+    "junit_tests_per_jdk": 1446,
+    "junit_suites": 140,
+    "new_java_tests": 18,
+    "focused_tests": 82,
+    "python_tests": 32,
+    "node_helper_tests": 4,
+    "runtime_checks": 470,
+    "checks_by_run": {
+      "baseline-paper": 62,
+      "clone-folia": 27,
+      "clone-paper": 27,
+      "collaboration-folia": 22,
+      "collaboration-paper": 22,
+      "export-folia": 25,
+      "export-paper": 25,
+      "fixed-folia": 90,
+      "fixed-paper": 90,
+      "grants-folia": 18,
+      "grants-paper": 18,
+      "interactions-folia": 31,
+      "interactions-paper": 31,
+      "spawns-folia": 22,
+      "spawns-paper": 22
+    },
+    "baseline_failed_checks": 42,
+    "decoded": {
+      "arena": 290,
+      "protocol": 48,
+      "final_files": 86,
+      "published_documents": 88,
+      "pending_submissions": 9,
+      "exports": 9
+    },
+    "document_hashes": 1246,
+    "semantic_reviews": {
+      "collaboration": {
+        "paper": {
+          "consistent": true,
+          "player_checkpoints": 17,
+          "canonical_design_hashes": 64,
+          "signed_decisions": 6,
+          "published_versions": 6,
+          "saved_design_preserved_until_explicit_save": true,
+          "collaboration_retains_author": true,
+          "reset_uses_latest_personal_version": true,
+          "recovered_undo": true,
+          "unconfirmed_switch_not_persisted": true
+        },
+        "folia": {
+          "consistent": true,
+          "player_checkpoints": 17,
+          "canonical_design_hashes": 64,
+          "signed_decisions": 6,
+          "published_versions": 6,
+          "saved_design_preserved_until_explicit_save": true,
+          "collaboration_retains_author": true,
+          "reset_uses_latest_personal_version": true,
+          "recovered_undo": true,
+          "unconfirmed_switch_not_persisted": true
+        }
+      },
+      "grants": {
+        "paper": {
+          "consistent": true,
+          "player_checkpoints": 18,
+          "canonical_design_hashes": 73,
+          "signed_decisions": 7,
+          "current_draft_body_sharing_version_and_dependencies_preserved": true,
+          "personal_copy_over_revoked_foreign_save": true,
+          "invalid_map_failure_and_recovered_current_draft": true,
+          "legacy_copy_permission_save": true
+        },
+        "folia": {
+          "consistent": true,
+          "player_checkpoints": 18,
+          "canonical_design_hashes": 73,
+          "signed_decisions": 7,
+          "current_draft_body_sharing_version_and_dependencies_preserved": true,
+          "personal_copy_over_revoked_foreign_save": true,
+          "invalid_map_failure_and_recovered_current_draft": true,
+          "legacy_copy_permission_save": true
+        }
+      },
+      "clone": {
+        "paper": {
+          "consistent": true,
+          "player_checkpoints": 18,
+          "canonical_design_hashes": 69,
+          "signed_decisions": 10,
+          "published_versions": 10,
+          "private_clone_with_exact_provenance": true,
+          "saved_design_preserved_until_explicit_save": true,
+          "concurrent_personal_version_rechecked": true,
+          "historical_license_preserved": true,
+          "recovered_undo_and_unconfirmed_menu": true,
+          "legacy_upgrade_retains_source": true
+        },
+        "folia": {
+          "consistent": true,
+          "player_checkpoints": 18,
+          "canonical_design_hashes": 69,
+          "signed_decisions": 10,
+          "published_versions": 10,
+          "private_clone_with_exact_provenance": true,
+          "saved_design_preserved_until_explicit_save": true,
+          "concurrent_personal_version_rechecked": true,
+          "historical_license_preserved": true,
+          "recovered_undo_and_unconfirmed_menu": true,
+          "legacy_upgrade_retains_source": true
+        }
+      },
+      "export": {
+        "paper": {
+          "consistent": true,
+          "player_checkpoints": 8,
+          "canonical_design_hashes": 39,
+          "signed_author_packages": 3,
+          "signed_decisions": 5,
+          "exact_export_to_publication": true,
+          "review_persists_verified_author_fingerprint": true,
+          "collaborator_is_not_author": true,
+          "source_map_and_dependencies_preserved": true,
+          "pending_draft_and_completed_export_recovery": true,
+          "legacy_schema_preserved": true
+        },
+        "folia": {
+          "consistent": true,
+          "player_checkpoints": 8,
+          "canonical_design_hashes": 39,
+          "signed_author_packages": 3,
+          "signed_decisions": 5,
+          "exact_export_to_publication": true,
+          "review_persists_verified_author_fingerprint": true,
+          "collaborator_is_not_author": true,
+          "source_map_and_dependencies_preserved": true,
+          "pending_draft_and_completed_export_recovery": true,
+          "legacy_schema_preserved": true
+        }
+      },
+      "spawns": {
+        "paper": {
+          "consistent": true,
+          "player_checkpoints": 14,
+          "design_hashes": 115,
+          "signed_decisions": 1,
+          "room_checkpoints": 1,
+          "palette_pages": 2,
+          "tools": 74,
+          "existing_spawn_tools": 64,
+          "roster_pages": 8,
+          "room_state_hash": "f21c18e8178de66e2edb0b9b493b0008f7cc94ecace0622170a72a9c176d2d57",
+          "corresponding_saved_and_draft_separated": true
+        },
+        "folia": {
+          "consistent": true,
+          "player_checkpoints": 14,
+          "design_hashes": 115,
+          "signed_decisions": 1,
+          "room_checkpoints": 1,
+          "palette_pages": 2,
+          "tools": 74,
+          "existing_spawn_tools": 64,
+          "roster_pages": 8,
+          "room_state_hash": "f21c18e8178de66e2edb0b9b493b0008f7cc94ecace0622170a72a9c176d2d57",
+          "corresponding_saved_and_draft_separated": true
+        }
+      }
+    },
+    "recorded_pids_exited": 62
+  },
+  "artifacts": {
+    "java21": "608389aa1acb6b0e92e4ffe7de0031d8d28e9ea68beb4fb920a5325faa3abf69",
+    "java25": "c833090b4a4af210fe781e24ab77579b97c5c6d245b4e19c18ecee62f85bc0ac"
+  },
+  "retained_failures": [
+    {
+      "label": "focused-01",
+      "reason": "Menu rendering still required ArenaRuleset.Metric import; original production/test source and compiler output retained before restoring import."
+    },
+    {
+      "label": "focused-02",
+      "reason": "Four fixture/assertion failures: two raw document comparisons ignored checkpoint hash normalization, selected map cell was already an obstacle, and a no-op fixture requested an invalid width. Tests corrected using canonical content, a free cell and a bounded threshold. Production Java unchanged thereafter."
+    }
+  ],
+  "provenance": "All production/test Java and POMs frozen before both clean verify builds and unchanged throughout runtime verification. All runtime uses the recorded Java 21 artifact; Java 25 is build verification only. Target JAR restored to Java 21. No completed runtime driver rerun.",
+  "packaging": "Archived only after all recorded runtime/build processes and the outer regression driver exited. Audit reads only the archived payload and standalone helpers from cwd /; old semantic reviewers run in a fresh temporary directory.",
+  "limitations": [
+    "Synthetic 2.5-second storage holds and a 31.5-second queued hold demonstrate scheduling isolation on a shared Linux host; no dedicated-hardware performance acceptance.",
+    "Export probe delays saved-arena reads, not export-file writes. Shared release listing, explicit-version play lookup, review administration/recovery and console imports remain synchronous callers and are the next migration.",
+    "Latest view identity is shared within arena operations, not globally across all features. Cross-feature pending opens require a separate reproduction and coordinated fix.",
+    "Offline clients and owned-JVM crashes do not replace human players, physical power loss, organization key custody or StarCore production atomic settlement acceptance."
+  ],
+  "external_resources": "User confirmed unavailable; no repeated request.",
+  "real_settlement_enabled": false,
+  "goal_status": "active",
+  "goal_complete": false,
+  "deployment": "No push, deployment or publication.",
+  "evidence": {
+    "directory": "arena-player-worker-20261128",
+    "audit": "arena-player-worker-20261128-audit.json",
+    "reproduce": "python3 -B docs/evidence/p7/arena-player-worker-20261128/audit_evidence.py docs/evidence/p7/arena-player-worker-20261128",
+    "requires": "Python cryptography"
+  },
+  "completed_utc": "2026-11-28T21:44:18.415973+00:00"
+}

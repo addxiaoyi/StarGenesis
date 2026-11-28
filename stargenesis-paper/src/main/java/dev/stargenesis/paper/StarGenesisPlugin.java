@@ -187,9 +187,6 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             designCloneMenu = new DesignCloneMenu(
                     new DesignCloneService(importedDesigns, designTrust, budget.nodesPerAgentStep()), blueprintEditor, programEditor);
             getServer().getPluginManager().registerEvents(designCloneMenu, this);
-            designExportMenu = new DesignExportMenu(this, playerStates,
-                    new DesignExportService(new DesignExportStore(getDataFolder().toPath())), programEditor.store(), blueprintEditor.store());
-            getServer().getPluginManager().registerEvents(designExportMenu, this);
             signedDesignImports = getDataFolder().toPath().resolve("design-imports").toAbsolutePath().normalize();
             try {
                 getLogger().info("Design signing trust verified | authors=" + designTrust.loadAll().size()
@@ -209,6 +206,10 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             arenaReviewRecoveryCommands = new ArenaReviewRecoveryCommands(arenaReviews);
             arenaMatches = new ArenaMatchService(this, publishedDesigns, arenaNetworkPolicy, arenaCluster);
             arenaRulesetMenu = new ArenaRulesetMenu(this, publishedDesigns, arenaReviews, arenaMatches, playerStates);
+            designExportMenu = new DesignExportMenu(
+                    new DesignExportService(new DesignExportStore(getDataFolder().toPath())),
+                    programEditor.store(), blueprintEditor.store(), arenaRulesetMenu.store());
+            getServer().getPluginManager().registerEvents(designExportMenu, this);
             try {
                 arenaRulesetMenu.seedBundledRelease();
             } catch (IOException failure) {
@@ -1090,6 +1091,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         boolean factoryStopped = factoryService == null || factoryService.close();
         boolean ecologyStopped = sharedEcology == null || sharedEcology.close();
         boolean personalEcologyStopped = ecosystemMenu == null || ecosystemMenu.close();
+        boolean arenaPlayersStopped = arenaRulesetMenu == null || arenaRulesetMenu.close();
         boolean blueprintStopped = blueprintEditor == null || blueprintEditor.close();
         boolean programStopped = programEditor == null || programEditor.close();
         boolean laboratoryStopped = laboratory == null || laboratory.close();
@@ -1120,9 +1122,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         boolean arenaStopped = arenaMatches == null || arenaMatches.closeAll();
         arenaMatches = null;
         arenaRulesetMenu = null;
-        if (settlementStopped && arenaStopped && ecologyStopped && personalEcologyStopped && laboratoryStopped && blueprintStopped && programStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped)
+        if (settlementStopped && arenaPlayersStopped && arenaStopped && ecologyStopped && personalEcologyStopped && laboratoryStopped && blueprintStopped && programStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped)
             getLogger().info("StarGenesis stopped cleanly; no workers, entity projections or settlement jobs remain.");
-        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, arena, shared ecology, personal ecology, laboratory, blueprint storage, program storage, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit was not confirmed.");
+        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, arena, shared ecology, personal ecology, laboratory, blueprint storage, program storage, arena player storage, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit was not confirmed.");
     }
 
     private static UUID parseArenaRoomId(String value) {

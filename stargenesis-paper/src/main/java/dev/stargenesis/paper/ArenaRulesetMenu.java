@@ -5,23 +5,23 @@ import dev.stargenesis.api.design.DesignKind;
 import dev.stargenesis.api.design.DesignDependency;
 import dev.stargenesis.api.design.DesignId;
 import dev.stargenesis.design.ArenaRuleset;
-import dev.stargenesis.design.ArenaRulesetEditorSession;
 import dev.stargenesis.design.ArenaRulesetValidator;
 import dev.stargenesis.design.DesignCodec;
 import dev.stargenesis.sim.ArenaMatchWorld;
 import dev.stargenesis.design.ArenaRuleset.Cell;
-import dev.stargenesis.design.ArenaRuleset.Combination;
 import dev.stargenesis.design.ArenaRuleset.Metric;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -31,7 +31,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 final class ArenaRulesetMenu implements Listener {
@@ -77,13 +76,9 @@ final class ArenaRulesetMenu implements Listener {
     private final JavaPlugin plugin;
     private final DesignCodec codec = new DesignCodec();
     private final PublishedDesignStore releases;
-    private final ArenaEditService editService;
-    private final ArenaCloneService cloneService;
     private final ArenaReviewQueue reviews;
     private final ArenaMatchService matches;
-    private final PlayerStateStore stateStore;
-    private final NamespacedKey checkpointKey;
-    private final NamespacedKey savedRulesetKey;
+    private final ArenaPlayerStore store;
     private final ArenaRuleset starter;
     private final ArenaRuleset legacyStarter;
 
@@ -91,15 +86,19 @@ final class ArenaRulesetMenu implements Listener {
                      ArenaMatchService matches, PlayerStateFileStore files) {
         this.plugin = plugin;
         this.releases = releases;
-        editService = new ArenaEditService(releases);
-        cloneService = new ArenaCloneService(releases);
         this.reviews = reviews;
         this.matches = matches;
-        checkpointKey = new NamespacedKey(plugin, "arena-editor-checkpoint-v1");
-        savedRulesetKey = new NamespacedKey(plugin, "arena-ruleset-saved-v1");
-        stateStore = new PlayerStateStore(files, "arena", checkpointKey, savedRulesetKey);
         starter = loadStarter();
         legacyStarter = loadLegacyStarter();
+        store = new ArenaPlayerStore(plugin, files, releases, reviews, starter);
+    }
+
+    ArenaPlayerStore store() { return store; }
+    boolean close() { return store.close(); }
+    @EventHandler public void onJoin(PlayerJoinEvent event) { store.connected(event.getPlayer()); }
+    @EventHandler public void onQuit(PlayerQuitEvent event) { store.disconnected(event.getPlayer()); }
+    @EventHandler public void onClose(InventoryCloseEvent event) {
+        if (event.getPlayer() instanceof Player player) store.cancelView(player);
     }
 
     void seedBundledRelease() throws IOException {
@@ -107,31 +106,44 @@ final class ArenaRulesetMenu implements Listener {
         releases.seedBundled(starter);
     }
 
-    void open(Player player, boolean reset) {
-        if (!player.hasPermission("stargenesis.arena")) {
-            player.sendMessage(Component.text("你没有编辑竞技规则集的权限。"));
-            return;
-        }
-        try {
-            ArenaRulesetEditorSession session = loadEditor(player, reset);
-            ArenaHolder holder = new ArenaHolder(player.getUniqueId(), session);
-            Inventory inventory = Bukkit.createInventory(holder, SIZE, Component.text("竞技规则集编辑器"));
-            holder.inventory = inventory;
-            inventory.setContents(render(holder));
-            player.openInventory(inventory);
-        } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
-            player.sendMessage(Component.text("无法打开竞技规则集编辑器：" + failure.getMessage()));
-        }
+    void open(Player player, boolean reset) { loadView(player, reset, false); }
+
+    private void loadView(Player player, boolean reset, boolean map) {
+        if (!player.hasPermission("stargenesis.arena")) return;
+        var request = store.beginView(player);
+        store.load(player, reset, (state, failure) -> {
+            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.arena")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法打开竞技规则集编辑器：", failure)));
+                return;
+            }
+            var holder = new ArenaHolder(player.getUniqueId(), state);
+            if (map) {
+                if (state.draft().layout() == null) {
+                    player.sendMessage(Component.text("请先升级竞技规则集格式到 schema 2"));
+                    return;
+                }
+                openMap(player, holder);
+            } else {
+                holder.inventory = Bukkit.createInventory(holder, SIZE, Component.text("竞技规则集编辑器"));
+                holder.inventory.setContents(render(holder));
+                player.openInventory(holder.inventory);
+            }
+        });
     }
 
     void openPublishedEditor(Player player, String id, String version) {
         if (!player.hasPermission("stargenesis.arena")) return;
-        try {
-            var prepared = editService.prepare(player.getUniqueId(), id, version);
+        var request = store.beginView(player);
+        store.preparePublishedEdit(player, id, version, (edit, failure) -> {
+            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.arena")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法打开已发布规则：", failure)));
+                return;
+            }
+            var prepared = edit.prepared();
             var source = prepared.source().metadata();
-            var confirmation = new ArenaEditService.Confirmation(player.getUniqueId(), prepared.source(),
-                    stateStore.get(player, checkpointKey), stateStore.get(player, savedRulesetKey));
-            EditHolder holder = new EditHolder(player.getUniqueId(), confirmation);
+            EditHolder holder = new EditHolder(player.getUniqueId(), edit);
             holder.inventory = Bukkit.createInventory(holder, 27, Component.text("确认编辑已发布规则"));
             holder.inventory.setItem(4, item(Material.WRITABLE_BOOK, source.id().value(), List.of(
                     "来源版本 " + source.version() + " → 草稿 " + prepared.draftVersion(),
@@ -140,9 +152,7 @@ final class ArenaRulesetMenu implements Listener {
                     "当前草稿与撤销历史将被替换", "已保存规则保留，直到你验证并保存新草稿", "新版本仍须签名审核后发布")));
             holder.inventory.setItem(15, item(Material.OAK_DOOR, "取消编辑", List.of("保留当前草稿")));
             player.openInventory(holder.inventory);
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("无法打开已发布规则：" + failure.getMessage()));
-        }
+        });
     }
 
     private void confirmPublishedEditor(InventoryClickEvent event, EditHolder holder) {
@@ -150,29 +160,35 @@ final class ArenaRulesetMenu implements Listener {
         if (!(event.getWhoClicked() instanceof Player player) || !holder.owner.equals(player.getUniqueId())) return;
         if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
         if (event.getRawSlot() == 15) { player.closeInventory(); return; }
-        if (event.getRawSlot() != 11) return;
-        try {
-            holder.confirmation.apply(player.getUniqueId(), editService,
-                    stateStore.get(player, checkpointKey), stateStore.get(player, savedRulesetKey),
-                    bytes -> stateStore.set(player, checkpointKey, bytes));
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技编辑未应用：", failure)));
-            return;
-        }
-        player.closeInventory();
-        player.sendMessage(Component.text("已发布规则已打开为竞技草稿；请验证并保存，新版本仍须审核。"));
-        open(player, false);
+        if (event.getRawSlot() != 11 || holder.busy) return;
+        store.cancelView(player);
+        holder.busy = true;
+        store.applyPublishedEdit(player, holder.edit, (applied, failure) -> {
+            holder.busy = false;
+            if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
+            if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技编辑未应用：", failure)));
+                return;
+            }
+            player.closeInventory();
+            player.sendMessage(Component.text("已发布规则已打开为竞技草稿；请验证并保存，新版本仍须审核。"));
+            open(player, false);
+        });
     }
 
     void openPublishedClone(Player player, String id, String version) {
         if (!player.hasPermission("stargenesis.arena")) return;
-        try {
-            byte[] saved = stateStore.get(player, savedRulesetKey);
-            var prepared = cloneService.prepare(player.getUniqueId(), id, version, saved);
+        var request = store.beginView(player);
+        store.prepareClone(player, id, version, (clone, failure) -> {
+            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.arena")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法复制竞技规则：", failure)));
+                return;
+            }
+            var prepared = clone.prepared();
             var source = prepared.source().metadata();
-            var confirmation = new ArenaCloneService.Confirmation(player.getUniqueId(), prepared,
-                    stateStore.get(player, checkpointKey), saved);
-            CloneHolder holder = new CloneHolder(player.getUniqueId(), confirmation);
+            CloneHolder holder = new CloneHolder(player.getUniqueId(), clone);
             holder.inventory = Bukkit.createInventory(holder, 27, Component.text("确认复制竞技规则"));
             holder.inventory.setItem(4, item(Material.WRITABLE_BOOK, source.id().value(), List.of(
                     "来源版本 " + source.version(), "作者 " + source.author(), "内容 " + source.hash(),
@@ -182,9 +198,7 @@ final class ArenaRulesetMenu implements Listener {
                     "当前草稿与撤销历史将被替换", "已保存规则保留，直到你验证并保存新草稿", "发布仍须签名审核")));
             holder.inventory.setItem(15, item(Material.OAK_DOOR, "取消复制", List.of("保留当前草稿")));
             player.openInventory(holder.inventory);
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("无法复制竞技规则：" + failure.getMessage()));
-        }
+        });
     }
 
     private void confirmPublishedClone(InventoryClickEvent event, CloneHolder holder) {
@@ -192,18 +206,21 @@ final class ArenaRulesetMenu implements Listener {
         if (!(event.getWhoClicked() instanceof Player player) || !holder.owner.equals(player.getUniqueId())) return;
         if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
         if (event.getRawSlot() == 15) { player.closeInventory(); return; }
-        if (event.getRawSlot() != 11) return;
-        try {
-            holder.confirmation.apply(player.getUniqueId(), cloneService,
-                    stateStore.get(player, checkpointKey), stateStore.get(player, savedRulesetKey),
-                    bytes -> stateStore.set(player, checkpointKey, bytes));
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技复制未应用：", failure)));
-            return;
-        }
-        player.closeInventory();
-        player.sendMessage(Component.text("规则已复制为你的私有竞技草稿；请验证并保存，发布仍须审核。"));
-        open(player, false);
+        if (event.getRawSlot() != 11 || holder.busy) return;
+        store.cancelView(player);
+        holder.busy = true;
+        store.cloneDraft(player, holder.clone, (applied, failure) -> {
+            holder.busy = false;
+            if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
+            if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技复制未应用：", failure)));
+                return;
+            }
+            player.closeInventory();
+            player.sendMessage(Component.text("规则已复制为你的私有竞技草稿；请验证并保存，发布仍须审核。"));
+            open(player, false);
+        });
     }
 
     private void openMap(Player player, ArenaHolder holder) {
@@ -222,61 +239,44 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     void editSpawn(Player player, String[] args) {
-        if (!player.hasPermission("stargenesis.arena")) {
-            player.sendMessage(Component.text("你没有编辑竞技规则集的权限。"));
-            return;
-        }
+        if (!player.hasPermission("stargenesis.arena")) return;
         try {
             ArenaSpawnEdit edit = ArenaSpawnEdit.parse(args);
-            ArenaRulesetEditorSession staged = loadEditor(player, false);
-            edit.apply(staged);
-            persistCheckpoint(player, staged);
-            if (player.getOpenInventory().getTopInventory().getHolder() instanceof ArenaHolder holder
-                    && holder.playerId.equals(player.getUniqueId())) {
-                holder.session = staged;
-                // Removal renumbers later slots, so require a fresh selection before another map edit.
-                holder.tool = edit.cell() == null ? ArenaMapTool.OBSTACLE
-                        : new ArenaMapTool(ArenaMapTool.Kind.SPAWN, edit.team(), edit.slot());
-                if (edit.cell() != null) {
-                    holder.viewX = edit.cell().x();
-                    holder.viewY = edit.cell().y();
+            Inventory origin = player.getOpenInventory().getTopInventory();
+            store.cancelView(player);
+            store.editSpawn(player, edit, (state, failure) -> {
+                if (!player.hasPermission("stargenesis.arena")) return;
+                if (failure != null) {
+                    player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技出生位操作未应用：", failure)));
+                    return;
                 }
-                holder.inventory.setContents(render(holder));
-            }
-            player.sendMessage(Component.text("竞技出生位草稿已更新：" + edit.team() + ":" + edit.slot()
-                    + (edit.cell() == null ? "。后续编号已顺移；最后一个出生位删除后队伍也会移除。" : "。")
-                    + "可撤销；请验证地图与预算后保存。"));
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
+                if (player.getOpenInventory().getTopInventory() == origin && origin.getHolder() instanceof ArenaHolder holder
+                        && holder.playerId.equals(player.getUniqueId())) {
+                    holder.session = state;
+                    // Removal renumbers later slots, so require a fresh selection before another map edit.
+                    holder.tool = edit.cell() == null ? ArenaMapTool.OBSTACLE
+                            : new ArenaMapTool(ArenaMapTool.Kind.SPAWN, edit.team(), edit.slot());
+                    if (edit.cell() != null) { holder.viewX = edit.cell().x(); holder.viewY = edit.cell().y(); }
+                    origin.setContents(render(holder));
+                }
+                player.sendMessage(Component.text("竞技出生位草稿已更新：" + edit.team() + ":" + edit.slot()
+                        + (edit.cell() == null ? "。后续编号已顺移；最后一个出生位删除后队伍也会移除。" : "。")
+                        + "可撤销；请验证地图与预算后保存。"));
+            });
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技出生位操作未应用：", failure)));
         }
     }
 
-    void openMap(Player player) {
-        if (!player.hasPermission("stargenesis.arena")) {
-            player.sendMessage(Component.text("你没有编辑竞技规则集的权限。"));
-            return;
-        }
-        try {
-            ArenaRulesetEditorSession session = loadEditor(player, false);
-            if (session.draft().layout() == null)
-                throw new IllegalStateException("请先升级竞技规则集格式到 schema 2");
-            openMap(player, new ArenaHolder(player.getUniqueId(), session));
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("无法打开竞技地图编辑器：" + failure.getMessage()));
-        }
-    }
+    void openMap(Player player) { loadView(player, false, true); }
 
     void publishSaved(Player player) {
-        try {
-            ArenaRuleset ruleset = loadSaved(player);
-            if (ruleset == null) {
-                player.sendMessage(Component.text("请先在 /genesis arena 中预览并保存规则集。"));
-                return;
-            }
-            submitForReview(player, ruleset);
-        } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
-            player.sendMessage(Component.text("竞技规则集提交失败：" + failure.getMessage()));
-        }
+        if (!player.hasPermission("stargenesis.arena")) return;
+        store.publishSaved(player, (submitted, failure) -> {
+            if (!player.hasPermission("stargenesis.arena")) return;
+            if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技规则集提交失败：", failure)));
+            else submitted(player, submitted);
+        });
     }
 
     void approveReview(Player player, String hash, String signature) {
@@ -318,27 +318,23 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     void changeEditor(Player player, UUID editorId, boolean grant) {
-        try {
-            ArenaRuleset saved = loadStoredRuleset(player);
-            if (saved == null) throw new IllegalStateException("请先保存你的竞技规则集草稿");
-            // The current draft may be a personal copy while the outer save still belongs to a collaborator.
-            ArenaRulesetEditorSession session = loadEditor(player, false);
-            if (grant) session.grantEditor(editorId);
-            else session.revokeEditor(editorId);
-            session.preview();
-            String encoded = session.save(codec);
-            stateStore.set(player, Map.of(savedRulesetKey, encoded.getBytes(StandardCharsets.UTF_8),
-                    checkpointKey, session.encodeCheckpoint(codec)));
-            if (player.getOpenInventory().getTopInventory().getHolder() instanceof ArenaHolder holder
+        if (!player.hasPermission("stargenesis.arena")) return;
+        Inventory origin = player.getOpenInventory().getTopInventory();
+        store.cancelView(player);
+        store.changeEditor(player, editorId, grant, (state, failure) -> {
+            if (!player.hasPermission("stargenesis.arena")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("编辑者权限未更改：", failure)));
+                return;
+            }
+            if (player.getOpenInventory().getTopInventory() == origin && origin.getHolder() instanceof ArenaHolder holder
                     && holder.playerId.equals(player.getUniqueId())) {
-                holder.session = session;
-                holder.inventory.setContents(render(holder));
+                holder.session = state;
+                origin.setContents(render(holder));
             }
             player.sendMessage(Component.text("规则集草稿已" + (grant ? "授权" : "撤销") + "编辑者 " + editorId
-                    + "，新版本 " + session.saved().metadata().version() + "。使用 /genesis arena publish 激活权限。"));
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("编辑者权限未更改：", failure)));
-        }
+                    + "，新版本 " + state.saved().metadata().version() + "。使用 /genesis arena publish 激活权限。"));
+        });
     }
 
     void listReleases(Player player, int requestedPage) {
@@ -369,14 +365,14 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     void startMatch(Player player) {
-        try {
-            ArenaRuleset ruleset = loadSaved(player);
-            if (ruleset == null) throw new IllegalStateException("请先保存 schema 2 竞技规则集");
-            if (ruleset.layout() == null) throw new IllegalStateException("请先把规则集升级到 schema 2 并保存地图");
-            matches.createRoom(player.getUniqueId(), ArenaRoom.reference(ruleset), reply(player));
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("无法开始竞技对局：" + failure.getMessage()));
-        }
+        if (!player.hasPermission("stargenesis.arena")) return;
+        store.saved(player, (ruleset, failure) -> {
+            if (!player.hasPermission("stargenesis.arena")) return;
+            if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法开始竞技对局：", failure)));
+            else if (ruleset == null) player.sendMessage(Component.text("请先保存 schema 2 竞技规则集"));
+            else if (ruleset.layout() == null) player.sendMessage(Component.text("请先把规则集升级到 schema 2 并保存地图"));
+            else matches.createRoom(player.getUniqueId(), ArenaRoom.reference(ruleset), reply(player));
+        });
     }
 
     void startMatch(Player player, String designId, String version) {
@@ -448,45 +444,37 @@ final class ArenaRulesetMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= holder.inventory.getSize()) return;
-        boolean save = holder.mapMode ? slot == MAP_SAVE || slot == MAP_PUBLISH : slot == SAVE || slot == PUBLISH;
-        boolean publish = holder.mapMode ? slot == MAP_PUBLISH : slot == PUBLISH;
-        boolean preview = holder.mapMode ? slot == MAP_PREVIEW : slot == PREVIEW;
-        boolean savedForReview = false;
+        if ((!holder.mapMode && slot == CLOSE) || (holder.mapMode && !holder.toolMode && slot == MAP_CLOSE)) {
+            player.closeInventory(); return;
+        }
+        if (holder.busy) return;
+        store.cancelView(player);
         try {
             if (navigate(player, holder, slot)) return;
-            releases.requireCanEdit(holder.session.saved(), player.getUniqueId());
-            if (save) {
-                ArenaRuleset ruleset = publish && !holder.session.hasUnsavedChanges() ? loadStoredRuleset(player) : null;
-                if (ruleset == null || !ruleset.equals(holder.session.saved())) {
-                    ArenaRulesetEditorSession candidate = ArenaRulesetEditorSession.resume(holder.playerId,
-                            holder.session.encodeCheckpoint(codec), codec);
-                    ruleset = saveLocal(player, candidate);
-                    holder.session = candidate;
+            ArenaPlayerStore.Edit edit = editFor(holder, slot);
+            Inventory origin = holder.inventory;
+            holder.busy = true;
+            store.change(player, holder.session, edit, (change, failure) -> {
+                holder.busy = false;
+                if (player.getOpenInventory().getTopInventory() != origin) return;
+                if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
+                if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技规则集操作未应用：", failure)));
+                else {
+                    holder.session = change.state();
+                    if (change.message() != null) player.sendMessage(Component.text(change.message()));
+                    if (change.preview() != null) showPreview(player, change.preview());
+                    if (change.saved()) player.sendMessage(Component.text("竞技规则集已保存到玩家数据。"));
+                    if (change.submitted() != null) submitted(player, change.submitted());
+                    if (change.reviewFailure() != null) player.sendMessage(Component.text(
+                            PlayerStateStore.failureMessage("规则集已保存，但提交审核失败：", change.reviewFailure())
+                                    + "。可再次点击提交审核或使用 /genesis arena publish 重试。"));
                 }
-                savedForReview = publish;
-                if (publish) submitForReview(player, ruleset);
-            } else {
-                ArenaRulesetEditorSession candidate = ArenaRulesetEditorSession.resume(holder.playerId,
-                        holder.session.encodeCheckpoint(codec), codec);
-                ArenaRuleset originalDraft = candidate.draft();
-                ArenaRulesetValidator.Analysis analysis = null;
-                if (preview) analysis = candidate.preview();
-                else if (holder.mapMode) activateMap(candidate, holder, slot);
-                else activate(candidate, slot);
-                // Bounded controls can leave an immutable draft unchanged, including its preview and history.
-                if (!preview && candidate.draft() == originalDraft) return;
-                persistCheckpoint(player, candidate);
-                holder.session = candidate;
-                if (analysis != null) showPreview(player, analysis);
-            }
-            if (holder.mapMode && holder.session.draft().layout() == null) navigate(player, holder, MAP_BACK);
-            if (player.getOpenInventory().getTopInventory().getHolder() == holder)
-                holder.inventory.setContents(render(holder));
-        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            String prefix = savedForReview ? "规则集已保存，但提交审核失败：" : "竞技规则集操作未应用：";
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage(prefix, failure)
-                    + (savedForReview ? "。可再次点击提交审核或使用 /genesis arena publish 重试。" : "")));
-            holder.inventory.setContents(render(holder));
+                if (holder.mapMode && holder.session.draft().layout() == null) navigate(player, holder, MAP_BACK);
+                else origin.setContents(render(holder));
+            });
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            holder.busy = false;
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技规则集操作未应用：", failure)));
         }
     }
 
@@ -584,89 +572,32 @@ final class ArenaRulesetMenu implements Listener {
         if (holder instanceof ArenaHolder || holder instanceof EditHolder || holder instanceof CloneHolder) event.setCancelled(true);
     }
 
-    private ArenaRulesetEditorSession loadEditor(Player player, boolean reset) throws IOException {
-        if (reset) {
-            ArenaRuleset previous = editService.personalPrevious(player.getUniqueId(), loadStoredRuleset(player));
-            ArenaRulesetEditorSession created = ArenaRulesetEditorSession.create(player.getUniqueId(), starter, previous);
-            persistCheckpoint(player, created);
-            return created;
-        }
-        byte[] checkpoint = stateStore.get(player, checkpointKey);
-        if (checkpoint != null) {
-            try {
-                ArenaRulesetEditorSession restored = ArenaRulesetEditorSession.resume(player.getUniqueId(), checkpoint, codec);
-                releases.requireCanEdit(restored.saved(), player.getUniqueId());
-                return restored;
-            } catch (IllegalArgumentException | SecurityException failure) {
-                throw new IllegalArgumentException("规则集编辑存档无效，请使用 /genesis arena reset 重建。", failure);
-            }
-        }
-        ArenaRuleset saved = loadSaved(player);
-        ArenaRulesetEditorSession session = saved == null
-                ? ArenaRulesetEditorSession.create(player.getUniqueId(), starter)
-                : ArenaRulesetEditorSession.edit(player.getUniqueId(), saved);
-        persistCheckpoint(player, session);
-        return session;
-    }
-
-    private ArenaRuleset loadSaved(Player player) throws IOException {
-        ArenaRuleset ruleset = loadStoredRuleset(player);
-        if (ruleset == null) return null;
-        if (!ruleset.metadata().permissions().mayEdit(player.getUniqueId(), ruleset.metadata().author()))
-            throw new SecurityException("Saved arena ruleset is not editable by this player");
-        releases.requireCanEdit(ruleset, player.getUniqueId());
-        return ruleset;
-    }
-
-    private ArenaRuleset loadStoredRuleset(Player player) {
-        byte[] stored = stateStore.get(player, savedRulesetKey);
-        if (stored == null) return null;
-        String json = new String(stored, StandardCharsets.UTF_8);
-        if (!java.util.Arrays.equals(stored, json.getBytes(StandardCharsets.UTF_8)))
-            throw new IllegalArgumentException("Saved arena ruleset contains invalid UTF-8");
-        DesignDocument document = codec.load(json);
-        if (!(document instanceof ArenaRuleset ruleset))
-            throw new IllegalArgumentException("Saved design is not an arena ruleset");
-        return ruleset;
-    }
-
-    private void activate(ArenaRulesetEditorSession session, int slot) {
-        if (slot == WIDTH_DOWN) session.adjustWidth(-1);
-        else if (slot == WIDTH_UP) session.adjustWidth(1);
-        else if (slot == HEIGHT_DOWN) session.adjustHeight(-1);
-        else if (slot == HEIGHT_UP) session.adjustHeight(1);
-        else if (slot == DURATION_DOWN) session.adjustDuration(-100);
-        else if (slot == DURATION_UP) session.adjustDuration(100);
-        else if (slot == UNITS_DOWN) session.adjustUnitBudget(-1);
-        else if (slot == UNITS_UP) session.adjustUnitBudget(1);
-        else if ((slot == PUBLIC_READ || slot == ALLOW_CLONE)
-                && session.draft().metadata().author().equals(session.actor())) {
-            var permissions = session.draft().metadata().permissions();
-            session.setSharing(slot == PUBLIC_READ ? !permissions.publicRead() : permissions.publicRead(),
-                    slot == ALLOW_CLONE ? !permissions.allowClone() : permissions.allowClone());
-        }
-        else if (slot == UNDO) session.undo();
-        else if (slot == VERSION) {
-            session.bumpPatchVersion();
-        } else if (slot == UPGRADE) {
-            session.upgrade(codec);
-        } else if (slot == 6 && session.draft().victory() != null) {
-            Combination current = session.draft().victory().combination();
-            session.setVictoryMode(current == Combination.ANY ? Combination.ALL : Combination.ANY);
-        } else if (slot == 7 && session.draft().victory() != null) {
-            adjustVictory(session, Metric.CONTROLLED_OBJECTIVES, -1);
-        } else if (slot == 8 && session.draft().victory() != null) {
-            adjustVictory(session, Metric.CONTROLLED_OBJECTIVES, 1);
-        } else if (slot == 9 && session.draft().victory() != null) {
-            adjustVictory(session, Metric.OBJECTIVE_POINTS, -25);
-        } else if (slot == 18 && session.draft().victory() != null) {
-            adjustVictory(session, Metric.OBJECTIVE_POINTS, 25);
-        }
-    }
-
-    private void activateMap(ArenaRulesetEditorSession session, ArenaHolder holder, int slot) {
-        if (slot == MAP_UNDO) session.undo();
-        else holder.tool.apply(session, mapCell(holder, slot));
+    private ArenaPlayerStore.Edit editFor(ArenaHolder holder, int slot) {
+        if (holder.mapMode) return switch (slot) {
+            case MAP_PREVIEW -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.PREVIEW);
+            case MAP_UNDO -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.UNDO);
+            case MAP_SAVE -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.SAVE);
+            case MAP_PUBLISH -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.PUBLISH);
+            default -> new ArenaPlayerStore.Edit(ArenaPlayerStore.Action.MAP, 0, holder.tool, mapCell(holder, slot));
+        };
+        return switch (slot) {
+            case WIDTH_DOWN, WIDTH_UP -> ArenaPlayerStore.Edit.adjust(ArenaPlayerStore.Action.WIDTH, slot == WIDTH_DOWN ? -1 : 1);
+            case HEIGHT_DOWN, HEIGHT_UP -> ArenaPlayerStore.Edit.adjust(ArenaPlayerStore.Action.HEIGHT, slot == HEIGHT_DOWN ? -1 : 1);
+            case DURATION_DOWN, DURATION_UP -> ArenaPlayerStore.Edit.adjust(ArenaPlayerStore.Action.DURATION, slot == DURATION_DOWN ? -100 : 100);
+            case UNITS_DOWN, UNITS_UP -> ArenaPlayerStore.Edit.adjust(ArenaPlayerStore.Action.UNITS, slot == UNITS_DOWN ? -1 : 1);
+            case PUBLIC_READ -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.PUBLIC_READ);
+            case ALLOW_CLONE -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.ALLOW_CLONE);
+            case UNDO -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.UNDO);
+            case VERSION -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.VERSION);
+            case UPGRADE -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.UPGRADE);
+            case PREVIEW -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.PREVIEW);
+            case SAVE -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.SAVE);
+            case PUBLISH -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.PUBLISH);
+            case 6 -> ArenaPlayerStore.Edit.simple(ArenaPlayerStore.Action.VICTORY_MODE);
+            case 7, 8 -> ArenaPlayerStore.Edit.adjust(ArenaPlayerStore.Action.CONTROLLED, slot == 7 ? -1 : 1);
+            case 9, 18 -> ArenaPlayerStore.Edit.adjust(ArenaPlayerStore.Action.POINTS, slot == 9 ? -25 : 25);
+            default -> throw new IllegalArgumentException("Unknown arena control");
+        };
     }
 
     private Cell mapCell(ArenaHolder holder, int slot) {
@@ -681,25 +612,6 @@ final class ArenaRulesetMenu implements Listener {
         return null;
     }
 
-    private static void adjustVictory(ArenaRulesetEditorSession session, Metric metric, int delta) {
-        ArenaRuleset ruleset = session.draft();
-        int current = ruleset.victory().conditions().stream().filter(condition -> condition.metric() == metric)
-                .mapToInt(condition -> condition.threshold()).findFirst().orElse(0);
-        int maximum = metric == Metric.CONTROLLED_OBJECTIVES
-                ? ruleset.layout().objectives().size()
-                : (int) Math.min(Integer.MAX_VALUE, ruleset.durationSteps() * Math.max(1, ruleset.layout().objectives().size()));
-        session.setVictoryThreshold(metric, Math.max(0, Math.min(maximum, current + delta)));
-    }
-
-    private ArenaRuleset saveLocal(Player player, ArenaRulesetEditorSession session) {
-        String encoded = session.save(codec);
-        ArenaRuleset ruleset = (ArenaRuleset) codec.load(encoded);
-        stateStore.set(player, Map.of(savedRulesetKey, encoded.getBytes(StandardCharsets.UTF_8),
-                checkpointKey, session.encodeCheckpoint(codec)));
-        player.sendMessage(Component.text("竞技规则集已保存到玩家数据。"));
-        return ruleset;
-    }
-
     private void showPreview(Player player, ArenaRulesetValidator.Analysis analysis) {
         player.sendMessage(Component.text("规则预览 " + (analysis.valid() ? "可保存" : "超出预算")
                 + " | 格点 " + analysis.cellCount() + " | 可达格点 " + analysis.reachableCellCount()
@@ -707,12 +619,7 @@ final class ArenaRulesetMenu implements Listener {
         analysis.issues().forEach(issue -> player.sendMessage(Component.text("规则校验：" + issue)));
     }
 
-    private void persistCheckpoint(Player player, ArenaRulesetEditorSession session) {
-        stateStore.set(player, checkpointKey, session.encodeCheckpoint(codec));
-    }
-
-    private void submitForReview(Player player, ArenaRuleset ruleset) throws IOException {
-        ArenaRuleset submitted = reviews.submit(ruleset, player.getUniqueId());
+    private void submitted(Player player, ArenaRuleset submitted) {
         player.sendMessage(Component.text("规则集已提交审核，SHA-256 " + submitted.metadata().hash()
                 + "。审核者需用其已固定 Ed25519 密钥签名；命令见 docs/DESIGN_EXCHANGE.md。"));
     }
@@ -899,12 +806,13 @@ final class ArenaRulesetMenu implements Listener {
 
     private static final class EditHolder implements InventoryHolder {
         private final UUID owner;
-        private final ArenaEditService.Confirmation confirmation;
+        private final ArenaPlayerStore.PublishedEdit edit;
         private Inventory inventory;
+        private boolean busy;
 
-        EditHolder(UUID owner, ArenaEditService.Confirmation confirmation) {
+        EditHolder(UUID owner, ArenaPlayerStore.PublishedEdit edit) {
             this.owner = owner;
-            this.confirmation = confirmation;
+            this.edit = edit;
         }
 
         @Override public Inventory getInventory() { return inventory; }
@@ -912,12 +820,13 @@ final class ArenaRulesetMenu implements Listener {
 
     private static final class CloneHolder implements InventoryHolder {
         private final UUID owner;
-        private final ArenaCloneService.Confirmation confirmation;
+        private final ArenaPlayerStore.Clone clone;
         private Inventory inventory;
+        private boolean busy;
 
-        CloneHolder(UUID owner, ArenaCloneService.Confirmation confirmation) {
+        CloneHolder(UUID owner, ArenaPlayerStore.Clone clone) {
             this.owner = owner;
-            this.confirmation = confirmation;
+            this.clone = clone;
         }
 
         @Override public Inventory getInventory() { return inventory; }
@@ -925,8 +834,9 @@ final class ArenaRulesetMenu implements Listener {
 
     private static final class ArenaHolder implements InventoryHolder {
         private final java.util.UUID playerId;
-        private ArenaRulesetEditorSession session;
+        private ArenaPlayerStore.State session;
         private Inventory inventory;
+        private boolean busy;
         private boolean mapMode;
         private boolean toolMode;
         private int toolPage;
@@ -934,7 +844,7 @@ final class ArenaRulesetMenu implements Listener {
         private int viewY;
         private ArenaMapTool tool = ArenaMapTool.OBSTACLE;
 
-        private ArenaHolder(java.util.UUID playerId, ArenaRulesetEditorSession session) {
+        private ArenaHolder(java.util.UUID playerId, ArenaPlayerStore.State session) {
             this.playerId = playerId;
             this.session = session;
         }

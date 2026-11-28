@@ -71,12 +71,20 @@ async function command(bot, command, expected) {
   await sleep(120) // Inventory changes are delivered on the next server tick after chat feedback.
 }
 async function click(bot, slot, expected) {
+  await sleep(260) // Respect the unchanged worker admission rate.
   const before = bot.contents, messages = bot.messages.length
+  const title = JSON.stringify(bot.currentWindow?.title), who = names.indexOf(bot.username)
+  const mutation = title.includes('竞技规则集编辑器') && slot >= 2 && slot <= 24 && ![3, 4].includes(slot)
+    || title.includes('竞技地图编辑器') && [10, 11, 12, 13, 14, 19, 20, 21, 22, 23, 28, 29, 30, 31, 32, 36, 37, 38, 39].includes(slot)
+  const prior = !expected && mutation ? recordHash('arena', who) : null
   appendFileSync(commandLog, `${bot.username} > slot ${slot}\n`)
   await bot.clickWindow(slot, 0, 0)
-  await until(() => expected ? bot.messages.slice(messages).some(text => text.includes(expected)) : bot.contents > before, expected ?? `slot ${slot}`)
-  await sleep(80)
+  await until(() => expected ? bot.messages.slice(messages).some(text => text.includes(expected))
+    : mutation ? recordHash('arena', who) !== prior || bot.messages.length > messages : bot.contents > before, expected ?? `slot ${slot}`)
+  // A durable checkpoint precedes the player callback and its inventory packet.
+  await sleep(140)
 }
+
 async function startServer() {
   output = ''; bots = []; closing = false; failure = null
   const run = { pid: null, ready: false, exit_code: null, signal: null }; result.lifecycles.push(run)
@@ -96,6 +104,15 @@ async function startServer() {
     monitorBenchmarkBot(bot, name, { events: [] }, () => closing, fail)
     bot.on('messagestr', message => { bot.messages.push(message); appendFileSync(commandLog, `${name} < ${message}\n`) })
     bot.on('windowOpen', () => bot.windows++); bot._client.on('window_items', () => bot.contents++); bot._client.on('set_slot', () => bot.contents++)
+    const Item = require('prismarine-item')(bot.registry)
+    bot._client.on('window_items', packet => {
+      const window = packet.windowId === 0 ? bot.inventory : bot.currentWindow
+      if (window?.id === packet.windowId) window.selectedItem = Item.fromNotch(packet.carriedItem)
+    })
+    bot._client.on('set_cursor_item', packet => {
+      const window = bot.currentWindow ?? bot.inventory
+      window.selectedItem = Item.fromNotch(packet.contents)
+    })
     await waitForBenchmarkBot(bot, name)
     assert.equal(bot.player.uuid, offlinePlayerUuid(name))
   }
