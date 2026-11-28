@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的实验室后台存储批次
+## 当前已完成的程序共享后台事务批次
+
+工作目录 `.work/program-player-worker-20261128`，基线 `41f45bd`。新增 `ProgramPlayerStore`，`ProgramEditorMenu`、`DesignCloneMenu`、`DesignExportMenu` 的全部程序域操作共享同一 worker：读取、迁移、重置、命令编辑、图修改、编译预览/保存、已保存程序加载、克隆和导出。每次读一份权威记录，相关字段一起提交，相同字节跳过写入。菜单修改同时比较 draft/saved 原字节，冲突只刷新；当前文件优先，损坏不回退旧 PDC，不确定提交继续暂停访问。
+
+`State` 封装编辑器，仅提供不可变文档与只读属性。克隆/导出 token 内的确认状态只在 worker 访问；当前信任、内容身份、重复应用及安全拒写重试仍经原 service 校验。玩家线程采集限量 PDC、检查权限、操作 Inventory。编辑/克隆/导出共享 view token；调试从已保存程序读取到实验室创建保留两域身份，在最终回调消费，避免较早调试请求覆盖较新编辑器。普通运行捕获原实验室 Inventory。每个 worker 仍全局 256 / 每玩家 4、32 MiB 捕获预算、30 秒排队期限、五秒关闭等待；跨两域操作的期限分别按请求计算。
+
+新增 `ProgramPlayerStoreTest` 13 项，定向 **53** 通过；Java 21/25 全仓各 **1,411** 项、138 套通过，Python 32、Node helper 4、边界和语法通过。构建前冻结生产和测试源码至 `source/`，之后无生产 Java 变更。早期保留：`compile` 漏掉仍用于节点上限常量的导入；`focused` / `focused-fixed` 是签名夹具 API 与编码类型错误；`focused-complete` 实际运行 53 项中两项因假时钟一直为零耗尽八次突发额度。`focused-verified` 在每次完成回调后推进一个 token 时间，过期测试从当前时间推进，全部通过，生产准入未改。原源码/测试、日志、失败 XML 在 `first-compile-source/`、`*-focused-test.java` 和 `first-focused-reports.tar.gz`。
+
+旧 Paper 完整 51 项、33 项隔离失败，无运行错误，正常退出。终稿 Paper/Folia 各通过后台专项 82、克隆 27、导出 25、分页 21、调试 18，共 **346** 项。专项含 11 类慢程序读写、程序/导出最新打开、调试两阶段迟到防护、关闭后提交、31.5 秒排队过期、断线与停服取消排队 reset，参数索引最终 0 → 1 → 2 → 3 → 4，重启后到 5；每端三次正常 JVM 退出。四类既有菜单脚本每端各一次自有 SIGKILL 与正常恢复退出。所有运行首次通过。基线实际脚本和夹具保存在 `baseline-script/`；终稿额外允许 laboratory 探针并增加只用于修复版的第二阶段界面检查，共同 11 操作未改。
+
+独立审计首次从 cwd `/` 通过：562 份载荷，125 份程序记录/391 个程序文档哈希、28 份蓝图、14 份装配、22 份协议和 46 份实验室记录；重算 92 个网格哈希并重放 40 帧已记录动作。29 个签名包用保留公钥独立验 Ed25519，13 份规范导出文件与来源内容核对；另校验两个故意改变已保存版本字节、使内部哈希无效的夹具。全部 75 份最终玩家文件已解析并与可用的末次快照绑定，Paper/Folia 对应记录一致。见[证据摘要](evidence/p3/program-player-worker-20261128.json)和[审计结果](evidence/p3/program-player-worker-20261128-audit.json)。复核：`python3 -B docs/evidence/p3/program-player-worker-20261128/audit_evidence.py docs/evidence/p3/program-player-worker-20261128`，需 Python cryptography。
+
+终稿 `.work/program-player-worker-20261128/java21|java25/plugin.jar`：Java 21 SHA-256 `18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c`，Java 25 `0e84ba0b78f2900379aa1282c58ffcdc9ce564a8b64cdd3c6f46f4b9ce9e5ccb`。target 已恢复相同 Java 21 JAR；比较新增 11 类、移除零类、改变 14 条目，诊断夹具不在生产 JAR 内。57 个记录 PID 已退出，所有构建、定向测试和运行驱动句柄已收取，无待观察任务，**不要重跑已完成驱动**。没有部署、推送或发布。
+
+下一项应协调 `BlueprintEditorMenu`、`DesignCloneMenu` / `DesignExportMenu` 的 blueprint 域和 `BlueprintAssemblyMenu` 的 assembly 域。装配还通过编辑器读取已保存蓝图；不要只迁移一处，须保持读取顺序与原界面身份。之后处理 `ArenaRulesetMenu` 及导出菜单的 arena 域。共享归档/信任/导出 service 的锁仍可能阻塞这些同步调用者。本批慢导出检查延迟的是程序记录读取，未注入导出文件写延迟。用户已确认无外部验收资源，不重复追问；合成延迟不代表目标硬件性能，真实结算关闭，总目标 active。
+
+## 已完成的前一实验室后台存储批次
 
 工作目录 `.work/laboratory-player-worker-20261128`，基线 `972f181`。新增 `LaboratoryPlayerStore`，将读取、重放校验、迁移、重置、手动动作、程序运行及调试创建/应用统一串行执行。每次只读一次权威记录，内容不变不重写；手动动作核对完整旧检查点。玩家线程只采集限量 PDC、检查权限和操作 Inventory，返回不可变已提交视图。沿用全局 256 / 每玩家 4 个请求、32 MiB 快照预算、30 秒期限和五秒关闭等待。
 

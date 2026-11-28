@@ -71,9 +71,12 @@ final class LaboratoryMenu implements Listener {
     }
 
     void runProgram(Player player, Program program) {
-        if (!player.hasPermission("stargenesis.program")) return;
-        Inventory origin = player.getOpenInventory().getTopInventory();
         store.cancelView(player);
+        runProgram(player, program, player.getOpenInventory().getTopInventory());
+    }
+
+    void runProgram(Player player, Program program, Inventory origin) {
+        if (!player.hasPermission("stargenesis.program")) return;
         store.run(player, program, (result, failure) -> {
             if (!player.hasPermission("stargenesis.program")) return;
             if (failure != null) {

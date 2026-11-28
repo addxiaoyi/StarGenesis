@@ -1,27 +1,26 @@
 package dev.stargenesis.paper;
 
-import dev.stargenesis.design.DesignCodec;
 import dev.stargenesis.design.Program;
 import dev.stargenesis.design.ProgramEditorSession;
 import dev.stargenesis.design.TypedProgram;
-import dev.stargenesis.api.design.DesignDocument;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,21 +40,22 @@ final class ProgramEditorMenu implements Listener {
     private static final int SAVE = 52;
     private static final int CLOSE = 53;
 
-    private final JavaPlugin plugin;
     private final LaboratoryMenu laboratory;
     private final ProgramDebugMenu debugger;
-    private final DesignCodec codec = new DesignCodec();
-    private final PlayerStateStore stateStore;
-    private final NamespacedKey editorKey;
-    private final NamespacedKey savedProgramKey;
+    private final ProgramPlayerStore store;
 
     ProgramEditorMenu(JavaPlugin plugin, LaboratoryMenu laboratory, ProgramDebugMenu debugger, PlayerStateFileStore files) {
-        this.plugin = plugin;
         this.laboratory = laboratory;
         this.debugger = debugger;
-        editorKey = new NamespacedKey(plugin, "program-editor-checkpoint-v1");
-        savedProgramKey = new NamespacedKey(plugin, "program-saved-v1");
-        stateStore = new PlayerStateStore(files, "program", editorKey, savedProgramKey);
+        store = new ProgramPlayerStore(plugin, files);
+    }
+
+    ProgramPlayerStore store() { return store; }
+    boolean close() { return store.close(); }
+    @EventHandler public void onJoin(PlayerJoinEvent event) { store.connected(event.getPlayer()); }
+    @EventHandler public void onQuit(PlayerQuitEvent event) { store.disconnected(event.getPlayer()); }
+    @EventHandler public void onClose(InventoryCloseEvent event) {
+        if (event.getPlayer() instanceof Player player) store.cancelView(player);
     }
 
     void open(Player player, boolean reset) {
@@ -63,42 +63,46 @@ final class ProgramEditorMenu implements Listener {
             player.sendMessage(Component.text("你没有编辑行为图的权限。"));
             return;
         }
-        try {
-            ProgramEditorSession session = loadEditor(player, reset);
-            ProgramHolder holder = new ProgramHolder(player.getUniqueId(), session);
+        var request = store.beginView(player);
+        store.load(player, reset, (state, failure) -> {
+            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.program")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法打开行为图编辑器：", failure)));
+                return;
+            }
+            ProgramHolder holder = new ProgramHolder(player.getUniqueId(), state);
             Inventory inventory = Bukkit.createInventory(holder, SIZE, Component.text("有限行为图编辑器"));
             holder.inventory = inventory;
             inventory.setContents(render(holder));
             player.openInventory(inventory);
-        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("无法打开行为图编辑器：" + failure.getMessage()));
-        }
+        });
     }
 
     void runSaved(Player player) {
-        try {
-            Program program = loadSaved(player);
-            if (program == null) {
-                player.sendMessage(Component.text("请先在 /genesis program 中编译并保存行为图。"));
-                return;
-            }
-            laboratory.runProgram(player, program);
-        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("已保存行为图无效：", failure)));
-        }
+        if (!player.hasPermission("stargenesis.program")) return;
+        Inventory origin = player.getOpenInventory().getTopInventory();
+        store.cancelView(player);
+        laboratory.store().cancelView(player);
+        store.saved(player, (program, failure) -> {
+            if (!player.hasPermission("stargenesis.program")) return;
+            if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("已保存行为图无效：", failure)));
+            else if (program == null) player.sendMessage(Component.text("请先在 /genesis program 中编译并保存行为图。"));
+            else laboratory.runProgram(player, program, origin);
+        });
     }
 
     void debugSaved(Player player) {
-        try {
-            Program program = loadSaved(player);
-            if (program == null) {
-                player.sendMessage(Component.text("请先在 /genesis program 中编译并保存行为图。"));
-                return;
-            }
-            debugger.open(player, program);
-        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            player.sendMessage(Component.text("无法调试行为图：" + failure.getMessage()));
-        }
+        if (!player.hasPermission("stargenesis.program")) return;
+        var request = store.beginView(player);
+        var laboratoryRequest = laboratory.store().beginView(player);
+        store.saved(player, (program, failure) -> {
+            if (!store.currentView(player, request) || !player.hasPermission("stargenesis.program")) return;
+            if (failure != null || program == null) {
+                store.takeView(player, request);
+                player.sendMessage(Component.text(failure != null ? PlayerStateStore.failureMessage("无法调试行为图：", failure)
+                        : "请先在 /genesis program 中编译并保存行为图。"));
+            } else debugger.open(player, program, laboratoryRequest, () -> store.takeView(player, request));
+        });
     }
 
     void editDraft(Player player, String[] args) {
@@ -108,19 +112,23 @@ final class ProgramEditorMenu implements Listener {
         }
         try {
             ProgramDraftEdit edit = ProgramDraftEdit.parse(args);
-            ProgramEditorSession staged = loadEditor(player, false);
-            edit.apply(staged);
-            persistEditor(player, staged);
-            Inventory open = player.getOpenInventory().getTopInventory();
-            if (open.getHolder() instanceof ProgramHolder holder && holder.playerId.equals(player.getUniqueId())) {
-                holder.session = staged;
-                holder.firstInput = null;
-                holder.secondInput = null;
-                holder.selectedForRemoval = false;
-                open.setContents(render(holder));
-            }
-            player.sendMessage(Component.text("行为图草稿已更新：" + edit.nodeId()
-                    + "。可撤销；在 /genesis program 中编译并保存后用于运行。"));
+            Inventory origin = player.getOpenInventory().getTopInventory();
+            store.cancelView(player);
+            store.edit(player, edit, (state, failure) -> {
+                if (!player.hasPermission("stargenesis.program")) return;
+                if (failure != null) {
+                    player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图操作未应用：", failure)));
+                    return;
+                }
+                if (player.getOpenInventory().getTopInventory() == origin && origin.getHolder() instanceof ProgramHolder holder
+                        && holder.playerId.equals(player.getUniqueId())) {
+                    holder.session = state;
+                    holder.clearInputs();
+                    origin.setContents(render(holder));
+                }
+                player.sendMessage(Component.text("行为图草稿已更新：" + edit.nodeId()
+                        + "。可撤销；在 /genesis program 中编译并保存后用于运行。"));
+            });
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图操作未应用：", failure)));
         }
@@ -139,6 +147,8 @@ final class ProgramEditorMenu implements Listener {
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
         if (slot == CLOSE) { player.closeInventory(); return; }
+        if (holder.busy) return;
+        store.cancelView(player);
         if (slot == PREVIOUS_PAGE || slot == NEXT_PAGE || slot == PAGE_INFO) {
             int change = slot == PREVIOUS_PAGE ? -1 : slot == NEXT_PAGE ? 1 : 0;
             holder.page = ProgramEditorPage.clamp(holder.page + change, holder.session.draft().nodes().size());
@@ -156,26 +166,32 @@ final class ProgramEditorMenu implements Listener {
                 inventory.setContents(render(holder));
                 return;
             }
-            ProgramHolder candidate = new ProgramHolder(holder, ProgramEditorSession.resume(player.getUniqueId(),
-                    holder.session.encodeCheckpoint(codec), codec));
-            TypedProgram preview = null;
-            if (slot == SAVE) {
-                String encoded = candidate.session.save(codec);
-                stateStore.set(player, Map.of(savedProgramKey, encoded.getBytes(StandardCharsets.UTF_8),
-                        editorKey, candidate.session.encodeCheckpoint(codec)));
-            } else if (slot == PREVIEW) preview = candidate.session.preview();
-            else if (slot < NODE_SLOTS) editNode(candidate, nodeIndex);
-            else activate(candidate, slot);
-            if (slot != SAVE) persistEditor(player, candidate.session);
-            if (slot != UNDO && candidate.session.draft().nodes().size() > holder.session.draft().nodes().size())
-                candidate.page = ProgramEditorPage.pages(candidate.session.draft().nodes().size()) - 1;
-            // Keep the operation, ordered inputs and removal mode intact if persistence fails.
-            holder.adopt(candidate);
-            inventory.setContents(render(holder));
-            if (preview != null) showPreview(player, preview);
-            if (slot == SAVE)
-                player.sendMessage(Component.text("行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。"));
-        } catch (IllegalArgumentException | IllegalStateException failure) {
+            ProgramPlayerStore.Edit edit = editFor(holder, slot, nodeIndex);
+            holder.busy = true;
+            store.change(player, holder.session, edit, (change, failure) -> {
+                holder.busy = false;
+                if (player.getOpenInventory().getTopInventory() != inventory) return;
+                if (!player.hasPermission("stargenesis.program")) { player.closeInventory(); return; }
+                if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图操作未应用：", failure)));
+                else {
+                    int previousCount = holder.session.draft().nodes().size();
+                    holder.session = change.state();
+                    if (change.message() != null) {
+                        holder.clearInputs();
+                        player.sendMessage(Component.text(change.message()));
+                    } else {
+                        if (edit.action() == ProgramPlayerStore.Action.REMOVE || edit.action() == ProgramPlayerStore.Action.UNDO
+                                || edit.action() == ProgramPlayerStore.Action.APPEND) holder.clearInputs();
+                        if (edit.action() != ProgramPlayerStore.Action.UNDO && holder.session.draft().nodes().size() > previousCount)
+                            holder.page = ProgramEditorPage.pages(holder.session.draft().nodes().size()) - 1;
+                        if (change.preview() != null) showPreview(player, change.preview());
+                        if (change.saved()) player.sendMessage(Component.text("行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。"));
+                    }
+                }
+                inventory.setContents(render(holder));
+            });
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            holder.busy = false;
             player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图操作未应用：", failure)));
             inventory.setContents(render(holder));
         }
@@ -186,48 +202,23 @@ final class ProgramEditorMenu implements Listener {
         if (event.getView().getTopInventory().getHolder() instanceof ProgramHolder) event.setCancelled(true);
     }
 
-    private ProgramEditorSession loadEditor(Player player, boolean reset) {
-        if (!reset) {
-            byte[] checkpoint = stateStore.get(player, editorKey);
-            if (checkpoint != null) return ProgramEditorSession.resume(player.getUniqueId(), checkpoint, codec);
-            Program saved = loadSaved(player);
-            if (saved != null) return ProgramEditorSession.edit(player.getUniqueId(), saved);
+    private ProgramPlayerStore.Edit editFor(ProgramHolder holder, int slot, int nodeIndex) {
+        var operation = holder.session.operations().get(holder.operationIndex);
+        if (slot < NODE_SLOTS) {
+            String node = holder.session.draft().nodes().get(nodeIndex).id();
+            if (holder.selectedForRemoval) return new ProgramPlayerStore.Edit(ProgramPlayerStore.Action.REMOVE, null, List.of(), node);
+            return new ProgramPlayerStore.Edit(ProgramPlayerStore.Action.APPEND, operation,
+                    holder.session.inputCount(operation) == 0 ? List.of() : List.of(node), null);
         }
-        ProgramEditorSession created = ProgramEditorSession.create(player.getUniqueId());
-        persistEditor(player, created);
-        return created;
-    }
-
-    private Program loadSaved(Player player) {
-        byte[] stored = stateStore.get(player, savedProgramKey);
-        if (stored == null) return null;
-        String json = new String(stored, StandardCharsets.UTF_8);
-        if (!java.util.Arrays.equals(stored, json.getBytes(StandardCharsets.UTF_8)))
-            throw new IllegalArgumentException("Saved program contains invalid UTF-8");
-        DesignDocument document = codec.load(json);
-        if (!(document instanceof Program program)) throw new IllegalArgumentException("Saved design is not a program");
-        if (!program.metadata().author().equals(player.getUniqueId()))
-            throw new SecurityException("Saved program belongs to another player");
-        return program;
-    }
-
-    private void editNode(ProgramHolder holder, int index) {
-        String id = holder.session.draft().nodes().get(index).id();
-        if (holder.selectedForRemoval) {
-            holder.session.remove(id);
-            holder.selectedForRemoval = false;
-            holder.firstInput = null;
-            holder.secondInput = null;
-            return;
-        }
-        Program.Operation operation = holder.session.operations().get(holder.operationIndex);
-        if (holder.session.inputCount(operation) == 0) {
-            holder.session.append(operation, List.of());
-            return;
-        }
-        holder.session.append(operation, List.of(id));
-        holder.firstInput = null;
-        holder.secondInput = null;
+        return switch (slot) {
+            case FIRST_INPUT -> new ProgramPlayerStore.Edit(ProgramPlayerStore.Action.APPEND, operation, List.of(), null);
+            case SECOND_INPUT -> new ProgramPlayerStore.Edit(ProgramPlayerStore.Action.APPEND, operation, List.of(holder.firstInput, holder.secondInput), null);
+            case PARAMETER -> ProgramPlayerStore.Edit.simple(ProgramPlayerStore.Action.PARAMETER);
+            case UNDO -> ProgramPlayerStore.Edit.simple(ProgramPlayerStore.Action.UNDO);
+            case PREVIEW -> ProgramPlayerStore.Edit.simple(ProgramPlayerStore.Action.PREVIEW);
+            case SAVE -> ProgramPlayerStore.Edit.simple(ProgramPlayerStore.Action.SAVE);
+            default -> throw new IllegalArgumentException("未知行为图操作。");
+        };
     }
 
     private void suggestNodeEdit(Player player, ProgramHolder holder, int slot) {
@@ -305,23 +296,6 @@ final class ProgramEditorMenu implements Listener {
         return true;
     }
 
-    private void activate(ProgramHolder holder, int slot) {
-        Program.Operation operation = holder.session.operations().get(holder.operationIndex);
-        if (slot == FIRST_INPUT) {
-            holder.session.append(operation, List.of());
-        } else if (slot == SECOND_INPUT) {
-            holder.session.append(operation, List.of(holder.firstInput, holder.secondInput));
-            holder.firstInput = null;
-            holder.secondInput = null;
-        } else if (slot == PARAMETER) {
-            holder.session.cycleParameters();
-        } else if (slot == UNDO) {
-            holder.session.undo();
-            holder.firstInput = null;
-            holder.secondInput = null;
-        }
-    }
-
     private void showPreview(Player player, TypedProgram compiled) {
         player.sendMessage(Component.text("编译成功 | typed IR 指令 " + compiled.instructions().size()
                 + " | 每步上限 " + compiled.maxInstructionsPerStep()));
@@ -338,10 +312,6 @@ final class ProgramEditorMenu implements Listener {
             case MOVE -> Program.ValueType.VECTOR;
             case HARVEST, DEPOSIT -> Program.ValueType.RESOURCE;
         };
-    }
-
-    private void persistEditor(Player player, ProgramEditorSession session) {
-        stateStore.set(player, editorKey, session.encodeCheckpoint(codec));
     }
 
     private ItemStack[] render(ProgramHolder holder) {
@@ -413,32 +383,24 @@ final class ProgramEditorMenu implements Listener {
 
     private static final class ProgramHolder implements InventoryHolder {
         private final UUID playerId;
-        private ProgramEditorSession session;
+        private ProgramPlayerStore.State session;
         private Inventory inventory;
         private int operationIndex;
         private int page;
         private String firstInput;
         private String secondInput;
         private boolean selectedForRemoval;
+        private boolean busy;
 
-        private ProgramHolder(UUID playerId, ProgramEditorSession session) {
+        private ProgramHolder(UUID playerId, ProgramPlayerStore.State session) {
             this.playerId = playerId;
             this.session = session;
         }
 
-        private ProgramHolder(ProgramHolder source, ProgramEditorSession session) {
-            playerId = source.playerId;
-            adopt(source);
-            this.session = session;
-        }
-
-        private void adopt(ProgramHolder source) {
-            session = source.session;
-            operationIndex = source.operationIndex;
-            page = source.page;
-            firstInput = source.firstInput;
-            secondInput = source.secondInput;
-            selectedForRemoval = source.selectedForRemoval;
+        private void clearInputs() {
+            firstInput = null;
+            secondInput = null;
+            selectedForRemoval = false;
         }
 
         @Override public Inventory getInventory() { return inventory; }

@@ -31,11 +31,14 @@ final class ProgramDebugMenu implements Listener {
     ProgramDebugMenu(LaboratoryMenu laboratory) { this.laboratory = laboratory; }
 
     void open(Player player, Program program) {
+        open(player, program, laboratory.store().beginView(player), () -> true);
+    }
+
+    void open(Player player, Program program, LaboratoryPlayerStore.ViewRequest request, java.util.function.BooleanSupplier currentView) {
         if (!player.hasPermission("stargenesis.program")) throw new SecurityException("你没有调试行为图的权限。");
         var store = laboratory.store();
-        var request = store.beginView(player);
         store.debug(player, program, (session, failure) -> {
-            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.program")) return;
+            if (!store.takeView(player, request) || !currentView.getAsBoolean() || !player.hasPermission("stargenesis.program")) return;
             if (failure != null) {
                 player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法调试行为图：", failure)));
                 return;

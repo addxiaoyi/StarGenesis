@@ -1,0 +1,461 @@
+{
+  "date": "2026-11-28",
+  "phase": "P3 / P10",
+  "scope": "Shared background transactions for program editing, saved reads, trusted cloning and export",
+  "base_commit": "41f45bd79d37542cac0e3ce33c3aac07d4486503",
+  "work_directory": ".work/program-player-worker-20261128",
+  "problem": "Program editor, clone and export menus accessed the same player domain through separate synchronous stores. Moving one caller alone would leave races and player-thread stalls.",
+  "production_changes": [
+    "ProgramPlayerStore exclusively serializes program-domain reads, migration, reset, command edits, graph changes, preview/save, saved-program loads, clone confirmation and export. Every transaction loads one authoritative record; unchanged fields skip writes.",
+    "Menu edits compare both draft and saved bytes before applying. Stale views refresh without overwriting committed content. Related draft and saved fields commit together; safe write failures retain the original preview, selection or confirmation for retry.",
+    "Read-only state exposes the immutable program and view values without exposing its mutable editor session. Clone/export applied flags are accessed only by the worker. Confirmation rechecks current saved/draft bytes and current clone trust before committing.",
+    "Program editor, clone and export share pending-view identities. Saved-program debugging carries program and laboratory view identities through both workers. Original Inventory identity and exact connection identity prevent late replacements, reopenings and old-connection callbacks.",
+    "Saved program runs capture their original laboratory inventory before loading the program. Program storage uses independent PlayerStorageWorker admission (256 global / 4 actor), 32 MiB capture accounting, 30-second queue deadline and five-second shutdown wait. Shutdown includes this worker."
+  ],
+  "baseline": {
+    "passed": false,
+    "lifecycle": "completed",
+    "checks": 51,
+    "failed_checks": [
+      "open-read_storage_on_worker",
+      "open-read_global_heartbeat_before_release",
+      "open-read_player_heartbeat_before_release",
+      "command-write_storage_on_worker",
+      "command-write_global_heartbeat_before_release",
+      "command-write_player_heartbeat_before_release",
+      "preview-write_storage_on_worker",
+      "preview-write_global_heartbeat_before_release",
+      "preview-write_player_heartbeat_before_release",
+      "save-write_storage_on_worker",
+      "save-write_global_heartbeat_before_release",
+      "save-write_player_heartbeat_before_release",
+      "run-read_storage_on_worker",
+      "run-read_global_heartbeat_before_release",
+      "run-read_player_heartbeat_before_release",
+      "debug-read_storage_on_worker",
+      "debug-read_global_heartbeat_before_release",
+      "debug-read_player_heartbeat_before_release",
+      "clone-read_storage_on_worker",
+      "clone-read_global_heartbeat_before_release",
+      "clone-read_player_heartbeat_before_release",
+      "clone-write_storage_on_worker",
+      "clone-write_global_heartbeat_before_release",
+      "clone-write_player_heartbeat_before_release",
+      "export-read_storage_on_worker",
+      "export-read_global_heartbeat_before_release",
+      "export-read_player_heartbeat_before_release",
+      "export-confirm-read_storage_on_worker",
+      "export-confirm-read_global_heartbeat_before_release",
+      "export-confirm-read_player_heartbeat_before_release",
+      "reset-write_storage_on_worker",
+      "reset-write_global_heartbeat_before_release",
+      "reset-write_player_heartbeat_before_release"
+    ],
+    "lifecycles": [
+      {
+        "pid": 1500359,
+        "ready": true,
+        "exit_code": 0,
+        "signal": null
+      }
+    ],
+    "plugin_sha256": "9ea5d1d28a7652405a42f1d0109689a0063869f37cf18a8c030c16cc61acb4aa",
+    "script_sha256": "9a4ac7d3ccd97cf46a3df378e548d96887de7f5c6fbaa9f34b628cb8ffcb02a4"
+  },
+  "validation": {
+    "payload_files": 562,
+    "full_junit_tests_per_jdk": 1411,
+    "junit_suites": 138,
+    "new_java_tests": 13,
+    "focused_tests": 53,
+    "python_tests": 32,
+    "node_helper_tests": 4,
+    "runtime_checks": 346,
+    "checks_by_run": {
+      "baseline-paper": 51,
+      "clone-folia": 27,
+      "clone-paper": 27,
+      "export-folia": 25,
+      "export-paper": 25,
+      "fixed-folia": 82,
+      "fixed-paper": 82,
+      "menus-folia": 18,
+      "menus-paper": 18,
+      "pages-folia": 21,
+      "pages-paper": 21
+    },
+    "baseline_failed_checks": 33,
+    "decoded": {
+      "program": 125,
+      "program_hashes": 391,
+      "blueprint": 28,
+      "assembly": 14,
+      "protocol": 22,
+      "invalid_saved": 2,
+      "signed_packages": 29,
+      "exports": 13,
+      "final_files": 75
+    },
+    "recomputed_grid_hashes": 92,
+    "independently_replayed_frames": 40,
+    "decoded_laboratory_records": 46,
+    "other_document_hashes": 203,
+    "recorded_pids_exited": 57
+  },
+  "runtime": {
+    "baseline-paper": {
+      "passed": false,
+      "lifecycle": "completed",
+      "checks": 51,
+      "failed_checks": [
+        "open-read_storage_on_worker",
+        "open-read_global_heartbeat_before_release",
+        "open-read_player_heartbeat_before_release",
+        "command-write_storage_on_worker",
+        "command-write_global_heartbeat_before_release",
+        "command-write_player_heartbeat_before_release",
+        "preview-write_storage_on_worker",
+        "preview-write_global_heartbeat_before_release",
+        "preview-write_player_heartbeat_before_release",
+        "save-write_storage_on_worker",
+        "save-write_global_heartbeat_before_release",
+        "save-write_player_heartbeat_before_release",
+        "run-read_storage_on_worker",
+        "run-read_global_heartbeat_before_release",
+        "run-read_player_heartbeat_before_release",
+        "debug-read_storage_on_worker",
+        "debug-read_global_heartbeat_before_release",
+        "debug-read_player_heartbeat_before_release",
+        "clone-read_storage_on_worker",
+        "clone-read_global_heartbeat_before_release",
+        "clone-read_player_heartbeat_before_release",
+        "clone-write_storage_on_worker",
+        "clone-write_global_heartbeat_before_release",
+        "clone-write_player_heartbeat_before_release",
+        "export-read_storage_on_worker",
+        "export-read_global_heartbeat_before_release",
+        "export-read_player_heartbeat_before_release",
+        "export-confirm-read_storage_on_worker",
+        "export-confirm-read_global_heartbeat_before_release",
+        "export-confirm-read_player_heartbeat_before_release",
+        "reset-write_storage_on_worker",
+        "reset-write_global_heartbeat_before_release",
+        "reset-write_player_heartbeat_before_release"
+      ],
+      "lifecycles": [
+        {
+          "pid": 1500359,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "9ea5d1d28a7652405a42f1d0109689a0063869f37cf18a8c030c16cc61acb4aa",
+      "script_sha256": "9a4ac7d3ccd97cf46a3df378e548d96887de7f5c6fbaa9f34b628cb8ffcb02a4"
+    },
+    "clone-folia": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 27,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1531703,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1536385,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "script_sha256": "581b82bc90458002abab8b9b71d6d20b0649ba673e02bab3520264503f9af6dd"
+    },
+    "clone-paper": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 27,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1524768,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1528261,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "script_sha256": "581b82bc90458002abab8b9b71d6d20b0649ba673e02bab3520264503f9af6dd"
+    },
+    "export-folia": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 25,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1547471,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1551921,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "script_sha256": "9fdefa6932bbfe44487a8126d021159853d202d83ff3f45eef06451c02f8bbaf"
+    },
+    "export-paper": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 25,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1539407,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1544003,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "script_sha256": "9fdefa6932bbfe44487a8126d021159853d202d83ff3f45eef06451c02f8bbaf"
+    },
+    "fixed-folia": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 82,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1538100,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1548870,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1550273,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "script_sha256": "4d73960de3aca97d1b850ad973daa22d63162188b4ffcf230452b1494e107633"
+    },
+    "fixed-paper": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 82,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1524746,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1535188,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1536574,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "script_sha256": "4d73960de3aca97d1b850ad973daa22d63162188b4ffcf230452b1494e107633"
+    },
+    "menus-folia": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 18,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1528879,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1530774,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "script_sha256": "801ae4de215c1af3ca372a4091d595fd914af22624a63057c5a37b205de6f72d"
+    },
+    "menus-paper": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 18,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1524538,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1525755,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "script_sha256": "801ae4de215c1af3ca372a4091d595fd914af22624a63057c5a37b205de6f72d"
+    },
+    "pages-folia": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 21,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1540380,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1543976,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "script_sha256": "cc74b3da7f44a26101839bc2ea6a4894f6a325fc829005036328eacb4a0a638d"
+    },
+    "pages-paper": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 21,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1534355,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1537495,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "script_sha256": "cc74b3da7f44a26101839bc2ea6a4894f6a325fc829005036328eacb4a0a638d"
+    }
+  },
+  "artifact_provenance": {
+    "baseline": {
+      "java21": "9ea5d1d28a7652405a42f1d0109689a0063869f37cf18a8c030c16cc61acb4aa",
+      "java25": "802f3df687b7d5eec7a91456cb0dd37b94e12458f9e9d3394c493f6112ff17a6"
+    },
+    "verified_artifacts": {
+      "java21": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "java25": "0e84ba0b78f2900379aa1282c58ffcdc9ce564a8b64cdd3c6f46f4b9ce9e5ccb"
+    },
+    "frozen_java_source": "source/",
+    "java_source_unchanged_after_builds": true,
+    "target": {
+      "source": "/home/add/stargenesis/.work/program-player-worker-20261128/java21/plugin.jar",
+      "target": "/home/add/stargenesis/stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar",
+      "sha256": "18d9ae9cab12a4243f1aeabe2ee160928d5ccde994aad2ef8f7351f1972b553c",
+      "restored_utc": "2026-11-28T20:30:00.980885+00:00",
+      "frozen_java_source_matches": true
+    },
+    "runtime_artifact": "java21",
+    "class_diff": {
+      "added": 11,
+      "removed": 0,
+      "changed": 14
+    },
+    "diagnostic_fixture_in_production_jar": false
+  },
+  "retained_corrections": [
+    "Initial compilation omitted the ProgramEditorSession import still needed for node-limit constants. Exact prior production source is retained in first-compile-source/.",
+    "Two focused attempts failed to compile a test-only signing fixture: DesignExchange.sign requires canonical JSON plus KeyPair and its SignedDesignArtifact must be encoded. Both prior test sources and command logs remain.",
+    "The first executed focused run had 53 tests and two failures. Its frozen fake clock exhausted the production eight-request burst limit during longer clone/export scenarios. The test helper now advances one token interval after each callback; expiry advances from the current fake time. Production admission limits were unchanged. The failing test source, XML reports and logs are retained.",
+    "The corrected focused run passed all 53 tests. Both full builds include all 13 new ProgramPlayerStore tests. No runtime failures or retries occurred.",
+    "The baseline used the preserved baseline-script/ snapshot. Before fixed runtime, the fixture gained laboratory read targeting and the fixed-only scenario gained a second-stage debugger view check. The eleven common baseline operations remained the same. All fixed Paper/Folia scenarios used the exact final script and Java 21 artifact.",
+    "Archive creation and the portable audit each passed on their first execution. The audit ran from cwd / after all recorded build and runtime processes exited."
+  ],
+  "archive": {
+    "path": "docs/evidence/p3/program-player-worker-20261128",
+    "payload_files": 562,
+    "payload_bytes": 639225,
+    "inventory": "inventory.json",
+    "portable_audit": "audit_evidence.py",
+    "independent_decoders": [
+      "review_programs.py",
+      "review_replays.py",
+      "review_design.py",
+      "review_grid.py",
+      "protocol_review.py"
+    ],
+    "audit_command": {
+      "command": [
+        "python3",
+        "-B",
+        "/home/add/stargenesis/docs/evidence/p3/program-player-worker-20261128/audit_evidence.py",
+        "/home/add/stargenesis/docs/evidence/p3/program-player-worker-20261128"
+      ],
+      "started_utc": "2026-11-28T20:33:33.247271+00:00",
+      "pid": 1555928,
+      "exit_code": 0,
+      "finished_utc": "2026-11-28T20:33:33.717009+00:00"
+    },
+    "includes_final_player_files": 75
+  },
+  "limitations": [
+    "Synthetic delays establish program-record thread isolation, queue expiry and ordering, not dedicated-hardware throughput or latency. Export confirmation is delayed at its program-record read; export-file write latency itself is not injected.",
+    "Program-document parsing and graph compilation run on the worker. Independent program checks validate hashes, owners, graph links, input counts and acyclicity; they do not rerun the Java compiler. Independent simulation replay covers the recorded single-agent wait/gather/empty frames.",
+    "The 29 Ed25519 packages were verified independently using archived public keys. All signing keys were disposable in-memory test identities, not organization acceptance resources.",
+    "Blueprint editor, blueprint clone/export, assembly and arena-ruleset personal storage remain synchronous and require coordinated migration. Shared archive/trust/export locks may still block synchronous callers from those domains.",
+    "Saved-program loading and laboratory execution use separate queues. The 30-second admission deadline applies to each submitted storage request, not to an aggregate two-stage operation.",
+    "Automated non-operator offline clients do not replace real players, dedicated hardware, long-duration or physical-failure acceptance. No new cross-server or cluster run is claimed; older evidence is not reassigned to these artifacts.",
+    "Real settlement remains disabled. External acceptance resources and a documented, available StarCore atomic transfer integration remain outstanding gates."
+  ],
+  "goal_complete": false,
+  "real_settlement_enabled": false
+}

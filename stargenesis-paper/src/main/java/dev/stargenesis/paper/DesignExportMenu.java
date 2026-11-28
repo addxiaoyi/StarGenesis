@@ -22,16 +22,17 @@ import java.util.UUID;
 
 final class DesignExportMenu implements Listener {
     private final DesignExportService service;
-    private final PlayerStateStore blueprintState, programState, arenaState;
-    private final NamespacedKey blueprintSaved, programSaved, arenaSaved;
+    private final PlayerStateStore blueprintState, arenaState;
+    private final NamespacedKey blueprintSaved, arenaSaved;
 
-    DesignExportMenu(JavaPlugin plugin, PlayerStateFileStore files, DesignExportService service) {
+    private final ProgramPlayerStore programState;
+
+    DesignExportMenu(JavaPlugin plugin, PlayerStateFileStore files, DesignExportService service, ProgramPlayerStore programs) {
         this.service = service;
+        programState = programs;
         blueprintSaved = new NamespacedKey(plugin, "blueprint-saved-v1");
-        programSaved = new NamespacedKey(plugin, "program-saved-v1");
         arenaSaved = new NamespacedKey(plugin, "arena-ruleset-saved-v1");
         blueprintState = new PlayerStateStore(files, "blueprint", new NamespacedKey(plugin, "blueprint-editor-checkpoint-v1"), blueprintSaved);
-        programState = new PlayerStateStore(files, "program", new NamespacedKey(plugin, "program-editor-checkpoint-v1"), programSaved);
         arenaState = new PlayerStateStore(files, "arena", new NamespacedKey(plugin, "arena-editor-checkpoint-v1"), arenaSaved);
     }
 
@@ -39,22 +40,40 @@ final class DesignExportMenu implements Listener {
         if (!player.hasPermission(permission(kind))) return;
         try {
             var request = DesignExportService.Request.parse(id, version, sharing);
+            if (kind == DesignKind.PROGRAM) {
+                var view = programState.beginView(player);
+                programState.prepareExport(player, service, request, (export, failure) -> {
+                    if (!programState.takeView(player, view) || !player.hasPermission(permission(kind))) return;
+                    if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法导出设计：", failure)));
+                    else {
+                        Holder holder = new Holder(player.getUniqueId(), kind, null);
+                        holder.programExport = export;
+                        show(player, holder, export.prepared(), request);
+                    }
+                });
+                return;
+            }
+            programState.cancelView(player);
             byte[] saved = saved(player, kind);
             var prepared = service.prepare(player.getUniqueId(), saved, kind, request);
-            var metadata = prepared.document().metadata();
-            boolean cloneable = request.sharing() == DesignExportService.Sharing.CLONEABLE;
             Holder holder = new Holder(player.getUniqueId(), kind, new DesignExportService.Confirmation(player.getUniqueId(), kind, request, saved));
-            holder.inventory = Bukkit.createInventory(holder, 27, Component.text("确认导出已保存设计"));
-            holder.inventory.setItem(4, item(Material.WRITABLE_BOOK, kind + " · " + metadata.id().value(), List.of(
-                    "版本 " + metadata.version(), "作者 " + metadata.author(), "原保存内容 " + prepared.savedHash(),
-                    "导出内容 " + metadata.hash(), "精确来源依赖保留")));
-            holder.inventory.setItem(11, item(Material.EMERALD, cloneable ? "确认导出：允许公开读取和复制" : "确认导出：私有", List.of(
-                    "导出当前已保存版本，草稿不受影响", "文件需由管理员取出，作者离线签名后导入", "此操作不发布设计")));
-            holder.inventory.setItem(15, item(Material.OAK_DOOR, "取消导出", List.of("不创建导出文件")));
-            player.openInventory(holder.inventory);
+            show(player, holder, prepared, request);
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text("无法导出设计：" + failure.getMessage()));
         }
+    }
+
+    private void show(Player player, Holder holder, DesignExportService.Prepared prepared, DesignExportService.Request request) {
+        var metadata = prepared.document().metadata();
+        boolean cloneable = request.sharing() == DesignExportService.Sharing.CLONEABLE;
+        holder.inventory = Bukkit.createInventory(holder, 27, Component.text("确认导出已保存设计"));
+        holder.inventory.setItem(4, item(Material.WRITABLE_BOOK, holder.kind + " · " + metadata.id().value(), List.of(
+                "版本 " + metadata.version(), "作者 " + metadata.author(), "原保存内容 " + prepared.savedHash(),
+                "导出内容 " + metadata.hash(), "精确来源依赖保留")));
+        holder.inventory.setItem(11, item(Material.EMERALD, cloneable ? "确认导出：允许公开读取和复制" : "确认导出：私有", List.of(
+                "导出当前已保存版本，草稿不受影响", "文件需由管理员取出，作者离线签名后导入", "此操作不发布设计")));
+        holder.inventory.setItem(15, item(Material.OAK_DOOR, "取消导出", List.of("不创建导出文件")));
+        player.openInventory(holder.inventory);
     }
 
     @EventHandler
@@ -64,18 +83,34 @@ final class DesignExportMenu implements Listener {
         if (!(event.getWhoClicked() instanceof Player player) || !holder.owner.equals(player.getUniqueId())) return;
         if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
         if (event.getRawSlot() == 15) { player.closeInventory(); return; }
-        if (event.getRawSlot() != 11) return;
+        if (event.getRawSlot() != 11 || holder.busy) return;
+        programState.cancelView(player);
+        if (holder.kind == DesignKind.PROGRAM) {
+            holder.busy = true;
+            programState.export(player, service, holder.programExport, (result, failure) -> {
+                holder.busy = false;
+                if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
+                if (!player.hasPermission(permission(holder.kind))) { player.closeInventory(); return; }
+                if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("导出未完成：", failure)));
+                else exported(player, holder, result);
+            });
+            return;
+        }
         try {
             var result = holder.confirmation.apply(player.getUniqueId(), service, saved(player, holder.kind));
-            player.closeInventory();
-            player.sendMessage(Component.text("设计 JSON 已导出" + (result.existing() ? "（已有相同文件）" : "") + "："));
-            player.sendMessage(Component.text(result.fileName()).clickEvent(ClickEvent.copyToClipboard(result.fileName())));
-            player.sendMessage(Component.text("请管理员从 design-exports 取出此文件，交作者离线签名后导入。"));
-            if (holder.kind == DesignKind.ARENA_RULESET)
-                player.sendMessage(Component.text("竞技规则导入后仍须签名审核通过，才能发布和游玩。"));
+            exported(player, holder, result);
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text("导出未完成：" + failure.getMessage()));
         }
+    }
+
+    private void exported(Player player, Holder holder, DesignExportStore.Exported result) {
+        player.closeInventory();
+        player.sendMessage(Component.text("设计 JSON 已导出" + (result.existing() ? "（已有相同文件）" : "") + "："));
+        player.sendMessage(Component.text(result.fileName()).clickEvent(ClickEvent.copyToClipboard(result.fileName())));
+        player.sendMessage(Component.text("请管理员从 design-exports 取出此文件，交作者离线签名后导入。"));
+        if (holder.kind == DesignKind.ARENA_RULESET)
+            player.sendMessage(Component.text("竞技规则导入后仍须签名审核通过，才能发布和游玩。"));
     }
 
     @EventHandler
@@ -86,7 +121,6 @@ final class DesignExportMenu implements Listener {
     private byte[] saved(Player player, DesignKind kind) {
         return switch (kind) {
             case BLUEPRINT -> blueprintState.get(player, blueprintSaved);
-            case PROGRAM -> programState.get(player, programSaved);
             case ARENA_RULESET -> arenaState.get(player, arenaSaved);
             default -> throw new IllegalArgumentException("不支持导出此设计类型。");
         };
@@ -109,6 +143,8 @@ final class DesignExportMenu implements Listener {
         private final DesignKind kind;
         private final DesignExportService.Confirmation confirmation;
         private Inventory inventory;
+        private ProgramPlayerStore.Export programExport;
+        private boolean busy;
         Holder(UUID owner, DesignKind kind, DesignExportService.Confirmation confirmation) {
             this.owner = owner; this.kind = kind; this.confirmation = confirmation;
         }
