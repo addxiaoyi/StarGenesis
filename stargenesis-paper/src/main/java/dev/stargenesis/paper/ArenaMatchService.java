@@ -127,7 +127,7 @@ final class ArenaMatchService {
         ArenaRoom room = requireRoom(roomId);
         ArenaRoom updated = room.copy();
         updated.join(player, slot);
-        persist(updated);
+        if (updated.revision() != room.revision()) persist(updated);
         return "已加入竞技房间 " + roomId + " 的 " + slot + "。";
     }
 

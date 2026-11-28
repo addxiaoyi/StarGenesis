@@ -1,0 +1,233 @@
+{
+  "phase": "P8",
+  "change": "Avoid saving unchanged arena lobby joins while preserving durable seat changes and request fences",
+  "date_utc": "2026-11-28T14:52:03.399994+00:00",
+  "baseline_commit": "80cee478360954f6a621cd41eb57e030452f6b72",
+  "production_changes": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaMatchService.java"
+  ],
+  "behavior": [
+    "After the normal admission, availability, authority, relay revision and roster checks, save only when joining changed the room revision.",
+    "Same-seat retries preserve checkpoint bytes and file metadata; actual seat changes still publish only after durable commit.",
+    "The candidate copy remains; no allocation, latency or throughput improvement is claimed."
+  ],
+  "builds": {
+    "java21": {
+      "junit": {
+        "tests": 1258,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 125
+      },
+      "plugin_sha256": "5e63cffca80ce4c1f4643a6594c3de388c53c7b322dcaa3a62830b86d88d8d33"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1258,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 125
+      },
+      "plugin_sha256": "936bc4b808a56a07b9533d8714704ff8f88ed2c986e4a0df414de19464de0824"
+    }
+  },
+  "baseline_tests": {
+    "tests": 50,
+    "failures": 2,
+    "errors": 0,
+    "skipped": 0,
+    "new_regressions": 6,
+    "failure_scope": "Same-seat joins fail on injected precommit sync failure in both local and direct relayed service paths."
+  },
+  "runtime": {
+    "baseline-paper": {
+      "checks": 24,
+      "failed": [
+        "host_same_seat_does_not_rewrite",
+        "host_same_seat_succeeds_when_writes_denied",
+        "member_same_seat_does_not_rewrite",
+        "member_same_seat_succeeds_when_writes_denied",
+        "restored_same_seat_succeeds_when_writes_denied"
+      ],
+      "checkpoints": 10,
+      "normal_join_rewrites": 2,
+      "normal_exits": 2
+    },
+    "paper": {
+      "checks": 24,
+      "failed": [],
+      "checkpoints": 10,
+      "normal_join_rewrites": 0,
+      "normal_exits": 2
+    },
+    "folia": {
+      "checks": 24,
+      "failed": [],
+      "checkpoints": 10,
+      "normal_join_rewrites": 0,
+      "normal_exits": 2
+    }
+  },
+  "harness": {
+    "path": "scripts/arena_match_recovery_smoke.mjs",
+    "option": "--lobby-retry-only",
+    "same_script_all_runs": true,
+    "runtime_attempts": 3,
+    "harness_corrections": 0,
+    "clients_per_run": 5,
+    "mode": "non-operator offline",
+    "fixture_plugin": false,
+    "normal_exits_per_run": 2,
+    "sigkills": 0,
+    "coverage": [
+      "normal retries",
+      "POSIX write denial",
+      "invalid and occupied seats",
+      "failed and successful seat changes",
+      "normal restart",
+      "started roster lock",
+      "repeated start",
+      "repeated and conflicting actions",
+      "room deletion"
+    ]
+  },
+  "independent_audit": {
+    "passed": true,
+    "payload_files": 101,
+    "maven_tests_per_jdk": 1258,
+    "python_tests": 32,
+    "baseline_test_failures": 2,
+    "independently_rehashed_checkpoints": 30,
+    "normalized_checkpoint_triplets": 10,
+    "state_hash": "b6556a61aadb521f18e0f52c79e677a54a080f8ca69fd681cf9f8c2d1280a0da",
+    "runtime": {
+      "baseline-paper": {
+        "checks": 24,
+        "failed": [
+          "host_same_seat_does_not_rewrite",
+          "host_same_seat_succeeds_when_writes_denied",
+          "member_same_seat_does_not_rewrite",
+          "member_same_seat_succeeds_when_writes_denied",
+          "restored_same_seat_succeeds_when_writes_denied"
+        ],
+        "checkpoints": 10,
+        "normal_join_rewrites": 2,
+        "normal_exits": 2
+      },
+      "paper": {
+        "checks": 24,
+        "failed": [],
+        "checkpoints": 10,
+        "normal_join_rewrites": 0,
+        "normal_exits": 2
+      },
+      "folia": {
+        "checks": 24,
+        "failed": [],
+        "checkpoints": 10,
+        "normal_join_rewrites": 0,
+        "normal_exits": 2
+      }
+    },
+    "recorded_processes_exited": 15
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/ArenaMatchService.class"
+      ],
+      "nested_instructions_identical": {}
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/ArenaMatchService.class"
+      ],
+      "nested_instructions_identical": {}
+    }
+  },
+  "commands": [
+    {
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "clean",
+        "verify"
+      ],
+      "java_home": "/usr/lib/jvm/java-21-openjdk-amd64",
+      "started_utc": "2026-11-28T14:46:28.119496+00:00",
+      "pid": 689684,
+      "exit_code": 0,
+      "finished_utc": "2026-11-28T14:47:38.587122+00:00"
+    },
+    {
+      "command": [
+        "sh",
+        "mvnw",
+        "-B",
+        "-ntp",
+        "clean",
+        "verify"
+      ],
+      "java_home": "/opt/java/zulu25",
+      "started_utc": "2026-11-28T14:47:38.647881+00:00",
+      "pid": 692534,
+      "exit_code": 0,
+      "finished_utc": "2026-11-28T14:48:46.385149+00:00"
+    }
+  ],
+  "processes": {
+    "observed_utc": "2026-11-28T14:51:14.346101+00:00",
+    "pids": [
+      687618,
+      689604,
+      689629,
+      689684,
+      690697,
+      692136,
+      692137,
+      692138,
+      692534,
+      693487,
+      693517,
+      694008,
+      694376,
+      694402,
+      694884
+    ],
+    "live_recorded_pids": [],
+    "all_exited": true
+  },
+  "limitations": [
+    "No human play or dedicated-host performance acceptance.",
+    "No new physical storage fault, process-crash, long-duration, peer transport or etcd-cluster runtime coverage.",
+    "Relayed revision and uncertain-commit handling are tested by invoking the service directly.",
+    "Real settlement remains disabled. External acceptance resources and the published StarCore atomic transfer API remain outstanding."
+  ],
+  "evidence_directory": "docs/evidence/p8/arena-join-retry-20261128",
+  "audit_command": "python3 -B docs/evidence/p8/arena-join-retry-20261128/audit_evidence.py docs/evidence/p8/arena-join-retry-20261128",
+  "files": [
+    {
+      "path": "docs/evidence/p8/arena-join-retry-20261128/audit_evidence.py",
+      "bytes": 14173,
+      "sha256": "c129262cc5c39b2c2b9ac20291f4be7a790525f1730ac4ba8d438de535245350"
+    },
+    {
+      "path": "docs/evidence/p8/arena-join-retry-20261128/inventory.json",
+      "bytes": 16957,
+      "sha256": "53609624f25297c67a8e460bc6e3e377956715eeab32dedb3fe0cf1e02f2b505"
+    },
+    {
+      "path": "docs/evidence/p8/arena-join-retry-20261128/payload.tar.gz",
+      "bytes": 245865,
+      "sha256": "cee7005dd2668a1caeecf22da75f7228504dbbfd82b715278348490eb6952629"
+    }
+  ]
+}

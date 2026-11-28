@@ -20,17 +20,20 @@ const { values: args } = parseArgs({ options: {
   result: { type: 'string' }, eula: { type: 'string' },
   'admission-checks': { type: 'boolean', default: false },
   'storage-access-checks': { type: 'boolean', default: false },
+  'lobby-retry-only': { type: 'boolean', default: false },
   'client-module-directory': { type: 'string', default: '.work/arena-e2e' }, help: { type: 'boolean' }
 } })
 if (args.help) {
   console.log('node scripts/arena_match_recovery_smoke.mjs --kind paper|folia --java JAVA '
     + '--server-jar JAR --plugin-jar JAR --runtime-directory BOOTSTRAPPED_DIR '
-    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--admission-checks] [--storage-access-checks]')
+    + '--directory EMPTY_DIR --result JSON --eula ACCEPTED_FILE [--client-module-directory DIR] [--admission-checks] [--storage-access-checks] [--lobby-retry-only]')
   process.exit(0)
 }
 for (const name of ['kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula'])
   assert.ok(args[name], `Missing --${name}`)
 assert.ok(['paper', 'folia'].includes(args.kind))
+assert.ok(!args['lobby-retry-only'] || (!args['admission-checks'] && !args['storage-access-checks']),
+  'The lobby retry scenario runs separately from admission and storage-access scenarios')
 assert.ok(process.platform !== 'win32' && process.getuid?.() !== 0, 'Write faults require a non-root POSIX user')
 assert.match(readFileSync(resolve(args.eula), 'utf8'), /^eula=true\s*$/m, 'Supply an accepted eula.txt')
 const directory = resolve(args.directory)
@@ -276,7 +279,92 @@ async function stopServer(kill = false) {
   bots = []; server = null; monitor = null
 }
 
-try {
+async function lobbyRetryChecks() {
+  result.phase = 'P8 idempotent lobby joins and durable seat changes'
+  result.scope = 'Five offline Minecraft clients on a shared local host. Production commands test same-seat joins, '
+    + 'POSIX write denial, seat changes, normal restart, roster locking and repeated actions. Two normal server exits; '
+    + 'no injected fixture plugin, SIGKILL, cross-server, cluster, human or dedicated-hardware acceptance.'
+  result.join_retries = []
+  const metadata = () => {
+    const stat = statSync(roomPath, { bigint: true })
+    return Object.fromEntries(['ino', 'size', 'mode', 'mtimeNs', 'ctimeNs'].map(key => [key, String(stat[key])]))
+  }
+  const save = name => {
+    const decoded = decodeRoom()
+    result.checkpoints[name] = decoded
+    mkdirSync(join(directory, 'room-checkpoints'), { recursive: true })
+    copyFileSync(roomPath, join(directory, 'room-checkpoints', `${name}.match`))
+    return decoded
+  }
+  const retry = async (name, index, verb, success) => {
+    const before = { metadata: metadata(), sha256: fileHash(roomPath) }
+    const response = await command(index, `${verb} ${roomId} ${verb === 'join' ? slots[index] : '0 wait'}`,
+      message => message.includes(success) || message.includes('竞技房间未保存，旧状态仍有效'))
+    const after = { metadata: metadata(), sha256: fileHash(roomPath) }
+    result.join_retries.push({ name, before, after, response })
+    // Collect baseline behavior failures so the entire scenario can still be inspected.
+    checks[name] = response.includes(success) && JSON.stringify(before) === JSON.stringify(after)
+    writeBenchmarkResult(resultPath, result)
+  }
+  await command(0, `join ${roomId} red:1`, '已加入竞技房间')
+  await command(1, `join ${roomId} red:2`, '已加入竞技房间')
+  const lobby = save('lobby')
+  check('initial_two_seats_revision', lobby.revision === 2 && !lobby.started && Object.keys(lobby.seats).length === 2)
+  await retry('host_same_seat_does_not_rewrite', 0, 'join', '已加入竞技房间')
+  await retry('member_same_seat_does_not_rewrite', 1, 'join', '已加入竞技房间')
+  save('after_normal_retries')
+  denyWrites()
+  try {
+    await retry('host_same_seat_succeeds_when_writes_denied', 0, 'join', '已加入竞技房间')
+    await retry('member_same_seat_succeeds_when_writes_denied', 1, 'join', '已加入竞技房间')
+    await unchangedCommand('occupied_seat_still_rejected', 0, `join ${roomId} red:2`, 'Slot is already taken')
+    await unchangedCommand('unknown_seat_still_rejected', 0, `join ${roomId} red:9`, 'Unknown slot')
+    await unchangedCommand('changed_seat_requires_storage', 0, `join ${roomId} blue:1`, '竞技房间未保存，旧状态仍有效')
+    await command(0, `match ${roomId}`, message => message.includes('你的座位 red:1') && message.includes('revision 2'))
+    check('failed_seat_change_keeps_memory_and_disk', save('after_denied_move').file_sha256 === lobby.file_sha256)
+  } finally { restoreWrites() }
+  await command(0, `join ${roomId} blue:1`, '已加入竞技房间')
+  const moved = save('moved')
+  check('seat_change_commits_once', moved.revision === 3 && moved.seats['blue:1'] === players[0]
+    && !('red:1' in moved.seats) && Object.keys(moved.seats).length === 2 && moved.stateHash === lobby.stateHash)
+  await stopServer()
+  await startServer()
+  await command(0, `match ${roomId}`, message => message.includes('你的座位 blue:1') && message.includes('revision 3'))
+  check('seat_change_survives_normal_restart', save('recovered').file_sha256 === moved.file_sha256)
+  // The second player's unchanged seat also proves retries use the restored lobby.
+  denyWrites()
+  try { await retry('restored_same_seat_succeeds_when_writes_denied', 1, 'join', '已加入竞技房间') }
+  finally { restoreWrites() }
+  save('after_recovered_retry')
+  await command(0, `join ${roomId} red:1`, '已加入竞技房间')
+  for (let index = 2; index < 4; index++) await command(index, `join ${roomId} ${slots[index]}`, '已加入竞技房间')
+  check('roster_fills_without_duplicate_uuid', checkpoint('full_lobby', 0, []).revision === 6)
+  await command(0, `ready ${roomId}`, '竞技对局开始')
+  check('start_commits_once', checkpoint('started', 0, []).revision === 7)
+  await unchangedCommand('same_seat_cannot_bypass_started_lock', 0, `join ${roomId} red:1`, 'The roster is locked after the match starts')
+  await unchangedCommand('duplicate_start_still_rejected', 0, `ready ${roomId}`, 'The roster is locked after the match starts')
+  await command(0, `act ${roomId} 0 wait`, '已提交本回合动作 1/4')
+  const pending = checkpoint('pending', 0, ['red:1'])
+  check('first_action_commits_once', pending.revision === 8)
+  denyWrites()
+  try {
+    await retry('same_action_still_succeeds_without_rewrite', 0, 'act', '已提交本回合动作 1/4')
+    await unchangedCommand('conflicting_action_still_rejected', 0, `act ${roomId} 0 east`, 'An action is already locked')
+  } finally { restoreWrites() }
+  check('pending_action_preserved', checkpoint('after_action_retry', 0, ['red:1']).file_sha256 === pending.file_sha256)
+  await command(0, `stop ${roomId}`, '竞技房间已停止并删除')
+  check('stop_removes_checkpoint', !existsSync(roomPath))
+  await command(4, `match ${roomId}`, '找不到该竞技房间')
+  check('stop_removes_memory')
+  check('real_settlement_disabled', /allow-real-settlement:\s*false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
+  await stopServer()
+  check('two_normal_lifecycles_completed', result.lifecycles.length === 2
+    && result.lifecycles.every(run => run.ready && run.exit_code === 0 && run.signal === null))
+  result.passed = Object.values(checks).every(Boolean)
+  if (!result.passed) process.exitCode = 1
+}
+
+async function runScenario() {
   mkdirSync(data, { recursive: true })
   writeBenchmarkResult(resultPath, result)
   copyFileSync(pluginJar, join(directory, 'plugins', 'StarGenesis.jar'))
@@ -326,6 +414,7 @@ try {
   roomId = creation.match(/竞技房间已创建 ([0-9a-f-]{36})/)[1]
   roomPath = join(roomDirectory, `${roomId}.match`)
   result.room_id = roomId
+  if (args['lobby-retry-only']) return lobbyRetryChecks()
   await unchangedCommand('incomplete_roster_cannot_start', 0, `ready ${roomId}`, 'All slots, including one for the host, must be filled')
   for (let index = 0; index < slots.length; index++) await command(index, `join ${roomId} ${slots[index]}`, '已加入竞技房间')
   check('uuid_seats_and_published_release_persist', checkpoint('lobby', 0, []).started === false)
@@ -445,7 +534,9 @@ try {
     && result.lifecycles.filter(run => run.signal === 'SIGKILL').length === 3
     && result.lifecycles.every(run => run.signal === 'SIGKILL' || run.exit_code === 0))
   result.passed = Object.values(checks).every(Boolean)
-} catch (error) {
+}
+
+try { await runScenario() } catch (error) {
   result.error = error.stack ?? String(error)
   process.exitCode = 1
 } finally {

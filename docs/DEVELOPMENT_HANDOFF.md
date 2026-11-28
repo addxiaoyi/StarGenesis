@@ -2,7 +2,19 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的工厂菜单首次打开批次
+## 当前已完成的竞技入座重试批次
+
+工作目录 `.work/arena-join-retry-20261128`，基线 `80cee47`。生产仅 `ArenaMatchService.joinNow`：调用原有入座校验与候选变更后，只在房间版本变化时持久保存。重复加入同席位不再重写存档；真实换座继续先提交后发布。候选复制仍保留，未宣称分配或延迟优化。
+
+新增 `ArenaJoinRetryTest` 六个参数化用例，覆盖本地/直接转发服务入口、拒绝同步时的相同席位重试、失败换座保留旧席位、恢复后版本只增加一次、占用/未知席位、过期版本、存储不确定提交暂停及开始后的名册锁定。旧源码针对性 50 项中两项失败；其余 48 项通过。修改后双 JDK 全仓各 1,258、Python 32、边界及语法通过。
+
+现有 `arena_match_recovery_smoke.mjs` 增加独立 `--lobby-retry-only` 场景。旧 Java 21 Paper 完整 24 项出现五项产品失败；新 Java 21 Paper/Folia 各首次通过全部 24 项。三次运行脚本完全相同，没有脚本修正或运行重试。每次五名非 OP 离线客户端、两次正常退出，没有诊断插件或 SIGKILL。两个普通重复入座的文件重写从 2 次降到 0 次；拒写、实际换座失败后重试、正常重启、重复准备/动作以及删除都已验证。
+
+独立解码和重算 30 份检查点哈希 `b6556a61aadb521f18e0f52c79e677a54a080f8ca69fd681cf9f8c2d1280a0da`，最终删除前为 tick 0/revision 8、一个待定等待动作。各运行房间 UUID 随机，排除此字段后十组对应状态一致，不宣称跨运行字节相同。两版 JAR 只改变 `ArenaMatchService.class`。101 份载荷在 cwd `/` 审计通过，15 个记录进程退出。
+
+最新构件 `.work/arena-join-retry-20261128/java21|java25/plugin.jar`，Java 21 SHA-256 `5e63cffca80ce4c1f4643a6594c3de388c53c7b322dcaa3a62830b86d88d8d33`，Java 25 `936bc4b808a56a07b9533d8714704ff8f88ed2c986e4a0df414de19464de0824`。本批构建、旧版复现和实服已结束，不重跑。复核：`python3 -B docs/evidence/p8/arena-join-retry-20261128/audit_evidence.py docs/evidence/p8/arena-join-retry-20261128`；见[证据摘要](evidence/p8/arena-join-retry-20261128.json)。没有新跑完整崩溃恢复、跨服/集群、签名或长测；转发路径仅为服务入口回归，不算传输验收。真实结算保持关闭，外部资源仍缺，总目标未完成。
+
+## 已完成的前一工厂菜单首次打开批次
 
 工作目录 `.work/factory-menu-open-20261128`，基线 `3257096`。生产仅 `FactoryOrganizationMenu`：所有 inspect 回调统一捕获原 Inventory，在玩家调度器上核对同一实例。首次打开现在也拒绝把旧成功、权限关闭或错误反馈施加到后来界面；成员操作后的刷新继续在相同 holder 对应的 Inventory 上完成。正常从默认背包打开、当前请求超时反馈、权限复核以及独立成员操作的 busy 归属保持有效。
 
@@ -386,7 +398,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/factory-menu-open-20261128/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/arena-join-retry-20261128/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 
