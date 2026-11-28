@@ -80,7 +80,7 @@ class PeerCommandOutboxStore {
         return storagePaths.removeRecord(recordPath(requestId));
     }
 
-    synchronized boolean isPaused() { return storagePaths.isPaused(); }
+    boolean isPaused() { return storagePaths.isPaused(); }
 
     private void ensureDirectory() throws IOException {
         storagePaths.ensureDirectories();

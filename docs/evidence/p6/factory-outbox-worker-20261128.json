@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-28",
+  "phase": "P6",
+  "scope": "Factory source outbox worker, fair dispatch, durable acknowledgement and shutdown",
+  "base_commit": "1abff3cf572e11a1bae29184fcbaf64001ca24ff",
+  "work_directory": ".work/factory-outbox-worker-20261128",
+  "production_changes": [
+    "One bounded worker serializes source packet encoding, persistence, authenticated scans and acknowledgement deletion; transport and replies use the global scheduler.",
+    "Shared source submission permits remain reserved through callback completion/rejection; queued work expires before touching storage.",
+    "Coalesced scans prefer least recently attempted requests when carrier capacity is scarce; duplicate responses share one in-flight deletion chain.",
+    "Acknowledgements verify the original actor/peer and exact persisted bytes; global online checks and an event-updated concurrent connection snapshot retain packets when the actor leaves before deletion.",
+    "Volatile pause checks avoid the shared outbox storage monitor; uncertain commits pause further dispatch and deletion until restart.",
+    "Close cancels queued writes, suppresses late replies, waits up to five seconds for active work/callbacks and participates in plugin shutdown status."
+  ],
+  "validation": {
+    "full_junit_tests_per_jdk": 1303,
+    "focused_tests": 125,
+    "new_concurrency_tests": 15,
+    "python_tests": 32,
+    "runtime": {
+      "proxy-paper": {
+        "checks": 109,
+        "normal_exits": 6,
+        "owned_crashes": 1,
+        "completed_receipts": 24
+      },
+      "proxy-folia": {
+        "checks": 109,
+        "normal_exits": 6,
+        "owned_crashes": 1,
+        "completed_receipts": 24
+      }
+    },
+    "runtime_checks": 218,
+    "records_independently_decoded": {
+      "factory": 103,
+      "roster": 6,
+      "receipts": 13,
+      "transactions": 4
+    },
+    "recorded_pids_exited": 39,
+    "temporary_packet_hmac_checks": 29
+  },
+  "baseline": {
+    "paper_checks": 25,
+    "failed_checks": 6,
+    "observations": [
+      "Save blocks global heartbeat",
+      "Scan blocks global heartbeat",
+      "Acknowledgement deletion blocks global heartbeat"
+    ],
+    "normal_cleanup": true
+  },
+  "retained_harness_corrections": [
+    "Initial baseline command used baseline/java21.jar instead of baseline/java21/plugin.jar; preflight rejected before starting servers. Corrected command and failure are retained.",
+    "Initial support wrapper invoked python with already-consumed stdin, performing no checks. Replaced with a saved script; actual 32 Python tests, boundary and syntax checks passed.",
+    "Baseline script snapshot is reconstructed from the later shutdown-only harness change and matches the runtime-recorded SHA-256; the new shutdown scenario runs only on current artifacts.",
+    "Two intentional target-startup failures per proxy run also prevent the console-only diagnostics from attaching; those errors are expected and retained."
+  ],
+  "artifact_sha256": {
+    "java21": "40be3148f85998e640d254d9674bed782e6c05fefbfe86a4a14cf64cabf61bdf",
+    "java25": "1a3fe9cbb633a1a8bfcba608bb9b94ddb379a5a17b2102e6f0a38a712c0d71a6"
+  },
+  "archive": {
+    "path": "docs/evidence/p6/factory-outbox-worker-20261128",
+    "payload_files": 283,
+    "inventory": "inventory.json",
+    "portable_audit": "audit_evidence.py",
+    "checkpoint_decoder": "factory_review.py"
+  },
+  "limitations": [
+    "Shared Linux host and automated offline clients; no dedicated hardware or human acceptance.",
+    "Bounded synthetic delays verify scheduler isolation, not production throughput or latency.",
+    "Source acknowledgement checks connectivity before deletion; disconnect or process failure during an admitted deletion can still lose player feedback.",
+    "Protocol and arena source outbox threading are outside this change; startup checks remain synchronous.",
+    "Temporary keys are omitted; HMAC verification is recorded locally while packet bodies and receipt bindings are independently decoded.",
+    "Real settlement disabled; external acceptance and the published StarCore atomic transfer API remain open."
+  ],
+  "goal_complete": false,
+  "real_settlement_enabled": false
+}

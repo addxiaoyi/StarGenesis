@@ -3,26 +3,24 @@ package dev.stargenesis.paper;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Relays eligible member commands to the one server that owns the factory checkpoint. */
 final class FactoryCommandRelayService {
-    private static final long RETRY_MILLIS = 5_000;
-
     private final JavaPlugin plugin;
     private final ProtocolRelaySettings settings;
     private final boolean relayEnabled;
     private final FactoryService factoryService;
     private final FactoryRelayOutboxStore outbox;
-    private final Map<UUID, Long> lastDispatch = new HashMap<>();
+    private final FactoryRelayOutboxService source;
     private final Set<UUID> activeRequests = new HashSet<>();
     private ProtocolNetworkService transport;
+    private FactoryRelayOutboxService.Transport outbound;
+    private volatile boolean closing;
 
     FactoryCommandRelayService(JavaPlugin plugin, ProtocolRelaySettings settings,
                                FactoryService factoryService, boolean relayEnabled) throws IOException {
@@ -31,6 +29,9 @@ final class FactoryCommandRelayService {
         this.factoryService = factoryService;
         this.relayEnabled = relayEnabled;
         outbox = new FactoryRelayOutboxStore(plugin.getDataFolder().toPath());
+        source = new FactoryRelayOutboxService(outbox, settings,
+                work -> plugin.getServer().getGlobalRegionScheduler().execute(plugin, work),
+                (message, failure) -> plugin.getLogger().log(java.util.logging.Level.WARNING, message, failure));
     }
 
     boolean enabled() {
@@ -43,6 +44,12 @@ final class FactoryCommandRelayService {
 
     void attach(ProtocolNetworkService network) {
         transport = network;
+        outbound = new FactoryRelayOutboxService.Transport() {
+            @Override public boolean forward(String peer, byte[] packet) { return network.forwardTrustedServer(peer, packet); }
+            @Override public boolean online(UUID actor) { return network.hasOnlinePlayer(actor); }
+            @Override public boolean stillConnected(UUID actor) { return network.isRelayPlayerConnected(actor); }
+            @Override public void feedback(UUID actor, String message) { network.feedback(actor, message); }
+        };
         if (enabled()) {
             plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin,
                     task -> dispatchPending(), 20, 20);
@@ -69,26 +76,13 @@ final class FactoryCommandRelayService {
             reply.accept("跨服工厂命令需要玩家身份。");
             return;
         }
-        transport.submitRelay(actorId, () -> {
-            UUID requestId = UUID.randomUUID();
-            FactoryRelayPacket request = FactoryRelayPacket.request(settings.serverId(), targetServer,
-                    requestId, actorId, command);
-            try {
-                byte[] encoded = FactoryRelayPacketCodec.encode(request, settings.secretFor(targetServer));
-                outbox.save(requestId, encoded);
-            } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-                reply.accept(RelayStoragePaths.failureMessage("跨服工厂请求未能排队：", failure));
-                if (failure instanceof RelayStoragePaths.CommitUncertainException)
-                    plugin.getLogger().log(java.util.logging.Level.WARNING, "Factory relay outbox paused", failure);
-                return;
-            }
-            reply.accept("跨服工厂请求已持久排队，requestId=" + requestId + "。等待目标服务器处理。");
-            dispatchPending();
-        }, reply);
+        FactoryRelayPacket request = FactoryRelayPacket.request(settings.serverId(), targetServer,
+                UUID.randomUUID(), actorId, command);
+        source.save(request, transport.acquireRelaySubmission(actorId), reply, outbound);
     }
 
     void receive(byte[] encoded) {
-        if (!enabled() || !FactoryRelayPacketCodec.isPacket(encoded)) return;
+        if (closing || !enabled() || !FactoryRelayPacketCodec.isPacket(encoded)) return;
         final AuthenticatedPacket authenticated;
         try {
             authenticated = authenticate(encoded);
@@ -98,7 +92,7 @@ final class FactoryCommandRelayService {
         }
         FactoryRelayPacket packet = authenticated.packet();
         if (packet.kind() == FactoryRelayPacket.Kind.REQUEST) receiveRequest(packet, authenticated.peer());
-        else receiveResponse(packet, authenticated.peer());
+        else source.receiveResponse(packet, authenticated.peer(), outbound);
     }
 
     private void receiveRequest(FactoryRelayPacket request, String peer) {
@@ -118,29 +112,8 @@ final class FactoryCommandRelayService {
         if (result != null) sendResponse(peer, request, result);
     }
 
-    private void receiveResponse(FactoryRelayPacket response, String peer) {
-        try {
-            FactoryRelayOutboxStore.PendingRequest pending = outbox.load(response.requestId()).orElse(null);
-            if (pending == null) return;
-            FactoryRelayPacket request = decodePending(pending);
-            if (!request.targetServer().equals(peer) || !response.sourceServer().equals(peer)
-                    || !response.targetServer().equals(settings.serverId())
-                    || !response.actorId().equals(request.actorId())) return;
-            if (transport == null || !transport.hasOnlinePlayer(response.actorId())) return;
-            try { outbox.remove(response.requestId()); }
-            catch (RelayStoragePaths.CommitUncertainException failure) {
-                transport.feedback(response.actorId(), RelayStoragePaths.failureMessage("", failure));
-                throw failure;
-            }
-            lastDispatch.remove(response.requestId());
-            transport.feedback(response.actorId(), response.response());
-        } catch (IOException | IllegalArgumentException failure) {
-            plugin.getLogger().warning("Could not process a factory relay response: " + failure.getMessage());
-        }
-    }
-
     private void sendResponse(String peer, FactoryRelayPacket request, String message) {
-        if (transport == null) return;
+        if (closing || transport == null) return;
         FactoryRelayPacket response = FactoryRelayPacket.response(settings.serverId(), peer,
                 request.requestId(), request.actorId(), boundResponse(message));
         transport.forwardTrustedServer(peer,
@@ -161,43 +134,12 @@ final class FactoryCommandRelayService {
     }
 
     private void dispatchPending() {
-        if (!enabled() || transport == null || outbox.isPaused()) return;
-        final List<FactoryRelayOutboxStore.PendingRequest> pending;
-        try {
-            pending = outbox.loadAll();
-        } catch (IOException failure) {
-            plugin.getLogger().warning("Could not read factory relay outbox: " + failure.getMessage());
-            return;
-        }
-        long now = System.currentTimeMillis();
-        for (FactoryRelayOutboxStore.PendingRequest record : pending) {
-            if (outbox.isPaused()) return;
-            if (now - lastDispatch.getOrDefault(record.requestId(), 0L) < RETRY_MILLIS) continue;
-            try {
-                FactoryRelayPacket request = decodePending(record);
-                if (transport.forwardTrustedServer(request.targetServer(), record.packet()))
-                    lastDispatch.put(record.requestId(), now);
-            } catch (IllegalArgumentException invalid) {
-                plugin.getLogger().warning("Retained an invalid factory relay outbox record "
-                        + record.requestId() + ": " + invalid.getMessage());
-            }
-        }
+        if (!closing && enabled() && outbound != null) source.dispatch(outbound);
     }
 
-    private FactoryRelayPacket decodePending(FactoryRelayOutboxStore.PendingRequest record) {
-        for (String target : settings.trustedServers()) {
-            try {
-                FactoryRelayPacket packet = FactoryRelayPacketCodec.decode(record.packet(), settings.secretFor(target),
-                        target, Set.of(settings.serverId()));
-                if (!packet.requestId().equals(record.requestId())
-                        || packet.kind() != FactoryRelayPacket.Kind.REQUEST)
-                    throw new IllegalArgumentException("Factory relay outbox identity does not match its packet");
-                return packet;
-            } catch (IllegalArgumentException rejectedForThisPeer) {
-                // Try the next configured destination without discarding pending work.
-            }
-        }
-        throw new IllegalArgumentException("No configured peer authenticates the pending factory request");
+    boolean close() {
+        closing = true;
+        return source.close();
     }
 
     static String boundResponse(String response) {

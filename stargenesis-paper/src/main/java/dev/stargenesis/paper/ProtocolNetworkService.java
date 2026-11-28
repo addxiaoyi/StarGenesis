@@ -36,6 +36,8 @@ final class ProtocolNetworkService implements PluginMessageListener {
     private final ProtocolRelaySettings relaySettings;
     private final ProtocolRelayOutboxStore relayOutbox;
     private final Map<AgentId, Player> onlinePlayers = new HashMap<>();
+    private final Set<UUID> connectedRelayPlayers = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private volatile boolean stopped;
     private final Map<MessageIdentity, String> senderNames = new HashMap<>();
     private final Set<AgentId> flushing = new HashSet<>();
     private final Map<UUID, Long> lastRelayAttempts = new HashMap<>();
@@ -66,6 +68,8 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     void stop() {
+        stopped = true;
+        connectedRelayPlayers.clear();
         relayIngress.close();
         relaySubmissions.close();
         tasks.close();
@@ -85,9 +89,12 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     void playerJoined(Player player, ProtocolChipState state) {
+        if (stopped) return;
         AgentId participant = new AgentId(player.getUniqueId());
         Set<String> protocols = state.unlockedProtocolIds();
+        connectedRelayPlayers.add(player.getUniqueId());
         plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+            if (stopped || !player.isOnline()) return;
             ProtocolMailboxHub queue = queue();
             onlinePlayers.put(participant, player);
             try {
@@ -100,6 +107,9 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     void playerQuit(UUID playerId) {
+        // Update at the event, before a potentially delayed global callback can delete an acknowledgement.
+        connectedRelayPlayers.remove(playerId);
+        if (stopped) return;
         AgentId participant = new AgentId(playerId);
         plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
             onlinePlayers.remove(participant);
@@ -191,6 +201,10 @@ final class ProtocolNetworkService implements PluginMessageListener {
             dispatchPendingRelays();
         }, rejected);
     }
+
+    PlayerRequestGate.Permit acquireRelaySubmission(UUID actor) { return relaySubmissions.tryAcquire(actor); }
+
+    boolean isRelayPlayerConnected(UUID actor) { return !stopped && connectedRelayPlayers.contains(actor); }
 
     void submitRelay(UUID actor, Runnable operation, Consumer<String> rejected) {
         try {

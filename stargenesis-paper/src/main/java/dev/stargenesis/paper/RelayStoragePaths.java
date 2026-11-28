@@ -20,7 +20,7 @@ final class RelayStoragePaths {
     private final List<Path> directories;
     private final String relayName;
     private final FileOperations operations;
-    private CommitUncertainException uncertainCommit;
+    private volatile CommitUncertainException uncertainCommit;
 
     RelayStoragePaths(Path dataDirectory, String relayName) {
         this(dataDirectory, relayName, new FileOperations());

@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的工厂后台存储批次
+## 当前已完成的工厂源发件箱批次
+
+工作目录 `.work/factory-outbox-worker-20261128`，基线 `1abff3c`。新增 `FactoryRelayOutboxService`；`FactoryCommandRelayService` 将保存、扫描与回执删除委派给它。`ProtocolNetworkService` 提供共享准入和事件更新的连接快照；`PeerCommandOutboxStore` 的暂停检查不再锁住文件操作，`RelayStoragePaths` 暂停标记为 volatile。插件汇总源 worker 的关闭结果。最多 256 个未结束回调任务，扫描合并与响应去重，配额覆盖回调；最久未尝试优先派发，避免饥饿。删除前核对源包字节、peer、玩家和连接，保持持久删除后才反馈。
+
+15 项新并发测试，定向 125；Java 21/25 各 1,303；Python 32、边界/语法通过。旧 Paper 三种慢操作均在全局线程，25 项中六项隔离断言失败，正常退出。新 Paper/Folia + Velocity 各 109 项通过，含源/目标路径矩阵、2000 次共享和目标准入、目标缓存慢锁、31.5 秒源保存与真实排队过期、离线保包、重连、源提交中停服与重启。每端一个自有目标 SIGKILL、两个预期拒绝启动、最终目标恢复和一次源正常重启；六次正常 JVM 退出、一次受控崩溃。
+
+初次 baseline 路径少写 plugin.jar，未启动服务即被预检拒绝；初次辅助检查把已消费的 stdin 传给 python，实际零检查。均保留日志，修正后的辅助脚本确实运行 32 项测试。旧脚本快照按后续只增加源停服场景的差异恢复，SHA-256 与旧运行记录一致。目标故障启动时两个诊断插件也拒绝安装，属预期依赖失败。
+
+独立审计 103 工厂、6 名册、13 回执表、4 WAL；本地 29 包 HMAC 验证后脱敏临时配置。283 份载荷，39 个记录 PID 均退出。两份 JAR 只增加源 worker 及 transport adapter，并改变五个相关生产类；两个已有嵌套记录的指令/常量相同，诊断类未混入生产 JAR。真实结算关闭，没有部署、推送或发布。
+
+最新构件 `.work/factory-outbox-worker-20261128/java21|java25/plugin.jar`：Java 21 `40be3148f85998e640d254d9674bed782e6c05fefbfe86a4a14cf64cabf61bdf`；Java 25 `1a3fe9cbb633a1a8bfcba608bb9b94ddb379a5a17b2102e6f0a38a712c0d71a6`。本批全部驱动和实服已结束，无待观察句柄，**不要重跑完成的驱动**。便携复核：`python3 -B docs/evidence/p6/factory-outbox-worker-20261128/audit_evidence.py docs/evidence/p6/factory-outbox-worker-20261128`。见[证据摘要](evidence/p6/factory-outbox-worker-20261128.json)。
+
+下一批先检查 `ProtocolNetworkService` 的协议源发件箱，或 `ArenaCommandRelayService` 的竞技源保存/扫描/响应删除；这两处仍有全局线程磁盘访问。不要误称本批已迁移三类通道，也不要把源端持久删除后的断线窗口宣称为聊天 exactly-once。用户已确认没有外部验收资源，不重复追问；总目标仍 active。
+
+## 已完成的前一工厂后台存储批次
 
 工作目录 `.work/factory-worker-20261128`，基线 `cdc0002`。生产仅 `FactoryService`、`FactoryCommandRelayService`、`StarGenesisPlugin`。工厂命令/存档/WAL/回执/名册快照由有界单线程执行；线上玩家读取及回复通过全局调度器，配额持续到回调完成或被拒绝。目标接收器取消直接读回执，缓存重试也走统一准入。意外 worker 故障暂停服务；关闭取消排队操作、抑制迟到回复，最多等待五秒确认进行中提交/回调退出并汇总关闭结果。启动恢复仍同步拒绝损坏存储。
 

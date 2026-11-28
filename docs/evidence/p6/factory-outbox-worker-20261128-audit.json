@@ -1,0 +1,44 @@
+{
+  "passed": true,
+  "base_commit": "1abff3cf572e11a1bae29184fcbaf64001ca24ff",
+  "payload_files": 283,
+  "records_independently_decoded": {
+    "factory": 103,
+    "roster": 6,
+    "receipts": 13,
+    "transactions": 4
+  },
+  "full_junit_tests_per_jdk": 1303,
+  "focused_tests": 125,
+  "new_concurrency_tests": 15,
+  "python_tests": 32,
+  "runtime": {
+    "proxy-paper": {
+      "checks": 109,
+      "normal_exits": 6,
+      "owned_crashes": 1,
+      "completed_receipts": 24
+    },
+    "proxy-folia": {
+      "checks": 109,
+      "normal_exits": 6,
+      "owned_crashes": 1,
+      "completed_receipts": 24
+    }
+  },
+  "runtime_checks": 218,
+  "recorded_pids_exited": 39,
+  "temporary_packet_hmac_checks": 29,
+  "artifacts": {
+    "java21": "40be3148f85998e640d254d9674bed782e6c05fefbfe86a4a14cf64cabf61bdf",
+    "java25": "1a3fe9cbb633a1a8bfcba608bb9b94ddb379a5a17b2102e6f0a38a712c0d71a6"
+  },
+  "limitations": [
+    "Shared Linux host and automated offline clients; no dedicated hardware or human acceptance.",
+    "Bounded synthetic delays verify scheduler isolation, not production throughput or latency.",
+    "Source acknowledgement checks connectivity before deletion; disconnect or process failure during an admitted deletion can still lose player feedback.",
+    "Protocol and arena source outbox threading are outside this change; startup checks remain synchronous.",
+    "Temporary keys are omitted; HMAC verification is recorded locally while packet bodies and receipt bindings are independently decoded.",
+    "Real settlement disabled; external acceptance and the published StarCore atomic transfer API remain open."
+  ]
+}

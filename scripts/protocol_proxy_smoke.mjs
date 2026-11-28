@@ -9,6 +9,7 @@ import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
 import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
 import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
 import { buildFactoryWorkerFixture } from './factory_worker_fixture.mjs'
+import { buildFactoryOutboxFixture, testFactoryOutboxWorker } from './factory_outbox_worker_scenario.mjs'
 import {
   findNewJavaProcesses,
   parseJvmProcessList,
@@ -22,7 +23,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-storage-faults', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -67,6 +68,8 @@ function parseArguments(arguments_) {
     factoryAdmission: values.has('factory-admission'),
     factoryPathChecks: values.has('factory-path-checks'),
     factoryWorker: values.has('factory-worker'),
+    factoryOutboxWorker: values.has('factory-outbox-worker'),
+    factoryOutboxBaseline: values.has('factory-outbox-baseline'),
     arenaOnly: values.has('arena-only'),
     arenaAuthority: values.has('arena-authority'),
     arenaCluster: values.has('arena-cluster'),
@@ -215,9 +218,11 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.kind === 'folia')
     writeFileSync(join(configDirectory, 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
   copyFileSync(options.pluginJar, join(plugins, 'StarGenesis.jar'))
+  if (options.factoryOutboxWorker)
+    copyFileSync(result.factory_outbox_fixture.path, join(plugins, 'SgFactoryOutboxFixture.jar'))
   if (options.factoryWorker && serverId === 'hub_b')
     copyFileSync(result.factory_worker_fixture.path, join(plugins, 'SgFactoryWorkerFixture.jar'))
-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks)
+  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks)
     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
   mkdirSync(pluginData, { recursive: true })
   const defaultPluginConfig = readFileSync('stargenesis-paper/src/main/resources/config.yml', 'utf8')
@@ -775,6 +780,20 @@ async function testFactoryRelay(source, target) {
     'plugins', 'StarGenesis', 'factory-v1.checkpoint'))
   if (options.factoryWorker) await testFactoryWorkerReplay(source, target, collection, checkpoint)
   if (options.factoryStateFaults) await testFactoryStateFaults(source, target, memberOne, outbox, checkpoint)
+  if (options.factoryOutboxWorker) await testFactoryOutboxWorker({ options, result, children, source,
+    sourceClients: [source, memberOne, memberTwo, outsider], collection, checkpoint, outbox,
+    waitFor, waitForMessage, commandReply, factoryRelayCommand, connectBot,
+    stopSource: async () => {
+      const record = result.servers.hub_a
+      await stopProcess('hub_a', ['stop'])
+      result.factory_source_restarts = [{ pid: record.pid, exit_code: children.get('hub_a').exitCode,
+        signal: children.get('hub_a').signalCode, log_file: basename(record.logPath), log_sha256: sha256(record.logPath) }]
+      return record.output
+    },
+    startSource: async () => {
+      launchProcess('hub_a', options.serverJar, join(options.directory, 'hub_a'), '512M')
+      await waitForChildText('StarGenesis ready', 'hub_a')
+    } })
 }
 
 async function testFactoryWorkerReplay(source, target, collection, checkpoint) {
@@ -1239,6 +1258,9 @@ async function main() {
   if (options.relayPathChecks && (options.arenaCluster || process.platform === 'win32' || process.getuid?.() === 0))
     throw new Error('--relay-path-checks requires a non-root POSIX run without --arena-cluster')
   if (options.factoryAdmission && !options.factoryOnly) throw new Error('--factory-admission requires --factory-only')
+  if (options.factoryOutboxBaseline && !options.factoryOutboxWorker) throw new Error('--factory-outbox-baseline requires --factory-outbox-worker')
+  if (options.factoryOutboxWorker && (!options.factoryOnly || options.reuseDirectory))
+    throw new Error('--factory-outbox-worker requires --factory-only and a fresh directory')
   if (options.factoryWorker && (!options.factoryOnly || options.reuseDirectory))
     throw new Error('--factory-worker requires --factory-only and a fresh directory')
   if (options.arenaQueryViews && (!options.arenaOnly || options.arenaCluster))
@@ -1345,6 +1367,12 @@ async function main() {
     result.scope += ' A console-only storage delay fixture checks cached factory retries while the storage monitor is held. '
       + 'The original outbox retries over Velocity, plus one captured signed packet enters the production receiver directly '
       + 'to mark global callback progress. These synthetic delays do not measure dedicated-hardware performance.'
+  }
+  if (options.factoryOutboxWorker) {
+    result.factory_outbox_fixture = buildFactoryOutboxFixture({ java: options.java, pluginJar: options.pluginJar,
+      runtime: options.runtimeDirectory, directory: options.directory })
+    result.scope += ' Source outbox save, scan and deletion are delayed by a console-only fixture. Global heartbeats '
+      + 'establish scheduler isolation, not dedicated-hardware performance. Captured signed requests retry through Velocity.'
   }
   if (options.arenaCluster) arenaTestCluster = await startArenaTestCluster(options)
   const relaySecret = randomBytes(32).toString('base64')
