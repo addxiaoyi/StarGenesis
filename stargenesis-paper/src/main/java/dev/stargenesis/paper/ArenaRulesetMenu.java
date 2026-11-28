@@ -448,32 +448,44 @@ final class ArenaRulesetMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= holder.inventory.getSize()) return;
-        ArenaRulesetEditorSession committed = holder.session;
         boolean save = holder.mapMode ? slot == MAP_SAVE || slot == MAP_PUBLISH : slot == SAVE || slot == PUBLISH;
         boolean publish = holder.mapMode ? slot == MAP_PUBLISH : slot == PUBLISH;
         boolean preview = holder.mapMode ? slot == MAP_PREVIEW : slot == PREVIEW;
+        boolean savedForReview = false;
         try {
             if (navigate(player, holder, slot)) return;
-            releases.requireCanEdit(committed.saved(), player.getUniqueId());
-            holder.session = ArenaRulesetEditorSession.resume(holder.playerId, committed.encodeCheckpoint(codec), codec);
+            releases.requireCanEdit(holder.session.saved(), player.getUniqueId());
             if (save) {
-                ArenaRuleset ruleset = saveLocal(player, holder.session);
-                committed = holder.session;
+                ArenaRuleset ruleset = publish && !holder.session.hasUnsavedChanges() ? loadStoredRuleset(player) : null;
+                if (ruleset == null || !ruleset.equals(holder.session.saved())) {
+                    ArenaRulesetEditorSession candidate = ArenaRulesetEditorSession.resume(holder.playerId,
+                            holder.session.encodeCheckpoint(codec), codec);
+                    ruleset = saveLocal(player, candidate);
+                    holder.session = candidate;
+                }
+                savedForReview = publish;
                 if (publish) submitForReview(player, ruleset);
             } else {
+                ArenaRulesetEditorSession candidate = ArenaRulesetEditorSession.resume(holder.playerId,
+                        holder.session.encodeCheckpoint(codec), codec);
+                ArenaRuleset originalDraft = candidate.draft();
                 ArenaRulesetValidator.Analysis analysis = null;
-                if (preview) analysis = holder.session.preview();
-                else if (holder.mapMode) activateMap(player, holder, slot);
-                else activate(player, holder, slot);
-                persistCheckpoint(player, holder.session);
+                if (preview) analysis = candidate.preview();
+                else if (holder.mapMode) activateMap(candidate, holder, slot);
+                else activate(candidate, slot);
+                // Bounded controls can leave an immutable draft unchanged, including its preview and history.
+                if (!preview && candidate.draft() == originalDraft) return;
+                persistCheckpoint(player, candidate);
+                holder.session = candidate;
                 if (analysis != null) showPreview(player, analysis);
             }
             if (holder.mapMode && holder.session.draft().layout() == null) navigate(player, holder, MAP_BACK);
             if (player.getOpenInventory().getTopInventory().getHolder() == holder)
                 holder.inventory.setContents(render(holder));
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException failure) {
-            holder.session = committed;
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技规则集操作未应用：", failure)));
+            String prefix = savedForReview ? "规则集已保存，但提交审核失败：" : "竞技规则集操作未应用：";
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage(prefix, failure)
+                    + (savedForReview ? "。可再次点击提交审核或使用 /genesis arena publish 重试。" : "")));
             holder.inventory.setContents(render(holder));
         }
     }
@@ -504,7 +516,18 @@ final class ArenaRulesetMenu implements Listener {
             if (slot == MAP && holder.session.draft().layout() != null) {
                 openMap(player, holder); return true;
             }
-            return false;
+            if (slot == UNDO && !holder.session.canUndo()) {
+                player.sendMessage(Component.text("没有可撤销的规则集编辑。"));
+                return true;
+            }
+            return switch (slot) {
+                case WIDTH_DOWN, WIDTH_UP, HEIGHT_DOWN, HEIGHT_UP, DURATION_DOWN, DURATION_UP,
+                        UNITS_DOWN, UNITS_UP, PREVIEW, UNDO, VERSION, SAVE, PUBLISH -> false;
+                case PUBLIC_READ, ALLOW_CLONE -> !holder.session.draft().metadata().author().equals(holder.playerId);
+                case UPGRADE -> holder.session.draft().layout() != null;
+                case 6, 7, 8, 9, 18 -> holder.session.draft().victory() == null;
+                default -> true;
+            };
         }
         if (slot == MAP_BACK) {
             holder.mapMode = false;
@@ -529,7 +552,15 @@ final class ArenaRulesetMenu implements Listener {
             List<ArenaMapTool> tools = ArenaMapTool.all(holder.session.draft());
             int index = Math.max(0, tools.indexOf(holder.tool));
             holder.tool = tools.get(Math.floorMod(index + (slot == MODE_PREVIOUS ? -1 : 1), tools.size()));
-        } else return false;
+        } else {
+            if (slot == MAP_UNDO && !holder.session.canUndo()) {
+                player.sendMessage(Component.text("没有可撤销的规则集编辑。"));
+                return true;
+            }
+            if (slot == MAP_PREVIEW || slot == MAP_UNDO || slot == MAP_SAVE || slot == MAP_PUBLISH) return false;
+            Cell cell = mapCell(holder, slot);
+            return cell == null || cell.equals(holder.tool.existingCell(holder.session.draft()));
+        }
         holder.inventory.setContents(render(holder));
         return true;
     }
@@ -599,59 +630,55 @@ final class ArenaRulesetMenu implements Listener {
         return ruleset;
     }
 
-    private void activate(Player player, ArenaHolder holder, int slot) throws IOException {
-        if (slot == WIDTH_DOWN) holder.session.adjustWidth(-1);
-        else if (slot == WIDTH_UP) holder.session.adjustWidth(1);
-        else if (slot == HEIGHT_DOWN) holder.session.adjustHeight(-1);
-        else if (slot == HEIGHT_UP) holder.session.adjustHeight(1);
-        else if (slot == DURATION_DOWN) holder.session.adjustDuration(-100);
-        else if (slot == DURATION_UP) holder.session.adjustDuration(100);
-        else if (slot == UNITS_DOWN) holder.session.adjustUnitBudget(-1);
-        else if (slot == UNITS_UP) holder.session.adjustUnitBudget(1);
+    private void activate(ArenaRulesetEditorSession session, int slot) {
+        if (slot == WIDTH_DOWN) session.adjustWidth(-1);
+        else if (slot == WIDTH_UP) session.adjustWidth(1);
+        else if (slot == HEIGHT_DOWN) session.adjustHeight(-1);
+        else if (slot == HEIGHT_UP) session.adjustHeight(1);
+        else if (slot == DURATION_DOWN) session.adjustDuration(-100);
+        else if (slot == DURATION_UP) session.adjustDuration(100);
+        else if (slot == UNITS_DOWN) session.adjustUnitBudget(-1);
+        else if (slot == UNITS_UP) session.adjustUnitBudget(1);
         else if ((slot == PUBLIC_READ || slot == ALLOW_CLONE)
-                && holder.session.draft().metadata().author().equals(holder.playerId)) {
-            var permissions = holder.session.draft().metadata().permissions();
-            holder.session.setSharing(slot == PUBLIC_READ ? !permissions.publicRead() : permissions.publicRead(),
+                && session.draft().metadata().author().equals(session.actor())) {
+            var permissions = session.draft().metadata().permissions();
+            session.setSharing(slot == PUBLIC_READ ? !permissions.publicRead() : permissions.publicRead(),
                     slot == ALLOW_CLONE ? !permissions.allowClone() : permissions.allowClone());
         }
-        else if (slot == UNDO) {
-            if (!holder.session.undo()) player.sendMessage(Component.text("没有可撤销的规则集编辑。"));
-        } else if (slot == VERSION) {
-            holder.session.bumpPatchVersion();
+        else if (slot == UNDO) session.undo();
+        else if (slot == VERSION) {
+            session.bumpPatchVersion();
         } else if (slot == UPGRADE) {
-            holder.session.upgrade(codec);
-        } else if (slot == 6 && holder.session.draft().victory() != null) {
-            Combination current = holder.session.draft().victory().combination();
-            holder.session.setVictoryMode(current == Combination.ANY ? Combination.ALL : Combination.ANY);
-        } else if (slot == 7 && holder.session.draft().victory() != null) {
-            adjustVictory(holder.session, Metric.CONTROLLED_OBJECTIVES, -1);
-        } else if (slot == 8 && holder.session.draft().victory() != null) {
-            adjustVictory(holder.session, Metric.CONTROLLED_OBJECTIVES, 1);
-        } else if (slot == 9 && holder.session.draft().victory() != null) {
-            adjustVictory(holder.session, Metric.OBJECTIVE_POINTS, -25);
-        } else if (slot == 18 && holder.session.draft().victory() != null) {
-            adjustVictory(holder.session, Metric.OBJECTIVE_POINTS, 25);
+            session.upgrade(codec);
+        } else if (slot == 6 && session.draft().victory() != null) {
+            Combination current = session.draft().victory().combination();
+            session.setVictoryMode(current == Combination.ANY ? Combination.ALL : Combination.ANY);
+        } else if (slot == 7 && session.draft().victory() != null) {
+            adjustVictory(session, Metric.CONTROLLED_OBJECTIVES, -1);
+        } else if (slot == 8 && session.draft().victory() != null) {
+            adjustVictory(session, Metric.CONTROLLED_OBJECTIVES, 1);
+        } else if (slot == 9 && session.draft().victory() != null) {
+            adjustVictory(session, Metric.OBJECTIVE_POINTS, -25);
+        } else if (slot == 18 && session.draft().victory() != null) {
+            adjustVictory(session, Metric.OBJECTIVE_POINTS, 25);
         }
     }
 
-    private void activateMap(Player player, ArenaHolder holder, int slot) throws IOException {
-        if (slot == MAP_UNDO) {
-            if (!holder.session.undo()) player.sendMessage(Component.text("没有可撤销的规则集编辑。"));
-        } else {
-            int cellSlot = -1;
-            for (int index = 0; index < MAP_SLOTS.length; index++) {
-                if (MAP_SLOTS[index] == slot) {
-                    cellSlot = index;
-                    break;
-                }
+    private void activateMap(ArenaRulesetEditorSession session, ArenaHolder holder, int slot) {
+        if (slot == MAP_UNDO) session.undo();
+        else holder.tool.apply(session, mapCell(holder, slot));
+    }
+
+    private Cell mapCell(ArenaHolder holder, int slot) {
+        for (int index = 0; index < MAP_SLOTS.length; index++) {
+            if (MAP_SLOTS[index] == slot) {
+                int x = holder.viewX + index % 5 - 2;
+                int y = holder.viewY + index / 5 - 1;
+                if (x < 0 || y < 0 || x >= holder.session.draft().width() || y >= holder.session.draft().height()) return null;
+                return new Cell(x, y);
             }
-            if (cellSlot < 0) return;
-            int x = holder.viewX + cellSlot % 5 - 2;
-            int y = holder.viewY + cellSlot / 5 - 1;
-            if (x < 0 || y < 0 || x >= holder.session.draft().width() || y >= holder.session.draft().height()) return;
-            Cell cell = new Cell(x, y);
-            holder.tool.apply(holder.session, cell);
         }
+        return null;
     }
 
     private static void adjustVictory(ArenaRulesetEditorSession session, Metric metric, int delta) {
@@ -666,10 +693,11 @@ final class ArenaRulesetMenu implements Listener {
 
     private ArenaRuleset saveLocal(Player player, ArenaRulesetEditorSession session) {
         String encoded = session.save(codec);
+        ArenaRuleset ruleset = (ArenaRuleset) codec.load(encoded);
         stateStore.set(player, Map.of(savedRulesetKey, encoded.getBytes(StandardCharsets.UTF_8),
                 checkpointKey, session.encodeCheckpoint(codec)));
         player.sendMessage(Component.text("竞技规则集已保存到玩家数据。"));
-        return (ArenaRuleset) codec.load(encoded);
+        return ruleset;
     }
 
     private void showPreview(Player player, ArenaRulesetValidator.Analysis analysis) {
@@ -719,7 +747,7 @@ final class ArenaRulesetMenu implements Listener {
         contents[UNDO] = item(Material.SPECTRAL_ARROW, "撤销", List.of(holder.session.canUndo() ? "撤销最近的规则编辑" : "没有可撤销编辑"));
         contents[VERSION] = item(Material.WRITABLE_BOOK, "提升补丁版本", List.of("当前 " + ruleset.metadata().version(), "已发布版本不可覆盖"));
         contents[SAVE] = item(Material.BOOK, "保存草稿", List.of("需要先验证当前规则"));
-        contents[PUBLISH] = item(Material.EMERALD, "验证并发布", List.of("发布为不可变版本", "精确依赖与许可会在发布时复核"));
+        contents[PUBLISH] = item(Material.EMERALD, "保存并提交审核", List.of("草稿变更须先预览；已保存内容可直接重试", "待管理员签名审核后发布"));
         contents[CLOSE] = item(Material.BARRIER, "关闭", List.of());
         contents[UPGRADE] = item(ruleset.metadata().schemaVersion() == ArenaRuleset.SCHEMA_VERSION
                         ? Material.LIME_STAINED_GLASS_PANE : Material.END_CRYSTAL,
@@ -770,7 +798,7 @@ final class ArenaRulesetMenu implements Listener {
         contents[MAP_PREVIEW] = item(Material.SPYGLASS, "验证地图与规则", List.of("检查出生点到目标的路线"));
         contents[MAP_UNDO] = item(Material.SPECTRAL_ARROW, "撤销地图编辑", List.of(holder.session.canUndo() ? "撤销最近的更改" : "没有可撤销编辑"));
         contents[MAP_SAVE] = item(Material.BOOK, "保存地图草稿", List.of("保存当前规则版本"));
-        contents[MAP_PUBLISH] = item(Material.EMERALD, "发布地图版本", List.of("重新验证并写入不可变版本"));
+        contents[MAP_PUBLISH] = item(Material.EMERALD, "保存地图并提交审核", List.of("草稿变更须先预览；已保存内容可直接重试", "待管理员签名审核后发布"));
         contents[MAP_BACK] = item(Material.OAK_DOOR, "返回规则", List.of());
         contents[MAP_CLOSE] = item(Material.BARRIER, "关闭", List.of());
         contents[4] = item(Material.FILLED_MAP, "竞技地图", List.of("X " + holder.viewX + " / " + (ruleset.width() - 1)

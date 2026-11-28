@@ -2,7 +2,17 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的编辑交互批次
+## 当前已完成的竞技编辑交互批次
+
+工作目录 `.work/arena-editor-interactions-20261128`，基线 `b555c23`。生产源码仅 `ArenaRulesetMenu`：空白/说明/空撤销、当前格式、越界格和同位置出生位走只读路径；不改变草稿的阈值操作保留预览和历史且不写存档。实际变更保存独立候选后更新当前会话。提交审核先比较当前草稿、会话 saved 与玩家独立保存内容；完全相同可直接重试，否则仍须预览保存。保存成功而审核失败明确提示部分成功；最新 ACL 和审核提交的验证继续执行，正式发布仍需签名审核。
+
+旧 Java 21 Paper 两场景分别复现五次无变更文件替换，以及审核目录拒写后保存成功但同按钮重试被预览要求拦截。两次旧版失败正常停服。原脚本保留为 `baseline-script.mjs`；新实服前为阈值无操作检查先把阈值升到上限，并补充从未保存的草稿与发布目录读取失败的拒绝检查。新脚本 `arena_editor_interactions_smoke.mjs` 在 Java 21 Paper/Folia 各首次通过 31 项：44 次视图/无变更点击保持文件元数据和内容；7 次个人存档拒写、2 次本地保存后审核拒写；直接/重复/重启后提交均正确。每端两名非 OP 离线客户端、一次自有 SIGKILL、一次正常退出。队列最终各三份候选，未审批或发布新版本。
+
+Java 21/25 全仓各 1,252、Python 32、边界及语法通过。独立 Python 复核 46 份玩家记录、174 个设计实例及六份待审 envelope，验证内容哈希、预览、历史、地图连通、输入预算、提交者、无签名来源与候选内容。Paper/Folia 对应 16 份玩家存档相同、三份待审设计相同，提交时间不同；每端只有两份自带发布模板，没有新决议。JAR 仅菜单和三个嵌套类不同，嵌套类指令/常量一致。
+
+最新构件在 `.work/arena-editor-interactions-20261128/java21|java25/plugin.jar`，Java 21 SHA-256 `3fcae614b7d4cb2dd5314c00271a62076dc79c99717ced63bb00492055861f8e`，Java 25 `c28621f395a66039b7d153d4cd51c745e68e40a38d30108a9ad7e89d3603b056`。143 份载荷证据已在 cwd `/` 通过便携审计，16 个记录进程退出，构建与实服已结束，不重跑。复核：`python3 -B docs/evidence/p7/arena-editor-interactions-20261128/audit_evidence.py docs/evidence/p7/arena-editor-interactions-20261128`，摘要见[竞技编辑交互证据](evidence/p7/arena-editor-interactions-20261128.json)。没有菜单耗时/分配测量、签名/mTLS、跨服/集群或长测，不转授历史构件结论。真实结算关闭，用户暂无外部验收资源，全部阶段仍未完成。
+
+## 已完成的前一编辑交互批次
 
 工作目录 `.work/editor-interactions-20261128`，基线 `945afa8`。生产源码只改 `BlueprintEditorMenu` 和 `ProgramEditorMenu`：视图选择/提示直接处理；真正变更先在候选 holder 中操作并保存，再公开编辑器与瞬时界面状态。拒写保留蓝图选择和中心、程序输入顺序/删除模式/页码；预览成功提示在持久化之后发送。模板选择仍是持久状态，一元/零输入添加逻辑仍有效。
 
@@ -316,7 +326,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/editor-interactions-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/arena-editor-interactions-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 

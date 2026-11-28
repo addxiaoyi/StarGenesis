@@ -1,0 +1,180 @@
+{
+  "phase": "P7 arena editor controls and saved review retry",
+  "date": "2026-11-28",
+  "base_commit": "b555c23",
+  "source_files": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRulesetMenu.java"
+  ],
+  "changes": [
+    "Skip checkpoint reconstruction and writes for blank/info slots, empty undo, current schema, out-of-bounds map clicks and unchanged spawn placement. Skip writes when a bounded victory control leaves the immutable draft unchanged.",
+    "Persist actual edits in a private candidate session and publish it to the live holder only after the write succeeds.",
+    "When the current draft exactly matches the session saved design and independently stored saved ruleset, submit that content directly. Changed or never-saved drafts still require preview and atomic local save.",
+    "After a successful local save followed by failed review submission, report the successful save and retry path. Rename rule/map controls to explicitly describe saving and submitting for review."
+  ],
+  "preserved_contracts": [
+    "Latest published edit ACL, review validation and exact dependencies are rechecked. Submission still enters the pending queue; approval and immutable publication require signed review.",
+    "Existing checkpoint and review record formats, limits, undo/preview behavior, queue idempotency and storage pause semantics.",
+    "Actual menus create all player state. No prepared player-state records, new decisions or non-bundled publications."
+  ],
+  "artifacts": {
+    "java21": "3fcae614b7d4cb2dd5314c00271a62076dc79c99717ced63bb00492055861f8e",
+    "java25": "c28621f395a66039b7d153d4cd51c745e68e40a38d30108a9ad7e89d3603b056"
+  },
+  "baseline_artifacts": {
+    "java21": "b4787ae388b63f1dd06d0aad6786c85f5715415ff34ae9ebf6575b4f1573ba10",
+    "java25": "9f4bdf7a18027e13b516aca0c479003ee04f4f8c387316831b98ca3e064c4357"
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/ArenaRulesetMenu$ArenaHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu$CloneHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu$EditHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/ArenaRulesetMenu$ArenaHolder.class": true,
+        "dev/stargenesis/paper/ArenaRulesetMenu$CloneHolder.class": true,
+        "dev/stargenesis/paper/ArenaRulesetMenu$EditHolder.class": true
+      }
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/ArenaRulesetMenu$ArenaHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu$CloneHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu$EditHolder.class",
+        "dev/stargenesis/paper/ArenaRulesetMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/ArenaRulesetMenu$ArenaHolder.class": true,
+        "dev/stargenesis/paper/ArenaRulesetMenu$CloneHolder.class": true,
+        "dev/stargenesis/paper/ArenaRulesetMenu$EditHolder.class": true
+      }
+    }
+  },
+  "baseline_observation": {
+    "platform": "Java 21 Paper",
+    "scenarios": [
+      {
+        "result": "baseline-view-result.json",
+        "failed": "non_editing_clicks_do_not_write_or_fail",
+        "unnecessary_file_replacements": 5
+      },
+      {
+        "result": "baseline-submit-result.json",
+        "failed": "saved_review_can_retry_without_repreview",
+        "local_save_succeeded_before_review_failure": true
+      }
+    ],
+    "lifecycles": "Two independent baseline runs; each owned JVM exited normally after the expected failing assertion.",
+    "script_history": "The exact script is retained as baseline-script.mjs. Before current runs, set the controlled-objective threshold to its upper bound before asserting a no-op. Add never-saved rejection and unavailable authoritative-catalog rejection. Neither baseline run reaches the corrected threshold setup; their original failure evidence remains valid."
+  },
+  "validation": {
+    "junit_each_jdk": {
+      "tests": 1252,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 124
+    },
+    "new_java_tests": 0,
+    "python_tests": 32,
+    "module_boundaries": "passed",
+    "script_syntax": "passed",
+    "runtime_each_server": {
+      "java": 21,
+      "platforms": [
+        "Paper",
+        "Folia"
+      ],
+      "checks": 31,
+      "clients": 2,
+      "operators": 0,
+      "unchanged_view_actions": 44,
+      "denied_player_mutations": 7,
+      "failed_submissions_after_local_save": 2,
+      "owned_sigkill": 1,
+      "normal_exit": 1,
+      "new_pending_candidates": 3,
+      "new_approvals": 0,
+      "new_publications": 0,
+      "coverage": [
+        "Rule and map read-only controls under denied player-state writes; blank/info/empty undo/current format/outside cells/tool selection/palette/bounds/close/same spawn and threshold.",
+        "Dimension, map, spawn, undo, preview and save failures preserve complete view and record, and retry applies once.",
+        "Partial review submission failure leaves the local save intact; direct retry, duplicate retry and restart into map submission succeed without another player-state write.",
+        "Unpreviewed new or changed drafts reject submission; unreadable authoritative catalog rejects retry. Failed local save never creates a pending review.",
+        "Peer isolation and exact committed player/pending-record recovery after an owned JVM crash."
+      ]
+    },
+    "independent_audit": {
+      "passed": true,
+      "payload_files": 143,
+      "junit_per_jdk": 1252,
+      "python_tests": 32,
+      "runtime_checks_per_server": 31,
+      "unchanged_view_actions_per_server": 44,
+      "failed_player_mutations_per_server": 7,
+      "partial_submission_failures_per_server": 2,
+      "baseline_unnecessary_replacements": 5,
+      "player_records": 46,
+      "verified_design_instances": 174,
+      "pending_submissions": 6,
+      "corresponding_current_player_records": 16
+    },
+    "current_runtime_attempts": {
+      "paper": 1,
+      "folia": 1
+    }
+  },
+  "performance_evidence": {
+    "kind": "File replacement observations only; no latency or allocation benchmark.",
+    "baseline": {
+      "writable_no_change_actions": 5,
+      "file_replacements": 5,
+      "content_changes": 0
+    },
+    "current_each_server": {
+      "actions": 44,
+      "content_changes": 0,
+      "inode_changes": 0,
+      "mtime_changes": 0,
+      "ctime_changes": 0
+    },
+    "limit": "Shared-host diagnostic evidence does not establish whole-server or dedicated-hardware performance acceptance."
+  },
+  "processes": {
+    "observed_utc": "2026-11-28T13:19:06.946213+00:00",
+    "pids": [
+      500201,
+      500209,
+      500496,
+      500504,
+      501961,
+      502228,
+      502229,
+      502230,
+      503858,
+      505380,
+      505389,
+      505397,
+      507985,
+      508554,
+      508566,
+      509909
+    ],
+    "live_recorded_pids": [],
+    "all_exited": true
+  },
+  "limitations": [
+    "Non-operator offline clients are not real-player acceptance. SIGKILL is not physical power-loss acceptance.",
+    "No new signed decisions, reviewer/author key workflow, Node signing/mTLS suite, cross-server/etcd or long-duration measurement. Existing ACL/signature storage is unchanged; this runtime tests catalog access failure, not live collaborator revocation.",
+    "External acceptance resources and published upstream atomic transfer API remain unavailable. Real settlement is disabled; no push, tag, deployment or publication. All-phase goal remains active."
+  ],
+  "archive": "arena-editor-interactions-20261128/inventory.json",
+  "audit": "arena-editor-interactions-20261128-audit.json",
+  "audit_command": "python3 -B docs/evidence/p7/arena-editor-interactions-20261128/audit_evidence.py docs/evidence/p7/arena-editor-interactions-20261128"
+}
