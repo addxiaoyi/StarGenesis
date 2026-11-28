@@ -20,14 +20,19 @@ class CookeryBridgeTest {
     private InstalledPlugin installed = new InstalledPlugin("KaleidoscopeCookeryPlugin", "1.3.0", true);
     private InstalledPlugin ce = new InstalledPlugin("CraftEngine", "26.9.1", true);
     private Access access = new Access();
-    private final CookeryBridge bridge = new CookeryBridge(() -> main, () -> paper, () -> installed, () -> ce, () -> access);
+    private Runnable duringCookeryInventory = () -> {}, duringCraftEngineInventory = () -> {}, duringAcquisition = () -> {};
+    private final CookeryBridge bridge = new CookeryBridge(() -> main, () -> paper,
+            () -> { duringCookeryInventory.run(); return installed; },
+            () -> { duringCraftEngineInventory.run(); return ce; },
+            () -> { duringAcquisition.run(); return access; });
     private final class Access implements CookeryAccess {
-        final ResourceOperationCoordinator coordinator = new ResourceOperationCoordinator();
+        Object owner = new Object(), resourceOwner = new Object();
+        ResourceOperationCoordinator coordinator = new ResourceOperationCoordinator();
         boolean enabled = true;
         int checks;
         Runnable duringReady = () -> {};
-        public Object identity() { return this; }
-        public Object resourceIdentity() { return coordinator; }
+        public Object identity() { return owner; }
+        public Object resourceIdentity() { return resourceOwner; }
         public FoodRecipeRegistry registry() { return registry; }
         public ResourceOperationCoordinator resources() { return coordinator; }
         public boolean ready() { checks++; duringReady.run(); return enabled; }
@@ -162,5 +167,75 @@ class CookeryBridgeTest {
         assertEquals(Set.of("cookery.read"),bridge.verify(installed).activeCapabilities());
         var calls=new AtomicInteger(); access.duringReady=()-> { if(calls.incrementAndGet()==2) throw new NoClassDefFoundError("changed API"); };
         assertThrows(NoClassDefFoundError.class,bridge::summary); assertFalse(access.coordinator.isBusy());
+    }
+
+    @Test void threadContextLostDuringFinalReadinessRejectsTheResult() {
+        access.duringReady = () -> { if (access.checks == 3) main = false; };
+        assertThrows(IllegalStateException.class, bridge::summary);
+        assertFalse(access.coordinator.isBusy());
+        main = true; access.duringReady = () -> {};
+        assertEquals(0, bridge.summary().total());
+    }
+    @Test void platformLostDuringFinalReadinessCannotActivateVerification() {
+        access.duringReady = () -> { if (access.checks == 3) paper = false; };
+        assertThrows(IllegalStateException.class, () -> bridge.verify(installed));
+        assertFalse(access.coordinator.isBusy());
+        paper = true; access.duringReady = () -> {};
+        assertEquals(Set.of("cookery.read"), bridge.verify(installed).activeCapabilities());
+    }
+    @Test void providerIdentityChangedInsideTheSameAccessWrapperRejectsTheResult() {
+        access.duringReady = () -> { if (access.checks == 3) access.owner = new Object(); };
+        assertThrows(IllegalStateException.class, bridge::summary);
+        assertFalse(access.coordinator.isBusy());
+        access.duringReady = () -> {};
+        assertEquals(0, bridge.summary().total());
+    }
+    @Test void resourceOwnerChangedInsideTheSameAccessWrapperRejectsTheResult() {
+        access.duringReady = () -> { if (access.checks == 3) access.resourceOwner = new Object(); };
+        assertThrows(IllegalStateException.class, bridge::summary);
+        assertFalse(access.coordinator.isBusy());
+        access.duringReady = () -> {};
+        assertEquals(0, bridge.summary().total());
+    }
+    @Test void coordinatorReplacementForTheSameOwnerReleasesTheOriginalLease() {
+        var original = access.coordinator;
+        access.duringReady = () -> { if (access.checks == 3) access.coordinator = new ResourceOperationCoordinator(); };
+        assertThrows(IllegalStateException.class, bridge::summary);
+        assertFalse(original.isBusy());
+        assertFalse(access.coordinator.isBusy());
+        access.duringReady = () -> {};
+        assertEquals(0, bridge.summary().total());
+    }
+    @Test void closeDuringFinalCookeryInventoryCheckRejectsTheResult() {
+        access.duringReady = () -> { if (access.checks == 3) duringCookeryInventory = bridge::close; };
+        assertThrows(IllegalStateException.class, bridge::summary);
+        assertFalse(access.coordinator.isBusy());
+    }
+    @Test void closeDuringFinalResourceInventoryCheckRejectsTheResult() {
+        access.duringReady = () -> { if (access.checks == 3) duringCraftEngineInventory = bridge::close; };
+        assertThrows(IllegalStateException.class, bridge::summary);
+        assertFalse(access.coordinator.isBusy());
+    }
+    @Test void providerAcquisitionCannotReenterAndTheGuardRecovers() {
+        duringAcquisition = bridge::summary;
+        assertThrows(IllegalStateException.class, bridge::summary);
+        assertFalse(access.coordinator.isBusy());
+        duringAcquisition = () -> {};
+        assertEquals(0, bridge.summary().total());
+    }
+    @Test void freshWrappersForTheSameOwnersRegistryAndCoordinatorRemainValid() {
+        var original = access;
+        var wrapped = new CookeryBridge(() -> main, () -> paper, () -> installed, () -> ce, () -> new CookeryAccess() {
+            public Object identity() { return original.identity(); }
+            public Object resourceIdentity() { return original.resourceIdentity(); }
+            public boolean ready() { return original.ready(); }
+            public FoodRecipeRegistry registry() { return original.registry(); }
+            public ResourceOperationCoordinator resources() { return original.resources(); }
+        });
+        registry.registerAccurate(accurate("wrapped", ApplianceType.MILLSTONE, 5));
+        assertEquals(1, wrapped.summary().total());
+        assertEquals(List.of("test:wrapped"), wrapped.list(Appliance.MILLSTONE, Family.ACCURATE));
+        assertFalse(original.coordinator.isBusy());
+        wrapped.close();
     }
 }

@@ -2,6 +2,7 @@ package dev.stargenesis.cookery;
 
 import dev.stargenesis.integrations.*;
 import net.kaleidoscope.cookery.recipe.FoodRecipeRegistry;
+import net.momirealms.craftengine.core.plugin.ResourceOperationCoordinator;
 import java.util.*;
 import java.util.function.*;
 
@@ -27,30 +28,54 @@ public final class CookeryBridge implements RecipeCatalog {
         if (plugin == null || !plugin.enabled() || !name.equals(plugin.name()) || !version.equals(plugin.version()))
             throw new IllegalStateException(name + " is missing, disabled or not audited");
     }
-    private CookeryAccess current() {
+    private void requireOpen() {
         if (closed) throw new IllegalStateException("Recipe bridge is closed");
+    }
+    private void requireContext() {
+        requireOpen();
+        thread();
         if (!supportedServer.getAsBoolean()) throw new IllegalStateException("Recipe bridge requires verified Paper 1.21.11");
+        requireOpen();
+    }
+    private void requireProviders() {
         requirePlugin(cookery.get(), "KaleidoscopeCookeryPlugin", "1.3.0");
         requirePlugin(craftengine.get(), "CraftEngine", "26.9.1");
-        var access = Objects.requireNonNull(provider.get());
-        if (!access.ready() || access.registry().isConfigurationLoading()) throw new IllegalStateException("Recipe provider is loading or stopping");
+    }
+    private record Snapshot(Object identity, Object resourceIdentity, FoodRecipeRegistry registry,
+                            ResourceOperationCoordinator resources) { }
+    private Snapshot snapshot() {
+        requireContext();
+        requireProviders();
+        requireOpen();
+        var access = Objects.requireNonNull(provider.get(), "Cookery API is unavailable");
+        var identity = Objects.requireNonNull(access.identity(), "Cookery identity is unavailable");
+        var resourceIdentity = Objects.requireNonNull(access.resourceIdentity(), "CraftEngine identity is unavailable");
+        var registry = Objects.requireNonNull(access.registry(), "Recipe registry is unavailable");
+        var resources = Objects.requireNonNull(access.resources(), "Recipe resource coordinator is unavailable");
+        if (!access.ready() || registry.isConfigurationLoading()) throw new IllegalStateException("Recipe provider is loading or stopping");
         // A provider callback can close or replace a service even on the main thread.
-        var latest = Objects.requireNonNull(provider.get());
-        if (closed || latest.identity() != access.identity() || latest.resourceIdentity() != access.resourceIdentity()
-                || latest.registry() != access.registry()) throw new IllegalStateException("Recipe provider changed during readiness check");
-        requirePlugin(cookery.get(), "KaleidoscopeCookeryPlugin", "1.3.0");
-        requirePlugin(craftengine.get(), "CraftEngine", "26.9.1");
-        return access;
+        requireProviders();
+        var latest = Objects.requireNonNull(provider.get(), "Cookery API is unavailable");
+        if (latest.identity() != identity || latest.resourceIdentity() != resourceIdentity
+                || latest.registry() != registry || latest.resources() != resources)
+            throw new IllegalStateException("Recipe provider changed during acquisition");
+        requireContext();
+        return new Snapshot(identity, resourceIdentity, registry, resources);
+    }
+    private void requireCurrent(Snapshot captured) {
+        var current = snapshot();
+        if (current.identity() != captured.identity() || current.resourceIdentity() != captured.resourceIdentity()
+                || current.registry() != captured.registry() || current.resources() != captured.resources())
+            throw new IllegalStateException("Recipe provider changed during read");
     }
     private synchronized <T> T read(Function<FoodRecipeRegistry, T> action) {
-        thread();
         if (reading) throw new IllegalStateException("Reentrant recipe bridge access is forbidden");
         reading = true;
         try {
-            var access = current();
-            try (var lease = access.resources().acquire()) {
-                var registry = access.registry();
-                if (!access.ready() || registry.isConfigurationLoading()) throw new IllegalStateException("Recipe provider changed during admission");
+            var captured = snapshot();
+            try (var lease = captured.resources().acquire()) {
+                requireCurrent(captured);
+                var registry = captured.registry();
                 long before = registry.generation();
                 T result = registry.readSnapshot(() -> {
                     // Bounds precede list allocations by the provider's public metadata methods.
@@ -58,10 +83,8 @@ public final class CookeryBridge implements RecipeCatalog {
                     if (count < 0 || count > MAX_RECIPES) throw new IllegalStateException("Recipe registry budget exceeded");
                     return action.apply(registry);
                 });
-                var after = current();
-                if (after.identity() != access.identity() || after.resourceIdentity() != access.resourceIdentity()
-                        || after.registry() != registry || registry.generation() != before)
-                    throw new IllegalStateException("Recipe provider changed during read");
+                requireCurrent(captured);
+                if (registry.generation() != before) throw new IllegalStateException("Recipe registry changed during read");
                 return result;
             }
         } finally { reading = false; }
