@@ -78,6 +78,8 @@ P10 信任库稳定性修复保持PEM、revocation schemaVersion=1和签名格�
 
 `design publishers migrate-history`显式为总身份数超过4096的合法旧库发布schemaVersion=2的`history-reserve.v2.json`，固定旧撤销历史原字节哈希与当时活跃ID/指纹，容量仅增加到这些已有身份总数（最多4128）。不改写旧文件、不清除历史、不复用ID、不开放新的身份额度。后续读取与写入都核对记录；重复迁移验证后复用原文件。支持该迁移的新版本才可读取超过4096条的撤销历史，恢复须同时保留迁移文件和完整信任目录；禁止删除证据来降级。详细格式、故障和旧版本边界见`PUBLISHER_HISTORY_MIGRATION.md`。
 
+公钥信任库的进程内锁使用真实目录身份，并在插件类加载器之间共享。不同线程串行访问同目录；同线程跨类加载器或跨目录嵌套在打开锁句柄前拒绝，同一运行时同目录重入保留。锁文件仍为`.publisher.lock`，不改变公钥、撤销或迁移文件格式。该调整不为旧实现的同JVM混用或外部无锁修改提供兼容保证。
+
 撤销JSON现在拒绝小数/字符串schema及数字/布尔值冒充文本，读取限制4 KiB并再次检查实际读取字节数；原合法v1记录不重写。固定 `publisher-v1-active.pub` / `publisher-v1-revoked.json` 从`f7564af`已验证JAR导出，重复add/revoke保留原公钥、撤销时间、原因与原字节。持久写入失败保留原信任状态；若撤销记录已提交但清理未完成，加载立即按撤销处理，重试只补清理，不覆盖原证据。
 
 P11 `mvnw.cmd -B verify` 运行 CycloneDX Maven Plugin 2.9.1 aggregate goal，输出 CycloneDX 1.6 JSON 到 `target/sbom.json`。该 SBOM 是本构建的组件清单，不等价于第三方源码审计、签名发行或运行时兼容验收。

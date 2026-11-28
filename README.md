@@ -279,14 +279,18 @@ plugins/StarGenesis/publisher-inbox/acme-2026.pub
 plugins/StarGenesis/design-inbox/starter_pack.json
 /genesis design publishers add publisher.acme-2026 acme-2026
 /genesis design publishers list [page]
+/genesis design publishers result <uuid>
 /genesis design install starter_pack
 /genesis design list [page]
 /genesis design inspect genesis:example
+/genesis design result <uuid>
 ```
 
 导入会校验 keyId 信任、签名、design SHA-256 和 schema version，不自动执行或迁移内容。没有管理员配置的受信公钥时不会接受任何包。签名不自动授予 Arena 发布、资产或世界修改权限。
 
-两个`list [page]`命令默认显示第1页，每页最多8条，显示总页数及下一页命令。页码从1开始，不接受前导零、小数或额外参数；公钥列表支持旧库的516页上限，个人库最多8页。每页最多10行、每行最多512个Unicode字符；存档中的格式控制字符会替换为普通空格，原始文件保持不变。每行发送前重新检查对应权限，读取期间或回复中途撤权会停止输出；补全仅返回当前权限允许的固定命令及前8页建议，不枚举公钥或个人设计。写入已成功而回复失败时保留已提交结果，可重试原命令核对；回复权限检查不等于撤销已完成写入。当前文件访问仍同步执行，分页不降低整库校验成本，也不构成后台线程或原子授权保证。
+两个`list [page]`命令默认显示第1页，每页最多8条，显示总页数及下一页命令。页码从1开始，不接受前导零、小数或额外参数；公钥列表支持旧库的516页上限，个人库最多8页。每页最多10行、每行最多512个Unicode字符；存档中的格式控制字符会替换为普通空格，原始文件保持不变。每行发送前重新检查对应权限，读取期间或回复中途撤权会停止输出；补全仅返回当前权限允许的固定命令及前8页建议，不枚举公钥或个人设计。
+
+公钥和私有导入命令的读盘、验签、锁等待与写入在各自的串行worker执行。提交后返回随机结果编号，玩家和本地控制台会收到自动回复，也可用对应的`result <uuid>`领取；重复领取只返回原结果，不重新执行操作。RCON公钥命令须持续调用`publishers result <uuid>`，在worker的5秒授权等待内以当前权限确认执行，之后继续领取结果。每服务最多32项请求/结果，同一玩家UUID、本地控制台、全部RCON各最多8项；玩家结果绑定原连接，完成或取消结果保留60秒。进入存储前的权限检查仍是快照，已进入的写入可能在撤权或关闭后完成；分页不降低整库校验成本。使用与关闭边界见[签名设计命令后台执行](docs/DESIGN_COMMAND_WORKER.md)。
 
 私有导入的校验、同ID冲突检查、每位玩家64项容量检查和原子发布共用`imports/.documents.lock`目录锁，列表和读取也持有该锁。同目录的多个仓库实例串行处理，包括不同玩家；相同签署方与内容的重复导入返回最初保存的包，不改写原始envelope。排队请求取得锁后重新读取inbox和信任状态。公钥检查仍是快照，已经验签的在途写入可能在撤销后落盘；之后的读取、列表和重复导入会重新验签并拒绝已撤销公钥。
 

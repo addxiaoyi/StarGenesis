@@ -1,0 +1,43 @@
+{
+  "recordedAt": "2026-11-28T02:16:01.453029+00:00",
+  "baseCommit": "e6e5aaf77bcd5af3b4a4bc5ce7db559def221a67",
+  "newTests": 10,
+  "selectedSuites": [
+    "dev.stargenesis.paper.design.PublisherTrustLockTest",
+    "dev.stargenesis.paper.design.PublisherTrustConcurrencyTest",
+    "dev.stargenesis.paper.design.PublisherKeyStoreTest",
+    "dev.stargenesis.paper.design.PublisherTrustLifecycleTest",
+    "dev.stargenesis.paper.design.PublisherHistoryMigrationTest",
+    "dev.stargenesis.paper.design.SignedDesignPackageStoreConcurrencyTest",
+    "dev.stargenesis.paper.design.SignedDesignPackageStoreTest"
+  ],
+  "testsPerJdk": 52,
+  "reportsPerJdk": 7,
+  "archivedReports": 15,
+  "sourceInputs": 318,
+  "sourceSha256": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/design/PublisherKeyStore.java": "a87b0d64b85843847e3599da91d4692afccedf493a1fc218a970445ba9ea5035",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/design/PublisherTrustLockTest.java": "fd76d5916d20b6a25eac7e728ca02f86f1fd6701a4051c25b2c37568b1a0890a",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/design/PublisherLockProcess.java": "df7639a47b222209de5c87acf44e66401566332b8a964f133a240a880da7dcb3"
+  },
+  "exactTestCasesMatchAcrossJdks": true,
+  "oldImplementation": {
+    "tests": 3,
+    "failures": 3,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 1,
+    "scope": "OriginalPublisherKeyStore at parent commit plus final10-case new suite/helper. Only3 selected cases ran and failed:foreign concurrent operation did not wait;foreign same-thread reentry threw unchecked overlap;foreign other-directory nesting was admitted."
+  },
+  "change": "Publisher trust locking uses canonical directory identities shared across classloaders. A cross-runtime thread marker rejects foreign nested trust access before opening another lock descriptor. Existing .publisher.lock remains the OS protocol. Same-runtime same-directory reentry remains allowed and all ownership markers release in finally.",
+  "limits": [
+    "BothWindowsMicrosoftJDK21/25 independently compiled five base modules and ran52 tests in7 relevant suites. Existing42 selected identities remain unchanged, plus10 new. No full default suite,optional bridges,candidate,server or phase acceptance.",
+    "Two independentJVM cases perJDK contend using raw original .publisher.lock protocol and require publication before acquisition. ThisWindows observation does not provePOSIX behavior;the tests contain aPOSIX parent-symlink alias path for futureLinuxCI, which was not run or pushed here.",
+    "Canonical Windows case aliases are tested locally. External concurrent directory/lock replacement and mixed old/new implementations in the sameJVM are unsupported. Locks govern cooperating writers and do not guarantee latency,filesystem durability or plugin hot-reload acceptance.",
+    "Initial before-21 setup failed with disk exhaustion before Maven/test launch;source-hashes.json empty and copied source unverified. A separate fresh before-21-retry is the actual negative regression.",
+    "Compression of historical .work/radio-lifecycle-live returned0 but posthash verification failed on no-space;334 prehashes were held only in memory and were not preserved. Do not claim successful full hash verification. Three other planned compression folders were not reached. Attempt to remove only this turn failed-source copy was auto-rejected;no deletion executed or retried.",
+    "A separate compression of completed .work/match-admin-validated persisted551 file hashes/lengths before compact;the initial posthash read failed with no-space. After host space recovered, a separate read-only verification compared all551 files and lengths with the persisted prehashes successfully. No files were deleted. Host changes also affected free space;do not attribute the full observed increase to compression.",
+    "Serial192MiB Maven heap,128MiB metaspace;1000MiB physical/commit,256MiB disk,no otherJava at admission. Other host activity changed resource availability after admission.",
+    "Module boundaries passed. Python/Node production code unchanged;their suites not rerun. Default938 tests/106 suites and all-profile982/110 are future inventory expectations only."
+  ]
+}

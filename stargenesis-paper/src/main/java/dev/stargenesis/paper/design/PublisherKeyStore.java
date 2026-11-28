@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -31,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -45,9 +47,7 @@ public final class PublisherKeyStore {
     private static final String KEY_ID_PATTERN = "[a-z0-9][a-z0-9_.:-]{0,63}";
     private static final String FILE_ALIAS_PATTERN = "[a-z0-9][a-z0-9_.-]{0,63}";
     private static final String REVOCATION_SUFFIX = ".revoked.json";
-    private static final Object[] JVM_LOCKS = new Object[64];
-    private static final ThreadLocal<Path> ACTIVE_LOCK = new ThreadLocal<>();
-    static { for (int index = 0; index < JVM_LOCKS.length; index++) JVM_LOCKS[index] = new Object(); }
+    private static final ThreadLocal<String> ACTIVE_LOCK = new ThreadLocal<>();
     private static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(8)
@@ -67,6 +67,10 @@ public final class PublisherKeyStore {
 
     private final Path directory;
     private final Path inbox;
+    private final Path canonicalDirectory;
+    private final String identity;
+    private final String processKey;
+    private final Object monitor;
     private final EntryWriter entryWriter;
 
     public PublisherKeyStore(Path directory) throws IOException {
@@ -82,6 +86,12 @@ public final class PublisherKeyStore {
         Files.createDirectories(this.directory);
         Files.createDirectories(inbox);
         checkDirectories();
+        canonicalDirectory = this.directory.toRealPath();
+        String canonicalName = canonicalDirectory.toString();
+        if (java.io.File.separatorChar == '\\') canonicalName = canonicalName.toLowerCase(Locale.ROOT);
+        identity = canonicalName;
+        processKey = "dev.stargenesis.publishers.active:" + identity;
+        monitor = ("dev.stargenesis.publishers.directory:" + identity).intern();
     }
 
     public Map<String, PublicKey> loadAll() throws IOException {
@@ -433,23 +443,47 @@ public final class PublisherKeyStore {
     }
 
     private <T> T withTrustLock(TrustAction<T> action) throws IOException {
-        checkDirectories();
-        Path lockFile = directory.resolve(".publisher.lock");
-        Path active = ACTIVE_LOCK.get();
+        checkDirectoryIdentity();
+        String active = ACTIVE_LOCK.get();
         if (active != null) {
-            if (!active.equals(lockFile)) throw new IOException("Cannot nest a different publisher trust directory lock");
+            if (!active.equals(identity)) throw new IOException("Cannot nest a different publisher trust directory lock");
             return action.run();
         }
-        synchronized (JVM_LOCKS[Math.floorMod(directory.hashCode(), JVM_LOCKS.length)]) {
-            rejectSymbolicOrMissingParent(lockFile);
-            try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE,
-                    StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
-                 FileLock ignored = channel.lock()) {
-                ACTIVE_LOCK.set(lockFile);
-                try { return action.run(); }
-                finally { ACTIVE_LOCK.remove(); }
+        // Share ownership across plugin classloaders. Reject foreign same-thread nesting before
+        // opening another descriptor; closing it could release this JVM's existing POSIX lock.
+        String threadKey = "dev.stargenesis.publishers.thread:" + Thread.currentThread().threadId();
+        String token = UUID.randomUUID().toString();
+        if (System.getProperties().putIfAbsent(threadKey, token) != null)
+            throw new IOException("Cannot nest publisher trust access from another runtime");
+        try {
+            synchronized (monitor) {
+                if (System.getProperties().putIfAbsent(processKey, token) != null)
+                    throw new IOException("Publisher trust directory is already owned by another runtime in this JVM");
+                try {
+                    checkDirectoryIdentity();
+                    Path lockFile = canonicalDirectory.resolve(".publisher.lock");
+                    if (Files.exists(lockFile, LinkOption.NOFOLLOW_LINKS)
+                            && !Files.isRegularFile(lockFile, LinkOption.NOFOLLOW_LINKS))
+                        throw new IOException("Publisher trust lock must be a regular file");
+                    try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE,
+                            StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+                         FileLock ignored = channel.lock()) {
+                        checkDirectoryIdentity();
+                        ACTIVE_LOCK.set(identity);
+                        try { return action.run(); }
+                        finally { ACTIVE_LOCK.remove(); }
+                    } catch (OverlappingFileLockException overlap) {
+                        throw new IOException("Publisher trust directory is already locked", overlap);
+                    }
+                } finally { System.getProperties().remove(processKey, token); }
             }
-        }
+        } finally { System.getProperties().remove(threadKey, token); }
+    }
+
+    private void checkDirectoryIdentity() throws IOException {
+        checkDirectories();
+        if (!canonicalDirectory.equals(directory.toRealPath()))
+            throw new IOException("Publisher trust directory identity changed");
     }
 
     @FunctionalInterface
