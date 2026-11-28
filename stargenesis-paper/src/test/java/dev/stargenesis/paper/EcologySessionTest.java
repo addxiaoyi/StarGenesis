@@ -97,4 +97,46 @@ class EcologySessionTest {
                 Map.of(biomass, 1), Map.of(EcologyWorld.EDIBLE_MATTER_ID, 1), 4);
         assertThrows(IllegalArgumentException.class, () -> session.addReaction(OWNER, unbalanced));
     }
+
+    @Test
+    void playerCanPersistExtinctionAndReopenTheFinalStateWithoutLosingIt() {
+        EcologySession session = EcologySession.start(OWNER);
+        for (long id = 0; id < 3; id++) {
+            for (int edit = 0; edit < 3; edit++) {
+                session.editGenome(OWNER, id, 0, -1);
+                session.editGenome(OWNER, id, 1, 1);
+            }
+        }
+        var result = session.step(OWNER);
+        assertTrue(result.terminal());
+        assertEquals("EXTINCT", result.terminalReason());
+        assertEquals(0, result.statistics().births());
+        assertEquals(3, result.statistics().deaths());
+        byte[] saved = session.encodeCheckpoint(OWNER);
+        EcologySession resumed = EcologySession.resume(OWNER, saved);
+        assertEquals(session.snapshot(OWNER), resumed.snapshot(OWNER));
+        assertThrows(IllegalStateException.class, () -> resumed.step(OWNER));
+        assertArrayEquals(saved, resumed.encodeCheckpoint(OWNER));
+        assertEquals(0, resumed.snapshot(OWNER).statistics().population());
+    }
+
+    @Test
+    void snapshotsRemainImmutableAndDetachedFromLaterEditsWithOwnerChecksOnEveryRead() {
+        EcologySession session = EcologySession.start(OWNER);
+        var before = session.snapshot(OWNER);
+        byte[] encoded = session.encodeCheckpoint(OWNER);
+        assertThrows(UnsupportedOperationException.class, () -> before.organisms().clear());
+        assertThrows(UnsupportedOperationException.class, () -> before.habitatCells().clear());
+        assertThrows(UnsupportedOperationException.class, () -> before.reactionInventory().clear());
+        assertThrows(SecurityException.class, () -> session.snapshot(OTHER));
+        assertThrows(SecurityException.class, () -> session.snapshot(null));
+        assertArrayEquals(encoded, session.encodeCheckpoint(OWNER));
+        session.editGenome(OWNER, 0, 0, 1);
+        session.step(OWNER);
+        assertEquals(0, before.tick());
+        assertEquals(3, before.organisms().getFirst().genome().energyPerFood());
+        assertEquals(before, EcologySession.resume(OWNER, encoded).snapshot(OWNER));
+        assertEquals(1, session.snapshot(OWNER).tick());
+        assertNotEquals(before.stateHash(), session.snapshot(OWNER).stateHash());
+    }
 }

@@ -19,6 +19,33 @@ class SharedEcologyCommandsTest {
     @TempDir Path temporaryDirectory;
 
     @Test
+    void extinctSharedEcologyCommitsAndSurvivesReloadWithoutRepeatingTheFinalStep() throws IOException {
+        UUID groupId = new UUID(0, 401), owner = new UUID(0, 402);
+        EcologyGroupStore store = new EcologyGroupStore(temporaryDirectory);
+        try (EcologyWorld world = new EcologyWorld(EcologySession.sharedSettings(groupId))) {
+            for (long id = 0; id < 3; id++) {
+                for (int edit = 0; edit < 3; edit++) {
+                    world.editGenome(id, 0, -1);
+                    world.editGenome(id, 1, 1);
+                }
+            }
+            store.save(new EcologyGroupRecord(groupId, owner, java.util.List.of(owner), world.checkpoint()));
+        }
+        SharedEcologyCommands commands = new SharedEcologyCommands(temporaryDirectory);
+        assertTrue(commands.execute(owner, new String[]{"step", groupId.toString(), "0"}).contains("EXTINCT"));
+        var terminal = commands.groupsFor(owner).getFirst().checkpoint();
+        assertEquals(3, terminal.snapshot().statistics().deaths());
+        assertEquals(0, terminal.snapshot().statistics().births());
+        SharedEcologyCommands restored = new SharedEcologyCommands(temporaryDirectory);
+        assertTrue(restored.execute(owner, new String[]{"status", groupId.toString()}).contains("种群=0"));
+        assertThrows(IllegalArgumentException.class,
+                () -> restored.execute(owner, new String[]{"step", groupId.toString(), "0"}));
+        assertThrows(IllegalStateException.class,
+                () -> restored.execute(owner, new String[]{"step", groupId.toString(), "1"}));
+        assertEquals(terminal, new SharedEcologyCommands(temporaryDirectory).groupsFor(owner).getFirst().checkpoint());
+    }
+
+    @Test
     void membersShareProgressAndRestoreWhileOwnerControlsLifecycle() throws IOException {
         UUID owner = UUID.fromString("00000000-0000-0000-0000-000000000401");
         UUID member = UUID.fromString("00000000-0000-0000-0000-000000000402");

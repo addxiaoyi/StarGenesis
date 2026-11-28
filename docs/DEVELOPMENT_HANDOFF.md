@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的网格状态哈希批次
+## 当前已完成的生态人口恢复批次
+
+生产修改为 `EcologyWorld`、`EcologyCheckpointCodec` 和 `EcologySession`：当前格式及 v1–v3 迁移的总个体数包含创始种群，死亡数可超过后续出生数，合法下降/灭绝状态可以保存。人口不匹配、负数/溢出、计数预算、守恒与哈希仍拒绝。个人面板查询复用已验证不可变快照并保留身份检查，步骤与哈希布局不变。
+
+新增 9 项回归，定向首轮 6 项有 4 项在旧代码上复现，修复后定向 25 项通过，随后补充共享组灭绝恢复测试；最终双 JDK 全仓各 1,209 项、Python 32、边界与脚本语法全部通过。新 `scripts/ecology_population_smoke.mjs` 在 Java 21 Paper/Folia 各通过 15 项实际菜单流程：编辑基因导致种群减少，拒写时保持旧状态、重试成功，灭绝后反复推进拒绝，在线自有进程 SIGKILL 后终态保留，随后重置与推进成功。两端各一次 SIGKILL 和一次正常退出。
+
+`.work/ecology-population-20261128/java21|java25/plugin.jar` 为本批构件。基线旧 JAR 在 `baseline/java21.jar|java25.jar`。`EcologyLifecycleProbe` 保存新旧相同的完整 4 快照/3 步骤，并验证新构件的全部 v4 检查点；独立旧格式编码器另生成 v1–v3 的初态、下降和灭绝共 9 份输入，旧版仅接受 3 份初态，新双 JDK 均接受 9 份。Python 独立复核 46 份 v4 哈希/守恒，实服检查点两端字节一致。
+
+快照查询分配从初态 27.4 KB、24 个体 41.0 KB 降至 0 B。原始连续操作诊断存在预热不对等且与实服重叠，保留在 `initial-diagnostic/`；最终 `measurement-isolated.json` 是每操作独立 JVM，含新旧交替顺序、三个 JVM/操作/输入及更长预热，名字不表示主机隔离。恢复/推进分配保持同量级，未声称性能改善。构建、实服、测量和审计都已结束，不重跑；所有原始失败、对照及审核源见[证据清单](evidence/p5/ecology-population-20261128.json)。真实结算关闭，外部验收和已发布原子 API 仍缺，目标保持未完成。
+
+后续代码审查候选（尚未复现）：已存活个体缩短寿命时的年龄边界，以及达到步数上限的旧会话安装空反应目录时的迁移边界。
+
+本批 219 文件归档审计已通过，72 个记录进程均已退出。归档脚本首次因字符串引号错误在执行前退出，修正后才创建归档；记录于 `archive-preflight.json`，未重跑构建、实服或测量。便携复核命令：`python3 -B docs/evidence/p5/ecology-population-20261128/audit_archive.py docs/evidence/p5/ecology-population-20261128.json`。
+
+## 已完成的前一网格状态哈希批次
 
 生产修改限于 `GridSimulationWorld`：保留 grid/1 编码顺序与 UUID ASCII 排序，每个世界复用有界字节缓冲区及 SHA-256 实例；静态设置只编码一次，同一步的重复读取复用哈希。每次推进在修改前清除缓存，包含空步和拒绝动作。恢复重新计算，不信任存档所带哈希；公开查询仍检查所属线程和关闭状态。
 
@@ -192,7 +206,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/grid-hashing-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/ecology-population-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 

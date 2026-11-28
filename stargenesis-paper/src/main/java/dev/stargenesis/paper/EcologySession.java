@@ -54,9 +54,8 @@ final class EcologySession {
 
     EcologySnapshot snapshot(UUID caller) {
         requireOwner(caller);
-        try (EcologyWorld world = EcologyWorld.restore(checkpoint)) {
-            return world.snapshot();
-        }
+        // Creation, recovery and each committed mutation validate this immutable checkpoint.
+        return checkpoint.snapshot();
     }
 
     EcologyStepResult step(UUID caller) {

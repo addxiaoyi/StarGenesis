@@ -103,13 +103,14 @@ public final class EcologyWorld implements AutoCloseable {
         long decompositionLimit = Math.multiplyExact(
                 Math.multiplyExact(settings.decompositionPerStep(), HABITAT_CELL_COUNT), settings.maxSteps());
         try {
+            // Founders also die; the issued ID count includes them as well as subsequent births.
             nextOrganismId = Math.addExact(settings.founders().size(), births);
         } catch (ArithmeticException overflow) {
             throw new IllegalArgumentException("Ecology checkpoint organism sequence overflows", overflow);
         }
         if (snapshot.organisms().size() > settings.maxPopulation()
                 || snapshot.statistics().conservedMatter() != conservedMatter
-                || births < deaths || births - deaths + settings.founders().size() != snapshot.organisms().size()
+                || deaths > nextOrganismId || nextOrganismId - deaths != snapshot.organisms().size()
                 || matterTotal(snapshot.nutrient(), snapshot.waste(), snapshot.organisms().size())
                 + reactionNetwork.matterMass(reactionInventory) != conservedMatter
                 || births > stepCounterLimit || deaths > stepCounterLimit || foodConsumed > stepCounterLimit

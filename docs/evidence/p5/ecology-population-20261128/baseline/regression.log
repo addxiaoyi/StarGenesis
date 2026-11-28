@@ -1,0 +1,46 @@
+-------------------------------------------------------------------------------
+Test set: dev.stargenesis.sim.EcologyPopulationRecoveryTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 4, Skipped: 0, Time elapsed: 0.071 s <<< FAILURE! -- in dev.stargenesis.sim.EcologyPopulationRecoveryTest
+dev.stargenesis.sim.EcologyPopulationRecoveryTest.agedFounderDeathHasARecoverableTerminalCheckpoint -- Time elapsed: 0.032 s <<< ERROR!
+java.lang.IllegalArgumentException: Ecology checkpoint violates population or matter conservation
+	at dev.stargenesis.sim.EcologyWorld.<init>(EcologyWorld.java:121)
+	at dev.stargenesis.sim.EcologyWorld.restore(EcologyWorld.java:145)
+	at dev.stargenesis.sim.EcologyCheckpointCodec.encode(EcologyCheckpointCodec.java:34)
+	at dev.stargenesis.sim.EcologyPopulationRecoveryTest.agedFounderDeathHasARecoverableTerminalCheckpoint(EcologyPopulationRecoveryTest.java:52)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+dev.stargenesis.sim.EcologyPopulationRecoveryTest.allLegacyFormatsMigrateAPopulationSmallerThanItsFounders -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.IllegalArgumentException: Legacy ecology checkpoint failed its integrity checks
+	at dev.stargenesis.sim.EcologyCheckpointCodec.validateLegacy(EcologyCheckpointCodec.java:757)
+	at dev.stargenesis.sim.EcologyCheckpointCodec.decodeLegacy(EcologyCheckpointCodec.java:720)
+	at dev.stargenesis.sim.EcologyCheckpointCodec.decode(EcologyCheckpointCodec.java:116)
+	at dev.stargenesis.sim.EcologyPopulationRecoveryTest.verifyLegacyRecovery(EcologyPopulationRecoveryTest.java:72)
+	at dev.stargenesis.sim.EcologyPopulationRecoveryTest.allLegacyFormatsMigrateAPopulationSmallerThanItsFounders(EcologyPopulationRecoveryTest.java:58)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+dev.stargenesis.sim.EcologyPopulationRecoveryTest.allLegacyFormatsMigrateAnExtinctPopulation -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.IllegalArgumentException: Legacy ecology checkpoint failed its integrity checks
+	at dev.stargenesis.sim.EcologyCheckpointCodec.validateLegacy(EcologyCheckpointCodec.java:757)
+	at dev.stargenesis.sim.EcologyCheckpointCodec.decodeLegacy(EcologyCheckpointCodec.java:720)
+	at dev.stargenesis.sim.EcologyCheckpointCodec.decode(EcologyCheckpointCodec.java:116)
+	at dev.stargenesis.sim.EcologyPopulationRecoveryTest.verifyLegacyRecovery(EcologyPopulationRecoveryTest.java:72)
+	at dev.stargenesis.sim.EcologyPopulationRecoveryTest.allLegacyFormatsMigrateAnExtinctPopulation(EcologyPopulationRecoveryTest.java:63)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+dev.stargenesis.sim.EcologyPopulationRecoveryTest.founderDeathsBeforeAnyBirthCanBeSavedRestoredAndContinuedUntilExtinction -- Time elapsed: 0.014 s <<< ERROR!
+java.lang.IllegalArgumentException: Ecology checkpoint violates population or matter conservation
+	at dev.stargenesis.sim.EcologyWorld.<init>(EcologyWorld.java:121)
+	at dev.stargenesis.sim.EcologyWorld.restore(EcologyWorld.java:145)
+	at dev.stargenesis.sim.EcologyCheckpointCodec.encode(EcologyCheckpointCodec.java:34)
+	at dev.stargenesis.sim.EcologyPopulationRecoveryTest.founderDeathsBeforeAnyBirthCanBeSavedRestoredAndContinuedUntilExtinction(EcologyPopulationRecoveryTest.java:30)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+

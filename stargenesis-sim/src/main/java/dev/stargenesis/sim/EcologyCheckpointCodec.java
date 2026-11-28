@@ -398,9 +398,8 @@ public final class EcologyCheckpointCodec {
                 || statistics.conservedMatter() != conservedMatter
                 || matterTotal(state.nutrient(), state.waste(), state.organisms().size())
                 + network.matterMass(reactionInventory) != conservedMatter
-                || statistics.births() < statistics.deaths()
-                || statistics.births() - statistics.deaths() + settings.founders().size()
-                != state.organisms().size()
+                || statistics.deaths() > nextOrganismId
+                || nextOrganismId - statistics.deaths() != state.organisms().size()
                 || statistics.births() > stepCounterLimit || statistics.deaths() > stepCounterLimit
                 || statistics.foodConsumed() > stepCounterLimit || statistics.decomposed() > decompositionLimit
                 || statistics.births() > state.tick() * settings.maxPopulation()
@@ -595,8 +594,8 @@ public final class EcologyCheckpointCodec {
                 || statistics.population() != organisms.size()
                 || statistics.conservedMatter() != conservedMatter
                 || matterTotal(nutrient, waste, organisms.size()) != conservedMatter
-                || statistics.births() < statistics.deaths()
-                || statistics.births() - statistics.deaths() + settings.founders().size() != organisms.size()
+                || statistics.deaths() > nextOrganismId
+                || nextOrganismId - statistics.deaths() != organisms.size()
                 || statistics.births() > stepCounterLimit || statistics.deaths() > stepCounterLimit
                 || statistics.foodConsumed() > stepCounterLimit || statistics.decomposed() > decompositionLimit
                 || statistics.births() > tick * settings.maxPopulation()
@@ -743,8 +742,8 @@ public final class EcologyCheckpointCodec {
                 || statistics.meanEnergy() < 0 || statistics.meanAssimilationPermille() < 0
                 || statistics.meanAssimilationPermille() > 4_000
                 || statistics.births() < 0 || statistics.deaths() < 0 || statistics.foodConsumed() < 0
-                || statistics.decomposed() < 0 || statistics.births() < statistics.deaths()
-                || statistics.births() - statistics.deaths() + settings.founders().size() != organisms.size()
+                || statistics.decomposed() < 0 || statistics.deaths() > expectedNextId
+                || expectedNextId - statistics.deaths() != organisms.size()
                 || statistics.conservedMatter() != initialMatter
                 || matterTotal(nutrient, waste, organisms.size()) != initialMatter
                 || statistics.births() > stepCounterLimit || statistics.deaths() > stepCounterLimit

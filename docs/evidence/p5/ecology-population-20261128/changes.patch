@@ -1,0 +1,787 @@
+diff --git a/.github/workflows/verify.yml b/.github/workflows/verify.yml
+index 16f6e34..7d22937 100644
+--- a/.github/workflows/verify.yml
++++ b/.github/workflows/verify.yml
+@@ -81,6 +81,7 @@ jobs:
+       - run: node --check scripts/design_library_smoke.mjs
+       - run: node --check scripts/arena_match_recovery_smoke.mjs
+       - run: node --check scripts/shared_ecology_recovery_smoke.mjs
++      - run: node --check scripts/ecology_population_smoke.mjs
+       - run: node --check scripts/extension_provider_smoke.mjs
+       - run: node --check scripts/settlement_recovery_smoke.mjs
+       - run: node --check scripts/arena_proxy_smoke_scenario.mjs
+diff --git a/docs/DEVELOPMENT_HANDOFF.md b/docs/DEVELOPMENT_HANDOFF.md
+index c859f7c..b5a5be9 100644
+--- a/docs/DEVELOPMENT_HANDOFF.md
++++ b/docs/DEVELOPMENT_HANDOFF.md
+@@ -2,7 +2,21 @@
+ 
+ 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
+ 
+-## 当前已完成的网格状态哈希批次
++## 当前已完成的生态人口恢复批次
++
++生产修改为 `EcologyWorld`、`EcologyCheckpointCodec` 和 `EcologySession`：当前格式及 v1–v3 迁移的总个体数包含创始种群，死亡数可超过后续出生数，合法下降/灭绝状态可以保存。人口不匹配、负数/溢出、计数预算、守恒与哈希仍拒绝。个人面板查询复用已验证不可变快照并保留身份检查，步骤与哈希布局不变。
++
++新增 9 项回归，定向首轮 6 项有 4 项在旧代码上复现，修复后定向 25 项通过，随后补充共享组灭绝恢复测试；最终双 JDK 全仓各 1,209 项、Python 32、边界与脚本语法全部通过。新 `scripts/ecology_population_smoke.mjs` 在 Java 21 Paper/Folia 各通过 15 项实际菜单流程：编辑基因导致种群减少，拒写时保持旧状态、重试成功，灭绝后反复推进拒绝，在线自有进程 SIGKILL 后终态保留，随后重置与推进成功。两端各一次 SIGKILL 和一次正常退出。
++
++`.work/ecology-population-20261128/java21|java25/plugin.jar` 为本批构件。基线旧 JAR 在 `baseline/java21.jar|java25.jar`。`EcologyLifecycleProbe` 保存新旧相同的完整 4 快照/3 步骤，并验证新构件的全部 v4 检查点；独立旧格式编码器另生成 v1–v3 的初态、下降和灭绝共 9 份输入，旧版仅接受 3 份初态，新双 JDK 均接受 9 份。Python 独立复核 46 份 v4 哈希/守恒，实服检查点两端字节一致。
++
++快照查询分配从初态 27.4 KB、24 个体 41.0 KB 降至 0 B。原始连续操作诊断存在预热不对等且与实服重叠，保留在 `initial-diagnostic/`；最终 `measurement-isolated.json` 是每操作独立 JVM，含新旧交替顺序、三个 JVM/操作/输入及更长预热，名字不表示主机隔离。恢复/推进分配保持同量级，未声称性能改善。构建、实服、测量和审计都已结束，不重跑；所有原始失败、对照及审核源见[证据清单](evidence/p5/ecology-population-20261128.json)。真实结算关闭，外部验收和已发布原子 API 仍缺，目标保持未完成。
++
++后续代码审查候选（尚未复现）：已存活个体缩短寿命时的年龄边界，以及达到步数上限的旧会话安装空反应目录时的迁移边界。
++
++本批 219 文件归档审计已通过，72 个记录进程均已退出。归档脚本首次因字符串引号错误在执行前退出，修正后才创建归档；记录于 `archive-preflight.json`，未重跑构建、实服或测量。便携复核命令：`python3 -B docs/evidence/p5/ecology-population-20261128/audit_archive.py docs/evidence/p5/ecology-population-20261128.json`。
++
++## 已完成的前一网格状态哈希批次
+ 
+ 生产修改限于 `GridSimulationWorld`：保留 grid/1 编码顺序与 UUID ASCII 排序，每个世界复用有界字节缓冲区及 SHA-256 实例；静态设置只编码一次，同一步的重复读取复用哈希。每次推进在修改前清除缓存，包含空步和拒绝动作。恢复重新计算，不信任存档所带哈希；公开查询仍检查所属线程和关闭状态。
+ 
+@@ -192,7 +206,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
+ - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
+ - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
+ - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
+-- 最新插件在 `.work/grid-hashing-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
++- 最新插件在 `.work/ecology-population-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
+ - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
+ - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
+ 
+diff --git a/docs/ECOLOGY_ENGINE.md b/docs/ECOLOGY_ENGINE.md
+index 38eaa75..7bfd293 100644
+--- a/docs/ECOLOGY_ENGINE.md
++++ b/docs/ECOLOGY_ENGINE.md
+@@ -57,6 +57,8 @@ Paper 生态会话提供固定目录 `ecology:biomass`、`ecology:detritus`、`e
+ 
+ 快照按个体 ID 排序并防御复制，64 格状态按编号固定排序。统计包括种群、不同基因型数量、平均能量、平均摄取效率、累计出生/死亡、摄取/分解量和守恒物质总量。SHA-256 状态哈希覆盖引擎版本、完整设置、tick、逐格物质库存、累计计数、个体 ID、栖息地位置、基因、年龄与能量。
+ 
++人口恢复按 `founders.size() + births - deaths == organismCount` 校验；创始个体也会死亡，累计死亡可以超过后续出生数。v1–v4 均允许合法的种群下降和灭绝检查点，仍拒绝死亡超过已产生个体数、人口不匹配、计数越界及守恒或哈希错误。灭绝状态可保存和再次打开，后续推进被拒绝，玩家可通过重置创建新生态。个人会话的快照查询在检查玩家身份后直接返回已验证的不可变快照；创建、恢复和每次变更仍负责验证，旧快照不随后续编辑或推进改变。
++
+ `EcologyCheckpointCodec` 使用大端二进制格式、magic、格式版本 4 和 UTF-8 严格解码，编码大小最多 65,536 字节。v4 保存全部 64 格的营养/废料库存和个体栖息地位置。解码拒绝未知版本、越界计数、尾随数据、非法配方、任一账本不守恒、统计不匹配或哈希不匹配。v3 解码器先按旧状态规则验证 `ecology/3` 哈希，再把原有全局库存和个体映射到兼容格 0；v2 解码器先按旧状态规则验证 `ecology/2` 哈希，保留能量基线、可用能量、累计输入和散失热后迁移；v1 解码器先验证 `ecology/1` 哈希，然后把旧存档当前所有个体的储能总和作为新能量基线，旧格式未记录的可用能量、累计输入和散失热从零开始。Paper/Folia 首次把旧 PDC 字段导入独立 `ecology.state` 文件，随后将恢复结果写入 v4 字段；旧 PDC 和旧格式字段保留为迁移来源，解码失败不覆盖原数据。哈希用于状态完整性验证，不是作者签名或防止拥有数据写入权限的服务端管理员伪造状态。
+ 
+ `/genesis ecosystem` 提供个人 Inventory 面板。玩家选择一个个体后，可在四项基因按钮上左键增加、右键减少一个单位；玩家编辑在边界夹断，不改变当前物质总量，也不推进逻辑步。配方工坊的每个物质槽可循环选择物种或置空，Shift 左键/右键增减计量系数；最多编辑两侧各 16 个物质槽，并在保存时合并重复物种、验证总质量。玩家可调整每步触发上限、循环选择并删除已保存反应；配方编辑与生态步都写入同一玩家检查点。单次步进按钮推进一个逻辑步，检查点按玩家 UUID 绑定并原子写入其 `ecology.state` 文件。`/genesis ecosystem reset` 创建新生态。个人检查点的 Paper/Folia 离线流程已验证迁移、保存失败重试和进程崩溃恢复，见 [PLAYER_STATE_STORAGE.md](PLAYER_STATE_STORAGE.md)；真人体验、长周期耐久性及机器断电验收仍待完成。当前面板不访问世界方块或真实物品库存。
+diff --git a/docs/PHASE_STATUS.md b/docs/PHASE_STATUS.md
+index 37e052a..a1d6b29 100644
+--- a/docs/PHASE_STATUS.md
++++ b/docs/PHASE_STATUS.md
+@@ -4,7 +4,19 @@
+ 
+ 此页只记录当前结论。逐批开发、历史构件与原始失败记录见 [阶段历史](PHASE_HISTORY_20261127.md) 和 `evidence/`；历史结果不转授后来构件。环境、运行任务与接续命令见 [开发交接](DEVELOPMENT_HANDOFF.md)。
+ 
+-## 当前代码改进：网格状态哈希
++## 当前代码改进：生态人口恢复与快照查询
++
++2026-11-28 修复 v1–v4 生态恢复误要求出生数不少于死亡数的问题。人口等式计入创始种群，创始个体死亡、种群下降及灭绝终态均可保存和恢复；计数边界、非法人口、物质/能量守恒及哈希校验继续有效。个人生态查询直接读取已验证的不可变快照，保留每次读取的玩家身份检查。
++
++新增 **9** 项回归，修复前定向 6 项中 4 项因该缺陷失败，原始记录保留。Java 21/25 各 **1,209** 项全仓、Python **32** 项、模块边界和新实服脚本语法检查通过。Java 21 Paper/Folia 各 **15** 项真实菜单流程通过，覆盖基因编辑造成的种群下降、拒写重试、灭绝持久化、重复推进拒绝、自有 JVM SIGKILL 恢复及重置。两端各 8 份检查点字节一致；连同独立迁移夹具，共 **46** 份 v4 检查点通过 Python 哈希和守恒重算。
++
++相同夹具在旧版及新双 JDK 构件中生成 **4** 份相同完整快照和 **3** 份相同步骤输出；旧版拒绝的三个格式各两份下降/灭绝输入，新版全部恢复，三个格式的初态输入也保留为对照。引擎语义、格式版本和原有有效状态哈希未改。
++
++个人快照查询的本机单次分配，初态 **27,400 B → 0 B**、24 个体状态 **41,008 B → 0 B**。每种操作单独启动三个 JVM，新旧顺序交替；快照预热 30,000 次、五轮各 5,000 次，其余操作预热 3,000 次、五轮各 500 次，统计为每轮均值中位数。快照耗时约 13.49/15.27 μs 降至 22.62/29.27 ns，后者主要为查询与测量循环开销；恢复/推进作为对照，不声称改善。首轮与实服重叠且预热不均的诊断保留，最终对照在本任务构建和实服结束后运行；仍为共享主机、无磁盘或网络，不替代 P11 验收。详见[生态恢复证据](evidence/p5/ecology-population-20261128.json)。
++
++当前插件 Java 21 SHA-256 `bfb570e18a3e723c0273a39a6c642bc08823aa340a058f17190b6a372573b6aa`，Java 25 `47e8e750b803b3c321d984e6f70cee77b19097df5d3a3e5b28b20f1cce5b59b7`。
++
++## 前一网格状态哈希改进
+ 
+ 2026-11-28 根据 JFR 分配采样，优化每步状态哈希的重复编码与数组复制。每个世界使用独立的有界缓冲区和摘要实例，不变设置只编码一次；同一步的查询复用已计算哈希。所有推进均在修改状态前使缓存失效，包含空步和拒绝动作；恢复仍重新计算哈希，线程和关闭状态检查保持有效。
+ 
+@@ -14,7 +26,7 @@ Java 25 首轮全量验证发现已有线程退出测试竞态：线程池 `awai
+ 
+ 同一 4,096 动作回放的 Java 21 恢复微基准 **22.531 ms → 9.149 ms**，单次分配 **58.57 MB → 32.79 MB**，分别下降约 **59%**、**44%**。三个独立 JVM、预热 60 次、五轮各 40 次，统计为每轮均值中位数；快照仍零分配，调试创建波动未计作收益。共享主机诊断不含磁盘、网络和调度，不代替 P11 验收。详见[103 文件证据](evidence/p1/grid-hashing-20261128.json)。
+ 
+-当前插件 Java 21 SHA-256 `dc58eef4c2bfecf5d91f1794ef20c07e20138fba177986f0dc985f71fe06542e`，Java 25 `531136a38e32bea9762a61443b8f2fafc44d5d7e3dfff96abc970aab2c978dad`。
++该批插件 Java 21 SHA-256 `dc58eef4c2bfecf5d91f1794ef20c07e20138fba177986f0dc985f71fe06542e`，Java 25 `531136a38e32bea9762a61443b8f2fafc44d5d7e3dfff96abc970aab2c978dad`。
+ 
+ ## 前一实验室回放与快照查询改进
+ 
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcologySession.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcologySession.java
+index 22f0f3c..4c08683 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcologySession.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/EcologySession.java
+@@ -54,9 +54,8 @@ final class EcologySession {
+ 
+     EcologySnapshot snapshot(UUID caller) {
+         requireOwner(caller);
+-        try (EcologyWorld world = EcologyWorld.restore(checkpoint)) {
+-            return world.snapshot();
+-        }
++        // Creation, recovery and each committed mutation validate this immutable checkpoint.
++        return checkpoint.snapshot();
+     }
+ 
+     EcologyStepResult step(UUID caller) {
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/EcologySessionTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/EcologySessionTest.java
+index ba886a6..422d0f9 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/EcologySessionTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/EcologySessionTest.java
+@@ -97,4 +97,46 @@ class EcologySessionTest {
+                 Map.of(biomass, 1), Map.of(EcologyWorld.EDIBLE_MATTER_ID, 1), 4);
+         assertThrows(IllegalArgumentException.class, () -> session.addReaction(OWNER, unbalanced));
+     }
++
++    @Test
++    void playerCanPersistExtinctionAndReopenTheFinalStateWithoutLosingIt() {
++        EcologySession session = EcologySession.start(OWNER);
++        for (long id = 0; id < 3; id++) {
++            for (int edit = 0; edit < 3; edit++) {
++                session.editGenome(OWNER, id, 0, -1);
++                session.editGenome(OWNER, id, 1, 1);
++            }
++        }
++        var result = session.step(OWNER);
++        assertTrue(result.terminal());
++        assertEquals("EXTINCT", result.terminalReason());
++        assertEquals(0, result.statistics().births());
++        assertEquals(3, result.statistics().deaths());
++        byte[] saved = session.encodeCheckpoint(OWNER);
++        EcologySession resumed = EcologySession.resume(OWNER, saved);
++        assertEquals(session.snapshot(OWNER), resumed.snapshot(OWNER));
++        assertThrows(IllegalStateException.class, () -> resumed.step(OWNER));
++        assertArrayEquals(saved, resumed.encodeCheckpoint(OWNER));
++        assertEquals(0, resumed.snapshot(OWNER).statistics().population());
++    }
++
++    @Test
++    void snapshotsRemainImmutableAndDetachedFromLaterEditsWithOwnerChecksOnEveryRead() {
++        EcologySession session = EcologySession.start(OWNER);
++        var before = session.snapshot(OWNER);
++        byte[] encoded = session.encodeCheckpoint(OWNER);
++        assertThrows(UnsupportedOperationException.class, () -> before.organisms().clear());
++        assertThrows(UnsupportedOperationException.class, () -> before.habitatCells().clear());
++        assertThrows(UnsupportedOperationException.class, () -> before.reactionInventory().clear());
++        assertThrows(SecurityException.class, () -> session.snapshot(OTHER));
++        assertThrows(SecurityException.class, () -> session.snapshot(null));
++        assertArrayEquals(encoded, session.encodeCheckpoint(OWNER));
++        session.editGenome(OWNER, 0, 0, 1);
++        session.step(OWNER);
++        assertEquals(0, before.tick());
++        assertEquals(3, before.organisms().getFirst().genome().energyPerFood());
++        assertEquals(before, EcologySession.resume(OWNER, encoded).snapshot(OWNER));
++        assertEquals(1, session.snapshot(OWNER).tick());
++        assertNotEquals(before.stateHash(), session.snapshot(OWNER).stateHash());
++    }
+ }
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/SharedEcologyCommandsTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/SharedEcologyCommandsTest.java
+index e938fa5..b8782b9 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/SharedEcologyCommandsTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/SharedEcologyCommandsTest.java
+@@ -18,6 +18,33 @@ class SharedEcologyCommandsTest {
+ 
+     @TempDir Path temporaryDirectory;
+ 
++    @Test
++    void extinctSharedEcologyCommitsAndSurvivesReloadWithoutRepeatingTheFinalStep() throws IOException {
++        UUID groupId = new UUID(0, 401), owner = new UUID(0, 402);
++        EcologyGroupStore store = new EcologyGroupStore(temporaryDirectory);
++        try (EcologyWorld world = new EcologyWorld(EcologySession.sharedSettings(groupId))) {
++            for (long id = 0; id < 3; id++) {
++                for (int edit = 0; edit < 3; edit++) {
++                    world.editGenome(id, 0, -1);
++                    world.editGenome(id, 1, 1);
++                }
++            }
++            store.save(new EcologyGroupRecord(groupId, owner, java.util.List.of(owner), world.checkpoint()));
++        }
++        SharedEcologyCommands commands = new SharedEcologyCommands(temporaryDirectory);
++        assertTrue(commands.execute(owner, new String[]{"step", groupId.toString(), "0"}).contains("EXTINCT"));
++        var terminal = commands.groupsFor(owner).getFirst().checkpoint();
++        assertEquals(3, terminal.snapshot().statistics().deaths());
++        assertEquals(0, terminal.snapshot().statistics().births());
++        SharedEcologyCommands restored = new SharedEcologyCommands(temporaryDirectory);
++        assertTrue(restored.execute(owner, new String[]{"status", groupId.toString()}).contains("种群=0"));
++        assertThrows(IllegalArgumentException.class,
++                () -> restored.execute(owner, new String[]{"step", groupId.toString(), "0"}));
++        assertThrows(IllegalStateException.class,
++                () -> restored.execute(owner, new String[]{"step", groupId.toString(), "1"}));
++        assertEquals(terminal, new SharedEcologyCommands(temporaryDirectory).groupsFor(owner).getFirst().checkpoint());
++    }
++
+     @Test
+     void membersShareProgressAndRestoreWhileOwnerControlsLifecycle() throws IOException {
+         UUID owner = UUID.fromString("00000000-0000-0000-0000-000000000401");
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyCheckpointCodec.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyCheckpointCodec.java
+index 73f99d8..b99ccb5 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyCheckpointCodec.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyCheckpointCodec.java
+@@ -398,9 +398,8 @@ public final class EcologyCheckpointCodec {
+                 || statistics.conservedMatter() != conservedMatter
+                 || matterTotal(state.nutrient(), state.waste(), state.organisms().size())
+                 + network.matterMass(reactionInventory) != conservedMatter
+-                || statistics.births() < statistics.deaths()
+-                || statistics.births() - statistics.deaths() + settings.founders().size()
+-                != state.organisms().size()
++                || statistics.deaths() > nextOrganismId
++                || nextOrganismId - statistics.deaths() != state.organisms().size()
+                 || statistics.births() > stepCounterLimit || statistics.deaths() > stepCounterLimit
+                 || statistics.foodConsumed() > stepCounterLimit || statistics.decomposed() > decompositionLimit
+                 || statistics.births() > state.tick() * settings.maxPopulation()
+@@ -595,8 +594,8 @@ public final class EcologyCheckpointCodec {
+                 || statistics.population() != organisms.size()
+                 || statistics.conservedMatter() != conservedMatter
+                 || matterTotal(nutrient, waste, organisms.size()) != conservedMatter
+-                || statistics.births() < statistics.deaths()
+-                || statistics.births() - statistics.deaths() + settings.founders().size() != organisms.size()
++                || statistics.deaths() > nextOrganismId
++                || nextOrganismId - statistics.deaths() != organisms.size()
+                 || statistics.births() > stepCounterLimit || statistics.deaths() > stepCounterLimit
+                 || statistics.foodConsumed() > stepCounterLimit || statistics.decomposed() > decompositionLimit
+                 || statistics.births() > tick * settings.maxPopulation()
+@@ -743,8 +742,8 @@ public final class EcologyCheckpointCodec {
+                 || statistics.meanEnergy() < 0 || statistics.meanAssimilationPermille() < 0
+                 || statistics.meanAssimilationPermille() > 4_000
+                 || statistics.births() < 0 || statistics.deaths() < 0 || statistics.foodConsumed() < 0
+-                || statistics.decomposed() < 0 || statistics.births() < statistics.deaths()
+-                || statistics.births() - statistics.deaths() + settings.founders().size() != organisms.size()
++                || statistics.decomposed() < 0 || statistics.deaths() > expectedNextId
++                || expectedNextId - statistics.deaths() != organisms.size()
+                 || statistics.conservedMatter() != initialMatter
+                 || matterTotal(nutrient, waste, organisms.size()) != initialMatter
+                 || statistics.births() > stepCounterLimit || statistics.deaths() > stepCounterLimit
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java
+index 4c99c4c..a01a7da 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/EcologyWorld.java
+@@ -103,13 +103,14 @@ public final class EcologyWorld implements AutoCloseable {
+         long decompositionLimit = Math.multiplyExact(
+                 Math.multiplyExact(settings.decompositionPerStep(), HABITAT_CELL_COUNT), settings.maxSteps());
+         try {
++            // Founders also die; the issued ID count includes them as well as subsequent births.
+             nextOrganismId = Math.addExact(settings.founders().size(), births);
+         } catch (ArithmeticException overflow) {
+             throw new IllegalArgumentException("Ecology checkpoint organism sequence overflows", overflow);
+         }
+         if (snapshot.organisms().size() > settings.maxPopulation()
+                 || snapshot.statistics().conservedMatter() != conservedMatter
+-                || births < deaths || births - deaths + settings.founders().size() != snapshot.organisms().size()
++                || deaths > nextOrganismId || nextOrganismId - deaths != snapshot.organisms().size()
+                 || matterTotal(snapshot.nutrient(), snapshot.waste(), snapshot.organisms().size())
+                 + reactionNetwork.matterMass(reactionInventory) != conservedMatter
+                 || births > stepCounterLimit || deaths > stepCounterLimit || foodConsumed > stepCounterLimit
+diff --git a/stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyLegacyPopulationFixture.java b/stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyLegacyPopulationFixture.java
+new file mode 100644
+index 0000000..614f422
+--- /dev/null
++++ b/stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyLegacyPopulationFixture.java
+@@ -0,0 +1,89 @@
++package dev.stargenesis.sim;
++
++import java.io.ByteArrayOutputStream;
++import java.io.DataOutputStream;
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++import java.util.HexFormat;
++
++/** Independent encoder of the three published pre-spatial formats, with an empty reaction catalog. */
++final class EcologyLegacyPopulationFixture {
++    private EcologyLegacyPopulationFixture() { }
++
++    static byte[] encode(EcologyCheckpoint checkpoint, int version, long births, long deaths) throws Exception {
++        if (version < 1 || version > 3 || !checkpoint.settings().reactionSpecies().isEmpty())
++            throw new IllegalArgumentException("Expected v1-v3 and an empty reaction catalog");
++        var settings = checkpoint.settings();
++        var snapshot = checkpoint.snapshot();
++        var statistics = snapshot.statistics();
++        ByteArrayOutputStream hashBytes = new ByteArrayOutputStream();
++        try (DataOutputStream out = new DataOutputStream(hashBytes)) {
++            text(out, "ecology/" + version);
++            settings(out, settings, version);
++            out.writeLong(snapshot.tick()); out.writeLong(snapshot.nutrient()); out.writeLong(snapshot.waste());
++            if (version == 3) out.writeInt(0);
++            if (version >= 2) {
++                out.writeLong(checkpoint.energyBaseline()); out.writeLong(statistics.availableEnergy());
++                out.writeLong(statistics.energyInput()); out.writeLong(statistics.heatReleased());
++            }
++            // Deliberately permits malformed counters so validators must reject them even with a matching hash.
++            out.writeLong(settings.founders().size() + births);
++            out.writeLong(births); out.writeLong(deaths);
++            out.writeLong(statistics.foodConsumed()); out.writeLong(statistics.decomposed());
++            organisms(out, snapshot);
++        }
++        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(hashBytes.toByteArray()));
++        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
++        try (DataOutputStream out = new DataOutputStream(bytes)) {
++            out.writeInt(0x53474543); out.writeInt(version);
++            settings(out, settings, version);
++            if (version >= 2) out.writeLong(checkpoint.energyBaseline());
++            text(out, "ecology/" + version); text(out, settings.worldId()); out.writeLong(settings.seed());
++            out.writeLong(snapshot.tick()); out.writeLong(snapshot.nutrient()); out.writeLong(snapshot.waste());
++            if (version == 3) out.writeInt(0);
++            out.writeInt(statistics.population()); out.writeInt(statistics.speciesCount());
++            out.writeLong(statistics.meanEnergy()); out.writeInt(statistics.meanAssimilationPermille());
++            out.writeLong(births); out.writeLong(deaths);
++            out.writeLong(statistics.foodConsumed()); out.writeLong(statistics.decomposed());
++            out.writeLong(statistics.conservedMatter());
++            if (version >= 2) {
++                out.writeLong(statistics.availableEnergy()); out.writeLong(statistics.energyInput());
++                out.writeLong(statistics.organismEnergy()); out.writeLong(statistics.heatReleased());
++                out.writeLong(statistics.conservedEnergy());
++            }
++            text(out, hash);
++            organisms(out, snapshot);
++        }
++        return bytes.toByteArray();
++    }
++
++    private static void settings(DataOutputStream out, EcologySettings settings, int version) throws IOException {
++        text(out, settings.worldId()); out.writeLong(settings.seed()); out.writeInt(settings.maxPopulation());
++        out.writeLong(settings.maxSteps()); out.writeLong(settings.initialNutrient());
++        out.writeInt(settings.decompositionPerStep()); out.writeInt(settings.reproductionEnergy());
++        if (version >= 2) out.writeInt(settings.energyInputPerStep());
++        out.writeInt(settings.mutationPermille()); out.writeInt(settings.founders().size());
++        for (var founder : settings.founders()) {
++            genome(out, founder.genome()); out.writeLong(founder.initialEnergy());
++        }
++        if (version == 3) { out.writeInt(0); out.writeInt(0); out.writeInt(0); }
++    }
++
++    private static void organisms(DataOutputStream out, EcologySnapshot snapshot) throws IOException {
++        out.writeInt(snapshot.organisms().size());
++        for (var organism : snapshot.organisms()) {
++            out.writeLong(organism.id()); genome(out, organism.genome());
++            out.writeLong(organism.age()); out.writeLong(organism.energy());
++        }
++    }
++
++    private static void genome(DataOutputStream out, EcologyGenome genome) throws IOException {
++        out.writeInt(genome.energyPerFood()); out.writeInt(genome.maintenanceEnergy());
++        out.writeInt(genome.lifespanTicks()); out.writeInt(genome.maturityTicks());
++    }
++
++    private static void text(DataOutputStream out, String value) throws IOException {
++        byte[] bytes = value.getBytes(StandardCharsets.UTF_8); out.writeInt(bytes.length); out.write(bytes);
++    }
++}
+diff --git a/stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyPopulationRecoveryTest.java b/stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyPopulationRecoveryTest.java
+new file mode 100644
+index 0000000..c532bc2
+--- /dev/null
++++ b/stargenesis-sim/src/test/java/dev/stargenesis/sim/EcologyPopulationRecoveryTest.java
+@@ -0,0 +1,130 @@
++package dev.stargenesis.sim;
++
++import org.junit.jupiter.api.Test;
++
++import java.util.List;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++class EcologyPopulationRecoveryTest {
++    private static EcologySettings decliningSettings() {
++        EcologyGenome genome = new EcologyGenome(1, 4, 20, 19);
++        return new EcologySettings("declining", 19, 3, 10, 0, 0, 100, 0, 0,
++                List.of(new EcologyFounder(genome, 0), new EcologyFounder(genome, 4),
++                        new EcologyFounder(genome, 8)));
++    }
++
++    @Test
++    void founderDeathsBeforeAnyBirthCanBeSavedRestoredAndContinuedUntilExtinction() {
++        try (EcologyWorld world = new EcologyWorld(decliningSettings())) {
++            for (int tick = 1; tick <= 3; tick++) {
++                try (EcologyWorld peer = EcologyWorld.restore(world.checkpoint())) {
++                    assertEquals(world.step(), peer.step());
++                    assertEquals(world.snapshot(), peer.snapshot());
++                }
++                var snapshot = world.snapshot();
++                assertEquals(0, snapshot.statistics().births());
++                assertEquals(tick, snapshot.statistics().deaths());
++                assertEquals(3 - tick, snapshot.statistics().population());
++                assertEquals(3, snapshot.statistics().conservedMatter());
++                byte[] encoded = EcologyCheckpointCodec.encode(world.checkpoint());
++                var decoded = EcologyCheckpointCodec.decode(encoded);
++                assertEquals(world.checkpoint(), decoded);
++                assertArrayEquals(encoded, EcologyCheckpointCodec.encode(decoded));
++                try (EcologyWorld restored = EcologyWorld.restore(decoded)) {
++                    assertEquals(snapshot, restored.snapshot());
++                    if (tick == 3) assertThrows(IllegalStateException.class, restored::step);
++                }
++            }
++        }
++    }
++
++    @Test
++    void agedFounderDeathHasARecoverableTerminalCheckpoint() {
++        var settings = new EcologySettings("aged-founder", 7, 1, 10, 0, 0, 100, 0, 0,
++                List.of(new EcologyFounder(new EcologyGenome(1, 1, 2, 1), 10)));
++        try (EcologyWorld world = new EcologyWorld(settings)) {
++            world.step();
++            var result = world.step();
++            assertTrue(result.terminal());
++            assertEquals("EXTINCT", result.terminalReason());
++            assertTrue(result.events().stream().anyMatch(event -> event.type() == EcologyEvent.Type.AGED));
++            assertEquals(world.checkpoint(), EcologyCheckpointCodec.decode(EcologyCheckpointCodec.encode(world.checkpoint())));
++        }
++    }
++
++    @Test
++    void allLegacyFormatsMigrateAPopulationSmallerThanItsFounders() throws Exception {
++        verifyLegacyRecovery(1);
++    }
++
++    @Test
++    void allLegacyFormatsMigrateAnExtinctPopulation() throws Exception {
++        verifyLegacyRecovery(3);
++    }
++
++    private static void verifyLegacyRecovery(int steps) throws Exception {
++        try (EcologyWorld world = new EcologyWorld(decliningSettings())) {
++            for (int i = 0; i < steps; i++) world.step();
++            var snapshot = world.snapshot();
++            for (int version = 1; version <= 3; version++) {
++                byte[] legacy = EcologyLegacyPopulationFixture.encode(world.checkpoint(), version, 0, steps);
++                var migrated = EcologyCheckpointCodec.decode(legacy, 0);
++                assertEquals(snapshot.organisms().size(), migrated.snapshot().organisms().size());
++                assertEquals(steps, migrated.snapshot().statistics().deaths());
++                assertEquals(0, migrated.snapshot().statistics().births());
++                assertEquals(snapshot.statistics().conservedMatter(), migrated.snapshot().statistics().conservedMatter());
++                assertEquals(version == 1 ? snapshot.statistics().organismEnergy() : world.checkpoint().energyBaseline(),
++                        migrated.energyBaseline());
++                byte[] current = EcologyCheckpointCodec.encode(migrated);
++                assertEquals(migrated, EcologyCheckpointCodec.decode(current));
++                try (EcologyWorld restored = EcologyWorld.restore(migrated)) {
++                    if (steps == 3) assertThrows(IllegalStateException.class, restored::step);
++                    else {
++                        assertEquals(1, restored.step().statistics().population());
++                        assertEquals(restored.checkpoint(), EcologyCheckpointCodec.decode(
++                                EcologyCheckpointCodec.encode(restored.checkpoint())));
++                    }
++                }
++                byte[] tampered = legacy.clone(); tampered[tampered.length - 1] ^= 1;
++                assertThrows(IllegalArgumentException.class, () -> EcologyCheckpointCodec.decode(tampered, 0));
++            }
++        }
++    }
++
++    @Test
++    void legacyPopulationCounterMismatchesAndOverflowsAreRejectedEvenWithMatchingHashes() throws Exception {
++        try (EcologyWorld world = new EcologyWorld(decliningSettings())) {
++            world.step();
++            for (int version = 1; version <= 3; version++) {
++                for (long[] counters : List.of(new long[]{1, 1}, new long[]{0, 4}, new long[]{-1, 0},
++                        new long[]{0, -1}, new long[]{Long.MAX_VALUE, 1}, new long[]{0, Long.MAX_VALUE})) {
++                    byte[] forged = EcologyLegacyPopulationFixture.encode(world.checkpoint(), version, counters[0], counters[1]);
++                    assertThrows(IllegalArgumentException.class, () -> EcologyCheckpointCodec.decode(forged, 0));
++                }
++            }
++        }
++    }
++
++    @Test
++    void currentPopulationCountersCannotDisagreeWithTheNumberOfSurvivors() {
++        try (EcologyWorld world = new EcologyWorld(decliningSettings())) {
++            world.step();
++            var checkpoint = world.checkpoint();
++            var snapshot = checkpoint.snapshot();
++            var stats = snapshot.statistics();
++            for (long deaths : List.of(0L, 4L, Long.MAX_VALUE)) {
++                var forgedStats = new EcologyStatistics(stats.population(), stats.speciesCount(), stats.meanEnergy(),
++                        stats.meanAssimilationPermille(), stats.births(), deaths, stats.foodConsumed(), stats.decomposed(),
++                        stats.conservedMatter(), stats.availableEnergy(), stats.energyInput(), stats.organismEnergy(),
++                        stats.heatReleased(), stats.conservedEnergy());
++                var forged = new EcologyCheckpoint(checkpoint.settings(), new EcologySnapshot(snapshot.engineVersion(),
++                        snapshot.worldId(), snapshot.seed(), snapshot.tick(), snapshot.nutrient(), snapshot.waste(),
++                        snapshot.organisms(), snapshot.reactionInventory(), snapshot.habitatCells(), forgedStats,
++                        snapshot.stateHash()), checkpoint.energyBaseline());
++                assertThrows(IllegalArgumentException.class, () -> EcologyWorld.restore(forged));
++                assertThrows(IllegalArgumentException.class, () -> EcologyCheckpointCodec.encode(forged));
++            }
++        }
++    }
++}
+diff --git a/scripts/fixtures/EcologyLifecycleProbe.java b/scripts/fixtures/EcologyLifecycleProbe.java
+new file mode 100644
+index 0000000..40948ab
+--- /dev/null
++++ b/scripts/fixtures/EcologyLifecycleProbe.java
+@@ -0,0 +1,102 @@
++package dev.stargenesis.paper;
++
++import com.sun.management.ThreadMXBean;
++import dev.stargenesis.sim.*;
++
++import java.lang.management.ManagementFactory;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.security.MessageDigest;
++import java.util.Arrays;
++import java.util.HexFormat;
++import java.util.List;
++import java.util.Locale;
++import java.util.UUID;
++
++/** Run the same recovery checks and bounded query measurements against baseline/candidate plugin JARs. */
++public final class EcologyLifecycleProbe {
++    private static final UUID OWNER = new UUID(0, 123);
++    private static volatile Object sink;
++
++    public static void main(String[] args) throws Exception {
++        if (args.length == 2 && args[0].equals("prepare")) {
++            Path directory = Path.of(args[1]); Files.createDirectories(directory);
++            EcologySession session = EcologySession.start(OWNER);
++            Files.write(directory.resolve("idle.checkpoint"), session.encodeCheckpoint(OWNER));
++            for (int i = 0; i < 20; i++) session.step(OWNER);
++            Files.write(directory.resolve("history.checkpoint"), session.encodeCheckpoint(OWNER));
++            return;
++        }
++        if (args.length == 2 && args[0].equals("lifecycle")) { lifecycle(Path.of(args[1])); return; }
++        if (args.length != 4 && args.length != 5)
++            throw new IllegalArgumentException("prepare|lifecycle DIR or CHECKPOINT WARMUP ITERATIONS ROUNDS [OPERATION]");
++        byte[] encoded = Files.readAllBytes(Path.of(args[0]));
++        EcologySession session = EcologySession.resume(OWNER, encoded);
++        int warmup = positive(args[1]), iterations = positive(args[2]), rounds = positive(args[3]);
++        ThreadMXBean memory = (ThreadMXBean) ManagementFactory.getThreadMXBean();
++        if (!memory.isThreadAllocatedMemorySupported()) throw new IllegalStateException("Allocation counters required");
++        memory.setThreadAllocatedMemoryEnabled(true);
++        long thread = Thread.currentThread().threadId();
++        System.out.printf(Locale.ROOT, "{\"java\":\"%s\",\"input_sha256\":\"%s\",\"tick\":%d,\"population\":%d,\"state_hash\":\"%s\"}%n",
++                System.getProperty("java.version"), sha(encoded), session.snapshot(OWNER).tick(),
++                session.snapshot(OWNER).statistics().population(), session.snapshot(OWNER).stateHash());
++        for (String operation : args.length == 5 ? List.of(args[4]) : List.of("snapshot", "resume", "step")) {
++            int multiplier = operation.equals("snapshot") ? 10 : 1;
++            for (int i = 0; i < warmup * multiplier; i++) consume(operation, session, encoded);
++            for (int round = 0; round < rounds; round++) {
++                int count = iterations * multiplier;
++                long allocated = memory.getThreadAllocatedBytes(thread), start = System.nanoTime();
++                for (int i = 0; i < count; i++) consume(operation, session, encoded);
++                long elapsed = System.nanoTime() - start;
++                allocated = memory.getThreadAllocatedBytes(thread) - allocated;
++                System.out.printf(Locale.ROOT, "{\"operation\":\"%s\",\"round\":%d,\"iterations\":%d,\"ns_per_op\":%.3f,\"bytes_per_op\":%.3f}%n",
++                        operation, round, count, (double) elapsed / count, (double) allocated / count);
++            }
++        }
++        if (!Arrays.equals(encoded, session.encodeCheckpoint(OWNER))) throw new AssertionError("Query changed state");
++        EcologySession first = EcologySession.resume(OWNER, encoded), second = EcologySession.resume(OWNER, encoded);
++        if (!first.step(OWNER).equals(second.step(OWNER))) throw new AssertionError("Resume diverged");
++        System.out.printf("{\"next_checkpoint_sha256\":\"%s\"}%n", sha(first.encodeCheckpoint(OWNER)));
++    }
++
++    private static void consume(String operation, EcologySession session, byte[] encoded) {
++        sink = switch (operation) {
++            case "snapshot" -> session.snapshot(OWNER);
++            case "resume" -> EcologySession.resume(OWNER, encoded);
++            case "step" -> EcologySession.resume(OWNER, encoded).step(OWNER);
++            default -> throw new IllegalArgumentException(operation);
++        };
++    }
++
++    private static void lifecycle(Path directory) throws Exception {
++        Files.createDirectories(directory);
++        var genome = new EcologyGenome(1, 4, 20, 19);
++        var settings = new EcologySettings("declining", 19, 3, 10, 0, 0, 100, 0, 0,
++                List.of(new EcologyFounder(genome, 0), new EcologyFounder(genome, 4), new EcologyFounder(genome, 8)));
++        try (EcologyWorld world = new EcologyWorld(settings)) {
++            for (int tick = 0; tick <= 3; tick++) {
++                if (tick > 0) Files.writeString(directory.resolve("step-" + tick + ".txt"), world.step().toString());
++                Files.writeString(directory.resolve("snapshot-" + tick + ".txt"), world.snapshot().toString());
++                try {
++                    byte[] checkpoint = EcologyCheckpointCodec.encode(world.checkpoint());
++                    var restored = EcologyCheckpointCodec.decode(checkpoint);
++                    if (!restored.equals(world.checkpoint())) throw new AssertionError("Roundtrip differs");
++                    Files.write(directory.resolve("tick-" + tick + ".checkpoint"), checkpoint);
++                    System.out.printf("{\"tick\":%d,\"saved\":true,\"sha256\":\"%s\"}%n", tick, sha(checkpoint));
++                } catch (IllegalArgumentException failure) {
++                    System.out.printf("{\"tick\":%d,\"saved\":false,\"error\":\"%s\"}%n", tick, failure.getMessage());
++                }
++            }
++        }
++    }
++
++    private static int positive(String value) {
++        int parsed = Integer.parseInt(value);
++        if (parsed < 1 || parsed > 10000) throw new IllegalArgumentException("Iteration count outside bounds");
++        return parsed;
++    }
++
++    private static String sha(byte[] bytes) throws Exception {
++        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
++    }
++}
+diff --git a/scripts/ecology_population_smoke.mjs b/scripts/ecology_population_smoke.mjs
+new file mode 100644
+index 0000000..e83a90f
+--- /dev/null
++++ b/scripts/ecology_population_smoke.mjs
+@@ -0,0 +1,184 @@
++/** Real ecology editing, population decline, failed-save retry and owned-process recovery. */
++import assert from 'node:assert/strict'
++import { spawn, spawnSync } from 'node:child_process'
++import { createHash } from 'node:crypto'
++import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
++import { createRequire } from 'node:module'
++import net from 'node:net'
++import { dirname, join, resolve } from 'node:path'
++import { fileURLToPath } from 'node:url'
++import { parseArgs } from 'node:util'
++import { captureBenchmarkServerIo, cleanupBenchmarkResources, monitorBenchmarkBot, waitForBenchmarkBot, writeBenchmarkResult } from './server_benchmark.mjs'
++import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
++
++const { values: args } = parseArgs({ options: {
++  kind: { type: 'string' }, java: { type: 'string' }, 'server-jar': { type: 'string' },
++  'plugin-jar': { type: 'string' }, 'runtime-directory': { type: 'string' }, directory: { type: 'string' },
++  result: { type: 'string' }, eula: { type: 'string' }, 'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
++} })
++for (const key of ['kind', 'java', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula']) assert.ok(args[key], `Missing --${key}`)
++assert.ok(['paper', 'folia'].includes(args.kind))
++assert.ok(process.platform !== 'win32' && process.getuid?.() !== 0, 'Write faults require non-root POSIX')
++assert.match(readFileSync(resolve(args.eula), 'utf8'), /^eula=true\s*$/m)
++const directory = resolve(args.directory), runtime = resolve(args['runtime-directory'])
++assert.ok(!existsSync(directory) || readdirSync(directory).length === 0, 'Use an empty test directory')
++const java = resolve(args.java), pluginJar = resolve(args['plugin-jar']), serverJar = resolve(args['server-jar'])
++const resultPath = resolve(args.result), data = join(directory, 'plugins', 'StarGenesis')
++const serverLog = join(directory, 'server.log'), commandLog = join(directory, 'commands.log')
++const require = createRequire(join(resolve(args['client-module-directory']), 'package.json'))
++const { createBot } = require('mineflayer')
++const sha = bytes => createHash('sha256').update(bytes).digest('hex')
++const names = ['SgEcoOwner', 'SgEcoPeer'], owners = names.map(offlinePlayerUuid)
++const recordPath = (domain = 'ecology', who = 0) => join(data, 'player-state', owners[who], `${domain}.state`)
++const recordHash = (domain = 'ecology', who = 0) => sha(readFileSync(recordPath(domain, who)))
++const javaVersion = spawnSync(java, ['-version'], { encoding: 'utf8' }); assert.equal(javaVersion.status, 0)
++const result = { phase: 'P5 ecology population decline and terminal recovery', kind: args.kind, lifecycle: 'running', passed: false,
++  started_at: new Date().toISOString(), checks: {}, lifecycles: [], owners, checkpoints: {}, views: {},
++  script_sha256: sha(readFileSync(fileURLToPath(import.meta.url))), plugin_sha256: sha(readFileSync(pluginJar)),
++  server_sha256: sha(readFileSync(serverJar)), scope: 'Two non-operator offline clients on a shared Linux host. '
++    + 'Real ecology menu edits induce founder deaths; write failure precedes retry and terminal persistence. '
++    + 'Only the owned test JVM is killed. No human, physical power-loss or performance acceptance.' }
++result.java = `${javaVersion.stdout}${javaVersion.stderr}`.trim()
++const sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms))
++let server, monitor, bots = [], output = '', closing = false, failure, port, deniedMode
++function fail(error) { if (!closing) failure ??= error }
++function check(name, condition = true) { result.checks[name] = Boolean(condition); assert.ok(condition, name); writeBenchmarkResult(resultPath, result) }
++async function until(predicate, label, timeout = 20000) {
++  const deadline = Date.now() + timeout
++  while (!predicate()) {
++    if (failure) throw failure
++    if (server && (server.exitCode !== null || server.signalCode !== null)) throw new Error(`Server exited: ${label}`)
++    if (Date.now() > deadline) throw new Error(`Timeout ${label}; ${JSON.stringify(bots.map(b => b.messages.slice(-5)))}`)
++    await sleep(40)
++  }
++}
++const textAt = (bot, slot) => inventoryItemText(bot.currentWindow?.slots[slot])
++function capture(name) {
++  const bytes = readFileSync(recordPath()); result.checkpoints[name] = sha(bytes)
++  writeFileSync(join(directory, 'checkpoints', `${name}.state`), bytes)
++}
++function captureView(name, bot) { result.views[name] = bot.currentWindow.slots.slice(0, 54).map(inventoryItemText) }
++async function open(bot, command, title) {
++  if (bot.currentWindow) bot.closeWindow(bot.currentWindow)
++  const before = bot.windows; bot.chat(`/genesis ${command}`)
++  await until(() => bot.windows > before && bot.currentWindow?.slots.some(Boolean), command)
++  await sleep(80); assert.ok(JSON.stringify(bot.currentWindow.title).includes(title))
++}
++async function command(bot, command, expected) {
++  await sleep(1100) // Respect the server's normal command-spam limit.
++  const before = bot.messages.length; bot.chat(`/genesis ${command}`)
++  await until(() => bot.messages.slice(before).some(text => text.includes(expected)), command)
++}
++async function click(bot, slot, expected, button = 0) {
++  const before = bot.contents, messages = bot.messages.length
++  appendFileSync(commandLog, `${bot.username} > slot ${slot}, button ${button}\n`)
++  await bot.clickWindow(slot, button, 0)
++  await until(() => expected ? bot.messages.slice(messages).some(text => text.includes(expected)) : bot.contents > before, expected ?? `slot ${slot}`)
++  await sleep(80)
++}
++async function startServer() {
++  output = ''; bots = []; closing = false; failure = null
++  const run = { pid: null, ready: false, exit_code: null, signal: null }; result.lifecycles.push(run)
++  appendFileSync(serverLog, `\n--- lifecycle ${result.lifecycles.length} ---\n`)
++  server = spawn(java, ['-Xms128M', '-Xmx512M', '-XX:ActiveProcessorCount=4', '-jar', serverJar, '--nogui'], { cwd: directory, stdio: ['pipe', 'pipe', 'pipe'] })
++  run.pid = server.pid; server.on('error', fail); server.on('exit', (code, signal) => { run.exit_code = code; run.signal = signal })
++  monitor = captureBenchmarkServerIo(server, chunk => {
++    const text = chunk.toString('utf8').replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
++    output += text; appendFileSync(serverLog, text)
++  }, fail)
++  await until(() => output.includes('Done ('), 'startup', 180000)
++  assert.ok(output.includes('StarGenesis ready') && output.includes('real-settlement=disabled'))
++  result.server_version = output.match(/This server is running (Paper|Folia) version (\S+)/)?.[2]; run.ready = true
++  for (const name of names) {
++    const bot = createBot({ host: '127.0.0.1', port, username: name, auth: 'offline', version: '1.21.11' })
++    bots.push(bot); bot.messages = []; bot.windows = 0; bot.contents = 0
++    monitorBenchmarkBot(bot, name, { events: [] }, () => closing, fail)
++    bot.on('messagestr', message => { bot.messages.push(message); appendFileSync(commandLog, `${name} < ${message}\n`) })
++    bot.on('windowOpen', () => bot.windows++); bot._client.on('window_items', () => bot.contents++); bot._client.on('set_slot', () => bot.contents++)
++    await waitForBenchmarkBot(bot, name)
++    assert.equal(bot.player.uuid, offlinePlayerUuid(name))
++  }
++}
++async function stopServer(kill = false) {
++  closing = true
++  if (kill && monitor && !monitor.isClosed()) {
++    check('clients_online_at_ecology_crash', bots.length === 2 && bots.every(b => !b._client.ended))
++    server.kill('SIGKILL'); await Promise.race([monitor.completion, sleep(10000)])
++    assert.ok(monitor.isClosed()); assert.equal(server.signalCode, 'SIGKILL')
++  }
++  const errors = await cleanupBenchmarkResources(bots, server, monitor)
++  if (server && monitor && !monitor.isClosed()) { server.kill('SIGKILL'); await Promise.race([monitor.completion, sleep(5000)]) }
++  assert.deepEqual(errors, []); if (server && !kill) assert.equal(server.exitCode, 0)
++  bots = []; server = null; monitor = null
++}
++function restoreWrites() {
++  if (deniedMode !== undefined) { chmodSync(dirname(recordPath()), deniedMode); deniedMode = undefined }
++}
++
++async function weaken(bot, organismSlot) {
++  await click(bot, organismSlot)
++  for (let i = 0; i < 3; i++) {
++    await click(bot, 45, undefined, 1) // assimilation down to one
++    await click(bot, 46) // maintenance up to four
++  }
++}
++
++try {
++  mkdirSync(data, { recursive: true }); mkdirSync(join(directory, 'checkpoints')); writeBenchmarkResult(resultPath, result)
++  copyFileSync(resolve(args.eula), join(directory, 'eula.txt'))
++  for (const name of ['cache', 'libraries', 'versions']) cpSync(join(runtime, name), join(directory, name), { recursive: true })
++  mkdirSync(join(directory, 'config')); copyFileSync(join(runtime, 'config', 'paper-global.yml'), join(directory, 'config', 'paper-global.yml'))
++  copyFileSync(pluginJar, join(directory, 'plugins', 'StarGenesis.jar'))
++  const socket = net.createServer(); await new Promise(resolvePromise => socket.listen(0, '127.0.0.1', resolvePromise)); port = socket.address().port
++  await new Promise(resolvePromise => socket.close(resolvePromise))
++  writeFileSync(join(directory, 'server.properties'), ['server-ip=127.0.0.1', `server-port=${port}`, 'online-mode=false', 'enable-rcon=false',
++    'view-distance=2', 'simulation-distance=2', 'spawn-protection=0', 'max-players=4', 'level-type=minecraft:flat', 'generate-structures=false',
++    'generator-settings={"layers":[{"block":"minecraft:bedrock","height":1}],"biome":"minecraft:plains"}', ''].join('\n'))
++  if (args.kind === 'folia') writeFileSync(join(directory, 'config', 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
++  await startServer(); let owner = bots[0]
++  await open(owner, 'ecosystem', '封闭生态实验室'); capture('initial'); captureView('initial', owner)
++  await open(bots[1], 'ecosystem', '封闭生态实验室'); const peer = recordHash('ecology', 1)
++  check('initial_population_has_three_founders', textAt(owner, 6).includes('种群 3'))
++  await weaken(owner, 9); capture('edited'); const beforeStep = recordHash()
++  deniedMode = statSync(dirname(recordPath())).mode & 0o777; chmodSync(dirname(recordPath()), 0o555)
++  try { await click(owner, 49, '生态步未保存') } finally { restoreWrites() }
++  check('failed_step_preserves_population_and_saved_bytes', recordHash() === beforeStep
++    && textAt(owner, 0).includes('生态步 0') && textAt(owner, 6).includes('种群 3'))
++  await click(owner, 49); capture('declined'); captureView('declined', owner)
++  check('retry_commits_founder_death_without_any_birth', textAt(owner, 0).includes('生态步 1')
++    && textAt(owner, 6).includes('种群 2') && textAt(owner, 8).includes('出生 0 / 死亡 1'))
++  const declined = recordHash()
++  await open(owner, 'ecosystem', '封闭生态实验室')
++  check('declining_population_reopens_without_changing_state', recordHash() === declined && textAt(owner, 6).includes('种群 2'))
++  await weaken(owner, 9); await weaken(owner, 10); capture('before-extinction')
++  await click(owner, 49, 'EXTINCT'); capture('extinct'); captureView('extinct', owner)
++  check('extinction_is_persisted_with_correct_totals', textAt(owner, 0).includes('生态步 2')
++    && textAt(owner, 6).includes('种群 0') && textAt(owner, 8).includes('出生 0 / 死亡 3')
++    && textAt(owner, 49).includes('生态已结束'))
++  const extinct = recordHash()
++  await click(owner, 49, '生态步未保存')
++  check('terminal_retry_cannot_change_checkpoint', recordHash() === extinct)
++  await stopServer(true); await startServer(); owner = bots[0]
++  check('owned_process_crash_preserves_terminal_bytes', recordHash() === extinct)
++  await open(owner, 'ecosystem', '封闭生态实验室'); capture('recovered'); captureView('recovered', owner)
++  check('terminal_state_is_readable_after_restart', textAt(owner, 0).includes('生态步 2')
++    && textAt(owner, 6).includes('种群 0') && textAt(owner, 49).includes('生态已结束') && recordHash() === extinct)
++  await click(owner, 49, '生态步未保存')
++  check('recovered_terminal_retry_is_unchanged', recordHash() === extinct)
++  await open(owner, 'ecosystem reset', '封闭生态实验室'); capture('reset')
++  check('reset_starts_a_fresh_ecosystem', textAt(owner, 0).includes('生态步 0') && textAt(owner, 6).includes('种群 3'))
++  await click(owner, 49); capture('reset-step')
++  check('reset_can_advance_and_save', textAt(owner, 0).includes('生态步 1'))
++  check('peer_state_is_unchanged', recordHash('ecology', 1) === peer)
++  check('real_settlement_remains_disabled', /allow-real-settlement:\s*false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
++  await stopServer(); check('owned_lifecycles_exit', result.lifecycles.length === 2
++    && result.lifecycles[0].signal === 'SIGKILL' && result.lifecycles[1].exit_code === 0)
++  result.passed = Object.values(result.checks).every(Boolean)
++} catch (error) { result.error = error.stack ?? String(error); process.exitCode = 1 }
++finally {
++  try { restoreWrites(); await stopServer() } catch (error) { result.cleanup_error = String(error); result.passed = false; process.exitCode = 1 }
++  result.lifecycle = 'completed'; result.completed_at = new Date().toISOString()
++  result.server_log_sha256 = existsSync(serverLog) ? sha(readFileSync(serverLog)) : null
++  result.command_log_sha256 = existsSync(commandLog) ? sha(readFileSync(commandLog)) : null
++  writeBenchmarkResult(resultPath, result); console.log(JSON.stringify({ passed: result.passed, checks: Object.keys(result.checks).length, error: result.error, cleanup_error: result.cleanup_error, result: resultPath }, null, 2))
++}
