@@ -1,0 +1,668 @@
+{
+  "phase": "P1 deterministic state hash buffering and cache",
+  "created_at_utc": "2026-11-28T09:06:31.683584+00:00",
+  "source_base_commit": "69fce808a49936cd30daf20109568f6d94b7d052",
+  "source_sha256": {
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/SettlementCommandExecutorTest.java": "225fb92389006a33d9ebe2cdc3c712decdf0a966775c31b6624755356f7ded9f",
+    "scripts/fixtures/GridHashCompatibilityProbe.java": "23e4792fe334f1189994c134f91d19482c04d13589779073105609d836203353",
+    "scripts/fixtures/LaboratoryReplayProbe.java": "feb5ba390139ebc45bbdf9e8e57dbdb7ee61eda50ff312bfd27209dff378807f",
+    "stargenesis-sim/src/main/java/dev/stargenesis/sim/GridSimulationWorld.java": "67eb4b524e6f0db0a389e7cf2aae338a9baee79e88ae954d51b079b1d80193cf",
+    "stargenesis-sim/src/test/java/dev/stargenesis/sim/GridStateHashTest.java": "6ab88f62d01293239a6aae3a4d95f84e146a01d1af18f47cbe48d601902e7820"
+  },
+  "baseline_plugin_sha256": {
+    "java21": "035044ded3b9ba1a3b9040a03bf1bbae9a32a7063362cbefcdaba5a1990da0f8",
+    "java25": "0f6efb344e1c4a6705fd6f86cc984bf82aba990198cc7dcebff2f5b4a51cfe8b"
+  },
+  "builds": {
+    "java21": {
+      "plugin_sha256": "dc58eef4c2bfecf5d91f1794ef20c07e20138fba177986f0dc985f71fe06542e",
+      "junit": {
+        "tests": 1200,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 114
+      }
+    },
+    "java25": {
+      "plugin_sha256": "531136a38e32bea9762a61443b8f2fafc44d5d7e3dfff96abc970aab2c978dad",
+      "junit": {
+        "tests": 1200,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 114
+      }
+    }
+  },
+  "new_junit_tests": 4,
+  "changes": [
+    "Grid worlds reuse one bounded private hash buffer and digest, encoding immutable settings once.",
+    "State hash queries reuse the current hash; every step invalidates it before mutation, including empty/rejected steps.",
+    "Restore recomputes and validates hashes. Owner-thread and closed-world checks still precede cache access.",
+    "Two existing executor tests join the captured worker before asserting Thread.isAlive is false; production executor is unchanged."
+  ],
+  "checks": {
+    "targeted_junit": 35,
+    "maven_per_jdk": 1200,
+    "python": 32,
+    "boundary_check": "pass",
+    "runtime_java21": {
+      "paper": 18,
+      "folia": 18
+    },
+    "runtime_independently_decoded_checkpoints": 10,
+    "runtime_independently_replayed_frames": 16,
+    "runtime_paper_folia_bytes_equal": true,
+    "compatibility": {
+      "consistent": true,
+      "cases": {
+        "grid-1.transcript": {
+          "checkpoints": 65,
+          "complete_step_results": 64,
+          "agents": 1,
+          "resource_total": 1,
+          "transcript_sha256": "3b8242ba54c24408fa1cf33630abd58beff7aa210eea1c673ac3e593445d3b69"
+        },
+        "grid-16.transcript": {
+          "checkpoints": 65,
+          "complete_step_results": 64,
+          "agents": 16,
+          "resource_total": 44,
+          "transcript_sha256": "509a0b8463e2ee0e26f8b126f394969467f249259db8851cd55bedad993557dc"
+        },
+        "grid-64.transcript": {
+          "checkpoints": 65,
+          "complete_step_results": 64,
+          "agents": 256,
+          "resource_total": 827,
+          "transcript_sha256": "c3b05e6b3ed6a081af42c2352c4857e6b010ea59c341f90cff81ea9d16f5e31f"
+        }
+      },
+      "independently_rehashed_checkpoints": 195,
+      "complete_step_results_compared": 192,
+      "candidate_count": 2
+    }
+  },
+  "measurement": {
+    "idle": {
+      "baseline": {
+        "resume": {
+          "samples": 15,
+          "median_ns_per_op": 137436.3,
+          "median_bytes_per_op": 72880.0,
+          "min_ns_per_op": 101027.425,
+          "max_ns_per_op": 188383.2
+        },
+        "snapshot": {
+          "samples": 15,
+          "median_ns_per_op": 53.494,
+          "median_bytes_per_op": 0.0,
+          "min_ns_per_op": 18.495,
+          "max_ns_per_op": 69.647
+        },
+        "debug": {
+          "samples": 15,
+          "median_ns_per_op": 1163762.825,
+          "median_bytes_per_op": 743605.8,
+          "min_ns_per_op": 973124.6,
+          "max_ns_per_op": 1609492.975
+        }
+      },
+      "java21": {
+        "resume": {
+          "samples": 15,
+          "median_ns_per_op": 110266.35,
+          "median_bytes_per_op": 56000.0,
+          "min_ns_per_op": 73951.725,
+          "max_ns_per_op": 176892.725
+        },
+        "snapshot": {
+          "samples": 15,
+          "median_ns_per_op": 67.956,
+          "median_bytes_per_op": 0.0,
+          "min_ns_per_op": 19.064,
+          "max_ns_per_op": 71.42
+        },
+        "debug": {
+          "samples": 15,
+          "median_ns_per_op": 1090527.9,
+          "median_bytes_per_op": 743257.2,
+          "min_ns_per_op": 944659.8,
+          "max_ns_per_op": 1705747.525
+        }
+      },
+      "input": {
+        "java": "21.0.10",
+        "checkpoint_sha256": "67c0f08f4ce84ba9f49028990576d50800e4dc1b7b499172d75ff5f5c5da0243",
+        "frames": 0,
+        "commands": 0,
+        "state_hash": "f99d9ba8038956df3a878e6216ee09db7fa585f6d124453c8b5ae2acaaf6b337",
+        "warmup": 60,
+        "iterations": 40,
+        "rounds": 5
+      }
+    },
+    "history": {
+      "baseline": {
+        "resume": {
+          "samples": 15,
+          "median_ns_per_op": 22530635.6,
+          "median_bytes_per_op": 58565399.2,
+          "min_ns_per_op": 22198915.875,
+          "max_ns_per_op": 27809397.875
+        },
+        "snapshot": {
+          "samples": 15,
+          "median_ns_per_op": 20.151,
+          "median_bytes_per_op": 0.0,
+          "min_ns_per_op": 19.56,
+          "max_ns_per_op": 23.945
+        },
+        "debug": {
+          "samples": 15,
+          "median_ns_per_op": 1505165.55,
+          "median_bytes_per_op": 2385230.0,
+          "min_ns_per_op": 1295290.725,
+          "max_ns_per_op": 1966810.075
+        }
+      },
+      "java21": {
+        "resume": {
+          "samples": 15,
+          "median_ns_per_op": 9148592.9,
+          "median_bytes_per_op": 32793580.8,
+          "min_ns_per_op": 8933665.45,
+          "max_ns_per_op": 10188706.775
+        },
+        "snapshot": {
+          "samples": 15,
+          "median_ns_per_op": 20.982,
+          "median_bytes_per_op": 0.0,
+          "min_ns_per_op": 19.883,
+          "max_ns_per_op": 28.777
+        },
+        "debug": {
+          "samples": 15,
+          "median_ns_per_op": 1586581.925,
+          "median_bytes_per_op": 2385007.4,
+          "min_ns_per_op": 1305608.05,
+          "max_ns_per_op": 1941496.475
+        }
+      },
+      "input": {
+        "java": "21.0.10",
+        "checkpoint_sha256": "e07cf8e2bc36cae4caf00fd14c91b39a3576e8992de7a0c984bbec14b028b4d0",
+        "frames": 4096,
+        "commands": 4096,
+        "state_hash": "072d04a9b348135a71b7c340c86f4cec63af61223b2ad84cad955bfcb63b048c",
+        "warmup": 60,
+        "iterations": 40,
+        "rounds": 5
+      }
+    },
+    "method": {
+      "statistic": "Median of 15 per-round means; not individual-operation latency percentile.",
+      "jvms_per_artifact_fixture": 3,
+      "warmup": {
+        "resume": 60,
+        "snapshot": 6000,
+        "debug": 60
+      },
+      "iterations_per_round": {
+        "resume": 40,
+        "snapshot": 4000,
+        "debug": 40
+      },
+      "rounds_per_jvm": 5,
+      "vm_arguments": [
+        "-Xms128m",
+        "-Xmx256m",
+        "-XX:ActiveProcessorCount=2"
+      ],
+      "scope": "Same immutable input bytes and unmodified LaboratoryReplayProbe against old/new Java21 artifacts. Shared host, excludes IO, network and server scheduling. Profiled runs are excluded from these timings. No P11 acceptance."
+    }
+  },
+  "profile_note": "JFR sample weights and stacks locate allocation work; profile-run timings are excluded from benchmark statistics. Weights are approximate and stack truncation hides some attribution.",
+  "verification_history": {
+    "java21_initial": {
+      "passed": true,
+      "tests": 1200,
+      "artifact_matches_final": true
+    },
+    "java25_initial": {
+      "passed": false,
+      "tests": 1200,
+      "failures": 1,
+      "failed_test": "SettlementCommandExecutorTest.blockedStorageDoesNotBlockCallerOrGlobalTasksAndRejectsBacklog",
+      "reason": "awaitTermination does not join the worker Thread; inspected JDK source and repaired test synchronization."
+    },
+    "final_java21_and_java25": "passed",
+    "runtime_preflight": "First launcher exited before starting servers because the first Java21 artifact was not yet frozen; subsequently used the completed artifact."
+  },
+  "limitations": [
+    "Shared host, bounded microbenchmark excludes disk IO, network and server scheduling; not P11 acceptance.",
+    "Debug creation timings are retained as a control; no improvement claimed for their small variation.",
+    "Offline clients and owned-process SIGKILL do not replace real players or physical power-loss acceptance.",
+    "All stages remain incomplete; external acceptance and published pinned StarCore atomic API are still unavailable."
+  ],
+  "host": {
+    "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+    "cpu_count": 32
+  },
+  "files": {
+    "audit_transcripts.py": {
+      "sha256": "c314650cefe3c0ed26628fa0d118068beee680f20f2a74920fee2a1d506fc7d0",
+      "bytes": 4259
+    },
+    "baseline/allocation-summary.json": {
+      "sha256": "42866f8a62af7fd72173d2df3b522ddb04c52f1c1216f0d866780ab54456faaf",
+      "bytes": 1982
+    },
+    "baseline/allocations.json.gz": {
+      "sha256": "42308c368481816b42e59f407230646d993a9451779c20fe1c8e22094fa6278a",
+      "bytes": 346860
+    },
+    "baseline/commands.json": {
+      "sha256": "66ae99858995230fbda8b2781f5c73f36656aa2c0a4e8ebd26fea33de961f833",
+      "bytes": 4810
+    },
+    "baseline/compatibility-compile.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "baseline/compatibility.ndjson": {
+      "sha256": "2a8e48cd35b83b6a5fe376cbdbd4f2ed7d3e3a901942a166e4f71c8e037f20f8",
+      "bytes": 853
+    },
+    "baseline/hash-allocation-stacks.json": {
+      "sha256": "b9c8d6ab56bea78d47b53039d31040644aaf9a28c810ad594ce99aa964a25514",
+      "bytes": 10242
+    },
+    "baseline/hash-allocations.jfr": {
+      "sha256": "0cc46df19ea135c35309f83f561e1dea5182cecdeb5ae1a09f957c8d760c9579",
+      "bytes": 1411857
+    },
+    "baseline/history-1.ndjson": {
+      "sha256": "293e14d4cafb0bb1f340c24050c2c38b4c5085e3a5c5e779282eb1fce186490f",
+      "bytes": 1725
+    },
+    "baseline/history-2.ndjson": {
+      "sha256": "b5c6885736c0303512b189315066eec17f57410168f9c6617ea96268ac16ead8",
+      "bytes": 1725
+    },
+    "baseline/history-3.ndjson": {
+      "sha256": "be056e10066815b2d1979e111ab1042cdf43b60b1a022ba7998afdd1ff885017",
+      "bytes": 1725
+    },
+    "baseline/idle-1.ndjson": {
+      "sha256": "5c44dbf8211edbcf5845e3e009c678ab58fd07d9d3d2e3ae48dcff621e127889",
+      "bytes": 1688
+    },
+    "baseline/idle-2.ndjson": {
+      "sha256": "41b365c3c1fe8b539f20278b44791ed790e0d0703fa38b5c238c888c0c6db7ec",
+      "bytes": 1689
+    },
+    "baseline/idle-3.ndjson": {
+      "sha256": "02b549565ab71699eb0ea9227a047655ef04ce585382b6597dfd9d98104a9b0a",
+      "bytes": 1688
+    },
+    "baseline/jfr-probe.ndjson": {
+      "sha256": "d70bb908b08ed2716cdec7fce95ffabd9494462c0f05514875d7bb4d28a09a85",
+      "bytes": 1946
+    },
+    "baseline/transcripts.tar.gz": {
+      "sha256": "45a09c6ea982abb46246518527b4b3f5ce655d1ee7e6247a67dbb1d81cd7e428",
+      "bytes": 501447
+    },
+    "boundaries.log": {
+      "sha256": "2862cc5f5cf71567c8332871b84dcf4cc7a2fbfde892ab42139ec26ab508c17e",
+      "bytes": 89
+    },
+    "build-commands.json": {
+      "sha256": "ba481813cfa5643d1d39c33c8310d2f3849bdc8d552a8e436ecc74fa45fc0bda",
+      "bytes": 621
+    },
+    "build-retry-commands.json": {
+      "sha256": "70ee17365316df56562cce4689787f08f2e38d1f7393672597386a5316d96f02",
+      "bytes": 621
+    },
+    "changes.patch": {
+      "sha256": "00964d0db236352df5f0fbb13e88e8204b63a1c14e26a4323922d8b2c8745919",
+      "bytes": 10047
+    },
+    "executor-test-race.json": {
+      "sha256": "cbbef02c5c2acee7bb7bd131c22bd215d06da9667dcea4e05f75c462621e6065",
+      "bytes": 2708
+    },
+    "final-probe-commands.json": {
+      "sha256": "3798509a42dea5997cb94b46d030b3299d6c7cdee517bde89bf59e2b75332297",
+      "bytes": 6145
+    },
+    "focused.log": {
+      "sha256": "2816f8c4f7a6f0dbf48761a2fcb549c25e833b5a5e78665ef92d7499b2f32706",
+      "bytes": 10358
+    },
+    "inputs/history.checkpoint": {
+      "sha256": "e07cf8e2bc36cae4caf00fd14c91b39a3576e8992de7a0c984bbec14b028b4d0",
+      "bytes": 199479
+    },
+    "inputs/idle.checkpoint": {
+      "sha256": "67c0f08f4ce84ba9f49028990576d50800e4dc1b7b499172d75ff5f5c5da0243",
+      "bytes": 2848
+    },
+    "java21/allocation-summary.json": {
+      "sha256": "22bf7377446c5057b120cc1bf6d4a380e24a3075542bd55ca0a8d4267cdb7fe5",
+      "bytes": 1941
+    },
+    "java21/allocations.json.gz": {
+      "sha256": "ecc21513b174490f3498571afa78108da7fa91cb00c6e6bcb0081a1162334644",
+      "bytes": 238824
+    },
+    "java21/build.json": {
+      "sha256": "43b0296820270944c346fdc56c34469930022fd0b10374bd30c4ba1177afb120",
+      "bytes": 199
+    },
+    "java21/changed-jar-entries.json": {
+      "sha256": "c4b2253f4eedcf1781aedc6a0901b972e6ec1e0ebdde6eab321b5ce4fd710fe1",
+      "bytes": 181
+    },
+    "java21/compatibility.ndjson": {
+      "sha256": "2a8e48cd35b83b6a5fe376cbdbd4f2ed7d3e3a901942a166e4f71c8e037f20f8",
+      "bytes": 853
+    },
+    "java21/hash-allocation-stacks.json": {
+      "sha256": "816232e17f5c1608921c8ba7951abff71edfc0141ac35be7c5db28641e8f34b9",
+      "bytes": 1001
+    },
+    "java21/hash-allocations.jfr": {
+      "sha256": "90ad5e8fe25feeeb462767b95eb19f7eb9bff2b009f017057597213b0e4976be",
+      "bytes": 989230
+    },
+    "java21/history-1.ndjson": {
+      "sha256": "5e14ed42f29ad546ecbd979c26625227f104d23734d645724d4a95a9a6e876af",
+      "bytes": 1720
+    },
+    "java21/history-2.ndjson": {
+      "sha256": "7de360a624fa1b53adb6c7e0e152aa7434af0249c873219f5442339e73a4dd92",
+      "bytes": 1720
+    },
+    "java21/history-3.ndjson": {
+      "sha256": "a75d080c026a254174290c7ccd1ec91b3e70869fc58c98c66c7af3946a1106c3",
+      "bytes": 1722
+    },
+    "java21/idle-1.ndjson": {
+      "sha256": "260073093792c8646908fd2fc5a7992c9b10d71b90ec1cde6477d494aa1fd1bd",
+      "bytes": 1687
+    },
+    "java21/idle-2.ndjson": {
+      "sha256": "37153e7877e583d62a815941c94b55e0e7e0ff4c7098d475e44b52480f6cb9c4",
+      "bytes": 1686
+    },
+    "java21/idle-3.ndjson": {
+      "sha256": "39688124ad9864499c72c6c4cbc74e39a730fe859974a65778df7737213afb96",
+      "bytes": 1687
+    },
+    "java21/jfr-probe.ndjson": {
+      "sha256": "e92778b721a024cb15593714ca0f21f6e105fc21d2976a7a1383279a9f25fe8f",
+      "bytes": 1944
+    },
+    "java21/reports.tar.gz": {
+      "sha256": "c2027cb1b0ab342f6843884a154e5765f041d35825477fa09e7ed1c1cffa3752",
+      "bytes": 57366
+    },
+    "java21/transcripts.tar.gz": {
+      "sha256": "498c1f217b1cd35d6b8cb0806fd7553f794332857e2ee0c9b9cc8c91139f5a21",
+      "bytes": 501444
+    },
+    "java21/verify.log": {
+      "sha256": "dfd497c807c1fce309df9d8023e2233e34c9927c216e02ef54e23bf48ce34751",
+      "bytes": 37285
+    },
+    "java21-initial/build.json": {
+      "sha256": "43b0296820270944c346fdc56c34469930022fd0b10374bd30c4ba1177afb120",
+      "bytes": 199
+    },
+    "java21-initial/changed-jar-entries.json": {
+      "sha256": "c4b2253f4eedcf1781aedc6a0901b972e6ec1e0ebdde6eab321b5ce4fd710fe1",
+      "bytes": 181
+    },
+    "java21-initial/compatibility-command.json": {
+      "sha256": "3044cefe16e7f64fa66d0f5563d773cdd41d3d2c1dec7183feff950b35220fcd",
+      "bytes": 510
+    },
+    "java21-initial/compatibility.ndjson": {
+      "sha256": "2a8e48cd35b83b6a5fe376cbdbd4f2ed7d3e3a901942a166e4f71c8e037f20f8",
+      "bytes": 853
+    },
+    "java21-initial/reports.tar.gz": {
+      "sha256": "8731bd3f1e6d900646c223b44cbd626f35b3c95f6d8db24bb5783d759592e802",
+      "bytes": 57622
+    },
+    "java21-initial/transcripts.tar.gz": {
+      "sha256": "6261b3a80d53291da3afd62511ea761cd4444f17b27ad676eab937304969fba5",
+      "bytes": 501443
+    },
+    "java21-initial/verify.log": {
+      "sha256": "7de5d1f9d2e7e23e2a506a4a3b311fce378f6963feb9438d13cf8ad5a41e6211",
+      "bytes": 37285
+    },
+    "java25/build.json": {
+      "sha256": "3bd1bed159216e65575c6d80d5cc9405a83e2bbdbc55ac7cb0068e70d9e52ce5",
+      "bytes": 199
+    },
+    "java25/changed-jar-entries.json": {
+      "sha256": "c4b2253f4eedcf1781aedc6a0901b972e6ec1e0ebdde6eab321b5ce4fd710fe1",
+      "bytes": 181
+    },
+    "java25/compatibility.ndjson": {
+      "sha256": "2a8e48cd35b83b6a5fe376cbdbd4f2ed7d3e3a901942a166e4f71c8e037f20f8",
+      "bytes": 853
+    },
+    "java25/reports.tar.gz": {
+      "sha256": "3ea3a846aaf54454ef8fbbc647443dc34e4f44c29422f9a39d65171c08bd595d",
+      "bytes": 57634
+    },
+    "java25/transcripts.tar.gz": {
+      "sha256": "e5894a06506a106e8777c6aaafea8fc0ea31f8837f5c231a7f18fc7a76c682e6",
+      "bytes": 501445
+    },
+    "java25/verify.log": {
+      "sha256": "fc1527a0296cdfe5b678dbe9bd8ba8db9aba9e1e10150fc7228f1c04296ff5f8",
+      "bytes": 36793
+    },
+    "java25-failed/build.json": {
+      "sha256": "021cea95ecc8369670aa98e4d95b5d1e8e881f14eab54a708f2ceb344917b673",
+      "bytes": 139
+    },
+    "java25-failed/reports.tar.gz": {
+      "sha256": "4ef9a82266d4fb77db9ebd126031165d72930b4d1518cc593fa92ee7c12788e6",
+      "bytes": 57767
+    },
+    "java25-failed/verify.log": {
+      "sha256": "5907e6e78e8f4a351ae22e58567b0d693089cda2bee213ea60167e9d16d6d94b",
+      "bytes": 36777
+    },
+    "measurement.json": {
+      "sha256": "fa1fdb657cb8e85579fa88d45aae600882a9a007b3e8461b466c6c3ea248bc37",
+      "bytes": 3882
+    },
+    "plan.json": {
+      "sha256": "cdfd78d7b17cd6f4f2dc574b3e945423349a033dddd9110d8f3d18840de2dad0",
+      "bytes": 450
+    },
+    "previous/docs/DEVELOPMENT_HANDOFF.md": {
+      "sha256": "05df658f8aa531ea5a318cd4315c29997116de7202823adba502502280bbdc52",
+      "bytes": 34360
+    },
+    "previous/docs/PHASE_STATUS.md": {
+      "sha256": "a15c879c466949c071a9891e3123c42cf97bc8e397f77638f67681d9309d6d80",
+      "bytes": 21451
+    },
+    "previous/stargenesis-paper/src/test/java/dev/stargenesis/paper/SettlementCommandExecutorTest.java": {
+      "sha256": "995438a8cefefdac121c5e001b8dc8b87b785ff4e2298fd132c2fa46a52d0ae4",
+      "bytes": 25757
+    },
+    "previous/stargenesis-sim/src/main/java/dev/stargenesis/sim/GridSimulationWorld.java": {
+      "sha256": "15e36e146942a4bd2aaec759fede56e15b9418389ebd4ac8fadbda9147fe9426",
+      "bytes": 17806
+    },
+    "python.log": {
+      "sha256": "cf5ed85790d697f678ffc95c8819a6316e65c0d2a96d5f0f66488f5ff00ac4e0",
+      "bytes": 5627
+    },
+    "runtime/folia/checkpoints/advanced.state": {
+      "sha256": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+      "bytes": 3012
+    },
+    "runtime/folia/checkpoints/applied.state": {
+      "sha256": "0882047aa432bb33b8a4ea350dda923541c7173a6cef412146af5f02b817ba15",
+      "bytes": 3000
+    },
+    "runtime/folia/checkpoints/before-crash.state": {
+      "sha256": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+      "bytes": 3012
+    },
+    "runtime/folia/checkpoints/before.state": {
+      "sha256": "e749cb91a20dfa31f77061319a2a817eea298bc5d7af55d3c6116cc5f58f4c7e",
+      "bytes": 2950
+    },
+    "runtime/folia/checkpoints/recovered-applied.state": {
+      "sha256": "da16635e6f5dc5015134b6b0030e5e39b0a147979351a95fb1dd107c19e5cf4f",
+      "bytes": 3024
+    },
+    "runtime/folia/commands.log": {
+      "sha256": "19ce5ba2764a8d8de18921a3e29a1f6aa0d32de4a359a8b2ee9ee163761cc91c",
+      "bytes": 1948
+    },
+    "runtime/folia/independent-review.json": {
+      "sha256": "70aaab6b836754d1794ba26858795df13a3616e7849db3dccccb285414f66548",
+      "bytes": 2006
+    },
+    "runtime/folia/ops.json": {
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    "runtime/folia/result.json": {
+      "sha256": "43633cefeb3666965b6da8c459dcfda53d93c2ecfc70cda0dadd19f29845b108",
+      "bytes": 11351
+    },
+    "runtime/folia/server.log": {
+      "sha256": "b652a9a6253edbe98ede6a3a14264d532b43bfbd03b4f832073ff7ea39387f10",
+      "bytes": 21962
+    },
+    "runtime/folia/worker.log": {
+      "sha256": "656cb50cb513fde40214aa7237dde18d5a056c32990a936fb95f0fc2975db027",
+      "bytes": 319
+    },
+    "runtime/paper/checkpoints/advanced.state": {
+      "sha256": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+      "bytes": 3012
+    },
+    "runtime/paper/checkpoints/applied.state": {
+      "sha256": "0882047aa432bb33b8a4ea350dda923541c7173a6cef412146af5f02b817ba15",
+      "bytes": 3000
+    },
+    "runtime/paper/checkpoints/before-crash.state": {
+      "sha256": "11586965d30da4d04c3386986fc0f90c5ad3bae88adba9c90367c692dcb3c6a5",
+      "bytes": 3012
+    },
+    "runtime/paper/checkpoints/before.state": {
+      "sha256": "e749cb91a20dfa31f77061319a2a817eea298bc5d7af55d3c6116cc5f58f4c7e",
+      "bytes": 2950
+    },
+    "runtime/paper/checkpoints/recovered-applied.state": {
+      "sha256": "da16635e6f5dc5015134b6b0030e5e39b0a147979351a95fb1dd107c19e5cf4f",
+      "bytes": 3024
+    },
+    "runtime/paper/commands.log": {
+      "sha256": "19ce5ba2764a8d8de18921a3e29a1f6aa0d32de4a359a8b2ee9ee163761cc91c",
+      "bytes": 1948
+    },
+    "runtime/paper/independent-review.json": {
+      "sha256": "70aaab6b836754d1794ba26858795df13a3616e7849db3dccccb285414f66548",
+      "bytes": 2006
+    },
+    "runtime/paper/ops.json": {
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    "runtime/paper/result.json": {
+      "sha256": "961b0c16e7f9b181eb212b88ad2ae24fcc9243d6f7125323802c3495c54694c5",
+      "bytes": 11352
+    },
+    "runtime/paper/server.log": {
+      "sha256": "f04c222d2d8ecaa80e0ea82da1351cfb6a74858069d8d1aaf64f289c1a87ae97",
+      "bytes": 21560
+    },
+    "runtime/paper/worker.log": {
+      "sha256": "f770e0480ebe682c1d825829eb95d50c2adc32e3f69254f817e3c0a3aff06417",
+      "bytes": 468
+    },
+    "runtime/review_replays.py": {
+      "sha256": "3e3c8f45bc4f9ce907d4554fc8532196abc5e379f578cfe56df12db13b51e1ac",
+      "bytes": 7188
+    },
+    "runtime-commands.json": {
+      "sha256": "5af2dd4bcb1cec6bb18a984043dbff55a9b9aea1a8ce85a8c6d5d77a3eaca3ea",
+      "bytes": 1818
+    },
+    "runtime-preflight.json": {
+      "sha256": "83ff2e4cf85d88cf1134263bc02016d7d8821c6a0dba4ddb1eebbcc96f24afd5",
+      "bytes": 266
+    },
+    "runtime-review.json": {
+      "sha256": "4fc9ba2e77508ca2b5ba52306a176d3c9f2c8f70215e4c5995d58aeb78325ea2",
+      "bytes": 140
+    },
+    "source/docs/GRID_ENGINE.md": {
+      "sha256": "48581b7e3c807dbdc0e0ab3c187b059e907e14c0639182e7d1afca0dc38cf315",
+      "bytes": 4143
+    },
+    "source/scripts/fixtures/GridHashCompatibilityProbe.java": {
+      "sha256": "23e4792fe334f1189994c134f91d19482c04d13589779073105609d836203353",
+      "bytes": 5192
+    },
+    "source/scripts/fixtures/LaboratoryReplayProbe.java": {
+      "sha256": "feb5ba390139ebc45bbdf9e8e57dbdb7ee61eda50ff312bfd27209dff378807f",
+      "bytes": 6480
+    },
+    "source/scripts/program_debug_smoke.mjs": {
+      "sha256": "801ae4de215c1af3ca372a4091d595fd914af22624a63057c5a37b205de6f72d",
+      "bytes": 25240
+    },
+    "source/stargenesis-paper/src/test/java/dev/stargenesis/paper/SettlementCommandExecutorTest.java": {
+      "sha256": "225fb92389006a33d9ebe2cdc3c712decdf0a966775c31b6624755356f7ded9f",
+      "bytes": 25919
+    },
+    "source/stargenesis-sim/src/main/java/dev/stargenesis/sim/GridSimulationWorld.java": {
+      "sha256": "67eb4b524e6f0db0a389e7cf2aae338a9baee79e88ae954d51b079b1d80193cf",
+      "bytes": 18983
+    },
+    "source/stargenesis-sim/src/test/java/dev/stargenesis/sim/GridSimulationWorldTest.java": {
+      "sha256": "43878dcc2a9754a54e69f64d995248410c443256cb518626b5b6ce010cd14a4a",
+      "bytes": 10124
+    },
+    "source/stargenesis-sim/src/test/java/dev/stargenesis/sim/GridStateHashTest.java": {
+      "sha256": "6ab88f62d01293239a6aae3a4d95f84e146a01d1af18f47cbe48d601902e7820",
+      "bytes": 9932
+    },
+    "source-sha256.json": {
+      "sha256": "60cfbc5e4e5087444b62cc0d51be8b5643d183f859d9cfdfff2da7d63598e793",
+      "bytes": 698
+    },
+    "transcript-audit.json": {
+      "sha256": "a6f8968d1bf640e5aea66547da38b0ce4bdfe7d3e8efd4c746757080fe2396d8",
+      "bytes": 862
+    },
+    "transcript-initial-audit.json": {
+      "sha256": "7b9493fbbe12e1d1bacd44d067d0a090a7b9843f199cdf03ce548babf9334b3b",
+      "bytes": 862
+    },
+    "verification.json": {
+      "sha256": "fe5334516d63ac556859fff91f305246afb2571975b03ab33209aa9ac16d5de3",
+      "bytes": 611
+    }
+  },
+  "file_count": 103
+}

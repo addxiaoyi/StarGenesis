@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的实验室回放优化批次
+## 当前已完成的网格状态哈希批次
+
+生产修改限于 `GridSimulationWorld`：保留 grid/1 编码顺序与 UUID ASCII 排序，每个世界复用有界字节缓冲区及 SHA-256 实例；静态设置只编码一次，同一步的重复读取复用哈希。每次推进在修改前清除缓存，包含空步和拒绝动作。恢复重新计算，不信任存档所带哈希；公开查询仍检查所属线程和关闭状态。
+
+新增 4 项回归、定向 35 项通过。双 JDK 最终各 1,200 项全仓、Python 32 和边界通过。Java 25 首轮失败来自已有 `SettlementCommandExecutorTest` 在线程池终止后立即断言底层线程死亡；本机 JDK 源码确认线程池先通知终止、随后线程完成退出。两处测试增加有界 join，保留断言，生产执行器未改。`java25-failed` 保存原始 1 次失败及全部报告，`java21-initial` 保存首次通过构件；双 JDK 修正后复验完成，最终 Java 21 插件字节与实服使用的首次构件完全一致。
+
+新增 `scripts/fixtures/GridHashCompatibilityProbe.java` 在 1×1/16×16/64×64、1/16/256 个代理的混合动作场景中，输出全量检查点与事件、终止状态。195 检查点和 192 完整步骤输出在旧版、新 Java 21/25 中逐字节相同，另用独立 Python 重算哈希与资源总量。Java 21 Paper/Folia 各 18 项、10 份存档独立解码及 16 帧重放通过，两端字节一致；各一次自有 JVM SIGKILL 恢复和一次正常退出。
+
+工作目录 `.work/grid-hashing-20261128`，最终构件在 `java21/plugin.jar`、`java25/plugin.jar`。同一 4,096 动作输入的恢复耗时 22.531→9.149 ms、分配 58.57→32.79 MB；三个 JVM、60 次预热、五轮各 40 次，统计为每轮均值中位数。快照/调试对照、JFR 原始记录和初次测试失败均保留在[103 文件归档](evidence/p1/grid-hashing-20261128.json)。首个实服启动预检在构件未冻结时退出，未启动服务；后续使用已完成构件，全部结果经核验。
+
+构建、实服、兼容性、性能测量与归档均完成，29 个记录进程已退出，不重跑旧任务。生产 JAR 只涉及 GridSimulationWorld 及其嵌套类的变化；真实结算继续关闭。专用环境、真人/组织验收及已发布的 StarCore 原子 API 仍缺，目标未完成。
+
+提交前已逐一核对 103 份证据的暂存区字节与清单哈希。JFR 启动诊断原有行尾空格，仅为 `jfr-probe.ndjson` 增加 Git 空白检查例外，原始记录字节保持不变。
+
+## 已完成的前一实验室回放优化批次
 
 生产修改限于 `LaboratorySession`：回放解码已经完成完整重放验证，会话恢复不再执行第二次；旧格式仍恢复验证后再使用不可变快照。查询和调试器不再为了读取快照重建世界。新增 6 项回归覆盖旧存档迁移、哈希/守恒/地形拒绝、有效但不匹配的终态或输入、不可变快照、保存失败重试及 4,096 动作上限。首轮上限测试误用耗尽资源后的 HARVEST，未生成动作；修正为 WAIT，原失败日志保留。
 
@@ -178,7 +192,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/laboratory-replay-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/grid-hashing-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 

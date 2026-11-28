@@ -64,6 +64,8 @@ class SettlementCommandExecutorTest {
             release.countDown();
             assertEquals(List.of("finished"), h.finish());
         } finally { release.countDown(); }
+        // Executor termination precedes the worker Thread's final exit bookkeeping.
+        storageThread.get().join(5000);
         assertFalse(storageThread.get().isAlive(), "Owned storage worker must exit");
     }
 
@@ -263,6 +265,7 @@ class SettlementCommandExecutorTest {
             h.executor.close();
             h.global.forEach(Runnable::run);
             assertTrue(interrupted.get());
+            worker.get().join(5000);
             assertFalse(worker.get().isAlive());
             assertFalse(h.reply.isDone());
         }

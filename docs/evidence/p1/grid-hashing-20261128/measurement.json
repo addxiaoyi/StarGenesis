@@ -1,0 +1,139 @@
+{
+  "idle": {
+    "baseline": {
+      "resume": {
+        "samples": 15,
+        "median_ns_per_op": 137436.3,
+        "median_bytes_per_op": 72880.0,
+        "min_ns_per_op": 101027.425,
+        "max_ns_per_op": 188383.2
+      },
+      "snapshot": {
+        "samples": 15,
+        "median_ns_per_op": 53.494,
+        "median_bytes_per_op": 0.0,
+        "min_ns_per_op": 18.495,
+        "max_ns_per_op": 69.647
+      },
+      "debug": {
+        "samples": 15,
+        "median_ns_per_op": 1163762.825,
+        "median_bytes_per_op": 743605.8,
+        "min_ns_per_op": 973124.6,
+        "max_ns_per_op": 1609492.975
+      }
+    },
+    "java21": {
+      "resume": {
+        "samples": 15,
+        "median_ns_per_op": 110266.35,
+        "median_bytes_per_op": 56000.0,
+        "min_ns_per_op": 73951.725,
+        "max_ns_per_op": 176892.725
+      },
+      "snapshot": {
+        "samples": 15,
+        "median_ns_per_op": 67.956,
+        "median_bytes_per_op": 0.0,
+        "min_ns_per_op": 19.064,
+        "max_ns_per_op": 71.42
+      },
+      "debug": {
+        "samples": 15,
+        "median_ns_per_op": 1090527.9,
+        "median_bytes_per_op": 743257.2,
+        "min_ns_per_op": 944659.8,
+        "max_ns_per_op": 1705747.525
+      }
+    },
+    "input": {
+      "java": "21.0.10",
+      "checkpoint_sha256": "67c0f08f4ce84ba9f49028990576d50800e4dc1b7b499172d75ff5f5c5da0243",
+      "frames": 0,
+      "commands": 0,
+      "state_hash": "f99d9ba8038956df3a878e6216ee09db7fa585f6d124453c8b5ae2acaaf6b337",
+      "warmup": 60,
+      "iterations": 40,
+      "rounds": 5
+    }
+  },
+  "history": {
+    "baseline": {
+      "resume": {
+        "samples": 15,
+        "median_ns_per_op": 22530635.6,
+        "median_bytes_per_op": 58565399.2,
+        "min_ns_per_op": 22198915.875,
+        "max_ns_per_op": 27809397.875
+      },
+      "snapshot": {
+        "samples": 15,
+        "median_ns_per_op": 20.151,
+        "median_bytes_per_op": 0.0,
+        "min_ns_per_op": 19.56,
+        "max_ns_per_op": 23.945
+      },
+      "debug": {
+        "samples": 15,
+        "median_ns_per_op": 1505165.55,
+        "median_bytes_per_op": 2385230.0,
+        "min_ns_per_op": 1295290.725,
+        "max_ns_per_op": 1966810.075
+      }
+    },
+    "java21": {
+      "resume": {
+        "samples": 15,
+        "median_ns_per_op": 9148592.9,
+        "median_bytes_per_op": 32793580.8,
+        "min_ns_per_op": 8933665.45,
+        "max_ns_per_op": 10188706.775
+      },
+      "snapshot": {
+        "samples": 15,
+        "median_ns_per_op": 20.982,
+        "median_bytes_per_op": 0.0,
+        "min_ns_per_op": 19.883,
+        "max_ns_per_op": 28.777
+      },
+      "debug": {
+        "samples": 15,
+        "median_ns_per_op": 1586581.925,
+        "median_bytes_per_op": 2385007.4,
+        "min_ns_per_op": 1305608.05,
+        "max_ns_per_op": 1941496.475
+      }
+    },
+    "input": {
+      "java": "21.0.10",
+      "checkpoint_sha256": "e07cf8e2bc36cae4caf00fd14c91b39a3576e8992de7a0c984bbec14b028b4d0",
+      "frames": 4096,
+      "commands": 4096,
+      "state_hash": "072d04a9b348135a71b7c340c86f4cec63af61223b2ad84cad955bfcb63b048c",
+      "warmup": 60,
+      "iterations": 40,
+      "rounds": 5
+    }
+  },
+  "method": {
+    "statistic": "Median of 15 per-round means; not individual-operation latency percentile.",
+    "jvms_per_artifact_fixture": 3,
+    "warmup": {
+      "resume": 60,
+      "snapshot": 6000,
+      "debug": 60
+    },
+    "iterations_per_round": {
+      "resume": 40,
+      "snapshot": 4000,
+      "debug": 40
+    },
+    "rounds_per_jvm": 5,
+    "vm_arguments": [
+      "-Xms128m",
+      "-Xmx256m",
+      "-XX:ActiveProcessorCount=2"
+    ],
+    "scope": "Same immutable input bytes and unmodified LaboratoryReplayProbe against old/new Java21 artifacts. Shared host, excludes IO, network and server scheduling. Profiled runs are excluded from these timings. No P11 acceptance."
+  }
+}

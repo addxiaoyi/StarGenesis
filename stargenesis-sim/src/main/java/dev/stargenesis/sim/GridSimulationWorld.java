@@ -10,6 +10,7 @@ import dev.stargenesis.api.sim.StepResult;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -30,6 +31,9 @@ public final class GridSimulationWorld implements SimulationWorld {
 
     private final OwnerThread owner = new OwnerThread();
     private final GridWorldSettings settings;
+    private final ByteBuffer hashBytes;
+    private final int mutableHashOffset;
+    private final MessageDigest hashDigest = sha256();
     private final FixedSimulationClock clock;
     private final boolean[] blocked;
     private final long[] resources;
@@ -39,10 +43,13 @@ public final class GridSimulationWorld implements SimulationWorld {
     private final GridWorldCheckpoint replayBaseline;
     private long sharedStock;
     private int replayCommandCount;
+    private String cachedStateHash;
     private boolean closed;
 
     public GridSimulationWorld(GridWorldSettings settings) {
         this.settings = Objects.requireNonNull(settings, "settings");
+        hashBytes = createHashBuffer(settings);
+        mutableHashOffset = hashBytes.position();
         clock = new FixedSimulationClock(settings.stepDurationMillis());
         blocked = new boolean[settings.width() * settings.height()];
         resources = new long[blocked.length];
@@ -56,6 +63,8 @@ public final class GridSimulationWorld implements SimulationWorld {
 
     private GridSimulationWorld(GridWorldCheckpoint checkpoint) {
         settings = checkpoint.settings();
+        hashBytes = createHashBuffer(settings);
+        mutableHashOffset = hashBytes.position();
         GridWorldSnapshot snapshot = checkpoint.snapshot();
         if (snapshot.tick() > settings.budget().maxSteps()) {
             throw new IllegalArgumentException("Checkpoint exceeds the configured step budget");
@@ -138,6 +147,7 @@ public final class GridSimulationWorld implements SimulationWorld {
         }
 
         List<EventRecord> events = new ArrayList<>(input.commands().size());
+        cachedStateHash = null;
         for (int i = 0; i < input.commands().size(); i++) {
             StepInput.Command command = input.commands().get(i);
             ActionOutcome outcome = apply(command);
@@ -297,6 +307,30 @@ public final class GridSimulationWorld implements SimulationWorld {
     }
 
     private String stateHashInternal() {
+        if (cachedStateHash != null) return cachedStateHash;
+        // Settings occupy the immutable prefix. Rewrite every mutable byte, including tick on empty/rejected steps.
+        hashBytes.position(mutableHashOffset);
+        hashBytes.putLong(clock.tick());
+        hashBytes.putLong(sharedStock);
+        for (int i = 0; i < blocked.length; i++) {
+            hashBytes.put((byte) (blocked[i] ? 1 : 0));
+            hashBytes.putLong(resources[i]);
+        }
+        hashBytes.putInt(agents.size());
+        for (Map.Entry<AgentId, AgentState> entry : agents.entrySet()) {
+            UUID id = entry.getKey().value();
+            hashBytes.putLong(id.getMostSignificantBits());
+            hashBytes.putLong(id.getLeastSignificantBits());
+            hashBytes.putInt(entry.getValue().x);
+            hashBytes.putInt(entry.getValue().y);
+            hashBytes.putLong(entry.getValue().inventory);
+        }
+        cachedStateHash = HexFormat.of().formatHex(hashDigest.digest(hashBytes.array()));
+        return cachedStateHash;
+    }
+
+    /** One bounded, owner-thread buffer; byte order and field layout remain exactly grid/1. */
+    private static ByteBuffer createHashBuffer(GridWorldSettings settings) {
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (DataOutputStream output = new DataOutputStream(bytes)) {
@@ -322,25 +356,18 @@ public final class GridSimulationWorld implements SimulationWorld {
                     output.writeInt(start.x());
                     output.writeInt(start.y());
                 }
-                output.writeLong(clock.tick());
-                output.writeLong(sharedStock);
-                for (int i = 0; i < blocked.length; i++) {
-                    output.writeBoolean(blocked[i]);
-                    output.writeLong(resources[i]);
-                }
-                output.writeInt(agents.size());
-                for (Map.Entry<AgentId, AgentState> entry : agents.entrySet()) {
-                    UUID id = entry.getKey().value();
-                    output.writeLong(id.getMostSignificantBits());
-                    output.writeLong(id.getLeastSignificantBits());
-                    output.writeInt(entry.getValue().x);
-                    output.writeInt(entry.getValue().y);
-                    output.writeLong(entry.getValue().inventory);
-                }
             }
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes.toByteArray()));
+            int mutableBytes = 2 * Long.BYTES + settings.width() * settings.height() * (1 + Long.BYTES)
+                    + Integer.BYTES + settings.agents().size() * (3 * Long.BYTES + 2 * Integer.BYTES);
+            return ByteBuffer.allocate(bytes.size() + mutableBytes).put(bytes.toByteArray());
         } catch (IOException impossible) {
             throw new IllegalStateException("Cannot encode grid state", impossible);
+        }
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
