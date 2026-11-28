@@ -72,6 +72,7 @@ async function command(bot, command, expected) {
   await sleep(160) // Inventory changes are delivered on the next server tick after chat feedback.
 }
 async function click(bot, slot, expected) {
+  await sleep(260) // Respect per-player storage admission.
   const before = bot.contents, messages = bot.messages.length
   appendFileSync(commandLog, `${bot.username} > slot ${slot}\n`)
   await bot.clickWindow(slot, 0, 0)
@@ -99,6 +100,12 @@ async function startServer() {
     bot.on('message', message => bot.components.push(message.json))
     bot._client.on('raw.system_chat', packet => bot.rawChat.push(Buffer.from(packet)))
     bot.on('windowOpen', () => bot.windows++); bot._client.on('window_items', () => bot.contents++); bot._client.on('set_slot', () => bot.contents++)
+    const Item = require('prismarine-item')(bot.registry)
+    bot._client.on('window_items', packet => {
+      const window = packet.windowId === 0 ? bot.inventory : bot.currentWindow
+      if (window?.id === packet.windowId) window.selectedItem = Item.fromNotch(packet.carriedItem)
+    })
+    bot._client.on('set_cursor_item', packet => { (bot.currentWindow ?? bot.inventory).selectedItem = Item.fromNotch(packet.contents) })
     await waitForBenchmarkBot(bot, name)
     assert.equal(bot.player.uuid, offlinePlayerUuid(name))
   }
@@ -124,6 +131,7 @@ function fields(domain, who = 0) {
 }
 const saved = (domain = 'arena', who = 0) => fields(domain, who).get('arena-ruleset-saved-v1')
 async function consoleCommand(command, expected) {
+  await sleep(300) // Preserve shared command admission limits.
   const before = output.length; appendFileSync(commandLog, `console > ${command}\n`)
   server.stdin.write(`genesis ${command}\n`)
   await until(() => output.slice(before).includes(expected), command)

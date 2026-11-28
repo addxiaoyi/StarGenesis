@@ -95,8 +95,10 @@ final class ProgramPlayerStore {
     }
 
     void prepareClone(Player player, DesignCloneService service, String artifactHash, BiConsumer<Clone, RuntimeException> result) {
-        submit(player, 0, (snapshot, fields) -> {
+        submitCaptured(player, 0, snapshot -> {
+            // Reject inaccessible sources before a personal read can migrate even an empty legacy record.
             var prepared = service.prepare(snapshot.owner(), artifactHash, DesignKind.PROGRAM);
+            var fields = stateStore.get(snapshot);
             return new Clone(prepared, new DesignCloneService.Confirmation(snapshot.owner(), artifactHash, DesignKind.PROGRAM,
                     fields.get(DRAFT), fields.get(SAVED)));
         }, result);
@@ -158,12 +160,16 @@ final class ProgramPlayerStore {
     }
 
     private <T> void submit(Player player, int retainedBytes, Transaction<T> operation, BiConsumer<T, RuntimeException> result) {
+        submitCaptured(player, retainedBytes, snapshot -> operation.apply(snapshot, stateStore.get(snapshot)), result);
+    }
+
+    private <T> void submitCaptured(Player player, int retainedBytes, CapturedTransaction<T> operation, BiConsumer<T, RuntimeException> result) {
         Connection connection = connections.get(player.getUniqueId());
         if (connection == null || connection.player != player || !connection.active.get()) return;
         if (!worker.submit(player.getUniqueId(), connection.active::get, MAX_RECORD + retainedBytes, () -> {
             var snapshot = stateStore.capture(player, MAX_FIELD);
             return new PlayerStorageWorker.Prepared<>(snapshot.bytes() + retainedBytes, () -> {
-                try { return operation.apply(snapshot, stateStore.get(snapshot)); }
+                try { return operation.apply(snapshot); }
                 catch (IOException failure) { throw new IllegalStateException(failure.getMessage(), failure); }
             });
         }, (work, retired) -> callbacks.execute(player, work, retired),
@@ -249,6 +255,7 @@ final class ProgramPlayerStore {
         private ViewRequest view; // Player thread only.
         private Connection(Player player) { this.player = player; }
     }
+    @FunctionalInterface private interface CapturedTransaction<T> { T apply(PlayerStateStore.Snapshot snapshot) throws IOException; }
     @FunctionalInterface private interface Transaction<T> { T apply(PlayerStateStore.Snapshot snapshot, Map<String, byte[]> fields) throws IOException; }
     @FunctionalInterface interface PlayerCallbacks { boolean execute(Player player, Runnable work, Runnable retired); }
 }

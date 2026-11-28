@@ -223,6 +223,8 @@ class ArenaRelayOutboxWorkerTest {
             for (int i = 0; i < 4; i++) { f.execute(); local.add(f.local()); f.millis.addAndGet(1100); }
             assertNull(f.admission.tryAcquire(ACTOR)); assertTrue(f.store.loadAll().isEmpty());
             f.run(() -> local.getFirst().reply().accept("local ok")); assertEquals("local ok", f.message());
+            // Feedback is queued inside the result callback; wait for its finally block to release admission.
+            f.run(() -> { });
             try (var permit = f.admission.tryAcquire(ACTOR)) { assertNotNull(permit); }
             assertTrue(f.service.close());
             for (Local operation : local.subList(1, local.size())) f.run(() -> operation.reply().accept("late"));

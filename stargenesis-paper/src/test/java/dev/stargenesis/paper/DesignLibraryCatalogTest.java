@@ -152,7 +152,7 @@ class DesignLibraryCatalogTest {
         String readOnly = add(DesignKind.PROGRAM, "library:z-read-only", "1.0.0", AUTHOR, new DesignPermissions(true, false, Set.of()), "test");
         String hidden = add(DesignKind.PROGRAM, "library:private", "1.0.0", AUTHOR, new DesignPermissions(false, true, Set.of()), "test");
         CapturedPlayer player = new CapturedPlayer(OTHER, true);
-        new DesignLibraryCommands(catalog()).execute(player.player, DesignKind.PROGRAM, "2");
+        new DesignLibraryCommands(catalog()).execute(OTHER, DesignKind.PROGRAM, "2", player.messages::add);
         assertTrue(player.text().startsWith("行为图设计目录 2/2 | 可见设计 22")); assertFalse(player.text().contains(hidden));
         List<ClickEvent> clicks = player.messages.stream().flatMap(c -> clicks(c).stream()).toList();
         String hash = catalog().page(OTHER, DesignKind.PROGRAM, 2).entries().getFirst().artifactHash();
@@ -167,9 +167,13 @@ class DesignLibraryCatalogTest {
         Files.write(path(hidden), new byte[]{1});
         CapturedPlayer denied = new CapturedPlayer(OTHER, false), player = new CapturedPlayer(OTHER, true);
         var commands = new DesignLibraryCommands(catalog());
-        commands.execute(denied.player, DesignKind.PROGRAM, "1"); assertTrue(denied.text().contains("permission denied")); assertEquals(1, denied.messages.size());
-        commands.execute(player.player, DesignKind.PROGRAM, "01"); assertTrue(player.text().contains("页码须为 1..13")); assertEquals(1, player.messages.size());
-        player.messages.clear(); commands.execute(player.player, DesignKind.PROGRAM, "1");
+        var worker = new DesignCommandWorker((target, work, retired) -> fail("Denied library query was scheduled"),
+                (message, failure) -> fail(message), System::nanoTime, java.time.Duration.ofSeconds(1));
+        try { worker.messages(denied.player, "stargenesis.program", new String[]{"1"},
+                (args, output) -> commands.execute(OTHER, DesignKind.PROGRAM, args[0], output)); }
+        finally { assertTrue(worker.close()); } assertTrue(denied.text().contains("permission denied")); assertEquals(1, denied.messages.size());
+        commands.execute(OTHER, DesignKind.PROGRAM, "01", player.messages::add); assertTrue(player.text().contains("页码须为 1..13")); assertEquals(1, player.messages.size());
+        player.messages.clear(); commands.execute(OTHER, DesignKind.PROGRAM, "1", player.messages::add);
         assertEquals("设计目录暂不可用，请联系管理员检查归档与作者信任。", player.text()); assertEquals(1, player.messages.size());
     }
 

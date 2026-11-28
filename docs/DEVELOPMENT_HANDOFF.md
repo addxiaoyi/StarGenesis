@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的竞技个人共享后台事务批次
+## 当前已完成的共享设计命令批次
+
+工作目录 `.work/design-command-worker-20261128`，基线 `ce5dc4e`。新增 `DesignCommandWorker` / `DesignAdminCommands`，信任、导入、归档、玩家目录、审核、发布目录及显式版本 play 查询统一有界后台执行。入口/执行/回复权限检查在所属调度器；精确连接身份、30 秒期限、512 行 / 128 KiB 响应与 256 参数 / 4096 字符预算，关闭等待 worker 和已开始权限回调。已开始存储操作可完成，排队/断线旧请求不再执行。
+
+既有目录回归暴露拒绝复制也先创建空迁移标记的问题；`ProgramPlayerStore` / `BlueprintPlayerStore` 现在先验证来源再读取个人记录。四项新测试先在旧流程全部失败，修复后 43 项定向通过。共享命令 11 项新测试、定向 73；终稿双 JDK 各 **1,461** 项 / 141 套。`final-java21` 完整运行有一个旧 relay 测试的回调结束竞态，给测试增加全局队列屏障后 `verified-java21|java25` 均通过；没有改 relay 生产代码。
+
+源码分 `source`（共享命令初轮）、`final-source`（复制边界修复）、`verified-source`（仅增加测试屏障），每份 397 个实际模块源码/POM。初轮 Java21 `fd710317e5ecae47fa0f385bd923908ec3577a0a333d9cfe4dfdf10fe8acf7c8` 用于共享命令两端各 127、归档两端各 36，共 **326** 项。终稿 Java21 `08cb6bcd38c6f0fd140a160eee33bb2742f164533b4ced4dd1d4010464b9b709`、Java25 `f62c8b4766fc9cc84fdb20cd8daab5796c93bea1d575f04bdaa5fee6b1f0de5a`；终稿两端目录各 22、候选各 21、导出各 25、协作各 22，共 **180** 项。target 已恢复终稿 Java21；初轮到终稿仅两个个人 store 及其嵌套类变化，无诊断夹具混入。
+
+失败记录均保留：`baseline-paper` 未清空改元数据后的 hash；`baseline-sealed-paper` / `fixed-paper` 将决定和发布误当成一次提交；`fixed-boundaries-paper` 混淆 decision/decisions 前缀，并在退出后迟到追加一行命令；`library-paper` 实际拒绝路径创建空记录；`library-final-folia` 将异步登录芯片初始化误归入目录写入。终稿只补跑失败的 Folia 目录为 `library-joined-folia`，通过的 Paper 保留。旧基线 `baseline-boundaries-paper` 完整 110 项、63 隔离失败，独立审计按精确标记重新核对所有真实慢存储事件。
+
+归档及 cwd `/` 审计通过：5,586 份载荷，139 玩家记录、全部 73 最终文件，目录每端 104 签名包、候选 735 行/37 页、审核决定/发布/房间状态均独立核验，两个平台对应结果一致。两次审计修正保存在 `audit-history/`。122 个构建/运行 PID 均退出，全部外层会话已收取；**不要重跑已完成驱动**。复核：`python3 -B docs/evidence/p7/design-command-worker-20261128/audit_evidence.py docs/evidence/p7/design-command-worker-20261128`，需 cryptography。见[摘要](evidence/p7/design-command-worker-20261128.json)和[审计结果](evidence/p7/design-command-worker-20261128-audit.json)。没有部署、推送或发布。
+
+下一批目录 `.work/menu-request-coordination-20261128` 已有只读状态探针和设计笔记。冻结终稿 JAR 上程序→蓝图、蓝图→程序两项均复现：较早请求仍 current。探针只调用 begin/current/cancel，无存储提交。待实现插件共享 `PlayerMenuRequests`，统一六个个人 store 与共享生态/组织菜单的待打开身份；`ProgramEditorMenu.debugSaved` 的程序+实验室两阶段必须传递同一个请求，不能各自重新 begin。保留各域存储队列、原 Inventory 和具体连接检查。当前尚未改这部分生产代码。用户已确认外部资源暂缺，不重复追问，真实结算关闭，总目标 active。
+
+## 前一竞技个人共享后台事务批次
 
 工作目录 `.work/arena-player-worker-20261128`，基线 `c245c05`。新增 `ArenaPlayerStore`，全部竞技个人域路径统一串行执行：读取/迁移/reset、编辑/地图/出生位、grant/revoke、预览/保存、已发布 edit/clone 确认、提交审核、开局前 saved 读取及 export。每次事务读取一次记录，checkpoint/saved 双重比较防止旧操作覆盖；相同字节跳过替换。当前发布 ACL 在恢复会话时再次检查。保存后审核失败保留已提交视图，直接重试不需预览或改写个人记录。
 

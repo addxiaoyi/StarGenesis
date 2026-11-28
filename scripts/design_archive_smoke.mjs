@@ -56,6 +56,7 @@ async function until(predicate, label, timeout = 20_000) {
   }
 }
 async function command(text, expected) {
+  await new Promise(resolvePromise => setTimeout(resolvePromise, 300)) // Preserve shared command admission limits.
   const start = output.length; appendFileSync(commandLog, `CONSOLE > ${text}\n`)
   server.stdin.write(`${text}\n`)
   await until(() => output.slice(start).includes(expected), text)

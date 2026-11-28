@@ -274,9 +274,33 @@ class BlueprintPlayerStoreTest {
     private byte[] savedBlueprint(UUID owner) throws Exception {
         var editor = starter(owner); editor.preview(); return editor.save(codec).getBytes(StandardCharsets.UTF_8);
     }
+    @Test void rejectedCloneDoesNotInitializePersonalState() throws Exception {
+        var files = new PlayerStateFileStore(directory); var store = store(files);
+        for (var permissions : List.of(new DesignPermissions(false, true, Set.of()), new DesignPermissions(true, false, Set.of()))) {
+            var fixture = cloneFixture(permissions); var failure = new AtomicReference<RuntimeException>();
+            store.prepareClone(player, fixture.service, fixture.hash, (value, problem) -> { assertNull(value); failure.set(problem); });
+            callback(); assertInstanceOf(SecurityException.class, failure.get());
+            assertTrue(files.load(OWNER, "blueprint").isEmpty(), "Denied clone created a personal record");
+        }
+    }
+
+    @Test void revokedCloneDoesNotMigrateLegacyUntilAuthorizedRetry() throws Exception {
+        byte[] original = starter(OWNER).encodeCheckpoint(codec); legacy.put(DRAFT, original);
+        var files = new PlayerStateFileStore(directory); var store = store(files); var fixture = cloneFixture();
+        fixture.trust.revoke(AUTHOR); var failure = new AtomicReference<RuntimeException>();
+        store.prepareClone(player, fixture.service, fixture.hash, (value, problem) -> { assertNull(value); failure.set(problem); });
+        callback(); assertInstanceOf(SecurityException.class, failure.get());
+        assertTrue(files.load(OWNER, "blueprint").isEmpty());
+        fixture.trust.trust(AUTHOR, fixture.publicKey); assertNotNull(prepareClone(store, fixture));
+        assertArrayEquals(original, fields(files).get(DRAFT));
+    }
+
     private CloneFixture cloneFixture() throws Exception {
+        return cloneFixture(new DesignPermissions(true, true, Set.of()));
+    }
+    private CloneFixture cloneFixture(DesignPermissions permissions) throws Exception {
         var key = DesignExchange.newSigningKey(); var trust = new DesignSigningTrustFileStore(directory); trust.trust(AUTHOR, key.getPublic().getEncoded());
-        var meta = new DesignMetadata(new DesignId("author:sample"), 1, "1.0.0", AUTHOR, "test", List.of(), "", new DesignPermissions(true, true, Set.of()));
+        var meta = new DesignMetadata(new DesignId("author:sample"), 1, "1.0.0", AUTHOR, "test", List.of(), "", permissions);
         var source = new Blueprint(meta, List.of(new Blueprint.Component("core", ModuleCatalog.CORE_TYPE, 0, 0, 0, 0)), List.of());
         var exchange = new DesignExchange(codec); var archive = new SignedDesignArchiveStore(directory, exchange);
         String hash = archive.importSigned(exchange.sign(codec.writeEdited(source, AUTHOR), key).encode(), trust).artifactHash();

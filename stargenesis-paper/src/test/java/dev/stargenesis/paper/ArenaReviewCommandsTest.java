@@ -57,7 +57,7 @@ class ArenaReviewCommandsTest {
 
         Map<String, String> before = snapshot(directory);
         CapturedSender output = new CapturedSender(true);
-        new ArenaReviewCommands(restarted).execute(output.sender, inspect(hash));
+        new ArenaReviewCommands(restarted).execute(output.messages::add, inspect(hash));
         assertTrue(output.text().contains("publication=PUBLISHED"));
         assertTrue(output.text().contains("signature=Ed25519-valid"));
         assertTrue(output.text().contains("signatureBase64=" + signature));
@@ -83,12 +83,12 @@ class ArenaReviewCommandsTest {
         Map<String, String> before = snapshot(directory);
         ArenaReviewCommands commands = new ArenaReviewCommands(fixture.queue);
         CapturedSender output = new CapturedSender(true);
-        commands.execute(output.sender, new String[]{"arena", "decisions"});
+        commands.execute(output.messages::add, new String[]{"arena", "decisions"});
         assertEquals(21, output.messages.size());
         assertTrue(output.text().contains("records=21 | page=1/2"));
         assertFalse(output.text().contains(last.decisions().getFirst().hash()));
         output.clear();
-        commands.execute(output.sender, new String[]{"arena", "decisions", "2"});
+        commands.execute(output.messages::add, new String[]{"arena", "decisions", "2"});
         assertEquals(2, output.messages.size());
         assertTrue(output.text().contains(last.decisions().getFirst().hash()));
         assertEquals(before, snapshot(directory));
@@ -117,7 +117,7 @@ class ArenaReviewCommandsTest {
         Files.copy(reference.decisionPath(candidate), decision);
         Map<String, String> before = snapshot(recovering.directory);
         CapturedSender output = new CapturedSender(true);
-        new ArenaReviewCommands(recovering.queue).execute(output.sender, inspect(candidate.metadata().hash()));
+        new ArenaReviewCommands(recovering.queue).execute(output.messages::add, inspect(candidate.metadata().hash()));
 
         assertTrue(output.text().contains("publication=APPROVED_AWAITING_PUBLICATION"));
         assertTrue(recovering.releases.findArenaByHash(candidate.metadata().hash()).isEmpty());
@@ -132,7 +132,7 @@ class ArenaReviewCommandsTest {
         fixture.reject(candidate, "Adjust the layout.");
         ArenaReviewCommands commands = new ArenaReviewCommands(fixture.queue);
         CapturedSender output = new CapturedSender(true);
-        commands.execute(output.sender, inspect(candidate.metadata().hash()));
+        commands.execute(output.messages::add, inspect(candidate.metadata().hash()));
         assertTrue(output.text().contains("publication=NOT_PUBLISHED"));
         byte[] encoded = Files.readAllBytes(fixture.decisionPath(candidate));
         encoded[encoded.length - 1] ^= 1;
@@ -180,7 +180,7 @@ class ArenaReviewCommandsTest {
         for (String[] args : List.of(new String[]{"arena", "decisions"}, inspect("a".repeat(64)),
                 new String[]{"arena", "review"}, new String[]{"arena", "candidate", "a".repeat(64)})) {
             output.clear();
-            commands.execute(output.sender, args);
+            denied(output.sender, args, (request, messages) -> commands.execute(messages, request));
             assertEquals(List.of(Component.text("StarGenesis: permission denied (stargenesis.arena.review)")), output.messages);
         }
         for (String operation : List.of("review", "candidate", "approve", "reject", "decisions", "decision", "recover")) {
@@ -197,24 +197,24 @@ class ArenaReviewCommandsTest {
         Fixture fixture = new Fixture(directory);
         ArenaReviewCommands commands = new ArenaReviewCommands(fixture.queue);
         CapturedSender output = new CapturedSender(true);
-        commands.execute(output.sender, new String[]{"arena", "decisions"});
+        commands.execute(output.messages::add, new String[]{"arena", "decisions"});
         assertEquals(List.of(Component.text("Arena review decisions | records=0 | page=1/1")), output.messages);
         for (String page : List.of("0", "2", "-1", "1.0", "01", "9999999999999", "411")) {
             output.clear();
-            commands.execute(output.sender, new String[]{"arena", "decisions", page});
+            commands.execute(output.messages::add, new String[]{"arena", "decisions", page});
             assertEquals(1, output.messages.size());
             assertFalse(output.text().contains("records="));
         }
         output.clear();
-        commands.execute(output.sender, inspect("a".repeat(64)));
+        commands.execute(output.messages::add, inspect("a".repeat(64)));
         assertEquals(List.of(Component.text("Unknown arena review decision.")), output.messages);
         for (String hash : List.of("../decisions", "a".repeat(63), "A".repeat(64))) {
             output.clear();
-            commands.execute(output.sender, inspect(hash));
+            commands.execute(output.messages::add, inspect(hash));
             assertEquals(List.of(Component.text("Review ID must be a full lowercase SHA-256 hash")), output.messages);
         }
         output.clear();
-        commands.execute(output.sender, new String[]{"arena", "decision"});
+        commands.execute(output.messages::add, new String[]{"arena", "decision"});
         assertTrue(output.text().startsWith("Usage:"));
     }
 
@@ -225,7 +225,7 @@ class ArenaReviewCommandsTest {
         String reason = "<click:run_command:'/op nobody'>地图需要调整🌍</click>";
         fixture.reject(candidate, reason);
         CapturedSender output = new CapturedSender(true);
-        new ArenaReviewCommands(fixture.queue).execute(output.sender, inspect(candidate.metadata().hash()));
+        new ArenaReviewCommands(fixture.queue).execute(output.messages::add, inspect(candidate.metadata().hash()));
 
         assertTrue(output.messages.contains(Component.text("reason=" + reason)));
         output.messages.forEach(component -> {
@@ -242,7 +242,7 @@ class ArenaReviewCommandsTest {
         fixture.releases.publish(candidate, candidate.metadata().author());
         fixture.reject(candidate, "This decision does not revoke the existing release.");
         CapturedSender output = new CapturedSender(true);
-        new ArenaReviewCommands(fixture.queue).execute(output.sender, inspect(candidate.metadata().hash()));
+        new ArenaReviewCommands(fixture.queue).execute(output.messages::add, inspect(candidate.metadata().hash()));
 
         assertTrue(output.text().contains(" | REJECT | "));
         assertTrue(output.text().contains("publication=PUBLISHED"));
@@ -262,7 +262,7 @@ class ArenaReviewCommandsTest {
         CapturedSender output = new CapturedSender(true);
         String signature = recovering.signature(candidate, ArenaReviewSignature.Outcome.APPROVE, "");
 
-        commands.execute(output.sender, recover(candidate.metadata().hash(), signature));
+        commands.execute(output.messages::add, recover(candidate.metadata().hash(), signature));
 
         assertEquals(1, output.messages.size());
         assertTrue(output.text().contains("Recovered approved arena release "));
@@ -273,7 +273,7 @@ class ArenaReviewCommandsTest {
         assertArrayEquals(decision, Files.readAllBytes(recovering.decisionPath(candidate)));
         Map<String, String> published = snapshot(recovering.directory);
         output.clear();
-        commands.execute(output.sender, recover(candidate.metadata().hash(), signature));
+        commands.execute(output.messages::add, recover(candidate.metadata().hash(), signature));
         assertTrue(output.text().startsWith("Recovered approved arena release "));
         assertEquals(published, snapshot(recovering.directory));
         assertFalse(ArenaReviewCommands.isQuery(recover(candidate.metadata().hash(), signature)));
@@ -288,14 +288,14 @@ class ArenaReviewCommandsTest {
         CapturedSender output = new CapturedSender(true);
         String signature = fixture.signature(candidate, ArenaReviewSignature.Outcome.APPROVE, "");
         Map<String, String> before = snapshot(directory);
-        commands.execute(output.sender, recover(candidate.metadata().hash(), signature));
+        commands.execute(output.messages::add, recover(candidate.metadata().hash(), signature));
         assertTrue(output.text().contains("No persisted arena approval exists"));
         assertEquals(before, snapshot(directory));
 
         fixture.reject(candidate, "Approval is not granted.");
         Map<String, String> rejected = snapshot(directory);
         output.clear();
-        commands.execute(output.sender, recover(candidate.metadata().hash(), signature));
+        commands.execute(output.messages::add, recover(candidate.metadata().hash(), signature));
         assertTrue(output.text().contains("No persisted arena approval exists"));
         assertEquals(rejected, snapshot(directory));
         assertTrue(fixture.releases.findArenaByHash(candidate.metadata().hash()).isEmpty());
@@ -306,7 +306,8 @@ class ArenaReviewCommandsTest {
         Fixture fixture = new Fixture(directory);
         Files.writeString(directory.resolve("arena-reviews"), "Archive deliberately unavailable");
         CapturedSender output = new CapturedSender(false);
-        new ArenaReviewRecoveryCommands(fixture.queue).execute(output.sender, recover("a".repeat(64), "invalid"));
+        var commands = new ArenaReviewRecoveryCommands(fixture.queue);
+        denied(output.sender, recover("a".repeat(64), "invalid"), (request, messages) -> commands.execute(messages, request));
         assertEquals(List.of(Component.text("StarGenesis: permission denied (stargenesis.arena.review)")), output.messages);
         assertTrue(ArenaReviewCommands.requiresReviewPermission("RECOVER"));
         assertEquals("Archive deliberately unavailable", Files.readString(directory.resolve("arena-reviews")));
@@ -329,7 +330,7 @@ class ArenaReviewCommandsTest {
                 recover("../outside", signature), recover(hash, "invalid"),
                 new String[]{"arena", "recover", hash, REVIEWER.toString(), signature, "extra"})) {
             output.clear();
-            commands.execute(output.sender, args);
+            commands.execute(output.messages::add, args);
             assertEquals(1, output.messages.size());
             assertFalse(output.text().contains("Recovered approved arena release"));
             assertEquals(before, snapshot(fixture.directory));
@@ -351,7 +352,7 @@ class ArenaReviewCommandsTest {
         CapturedSender output = new CapturedSender(true);
         String signature = fixture.signature(candidate, ArenaReviewSignature.Outcome.APPROVE, "");
 
-        new ArenaReviewRecoveryCommands(fixture.queue).execute(output.sender, recover(candidate.metadata().hash(), signature));
+        new ArenaReviewRecoveryCommands(fixture.queue).execute(output.messages::add, recover(candidate.metadata().hash(), signature));
 
         assertTrue(output.text().contains("Arena approval recovery failed:"));
         assertFalse(output.text().contains("Recovered approved arena release"));
@@ -366,7 +367,7 @@ class ArenaReviewCommandsTest {
     private static void assertUnreadable(ArenaReviewCommands commands, CapturedSender output, String hash) {
         for (String[] args : List.of(new String[]{"arena", "decisions"}, inspect(hash))) {
             output.clear();
-            commands.execute(output.sender, args);
+            commands.execute(output.messages::add, args);
             assertEquals(List.of(Component.text(READ_FAILURE)), output.messages);
         }
     }
@@ -395,7 +396,7 @@ class ArenaReviewCommandsTest {
         for (int page = 1; page <= 3; page++) {
             var result = fixture.queue.listPending(page); paged.addAll(result.submissions());
             assertEquals(43, result.totalRecords()); assertEquals(3, result.totalPages());
-            output.clear(); commands.execute(output.sender, new String[]{"arena", "review", Integer.toString(page)});
+            output.clear(); commands.execute(output.messages::add, new String[]{"arena", "review", Integer.toString(page)});
             assertTrue(output.text().contains("records=43 | page=" + page + "/3"));
             assertEquals(result.submissions().size() + 2, output.messages.size());
             for (var item : all) assertEquals(result.submissions().contains(item), output.text().contains(item.hash()));
@@ -405,7 +406,7 @@ class ArenaReviewCommandsTest {
         assertEquals(all, paged); assertEquals(before, snapshot(directory));
         var last = all.getLast(); Path path = directory.resolve("arena-reviews/pending/" + last.hash() + ".submission");
         byte[] bytes = Files.readAllBytes(path); bytes[bytes.length - 1] ^= 1; Files.write(path, bytes);
-        output.clear(); commands.execute(output.sender, new String[]{"arena", "review"});
+        output.clear(); commands.execute(output.messages::add, new String[]{"arena", "review"});
         assertEquals(List.of(Component.text("Arena review queue could not be read; no candidate state is available.")), output.messages);
         assertTrue(fixture.queue.inspectCandidate(all.getFirst().hash()).isPresent(), "Exact inspection need not decode unrelated submissions");
     }
@@ -429,7 +430,7 @@ class ArenaReviewCommandsTest {
         assertEquals(candidate, inspection.ruleset()); assertEquals("a".repeat(64), inspection.submission().keyFingerprint());
         assertTrue(inspection.decision().isEmpty());
         CapturedSender output = new CapturedSender(true);
-        new ArenaReviewCommands(fixture.queue).execute(output.sender, new String[]{"arena", "candidate", candidate.metadata().hash()});
+        new ArenaReviewCommands(fixture.queue).execute(output.messages::add, new String[]{"arena", "candidate", candidate.metadata().hash()});
         String text = output.text(); assertTrue(text.contains("author-key=" + "a".repeat(64) + " | decision=NONE"));
         assertTrue(text.contains("width=16 | height=16 | durationSteps=1200 | unitBudget=4"));
         assertTrue(text.contains("victory=ALL")); assertTrue(text.contains("condition=OBJECTIVE_POINTS >= 3"));
@@ -444,14 +445,14 @@ class ArenaReviewCommandsTest {
         Fixture reference = new Fixture(directory.resolve("reference")), fixture = new Fixture(directory.resolve("recovering"));
         var candidate = fixture.interruptedApprovalFrom(reference); String hash = candidate.metadata().hash();
         var before = snapshot(fixture.directory); var output = new CapturedSender(true); var commands = new ArenaReviewCommands(fixture.queue);
-        commands.execute(output.sender, new String[]{"arena", "candidate", hash});
+        commands.execute(output.messages::add, new String[]{"arena", "candidate", hash});
         assertTrue(output.text().contains("decision=APPROVE"));
         assertTrue(output.messages.stream().anyMatch(component -> component.clickEvent() != null
                 && component.clickEvent().value().equals("/genesis arena decision " + hash)));
         assertTrue(fixture.releases.findArenaByHash(hash).isEmpty()); assertEquals(before, snapshot(fixture.directory));
         byte[] decision = Files.readAllBytes(fixture.decisionPath(candidate)); decision[decision.length - 1] ^= 1;
         Files.write(fixture.decisionPath(candidate), decision);
-        output.clear(); commands.execute(output.sender, new String[]{"arena", "candidate", hash});
+        output.clear(); commands.execute(output.messages::add, new String[]{"arena", "candidate", hash});
         assertEquals(List.of(Component.text("Arena review queue could not be read; no candidate state is available.")), output.messages);
     }
 
@@ -480,21 +481,21 @@ class ArenaReviewCommandsTest {
     void emptyMalformedAndMissingCandidateQueriesDoNotCreateState(@TempDir Path directory) throws Exception {
         Fixture fixture = new Fixture(directory); var before = snapshot(directory);
         var output = new CapturedSender(true); var commands = new ArenaReviewCommands(fixture.queue);
-        commands.execute(output.sender, new String[]{"arena", "review"});
+        commands.execute(output.messages::add, new String[]{"arena", "review"});
         assertEquals(List.of(Component.text("待审核竞技规则集 | records=0 | page=1/1")), output.messages);
         for (String page : List.of("0", "-1", "01", "1.0", "27", "999999999999999999999")) {
-            output.clear(); commands.execute(output.sender, new String[]{"arena", "review", page});
+            output.clear(); commands.execute(output.messages::add, new String[]{"arena", "review", page});
             assertEquals(1, output.messages.size()); assertFalse(output.text().contains("records="));
         }
         for (String hash : List.of("../pending", "a".repeat(63), "A".repeat(64))) {
-            output.clear(); commands.execute(output.sender, new String[]{"arena", "candidate", hash});
+            output.clear(); commands.execute(output.messages::add, new String[]{"arena", "candidate", hash});
             assertEquals(List.of(Component.text("Review ID must be a full lowercase SHA-256 hash")), output.messages);
         }
-        output.clear(); commands.execute(output.sender, new String[]{"arena", "candidate", "a".repeat(64)});
+        output.clear(); commands.execute(output.messages::add, new String[]{"arena", "candidate", "a".repeat(64)});
         assertTrue(output.text().startsWith("Unknown arena review candidate."));
         for (String[] args : List.of(new String[]{"arena", "review", "1", "extra"}, new String[]{"arena", "candidate"},
                 new String[]{"arena", "candidate", "a".repeat(64), "1", "extra"})) {
-            output.clear(); commands.execute(output.sender, args); assertTrue(output.text().startsWith("Usage:"));
+            output.clear(); commands.execute(output.messages::add, args); assertTrue(output.text().startsWith("Usage:"));
         }
         assertEquals(before, snapshot(directory));
         assertTrue(ArenaReviewCommands.isQuery(new String[]{"arena", "REVIEW"}));
@@ -525,9 +526,16 @@ class ArenaReviewCommandsTest {
         var candidate = new ArenaRuleset(metadata, source.width(), source.height(), source.durationSteps(), source.unitBudget(), source.layout(), source.victory());
         candidate = (ArenaRuleset) fixture.codec.load(fixture.codec.writeEdited(candidate, m.author()));
         candidate = fixture.queue.submit(candidate, m.author());
-        var output = new CapturedSender(true); new ArenaReviewCommands(fixture.queue).execute(output.sender, new String[]{"arena", "candidate", candidate.metadata().hash()});
+        var output = new CapturedSender(true); new ArenaReviewCommands(fixture.queue).execute(output.messages::add, new String[]{"arena", "candidate", candidate.metadata().hash()});
         var row = output.messages.stream().filter(c -> ((TextComponent) c).content().startsWith("source=")).findFirst().orElseThrow();
         assertEquals(Component.text("source=" + literal), row); assertNull(row.clickEvent()); assertTrue(row.children().isEmpty());
+    }
+
+    private static void denied(CommandSender sender, String[] args, DesignCommandWorker.MessageOperation operation) {
+        var worker = new DesignCommandWorker((target, work, retired) -> fail("Denied command scheduled storage"),
+                (message, failure) -> fail(message), System::nanoTime, java.time.Duration.ofSeconds(1));
+        try { worker.messages(sender, ArenaReviewCommands.PERMISSION, args, operation); }
+        finally { assertTrue(worker.close()); }
     }
 
     private static final class Fixture {

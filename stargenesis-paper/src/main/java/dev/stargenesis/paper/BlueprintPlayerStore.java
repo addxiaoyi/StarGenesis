@@ -99,8 +99,10 @@ final class BlueprintPlayerStore {
     }
 
     void prepareClone(Player player, DesignCloneService service, String artifactHash, BiConsumer<Clone, RuntimeException> result) {
-        submit(player, 0, (snapshot, fields) -> {
+        submitCaptured(player, 0, false, (snapshot, ignoredAssembly) -> {
+            // Reject inaccessible sources before a personal read can migrate even an empty legacy record.
             var prepared = service.prepare(snapshot.owner(), artifactHash, DesignKind.BLUEPRINT);
+            var fields = stateStore.get(snapshot);
             return new Clone(prepared, new DesignCloneService.Confirmation(snapshot.owner(), artifactHash, DesignKind.BLUEPRINT,
                     fields.get(DRAFT), fields.get(SAVED)));
         }, result);
@@ -218,6 +220,14 @@ final class BlueprintPlayerStore {
 
     private <T> void submit(Player player, int retainedBytes, boolean assembly, CombinedTransaction<T> operation,
                             BiConsumer<T, RuntimeException> result) {
+        submitCaptured(player, retainedBytes, assembly, (snapshot, assemblySnapshot) -> {
+            var fields = stateStore.get(snapshot);
+            return operation.apply(snapshot, fields, assemblySnapshot, assembly ? assemblyStore.get(assemblySnapshot) : Map.of());
+        }, result);
+    }
+
+    private <T> void submitCaptured(Player player, int retainedBytes, boolean assembly, CapturedTransaction<T> operation,
+                                    BiConsumer<T, RuntimeException> result) {
         Connection connection = connections.get(player.getUniqueId());
         if (connection == null || connection.player != player || !connection.active.get()) return;
         if (!worker.submit(player.getUniqueId(), connection.active::get, MAX_RECORD + (assembly ? MAX_FIELD : 0) + retainedBytes, () -> {
@@ -225,8 +235,7 @@ final class BlueprintPlayerStore {
             var assemblySnapshot = assembly ? assemblyStore.capture(player, MAX_FIELD) : null;
             return new PlayerStorageWorker.Prepared<>(snapshot.bytes() + (assembly ? assemblySnapshot.bytes() : 0) + retainedBytes, () -> {
                 try {
-                    var fields = stateStore.get(snapshot);
-                    return operation.apply(snapshot, fields, assemblySnapshot, assembly ? assemblyStore.get(assemblySnapshot) : Map.of());
+                    return operation.apply(snapshot, assemblySnapshot);
                 } catch (IOException failure) { throw new IllegalStateException(failure.getMessage(), failure); }
             });
         }, (work, retired) -> callbacks.execute(player, work, retired),
@@ -344,6 +353,7 @@ final class BlueprintPlayerStore {
         private ViewRequest view; // Player thread only.
         private Connection(Player player) { this.player = player; }
     }
+    @FunctionalInterface private interface CapturedTransaction<T> { T apply(PlayerStateStore.Snapshot snapshot, PlayerStateStore.Snapshot assemblySnapshot) throws IOException; }
     @FunctionalInterface private interface Transaction<T> { T apply(PlayerStateStore.Snapshot snapshot, Map<String, byte[]> fields) throws IOException; }
     @FunctionalInterface private interface CombinedTransaction<T> { T apply(PlayerStateStore.Snapshot snapshot, Map<String, byte[]> fields, PlayerStateStore.Snapshot assemblySnapshot, Map<String, byte[]> assemblyFields) throws IOException; }
     @FunctionalInterface interface PlayerCallbacks { boolean execute(Player player, Runnable work, Runnable retired); }

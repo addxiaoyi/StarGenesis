@@ -68,6 +68,7 @@ async function command(bot, command, expected) {
   await sleep(120) // Inventory changes are delivered on the next server tick after chat feedback.
 }
 async function click(bot, slot, expected) {
+  await sleep(260) // Respect per-player storage admission.
   const before = bot.contents, messages = bot.messages.length
   appendFileSync(commandLog, `${bot.username} > slot ${slot}\n`)
   await bot.clickWindow(slot, 0, 0)
@@ -94,9 +95,20 @@ async function startServer() {
     bot.on('messagestr', message => { bot.messages.push(message); appendFileSync(commandLog, `${name} < ${message}\n`) })
     bot.on('message', message => bot.components.push(message.json))
     bot.on('windowOpen', () => bot.windows++); bot._client.on('window_items', () => bot.contents++); bot._client.on('set_slot', () => bot.contents++)
+    const Item = require('prismarine-item')(bot.registry)
+    bot._client.on('window_items', packet => {
+      const window = packet.windowId === 0 ? bot.inventory : bot.currentWindow
+      if (window?.id === packet.windowId) window.selectedItem = Item.fromNotch(packet.carriedItem)
+    })
+    bot._client.on('set_cursor_item', packet => { (bot.currentWindow ?? bot.inventory).selectedItem = Item.fromNotch(packet.contents) })
     await waitForBenchmarkBot(bot, name)
     assert.equal(bot.player.uuid, offlinePlayerUuid(name))
   }
+  // Join initializes protocol state asynchronously; finish that unrelated write before read-only snapshots.
+  await until(() => owners.every((_, who) => {
+    const path = recordPath('protocol-chips', who)
+    return existsSync(path) && readFileSync(path).includes(Buffer.from('protocol-chips-v1'))
+  }), 'all join checkpoints committed')
 }
 async function stopServer(kill = false) {
   closing = true
@@ -128,6 +140,7 @@ function snapshot() {
   return result
 }
 async function consoleCommand(command, expected) {
+  await sleep(300) // Preserve shared command admission limits.
   const before = output.length; appendFileSync(commandLog, `console > ${command}\n`)
   server.stdin.write(`genesis ${command}\n`)
   await until(() => output.slice(before).includes(expected), command)

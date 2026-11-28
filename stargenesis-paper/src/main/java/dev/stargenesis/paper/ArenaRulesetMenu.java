@@ -2,7 +2,6 @@ package dev.stargenesis.paper;
 
 import dev.stargenesis.api.design.DesignDocument;
 import dev.stargenesis.api.design.DesignKind;
-import dev.stargenesis.api.design.DesignDependency;
 import dev.stargenesis.api.design.DesignId;
 import dev.stargenesis.design.ArenaRuleset;
 import dev.stargenesis.design.ArenaRulesetValidator;
@@ -77,17 +76,19 @@ final class ArenaRulesetMenu implements Listener {
     private final DesignCodec codec = new DesignCodec();
     private final PublishedDesignStore releases;
     private final ArenaReviewQueue reviews;
+    private final DesignCommandWorker commands;
     private final ArenaMatchService matches;
     private final ArenaPlayerStore store;
     private final ArenaRuleset starter;
     private final ArenaRuleset legacyStarter;
 
     ArenaRulesetMenu(JavaPlugin plugin, PublishedDesignStore releases, ArenaReviewQueue reviews,
-                     ArenaMatchService matches, PlayerStateFileStore files) {
+                     ArenaMatchService matches, PlayerStateFileStore files, DesignCommandWorker commands) {
         this.plugin = plugin;
         this.releases = releases;
         this.reviews = reviews;
         this.matches = matches;
+        this.commands = commands;
         starter = loadStarter();
         legacyStarter = loadLegacyStarter();
         store = new ArenaPlayerStore(plugin, files, releases, reviews, starter);
@@ -280,41 +281,53 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     void approveReview(Player player, String hash, String signature) {
-        try {
-            ArenaRuleset published = reviews.approve(hash, player.getUniqueId(), signature);
-            player.sendMessage(Component.text("已审核并发布 " + published.metadata().id().value() + "@"
-                    + published.metadata().version() + " #" + published.metadata().hash()));
-        } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
-            player.sendMessage(Component.text("竞技规则集审核未通过：" + failure.getMessage()));
-        }
+        UUID reviewer = player.getUniqueId();
+        commands.messages(player, ArenaReviewCommands.PERMISSION, new String[]{hash, signature}, (request, output) -> {
+            try {
+                ArenaRuleset published = reviews.approve(request[0], reviewer, request[1]);
+                output.accept(Component.text("已审核并发布 " + published.metadata().id().value() + "@"
+                        + published.metadata().version() + " #" + published.metadata().hash()));
+            } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
+                output.accept(Component.text("竞技规则集审核未通过：" + failure.getMessage()));
+            }
+        });
     }
 
     void approveLegacyReviewRecovery(Player player, String hash) {
-        try {
-            ArenaRuleset published = reviews.approve(hash, player.getUniqueId());
-            player.sendMessage(Component.text("已恢复旧版审核发布 " + published.metadata().id().value() + "@"
-                    + published.metadata().version() + " #" + published.metadata().hash()));
-        } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
-            player.sendMessage(Component.text("旧版竞技审核恢复未通过：" + failure.getMessage()));
-        }
+        UUID reviewer = player.getUniqueId();
+        commands.messages(player, ArenaReviewCommands.PERMISSION, new String[]{hash}, (request, output) -> {
+            try {
+                ArenaRuleset published = reviews.approve(request[0], reviewer);
+                output.accept(Component.text("已恢复旧版审核发布 " + published.metadata().id().value() + "@"
+                        + published.metadata().version() + " #" + published.metadata().hash()));
+            } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
+                output.accept(Component.text("旧版竞技审核恢复未通过：" + failure.getMessage()));
+            }
+        });
     }
 
     void rejectReview(Player player, String hash, String reason, String signature) {
-        try {
-            reviews.reject(hash, player.getUniqueId(), reason, signature);
-            player.sendMessage(Component.text("已拒绝该规则集，原因已记录。"));
-        } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
-            player.sendMessage(Component.text("竞技规则集审核未完成：" + failure.getMessage()));
-        }
+        UUID reviewer = player.getUniqueId();
+        commands.messages(player, ArenaReviewCommands.PERMISSION, new String[]{hash, reason, signature}, (request, output) -> {
+            try {
+                reviews.reject(request[0], reviewer, request[1], request[2]);
+                output.accept(Component.text("已拒绝该规则集，原因已记录。"));
+            } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
+                output.accept(Component.text("竞技规则集审核未完成：" + failure.getMessage()));
+            }
+        });
     }
 
     void rejectLegacyReviewRecovery(Player player, String hash, String reason) {
-        try {
-            reviews.reject(hash, player.getUniqueId(), reason);
-            player.sendMessage(Component.text("已确认旧版拒绝记录。"));
-        } catch (IOException | IllegalArgumentException | SecurityException failure) {
-            player.sendMessage(Component.text("旧版竞技审核恢复未完成：" + failure.getMessage()));
-        }
+        UUID reviewer = player.getUniqueId();
+        commands.messages(player, ArenaReviewCommands.PERMISSION, new String[]{hash, reason}, (request, output) -> {
+            try {
+                reviews.reject(request[0], reviewer, request[1]);
+                output.accept(Component.text("已确认旧版拒绝记录。"));
+            } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
+                output.accept(Component.text("旧版竞技审核恢复未完成：" + failure.getMessage()));
+            }
+        });
     }
 
     void changeEditor(Player player, UUID editorId, boolean grant) {
@@ -338,30 +351,33 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     void listReleases(Player player, int requestedPage) {
-        try {
-            ArenaReleaseCatalog.Page page = releases.arenaPage(player.getUniqueId(), requestedPage);
-            player.sendMessage(Component.text("已发布竞技规则集 " + page.number() + "/" + page.pages()
-                    + " | 可见版本 " + page.total()));
-            for (ArenaReleaseCatalog.Entry entry : page.entries()) {
-                Component row = Component.text(entry.label()).hoverEvent(
-                        Component.text(entry.ruleset().metadata().hash()));
-                if (entry.playable()) row = row.append(Component.text(" [游玩]")
-                        .clickEvent(ClickEvent.suggestCommand(entry.playCommand())));
-                if (entry.editable()) row = row.append(Component.text(" [编辑]")
-                        .clickEvent(ClickEvent.suggestCommand(entry.editCommand())));
-                if (entry.cloneable()) row = row.append(Component.text(" [复制]")
-                        .clickEvent(ClickEvent.suggestCommand(entry.cloneCommand())));
-                player.sendMessage(row);
+        UUID actor = player.getUniqueId();
+        commands.messages(player, "stargenesis.arena", new String[]{Integer.toString(requestedPage)}, (request, output) -> {
+            try {
+                ArenaReleaseCatalog.Page page = releases.arenaPage(actor, Integer.parseInt(request[0]));
+                output.accept(Component.text("已发布竞技规则集 " + page.number() + "/" + page.pages()
+                        + " | 可见版本 " + page.total()));
+                for (ArenaReleaseCatalog.Entry entry : page.entries()) {
+                    Component row = Component.text(entry.label()).hoverEvent(
+                            Component.text(entry.ruleset().metadata().hash()));
+                    if (entry.playable()) row = row.append(Component.text(" [游玩]")
+                            .clickEvent(ClickEvent.suggestCommand(entry.playCommand())));
+                    if (entry.editable()) row = row.append(Component.text(" [编辑]")
+                            .clickEvent(ClickEvent.suggestCommand(entry.editCommand())));
+                    if (entry.cloneable()) row = row.append(Component.text(" [复制]")
+                            .clickEvent(ClickEvent.suggestCommand(entry.cloneCommand())));
+                    output.accept(row);
+                }
+                Component navigation = Component.empty();
+                if (page.number() > 1) navigation = navigation.append(Component.text("[上一页] ")
+                        .clickEvent(ClickEvent.runCommand("/genesis arena releases " + (page.number() - 1))));
+                if (page.number() < page.pages()) navigation = navigation.append(Component.text("[下一页]")
+                        .clickEvent(ClickEvent.runCommand("/genesis arena releases " + (page.number() + 1))));
+                if (page.pages() > 1) output.accept(navigation);
+            } catch (IOException | IllegalArgumentException failure) {
+                output.accept(Component.text("无法读取竞技规则集发布目录：" + failure.getMessage()));
             }
-            Component navigation = Component.empty();
-            if (page.number() > 1) navigation = navigation.append(Component.text("[上一页] ")
-                    .clickEvent(ClickEvent.runCommand("/genesis arena releases " + (page.number() - 1))));
-            if (page.number() < page.pages()) navigation = navigation.append(Component.text("[下一页]")
-                    .clickEvent(ClickEvent.runCommand("/genesis arena releases " + (page.number() + 1))));
-            if (page.pages() > 1) player.sendMessage(navigation);
-        } catch (IOException | IllegalArgumentException failure) {
-            player.sendMessage(Component.text("无法读取竞技规则集发布目录：" + failure.getMessage()));
-        }
+        });
     }
 
     void startMatch(Player player) {
@@ -376,18 +392,22 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     void startMatch(Player player, String designId, String version) {
-        try {
-            DesignId requestedId = new DesignId(designId);
+        final String[] request;
+        try { request = DesignCommandWorker.capture(new String[]{designId, version}); }
+        catch (IllegalArgumentException failure) { player.sendMessage(Component.text(failure.getMessage())); return; }
+        UUID actor = player.getUniqueId();
+        commands.submit(player, "stargenesis.arena", 2 * (designId.length() + version.length()), () -> {
+            DesignId requestedId = new DesignId(request[0]);
             ArenaRuleset ruleset = releases.list(DesignKind.ARENA_RULESET).stream()
                     .map(ArenaRuleset.class::cast)
                     .filter(candidate -> candidate.metadata().id().equals(requestedId)
-                            && candidate.metadata().version().equals(version))
+                            && candidate.metadata().version().equals(request[1]))
                     .findFirst().orElseThrow(() -> new IllegalArgumentException("找不到指定的已发布规则版本"));
-            DesignDependency reference = ArenaRoom.reference(ruleset);
-            matches.createRoom(player.getUniqueId(), reference, reply(player));
-        } catch (IOException | IllegalArgumentException | SecurityException failure) {
-            player.sendMessage(Component.text("无法开始竞技对局：" + failure.getMessage()));
-        }
+            return ArenaRoom.reference(ruleset);
+        }, (reference, failure) -> {
+            if (failure != null) player.sendMessage(Component.text("无法开始竞技对局：" + failure.getMessage()));
+            else matches.createRoom(actor, reference, reply(player));
+        });
     }
 
     void listMatches(Player player, int page) { matches.listRooms(player.getUniqueId(), page, reply(player)); }
@@ -621,13 +641,6 @@ final class ArenaRulesetMenu implements Listener {
 
     private void submitted(Player player, ArenaRuleset submitted) {
         player.sendMessage(Component.text("规则集已提交审核，SHA-256 " + submitted.metadata().hash()
-                + "。审核者需用其已固定 Ed25519 密钥签名；命令见 docs/DESIGN_EXCHANGE.md。"));
-    }
-
-    void submitImported(ArenaRuleset ruleset, String keyFingerprint,
-                        org.bukkit.command.CommandSender sender) throws IOException {
-        ArenaRuleset submitted = reviews.submitSigned(ruleset, ruleset.metadata().author(), keyFingerprint);
-        sender.sendMessage(Component.text("签名已验证，规则集已提交审核，SHA-256 " + submitted.metadata().hash()
                 + "。审核者需用其已固定 Ed25519 密钥签名；命令见 docs/DESIGN_EXCHANGE.md。"));
     }
 

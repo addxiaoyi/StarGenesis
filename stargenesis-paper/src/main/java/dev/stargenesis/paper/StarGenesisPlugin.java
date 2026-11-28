@@ -7,7 +7,6 @@ import dev.stargenesis.design.ArenaRuleset;
 import dev.stargenesis.design.ArenaRulesetValidator;
 import dev.stargenesis.design.DesignCodec;
 import dev.stargenesis.design.DesignExchange;
-import dev.stargenesis.design.SignedDesignArtifact;
 import dev.stargenesis.integrations.CapabilityRegistry;
 import dev.stargenesis.integrations.ExtensionGrant;
 import dev.stargenesis.integrations.InstalledPlugin;
@@ -56,7 +55,6 @@ import java.security.CodeSource;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.net.URISyntaxException;
-import java.util.Base64;
 import java.util.HexFormat;
 
 /** Server lifecycle owns adapters. This foundation does not access worlds or player inventories. */
@@ -75,6 +73,8 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
     private ProgramEditorMenu programEditor;
     private DesignCloneMenu designCloneMenu;
     private DesignLibraryCommands designLibrary;
+    private DesignCommandWorker designCommands;
+    private DesignAdminCommands designAdmin;
     private DesignExportMenu designExportMenu;
     private ProtocolMenu protocolMenu;
     private ProtocolPlayerStore protocolPlayers;
@@ -183,6 +183,8 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             arenaReviewTrust = new ArenaReviewTrustFileStore(getDataFolder().toPath());
             designExchange = new DesignExchange(new DesignCodec());
             importedDesigns = new SignedDesignArchiveStore(getDataFolder().toPath(), designExchange);
+            designCommands = new DesignCommandWorker(this);
+            getServer().getPluginManager().registerEvents(designCommands, this);
             designLibrary = new DesignLibraryCommands(new DesignLibraryCatalog(importedDesigns, designTrust));
             designCloneMenu = new DesignCloneMenu(
                     new DesignCloneService(importedDesigns, designTrust, budget.nodesPerAgentStep()), blueprintEditor, programEditor);
@@ -202,10 +204,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                     getDataFolder().toPath().resolve("published-designs"), new DesignCodec());
             ArenaReviewQueue arenaReviews = new ArenaReviewQueue(getDataFolder().toPath(), new DesignCodec(),
                     publishedDesigns, arenaReviewTrust);
+            designAdmin = new DesignAdminCommands(designTrust, arenaReviewTrust, designExchange, importedDesigns,
+                    signedDesignImports, arenaReviews);
             arenaReviewCommands = new ArenaReviewCommands(arenaReviews);
             arenaReviewRecoveryCommands = new ArenaReviewRecoveryCommands(arenaReviews);
             arenaMatches = new ArenaMatchService(this, publishedDesigns, arenaNetworkPolicy, arenaCluster);
-            arenaRulesetMenu = new ArenaRulesetMenu(this, publishedDesigns, arenaReviews, arenaMatches, playerStates);
+            arenaRulesetMenu = new ArenaRulesetMenu(this, publishedDesigns, arenaReviews, arenaMatches, playerStates, designCommands);
             designExportMenu = new DesignExportMenu(
                     new DesignExportService(new DesignExportStore(getDataFolder().toPath())),
                     programEditor.store(), blueprintEditor.store(), arenaRulesetMenu.store());
@@ -645,7 +649,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 : sub.equals("design") ? "design.admin" : "help");
         if (!sender.hasPermission(permission)) { sender.sendMessage("StarGenesis: permission denied (" + permission + ")"); return true; }
         if (sub.equals("design")) {
-            executeDesignCommand(sender, args);
+            designCommands.messages(sender, permission, args, designAdmin::execute);
         } else if (sub.equals("settlement")) {
             boolean reconcile = args.length >= 2 && args[1].equalsIgnoreCase("reconcile");
             String reviewer = sender instanceof Player player ? player.getUniqueId().toString()
@@ -677,9 +681,11 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                     })) sender.sendMessage(Component.text(SettlementCommandExecutor.BUSY));
         } else if (sub.equals("arena")) {
             if (ArenaReviewCommands.isQuery(args)) {
-                arenaReviewCommands.execute(sender, args);
+                var handler = arenaReviewCommands;
+                designCommands.messages(sender, permission, args, (request, output) -> handler.execute(output, request));
             } else if (args.length >= 2 && args[1].equalsIgnoreCase("recover")) {
-                arenaReviewRecoveryCommands.execute(sender, args);
+                var handler = arenaReviewRecoveryCommands;
+                designCommands.messages(sender, permission, args, (request, output) -> handler.execute(output, request));
             } else if (!(sender instanceof Player player)) {
                 sender.sendMessage("竞技规则集编辑器仅能由玩家使用。");
             } else if (args.length >= 2 && args[1].equalsIgnoreCase("remote")) {
@@ -842,7 +848,10 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             } else if (args.length == 2 && args[1].equalsIgnoreCase("debug")) {
                 programEditor.debugSaved(player);
             } else if ((args.length == 2 || args.length == 3) && args[1].equalsIgnoreCase("library")) {
-                designLibrary.execute(player, DesignKind.PROGRAM, args.length == 3 ? args[2] : "1");
+                var library = designLibrary;
+                UUID actor = player.getUniqueId();
+                designCommands.messages(player, permission, args, (request, output) ->
+                        library.execute(actor, DesignKind.PROGRAM, request.length == 3 ? request[2] : "1", output));
             } else if (args.length == 3 && args[1].equalsIgnoreCase("clone")) {
                 designCloneMenu.open(player, DesignKind.PROGRAM, args[2]);
             } else if ((args.length == 4 || args.length == 5) && args[1].equalsIgnoreCase("export")) {
@@ -884,7 +893,10 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             } else if (args.length == 2 && args[1].equalsIgnoreCase("reset")) {
                 blueprintEditor.open(player, true);
             } else if ((args.length == 2 || args.length == 3) && args[1].equalsIgnoreCase("library")) {
-                designLibrary.execute(player, DesignKind.BLUEPRINT, args.length == 3 ? args[2] : "1");
+                var library = designLibrary;
+                UUID actor = player.getUniqueId();
+                designCommands.messages(player, permission, args, (request, output) ->
+                        library.execute(actor, DesignKind.BLUEPRINT, request.length == 3 ? request[2] : "1", output));
             } else if (args.length == 3 && args[1].equalsIgnoreCase("clone")) {
                 designCloneMenu.open(player, DesignKind.BLUEPRINT, args[2]);
             } else if (args.length == 5 && args[1].equalsIgnoreCase("view")) {
@@ -958,120 +970,6 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         return true;
     }
 
-    private void executeDesignCommand(CommandSender sender, String[] args) {
-        try {
-            if (args.length == 2 && args[1].equalsIgnoreCase("keys")) {
-                List<DesignSigningTrustFileStore.TrustedKey> keys = designTrust.loadAll();
-                sender.sendMessage("Trusted design publishers | count=" + keys.size());
-                for (DesignSigningTrustFileStore.TrustedKey key : keys)
-                    sender.sendMessage(key.author() + " | Ed25519=" + key.fingerprint());
-            } else if (args.length == 4 && args[1].equalsIgnoreCase("trust")) {
-                UUID author = parseDesignAuthor(args[2]);
-                byte[] publicKey = Base64.getDecoder().decode(args[3]);
-                designTrust.trust(author, publicKey);
-                sender.sendMessage("Trusted Ed25519 publisher " + author + " | key="
-                        + DesignExchange.fingerprint(publicKey));
-            } else if (args.length == 3 && args[1].equalsIgnoreCase("revoke")) {
-                UUID author = parseDesignAuthor(args[2]);
-                sender.sendMessage(designTrust.revoke(author)
-                        ? "Revoked design signing trust for " + author : "No trusted design key for " + author);
-            } else if (args.length == 3 && args[1].equalsIgnoreCase("reviewers")
-                    && args[2].equalsIgnoreCase("list")) {
-                List<ArenaReviewTrustFileStore.TrustedReviewer> reviewers = arenaReviewTrust.loadAll();
-                sender.sendMessage("Trusted arena reviewers | count=" + reviewers.size());
-                for (ArenaReviewTrustFileStore.TrustedReviewer reviewer : reviewers)
-                    sender.sendMessage(reviewer.reviewer() + " | Ed25519=" + reviewer.fingerprint());
-            } else if (args.length == 5 && args[1].equalsIgnoreCase("reviewers")
-                    && args[2].equalsIgnoreCase("trust")) {
-                UUID reviewer = parseDesignAuthor(args[3]);
-                byte[] publicKey = Base64.getDecoder().decode(args[4]);
-                arenaReviewTrust.trust(reviewer, publicKey);
-                sender.sendMessage("Trusted arena reviewer " + reviewer + " | key="
-                        + DesignExchange.fingerprint(publicKey));
-            } else if (args.length == 4 && args[1].equalsIgnoreCase("reviewers")
-                    && args[2].equalsIgnoreCase("revoke")) {
-                UUID reviewer = parseDesignAuthor(args[3]);
-                sender.sendMessage(arenaReviewTrust.revoke(reviewer)
-                        ? "Revoked arena reviewer signing trust for " + reviewer
-                        : "No trusted arena reviewer key for " + reviewer);
-            } else if ((args.length == 2 || args.length == 3) && args[1].equalsIgnoreCase("imports")) {
-                int page = 1;
-                if (args.length == 3) {
-                    if (!args[2].matches("[1-9][0-9]{0,1}"))
-                        throw new IllegalArgumentException("Import page must be a positive integer");
-                    page = Integer.parseInt(args[2]);
-                }
-                listImportedDesigns(sender, page);
-            } else if (args.length == 3 && args[1].equalsIgnoreCase("inspect")) {
-                inspectImportedDesign(sender, args[2]);
-            } else if (args.length == 3 && args[1].equalsIgnoreCase("import")) {
-                importSignedDesign(sender, args[2]);
-            } else {
-                sender.sendMessage("Usage: /genesis design keys | trust <author-uuid> <base64-ed25519-key>"
-                        + " | revoke <author-uuid> | reviewers list | reviewers trust <reviewer-uuid> <base64-ed25519-key>"
-                        + " | reviewers revoke <reviewer-uuid> | import <file-key> | imports [page] | inspect <artifact-sha256>");
-            }
-        } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
-            sender.sendMessage("Design signing operation failed: " + failure.getMessage());
-        }
-    }
-
-    private void importSignedDesign(CommandSender sender, String fileKey) throws IOException {
-        if (fileKey == null || !fileKey.matches("[a-z0-9][a-z0-9._-]{0,63}"))
-            throw new IllegalArgumentException("Use a file key with up to 64 lowercase letters, digits, dots, dashes or underscores");
-        Path target = signedDesignImports.resolve(fileKey + ".sgdesign").normalize();
-        if (!target.getParent().equals(signedDesignImports) || !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
-            throw new IOException("Place a regular .sgdesign file in the plugin design-imports directory first");
-        byte[] encoded;
-        try (var input = Files.newInputStream(target, LinkOption.NOFOLLOW_LINKS)) {
-            encoded = input.readNBytes(SignedDesignArtifact.MAX_ARTIFACT_BYTES + 1);
-        }
-        var verified = designExchange.verify(encoded, designTrust);
-        if (verified.document() instanceof ArenaRuleset ruleset) {
-            arenaRulesetMenu.submitImported(ruleset, verified.keyFingerprint(), sender);
-            return;
-        }
-        var archived = importedDesigns.importSigned(encoded, designTrust);
-        sender.sendMessage(Component.text("签名已验证，设计已归档 | kind=" + archived.document().kind()
-                + " | artifact-sha256=" + archived.artifactHash()));
-    }
-
-    private void listImportedDesigns(CommandSender sender, int page) throws IOException {
-        List<SignedDesignArchiveStore.ImportedDesign> imported = importedDesigns.list();
-        int pageCount = Math.max(1, (imported.size() + 19) / 20);
-        if (page > pageCount) throw new IllegalArgumentException("Import page must be in 1.." + pageCount);
-        sender.sendMessage("Signed design archive | records=" + imported.size() + " | page=" + page + "/" + pageCount);
-        int start = (page - 1) * 20;
-        for (int index = start; index < Math.min(start + 20, imported.size()); index++) {
-            var entry = imported.get(index);
-            var metadata = entry.document().metadata();
-            sender.sendMessage(entry.artifactHash() + " | " + entry.document().kind() + " | "
-                    + metadata.id().value() + "@" + metadata.version() + " | author=" + metadata.author());
-        }
-    }
-
-    private void inspectImportedDesign(CommandSender sender, String artifactHash) throws IOException {
-        var imported = importedDesigns.find(artifactHash);
-        if (imported.isEmpty()) {
-            sender.sendMessage("No signed design matches that artifact hash.");
-            return;
-        }
-        var entry = imported.get();
-        var metadata = entry.document().metadata();
-        sender.sendMessage("Signed design | artifact-sha256=" + entry.artifactHash());
-        sender.sendMessage(entry.document().kind() + " | " + metadata.id().value() + "@" + metadata.version()
-                + " | author=" + metadata.author());
-        sender.sendMessage("content-sha256=" + metadata.hash() + " | Ed25519=" + entry.keyFingerprint()
-                + " | dependencies=" + metadata.dependencies().size());
-    }
-
-    private static UUID parseDesignAuthor(String value) {
-        UUID author = UUID.fromString(value);
-        if (!author.toString().equalsIgnoreCase(value))
-            throw new IllegalArgumentException("Supply the complete canonical author UUID");
-        return author;
-    }
-
     @Override public void onDisable() {
         statuses = List.of();
         boolean settlementStopped = true;
@@ -1083,6 +981,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             }
         }
         settlementExecutor = null;
+        boolean designCommandsStopped = designCommands == null || designCommands.close();
+        designCommands = null;
+        designAdmin = null;
         boolean protocolStopped = protocolNetwork == null || protocolNetwork.stop();
         boolean protocolPlayersStopped = protocolPlayers == null || protocolPlayers.close();
         protocolPlayers = null;
@@ -1122,9 +1023,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         boolean arenaStopped = arenaMatches == null || arenaMatches.closeAll();
         arenaMatches = null;
         arenaRulesetMenu = null;
-        if (settlementStopped && arenaPlayersStopped && arenaStopped && ecologyStopped && personalEcologyStopped && laboratoryStopped && blueprintStopped && programStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped)
+        if (settlementStopped && designCommandsStopped && arenaPlayersStopped && arenaStopped && ecologyStopped && personalEcologyStopped && laboratoryStopped && blueprintStopped && programStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped)
             getLogger().info("StarGenesis stopped cleanly; no workers, entity projections or settlement jobs remain.");
-        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, arena, shared ecology, personal ecology, laboratory, blueprint storage, program storage, arena player storage, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit was not confirmed.");
+        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, design commands, arena, shared ecology, personal ecology, laboratory, blueprint storage, program storage, arena player storage, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit was not confirmed.");
     }
 
     private static UUID parseArenaRoomId(String value) {
