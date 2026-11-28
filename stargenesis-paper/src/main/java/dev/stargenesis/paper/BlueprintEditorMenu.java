@@ -139,25 +139,33 @@ final class BlueprintEditorMenu implements Listener {
             openNavigation(player, holder);
             return;
         }
-        BlueprintEditorSession committed = holder.editor;
         try {
-            holder.editor = BlueprintEditorSession.restoreCheckpoint(player.getUniqueId(),
-                    committed.encodeCheckpoint(codec), codec, catalog, budget);
-            if (slot == SAVE) {
-                String saved = holder.editor.save(codec);
-                stateStore.set(player, Map.of(savedBlueprintKey, saved.getBytes(StandardCharsets.UTF_8),
-                        checkpointKey, holder.editor.encodeCheckpoint(codec)));
-                player.sendMessage(Component.text("蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。"));
-            } else if (slot < BOARD_CELLS) {
-                editCell(player, holder, slot);
-            } else {
-                activate(player, holder, slot);
+            if (handleViewAction(player, holder, slot)) {
+                inventory.setContents(render(holder));
+                return;
             }
-            if (slot != SAVE) persist(player, holder.editor);
+            EditorHolder candidate = new EditorHolder(holder, BlueprintEditorSession.restoreCheckpoint(player.getUniqueId(),
+                    holder.editor.encodeCheckpoint(codec), codec, catalog, budget));
+            BlueprintPreview preview = null;
+            if (slot == SAVE) {
+                String saved = candidate.editor.save(codec);
+                stateStore.set(player, Map.of(savedBlueprintKey, saved.getBytes(StandardCharsets.UTF_8),
+                        checkpointKey, candidate.editor.encodeCheckpoint(codec)));
+            } else if (slot == PREVIEW) {
+                preview = candidate.editor.preview();
+            } else if (slot < BOARD_CELLS) {
+                editCell(candidate, slot);
+            } else {
+                activate(candidate, slot);
+            }
+            if (slot != SAVE) persist(player, candidate.editor);
+            // Publish both the edit and its view only after the checkpoint is durable.
+            holder.adopt(candidate);
             inventory.setContents(render(holder));
+            if (preview != null) showPreview(player, preview);
+            if (slot == SAVE)
+                player.sendMessage(Component.text("蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。"));
         } catch (IllegalArgumentException | IllegalStateException failure) {
-            holder.editor = committed;
-            holder.selectedComponent = null;
             player.sendMessage(Component.text(PlayerStateStore.failureMessage("蓝图操作未应用：", failure)));
             inventory.setContents(render(holder));
         }
@@ -256,50 +264,7 @@ final class BlueprintEditorMenu implements Listener {
         }
     }
 
-    private void editCell(Player player, EditorHolder holder, int slot) {
-        var cell = holder.viewport.cell(slot);
-        if (cell.isEmpty()) return;
-        int x = cell.get().x(), y = cell.get().y();
-        Blueprint.Component occupant = holder.editor.draft().components().stream()
-                .filter(component -> component.x() == x && component.y() == y && component.z() == holder.viewport.z())
-                .findFirst().orElse(null);
-        if (holder.mode == EditMode.MOVE) {
-            if (holder.selectedComponent == null) {
-                if (occupant != null) {
-                    holder.selectedComponent = occupant.id();
-                    holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
-                }
-                else player.sendMessage(Component.text("先选择一个蓝图组件。"));
-            } else if (occupant == null) {
-                holder.editor.move(holder.selectedComponent, x, y, holder.viewport.z());
-                holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
-                holder.selectedComponent = null;
-            } else {
-                holder.selectedComponent = occupant.id();
-                holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
-            }
-        } else if (holder.mode == EditMode.CONNECT || holder.mode == EditMode.DISCONNECT) {
-            if (occupant == null) {
-                player.sendMessage(Component.text("选择一个蓝图组件。"));
-            } else if (holder.selectedComponent == null) {
-                holder.selectedComponent = occupant.id();
-                holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
-            } else {
-                if (holder.mode == EditMode.CONNECT) holder.editor.connect(holder.selectedComponent, occupant.id());
-                else holder.editor.disconnect(holder.selectedComponent, occupant.id());
-                holder.selectedComponent = null;
-            }
-        } else if (occupant == null) {
-            Blueprint.Component placed = holder.editor.place(placeable.get(holder.moduleIndex).type(), x, y, holder.viewport.z());
-            holder.selectedComponent = placed.id();
-            holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
-        } else {
-            holder.selectedComponent = occupant.id();
-            holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
-        }
-    }
-
-    private void activate(Player player, EditorHolder holder, int slot) {
+    private boolean handleViewAction(Player player, EditorHolder holder, int slot) {
         if (slot == LAYER_DOWN) {
             holder.viewport = holder.viewport.pan(0, 0, -1);
         } else if (slot == LAYER_UP) {
@@ -309,20 +274,63 @@ final class BlueprintEditorMenu implements Listener {
         } else if (slot == MODE) {
             holder.mode = EditMode.values()[(holder.mode.ordinal() + 1) % EditMode.values().length];
             holder.selectedComponent = null;
-        } else if (slot == ROTATE) {
-            if (holder.selectedComponent == null) player.sendMessage(Component.text("先选择一个组件。"));
-            else holder.editor.rotate(holder.selectedComponent);
-        } else if (slot == REMOVE) {
-            if (holder.selectedComponent == null) player.sendMessage(Component.text("先选择一个组件。"));
-            else {
-                holder.editor.remove(holder.selectedComponent);
-                holder.selectedComponent = null;
-            }
-        } else if (slot == UNDO) {
-            if (!holder.editor.undo()) player.sendMessage(Component.text("没有可撤销的编辑。"));
+        } else if ((slot == ROTATE || slot == REMOVE) && holder.selectedComponent == null) {
+            player.sendMessage(Component.text("先选择一个组件。"));
+        } else if (slot == UNDO && !holder.editor.canUndo()) {
+            player.sendMessage(Component.text("没有可撤销的编辑。"));
             holder.selectedComponent = null;
-        } else if (slot == PREVIEW) {
-            showPreview(player, holder.editor.preview());
+        } else if (slot < BOARD_CELLS) {
+            var cell = holder.viewport.cell(slot);
+            if (cell.isEmpty()) return true;
+            int x = cell.get().x(), y = cell.get().y();
+            Blueprint.Component occupant = occupant(holder, x, y);
+            if (occupant != null && (holder.mode == EditMode.PLACE || holder.mode == EditMode.MOVE
+                    || holder.selectedComponent == null)) {
+                holder.selectedComponent = occupant.id();
+                holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
+            } else if (occupant == null && holder.mode == EditMode.MOVE && holder.selectedComponent == null) {
+                player.sendMessage(Component.text("先选择一个蓝图组件。"));
+            } else if (occupant == null && (holder.mode == EditMode.CONNECT || holder.mode == EditMode.DISCONNECT)) {
+                player.sendMessage(Component.text("选择一个蓝图组件。"));
+            } else return false;
+        } else return false;
+        return true;
+    }
+
+    private Blueprint.Component occupant(EditorHolder holder, int x, int y) {
+        return holder.editor.draft().components().stream()
+                .filter(component -> component.x() == x && component.y() == y && component.z() == holder.viewport.z())
+                .findFirst().orElse(null);
+    }
+
+    private void editCell(EditorHolder holder, int slot) {
+        var cell = holder.viewport.cell(slot).orElseThrow();
+        int x = cell.x(), y = cell.y();
+        if (holder.mode == EditMode.MOVE) {
+            holder.editor.move(holder.selectedComponent, x, y, holder.viewport.z());
+            holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
+            holder.selectedComponent = null;
+        } else if (holder.mode == EditMode.CONNECT || holder.mode == EditMode.DISCONNECT) {
+            Blueprint.Component target = occupant(holder, x, y);
+            if (holder.mode == EditMode.CONNECT) holder.editor.connect(holder.selectedComponent, target.id());
+            else holder.editor.disconnect(holder.selectedComponent, target.id());
+            holder.selectedComponent = null;
+        } else {
+            Blueprint.Component placed = holder.editor.place(placeable.get(holder.moduleIndex).type(), x, y, holder.viewport.z());
+            holder.selectedComponent = placed.id();
+            holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
+        }
+    }
+
+    private void activate(EditorHolder holder, int slot) {
+        if (slot == ROTATE) {
+            holder.editor.rotate(holder.selectedComponent);
+        } else if (slot == REMOVE) {
+            holder.editor.remove(holder.selectedComponent);
+            holder.selectedComponent = null;
+        } else if (slot == UNDO) {
+            holder.editor.undo();
+            holder.selectedComponent = null;
         }
     }
 
@@ -433,6 +441,20 @@ final class BlueprintEditorMenu implements Listener {
                     .findFirst().orElseThrow();
             viewport = new BlueprintViewport(core.x(), core.y(), core.z());
             selectedComponent = core.id();
+        }
+
+        private EditorHolder(EditorHolder source, BlueprintEditorSession editor) {
+            playerId = source.playerId;
+            adopt(source);
+            this.editor = editor;
+        }
+
+        private void adopt(EditorHolder source) {
+            editor = source.editor;
+            viewport = source.viewport;
+            moduleIndex = source.moduleIndex;
+            mode = source.mode;
+            selectedComponent = source.selectedComponent;
         }
 
         @Override public Inventory getInventory() { return inventory; }

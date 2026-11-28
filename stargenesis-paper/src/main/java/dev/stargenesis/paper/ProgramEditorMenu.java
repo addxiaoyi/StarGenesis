@@ -151,26 +151,31 @@ final class ProgramEditorMenu implements Listener {
             suggestNodeEdit(player, holder, nodeIndex);
             return;
         }
-        ProgramEditorSession committed = holder.session;
-        int originalPage = holder.page;
         try {
-            holder.session = ProgramEditorSession.resume(player.getUniqueId(), committed.encodeCheckpoint(codec), codec);
+            if (handleViewAction(player, holder, slot, nodeIndex)) {
+                inventory.setContents(render(holder));
+                return;
+            }
+            ProgramHolder candidate = new ProgramHolder(holder, ProgramEditorSession.resume(player.getUniqueId(),
+                    holder.session.encodeCheckpoint(codec), codec));
+            TypedProgram preview = null;
             if (slot == SAVE) {
-                String encoded = holder.session.save(codec);
+                String encoded = candidate.session.save(codec);
                 stateStore.set(player, Map.of(savedProgramKey, encoded.getBytes(StandardCharsets.UTF_8),
-                        editorKey, holder.session.encodeCheckpoint(codec)));
-                player.sendMessage(Component.text("行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。"));
-            } else if (slot < NODE_SLOTS) selectNode(player, holder, nodeIndex);
-            else activate(player, holder, slot);
-            if (slot != SAVE) persistEditor(player, holder.session);
-            if (slot != UNDO && holder.session.draft().nodes().size() > committed.draft().nodes().size())
-                holder.page = ProgramEditorPage.pages(holder.session.draft().nodes().size()) - 1;
+                        editorKey, candidate.session.encodeCheckpoint(codec)));
+            } else if (slot == PREVIEW) preview = candidate.session.preview();
+            else if (slot < NODE_SLOTS) editNode(candidate, nodeIndex);
+            else activate(candidate, slot);
+            if (slot != SAVE) persistEditor(player, candidate.session);
+            if (slot != UNDO && candidate.session.draft().nodes().size() > holder.session.draft().nodes().size())
+                candidate.page = ProgramEditorPage.pages(candidate.session.draft().nodes().size()) - 1;
+            // Keep the operation, ordered inputs and removal mode intact if persistence fails.
+            holder.adopt(candidate);
             inventory.setContents(render(holder));
+            if (preview != null) showPreview(player, preview);
+            if (slot == SAVE)
+                player.sendMessage(Component.text("行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。"));
         } catch (IllegalArgumentException | IllegalStateException failure) {
-            holder.session = committed;
-            holder.page = originalPage;
-            holder.firstInput = null;
-            holder.secondInput = null;
             player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图操作未应用：", failure)));
             inventory.setContents(render(holder));
         }
@@ -206,10 +211,8 @@ final class ProgramEditorMenu implements Listener {
         return program;
     }
 
-    private void selectNode(Player player, ProgramHolder holder, int slot) {
-        List<Program.Node> nodes = holder.session.draft().nodes();
-        if (slot >= nodes.size()) return;
-        String id = nodes.get(slot).id();
+    private void editNode(ProgramHolder holder, int index) {
+        String id = holder.session.draft().nodes().get(index).id();
         if (holder.selectedForRemoval) {
             holder.session.remove(id);
             holder.selectedForRemoval = false;
@@ -222,23 +225,9 @@ final class ProgramEditorMenu implements Listener {
             holder.session.append(operation, List.of());
             return;
         }
-        Program.Node node = nodes.get(slot);
-        if (node.outputType() != inputType(operation)) {
-            player.sendMessage(Component.text("所选节点输出类型与当前操作输入不匹配。"));
-            return;
-        }
-        if (holder.session.inputCount(operation) == 1) {
-            holder.session.append(operation, List.of(id));
-            holder.firstInput = null;
-            holder.secondInput = null;
-        } else if (holder.firstInput == null) holder.firstInput = id;
-        else if (holder.firstInput.equals(id)) holder.firstInput = null;
-        else if (holder.secondInput == null) holder.secondInput = id;
-        else if (holder.firstInput.equals(holder.secondInput)) holder.secondInput = id;
-        else {
-            holder.firstInput = holder.secondInput;
-            holder.secondInput = id;
-        }
+        holder.session.append(operation, List.of(id));
+        holder.firstInput = null;
+        holder.secondInput = null;
     }
 
     private void suggestNodeEdit(Player player, ProgramHolder holder, int slot) {
@@ -264,45 +253,80 @@ final class ProgramEditorMenu implements Listener {
             player.sendMessage(Component.text("此节点没有可调整的参数或输入。"));
     }
 
-    private void activate(Player player, ProgramHolder holder, int slot) {
+    private boolean handleViewAction(Player player, ProgramHolder holder, int slot, int nodeIndex) {
+        Program.Operation operation = holder.session.operations().get(holder.operationIndex);
+        int inputCount = holder.session.inputCount(operation);
+        if (slot < NODE_SLOTS) {
+            if (holder.selectedForRemoval || inputCount == 0) return false;
+            Program.Node node = holder.session.draft().nodes().get(nodeIndex);
+            if (node.outputType() != inputType(operation)) {
+                player.sendMessage(Component.text("所选节点输出类型与当前操作输入不匹配。"));
+                return true;
+            }
+            if (inputCount == 1) return false;
+            String id = node.id();
+            if (holder.firstInput == null) holder.firstInput = id;
+            else if (holder.firstInput.equals(id)) holder.firstInput = null;
+            else if (holder.secondInput == null) holder.secondInput = id;
+            else if (holder.firstInput.equals(holder.secondInput)) holder.secondInput = id;
+            else {
+                holder.firstInput = holder.secondInput;
+                holder.secondInput = id;
+            }
+            return true;
+        }
         if (slot == OPERATION) {
             holder.operationIndex = (holder.operationIndex + 1) % holder.session.operations().size();
             holder.firstInput = null;
             holder.secondInput = null;
         } else if (slot == FIRST_INPUT) {
-            Program.Operation operation = holder.session.operations().get(holder.operationIndex);
-            if (holder.session.inputCount(operation) == 0) {
-                holder.session.append(operation, List.of());
-            } else if (holder.firstInput == null) player.sendMessage(Component.text("先点击一个匹配类型的节点。"));
+            if (inputCount == 0) return false;
+            if (holder.firstInput == null) player.sendMessage(Component.text("先点击一个匹配类型的节点。"));
             else player.sendMessage(Component.text("首输入：" + holder.firstInput));
         } else if (slot == SECOND_INPUT) {
             if (holder.secondInput == null) player.sendMessage(Component.text("先点击第二个匹配类型的节点。"));
             else {
-                Program.Operation operation = holder.session.operations().get(holder.operationIndex);
-                if (holder.session.inputCount(operation) != 2) player.sendMessage(Component.text("当前操作不需要第二个输入节点。"));
-                else if (holder.firstInput == null || holder.secondInput == null)
+                if (inputCount != 2) player.sendMessage(Component.text("当前操作不需要第二个输入节点。"));
+                else if (holder.firstInput == null)
                     player.sendMessage(Component.text("请先在图中选择两个输入节点。"));
-                else holder.session.append(operation, List.of(holder.firstInput, holder.secondInput));
+                else return false;
                 holder.firstInput = null;
                 holder.secondInput = null;
             }
-        } else if (slot == PARAMETER) {
-            holder.session.cycleParameters();
         } else if (slot == REMOVE) {
             holder.selectedForRemoval = !holder.selectedForRemoval;
             holder.firstInput = null;
             holder.secondInput = null;
-        } else if (slot == UNDO) {
-            if (!holder.session.undo()) player.sendMessage(Component.text("没有可撤销的编辑。"));
+        } else if (slot == UNDO && !holder.session.canUndo()) {
+            player.sendMessage(Component.text("没有可撤销的编辑。"));
             holder.firstInput = null;
             holder.secondInput = null;
-        } else if (slot == PREVIEW) {
-            TypedProgram compiled = holder.session.preview();
-            player.sendMessage(Component.text("编译成功 | typed IR 指令 " + compiled.instructions().size()
-                    + " | 每步上限 " + compiled.maxInstructionsPerStep()));
-            compiled.instructions().stream().limit(8).forEach(instruction -> player.sendMessage(Component.text(
-                    instruction.id() + " " + instruction.operation() + " " + instruction.inputType() + " → " + instruction.outputType())));
+        } else return false;
+        return true;
+    }
+
+    private void activate(ProgramHolder holder, int slot) {
+        Program.Operation operation = holder.session.operations().get(holder.operationIndex);
+        if (slot == FIRST_INPUT) {
+            holder.session.append(operation, List.of());
+        } else if (slot == SECOND_INPUT) {
+            holder.session.append(operation, List.of(holder.firstInput, holder.secondInput));
+            holder.firstInput = null;
+            holder.secondInput = null;
+        } else if (slot == PARAMETER) {
+            holder.session.cycleParameters();
+        } else if (slot == UNDO) {
+            holder.session.undo();
+            holder.firstInput = null;
+            holder.secondInput = null;
         }
+    }
+
+    private void showPreview(Player player, TypedProgram compiled) {
+        player.sendMessage(Component.text("编译成功 | typed IR 指令 " + compiled.instructions().size()
+                + " | 每步上限 " + compiled.maxInstructionsPerStep()));
+        compiled.instructions().stream().limit(8).forEach(instruction -> player.sendMessage(Component.text(
+                instruction.id() + " " + instruction.operation() + " " + instruction.inputType() + " → " + instruction.outputType())));
     }
 
     private static Program.ValueType inputType(Program.Operation operation) {
@@ -400,6 +424,21 @@ final class ProgramEditorMenu implements Listener {
         private ProgramHolder(UUID playerId, ProgramEditorSession session) {
             this.playerId = playerId;
             this.session = session;
+        }
+
+        private ProgramHolder(ProgramHolder source, ProgramEditorSession session) {
+            playerId = source.playerId;
+            adopt(source);
+            this.session = session;
+        }
+
+        private void adopt(ProgramHolder source) {
+            session = source.session;
+            operationIndex = source.operationIndex;
+            page = source.page;
+            firstInput = source.firstInput;
+            secondInput = source.secondInput;
+            selectedForRemoval = source.selectedForRemoval;
         }
 
         @Override public Inventory getInventory() { return inventory; }

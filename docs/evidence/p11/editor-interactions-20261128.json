@@ -1,0 +1,189 @@
+{
+  "phase": "P2/P3 editor interactions and commit boundaries",
+  "date": "2026-11-28",
+  "base_commit": "945afa8",
+  "source_files": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/BlueprintEditorMenu.java",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/ProgramEditorMenu.java"
+  ],
+  "changes": [
+    "Handle layer, module, tool and operation changes, component and binary-input selection, removal-mode toggles, hints and empty undo without reconstructing or persisting the editor session.",
+    "Apply mutations to a private holder with a cloned session; publish session and transient view state together only after persistence succeeds. Failed mutations keep the original selection, viewport, ordered inputs, page and removal mode.",
+    "Send blueprint preview and program compilation messages only after preview checkpoints are durable. Parameter templates remain persistent; matching unary and zero-input node clicks still append nodes."
+  ],
+  "preserved_contracts": [
+    "Checkpoint wire formats, saved document hashes, permission checks, input order, history budgets, and preview-before-save requirements.",
+    "Player commands and menus create all input state; no prepared player-state fixtures. Real settlement remains disabled."
+  ],
+  "artifacts": {
+    "java21": "b4787ae388b63f1dd06d0aad6786c85f5715415ff34ae9ebf6575b4f1573ba10",
+    "java25": "9f4bdf7a18027e13b516aca0c479003ee04f4f8c387316831b98ca3e064c4357"
+  },
+  "baseline_artifacts": {
+    "java21": "7961f09b7249ed7ac344c321eb8ee031e4ce1ae5132a305e47355a25bf81d369",
+    "java25": "a81e296c8ce25f85ee1c9f9494eb2611ee1925a2d767fbec549d583019ca5e7f"
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/BlueprintEditorMenu$EditMode.class",
+        "dev/stargenesis/paper/BlueprintEditorMenu$EditorHolder.class",
+        "dev/stargenesis/paper/BlueprintEditorMenu$NavigationHolder.class",
+        "dev/stargenesis/paper/BlueprintEditorMenu.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$1.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$ProgramHolder.class",
+        "dev/stargenesis/paper/ProgramEditorMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/BlueprintEditorMenu$EditMode.class": true,
+        "dev/stargenesis/paper/BlueprintEditorMenu$EditorHolder.class": false,
+        "dev/stargenesis/paper/BlueprintEditorMenu$NavigationHolder.class": true,
+        "dev/stargenesis/paper/ProgramEditorMenu$1.class": true,
+        "dev/stargenesis/paper/ProgramEditorMenu$ProgramHolder.class": false
+      }
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/BlueprintEditorMenu$EditMode.class",
+        "dev/stargenesis/paper/BlueprintEditorMenu$EditorHolder.class",
+        "dev/stargenesis/paper/BlueprintEditorMenu$NavigationHolder.class",
+        "dev/stargenesis/paper/BlueprintEditorMenu.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$1.class",
+        "dev/stargenesis/paper/ProgramEditorMenu$ProgramHolder.class",
+        "dev/stargenesis/paper/ProgramEditorMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/BlueprintEditorMenu$EditMode.class": true,
+        "dev/stargenesis/paper/BlueprintEditorMenu$EditorHolder.class": false,
+        "dev/stargenesis/paper/BlueprintEditorMenu$NavigationHolder.class": true,
+        "dev/stargenesis/paper/ProgramEditorMenu$1.class": true,
+        "dev/stargenesis/paper/ProgramEditorMenu$ProgramHolder.class": false
+      }
+    }
+  },
+  "baseline_observation": {
+    "platform": "Java 21 Paper",
+    "scenarios": [
+      {
+        "scenario": "blueprint",
+        "result": "baseline-blueprint-result.json",
+        "requirement_failed": "blueprint_failed_placement_preserves_selection_and_center",
+        "unchanged_content_replacements": 4
+      },
+      {
+        "scenario": "program",
+        "result": "baseline-program-result.json",
+        "requirement_failed": "program_failed_append_keeps_ordered_inputs",
+        "unchanged_content_replacements": 16
+      }
+    ],
+    "fault": "Denied placement changes the selected component and blueprint center; denied append clears both ordered program inputs. The on-disk records remain unchanged in both faults.",
+    "exit": "Each owned baseline server exited normally after its expected failing assertion.",
+    "script_history": "The exact script used by both baseline scenarios is retained as baseline-script.mjs. Before current runtime runs, info() was corrected to read undoCount before parameterChoice in program checkpoints. Both baseline failures occur in deniedClick before info is called, so the original regression observations are unaffected. The final script additionally covers blueprint move/connect/disconnect/remove/undo write failures and retry."
+  },
+  "validation": {
+    "junit_each_jdk": {
+      "tests": 1252,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 124
+    },
+    "new_java_tests": 0,
+    "python_tests": 32,
+    "module_boundaries": "passed",
+    "script_syntax": "passed",
+    "runtime_each_server": {
+      "java": 21,
+      "platforms": [
+        "Paper",
+        "Folia"
+      ],
+      "checks": 40,
+      "clients": 2,
+      "operators": 0,
+      "unchanged_view_actions": 73,
+      "denied_mutations": 14,
+      "owned_sigkill": 1,
+      "normal_exit": 1,
+      "coverage": [
+        "Read-only blueprint tools/layers/module/selection/hints and program operations/binary-input selection/removal/hints/pages remain available without storage writes.",
+        "Blueprint placement, rotation, move, connect, disconnect, removal, undo, preview and save preserve the full view and record under denied writes; retries succeed once.",
+        "Program ordered append, removal, parameter template, preview and save preserve the full view and record under denied writes. Unary and zero-input operations still append and can be undone.",
+        "Two players stay isolated. Owned-process crash restores both durable previews; each can be saved without re-preview. Restored program debugging computes ordered subtraction 19 - 6 = 13."
+      ]
+    },
+    "independent_audit": {
+      "passed": true,
+      "payload_files": 157,
+      "junit_per_jdk": 1252,
+      "python_tests": 32,
+      "runtime_checks_per_server": 40,
+      "unchanged_view_actions_per_server": 73,
+      "failed_mutations_per_server": 14,
+      "baseline_unnecessary_replacements": 20,
+      "player_records": 70,
+      "editor_checkpoints": {
+        "blueprint": 36,
+        "program": 34
+      },
+      "verified_design_instances": 276,
+      "corresponding_current_player_records": 27
+    },
+    "current_runtime_attempts": {
+      "paper": 1,
+      "folia": 1
+    }
+  },
+  "performance_evidence": {
+    "kind": "Observed file replacements; no timing or allocation benchmark in this batch.",
+    "baseline_writable_view_actions": {
+      "actions": 20,
+      "content_changes": 0,
+      "file_replacements": 20
+    },
+    "current_each_server": {
+      "actions": 73,
+      "content_changes": 0,
+      "inode_changes": 0,
+      "mtime_changes": 0,
+      "ctime_changes": 0
+    },
+    "limit": "Shared-host functional observations. This establishes removal of observed unnecessary writes, not whole-server latency or dedicated-hardware performance acceptance."
+  },
+  "processes": {
+    "observed_utc": "2026-11-28T13:05:06.046288+00:00",
+    "pids": [
+      455886,
+      455894,
+      456304,
+      456316,
+      467207,
+      468473,
+      469405,
+      469406,
+      472499,
+      475005,
+      475014,
+      475037,
+      478650,
+      480301,
+      480309,
+      483239
+    ],
+    "live_recorded_pids": [],
+    "all_exited": true
+  },
+  "limitations": [
+    "Automated non-operator offline clients are not real-player acceptance; SIGKILL is not physical power-loss acceptance.",
+    "No new Node signing/mTLS, cross-server, etcd, full transport-matrix or long-duration run. Prior benchmark conclusions are not transferred to these artifact hashes.",
+    "External acceptance resources remain unavailable. No published StarCore atomic transfer API was supplied; real settlement stays disabled. No push, tag, deployment, publication, or completion of all phases."
+  ],
+  "archive": "editor-interactions-20261128/inventory.json",
+  "audit": "editor-interactions-20261128-audit.json",
+  "audit_command": "python3 -B docs/evidence/p11/editor-interactions-20261128/audit_evidence.py docs/evidence/p11/editor-interactions-20261128"
+}

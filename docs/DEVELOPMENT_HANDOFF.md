@@ -2,7 +2,19 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的装配导航批次
+## 当前已完成的编辑交互批次
+
+工作目录 `.work/editor-interactions-20261128`，基线 `945afa8`。生产源码只改 `BlueprintEditorMenu` 和 `ProgramEditorMenu`：视图选择/提示直接处理；真正变更先在候选 holder 中操作并保存，再公开编辑器与瞬时界面状态。拒写保留蓝图选择和中心、程序输入顺序/删除模式/页码；预览成功提示在持久化之后发送。模板选择仍是持久状态，一元/零输入添加逻辑仍有效。
+
+旧 Java 21 Paper 的蓝图和程序独立场景分别复现拒写后丢失选择/中心与有序输入；此前 4+16 次视图操作均替换内容相同的文件。两次失败流程的服务均正常退出。原脚本保留为 `baseline-script.mjs`；正式复验前纠正 `info()` 对程序检查点中撤销数/参数模板字段的顺序，旧失败先发生于 `deniedClick`，不涉及此解析器。最终脚本另补充蓝图移动、连线、断开、删除及撤销的拒写重试。
+
+Java 21/25 全仓各 1,252、Python 32、模块边界与脚本语法通过。新增 `editor_interactions_smoke.mjs` 在 Java 21 Paper/Folia 各 40 项通过，每端两名非 OP 离线客户端，73 次视图操作字节/inode/mtime/ctime 全同，14 次拒写保留完整视图与原存档，重试只提交一次；参数模板继续持久保存。一次自有 JVM SIGKILL 后，两种预览均可直接保存，程序有序减法仍得到 13；随后正常退出。新构件两端均首次运行通过，没有第二轮实服重跑。
+
+独立 Python 复核 70 份玩家记录、36 份蓝图及 34 份程序检查点，276 个设计文档内容哈希，以及形态预览、程序预览、历史长度和有序依赖。Paper/Folia 对应 27 份存档相同，四份初态与旧构件相同；另外保留最终两名玩家的设计存档并核对隔离。JAR 差异限两个菜单与五个嵌套类，两个 holder 有逻辑改动，其余三个的指令/常量反汇编一致。
+
+最终构件为 `.work/editor-interactions-20261128/java21|java25/plugin.jar`，Java 21 SHA-256 `b4787ae388b63f1dd06d0aad6786c85f5715415ff34ae9ebf6575b4f1573ba10`，Java 25 `9f4bdf7a18027e13b516aca0c479003ee04f4f8c387316831b98ca3e064c4357`。157 份载荷证据已在 cwd `/` 通过便携审计，16 个记录进程退出，所有构建/实服结束，不重启。复核命令：`python3 -B docs/evidence/p11/editor-interactions-20261128/audit_evidence.py docs/evidence/p11/editor-interactions-20261128`；摘要见[编辑交互证据](evidence/p11/editor-interactions-20261128.json)。本轮性能结论只涉及文件替换消除，没有菜单耗时/分配测量、Node 签名套件、跨服/集群或长测，不转授历史结论。真实结算关闭，用户无外部验收资源，总目标继续开放。
+
+## 已完成的前一装配导航批次
 
 工作目录 `.work/assembly-navigation-20261128`，基线 `19b92e4`。生产源码仅 `BlueprintAssemblyMenu`：翻层、空按钮、说明、错误坐标、完成后点击和关闭直接处理视图或提示，省去会话重建、编码及进度写入；到达层边界时不重绘。放置和明确重启使用候选会话，持久化成功后才更新 holder 和下一组件视图，拒写保持当前视图与进度。
 
@@ -304,7 +316,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/assembly-navigation-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/editor-interactions-20261128/java21|java25/plugin.jar`，SHA 见阶段状态；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 
