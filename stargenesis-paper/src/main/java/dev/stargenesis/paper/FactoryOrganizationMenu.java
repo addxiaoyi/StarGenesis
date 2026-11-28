@@ -45,18 +45,17 @@ final class FactoryOrganizationMenu implements Listener {
     }
 
     private void refresh(Player player, OrganizationHolder expected) {
+        Inventory origin = expected == null ? player.getOpenInventory().getTopInventory() : expected.getInventory();
         service.inspectOrganization(player.getUniqueId(), view -> onPlayer(player, () -> {
-            if (expected != null && !isOpen(player, expected)) return;
+            if (!isOpen(player, origin)) return;
             if (!player.hasPermission("stargenesis.factory")) {
                 player.closeInventory();
                 return;
             }
             open(player, view, 0);
         }), message -> onPlayer(player, () -> {
-            if (expected != null) {
-                if (!isOpen(player, expected)) return;
-                expected.busy = false;
-            }
+            if (!isOpen(player, origin)) return;
+            if (expected != null) expected.busy = false;
             player.sendMessage(Component.text(message));
         }));
     }
@@ -136,12 +135,12 @@ final class FactoryOrganizationMenu implements Listener {
         service.execute(player.getUniqueId(), new String[] {"org", operation, member.toString()}, message ->
                 onPlayer(player, () -> {
                     player.sendMessage(Component.text(message));
-                    if (isOpen(player, holder)) refresh(player, holder);
+                    if (isOpen(player, holder.getInventory())) refresh(player, holder);
                 }));
     }
 
-    private static boolean isOpen(Player player, OrganizationHolder holder) {
-        return player.getOpenInventory().getTopInventory().getHolder() == holder;
+    private static boolean isOpen(Player player, Inventory inventory) {
+        return player.getOpenInventory().getTopInventory() == inventory;
     }
 
     private void open(Player player, FactoryService.OrganizationView view, int page) {

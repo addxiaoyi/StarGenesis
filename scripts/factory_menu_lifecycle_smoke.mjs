@@ -14,7 +14,8 @@ import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_hel
 const { values: args } = parseArgs({ options: {
   kind: { type: 'string' }, java: { type: 'string' }, 'server-jar': { type: 'string' },
   'plugin-jar': { type: 'string' }, 'runtime-directory': { type: 'string' }, directory: { type: 'string' },
-  result: { type: 'string' }, eula: { type: 'string' }, 'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
+  result: { type: 'string' }, eula: { type: 'string' }, 'initial-open': { type: 'boolean' },
+  'client-module-directory': { type: 'string', default: '.work/arena-e2e' }
 } })
 for (const key of ['kind', 'java', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'eula']) assert.ok(args[key], `Missing --${key}`)
 assert.ok(['paper', 'folia'].includes(args.kind))
@@ -23,6 +24,7 @@ assert.match(readFileSync(resolve(args.eula), 'utf8'), /^eula=true\s*$/m)
 const directory = resolve(args.directory), runtime = resolve(args['runtime-directory'])
 assert.ok(!existsSync(directory) || readdirSync(directory).length === 0, 'Use an empty test directory')
 const java = resolve(args.java), pluginJar = resolve(args['plugin-jar']), serverJar = resolve(args['server-jar'])
+assert.ok(!existsSync(resolve(args.result)), 'Do not overwrite a previous result')
 const resultPath = resolve(args.result), data = join(directory, 'plugins', 'StarGenesis')
 const serverLog = join(directory, 'server.log'), commandLog = join(directory, 'commands.log')
 const require = createRequire(join(resolve(args['client-module-directory']), 'package.json'))
@@ -31,7 +33,8 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const names = ['SgFactoryOwner', 'SgFactoryPeer'], owners = names.map(offlinePlayerUuid)
 const rosterPath = join(data, 'factory-organization-v1.checkpoint')
 const result = { phase: 'P6 factory organization menu lifecycle', kind: args.kind, lifecycle: 'running', passed: false,
-  started_at: new Date().toISOString(), checks: {}, lifecycles: [], owners, checkpoints: {}, views: {}, observations: [], diagnostics: [], cursor_updates: 0,
+  started_at: new Date().toISOString(), initial_open_checks: Boolean(args['initial-open']),
+  checks: {}, lifecycles: [], owners, checkpoints: {}, views: {}, observations: [], diagnostics: [], cursor_updates: 0,
   script_sha256: sha(readFileSync(fileURLToPath(import.meta.url))), plugin_sha256: sha(readFileSync(pluginJar)),
   server_sha256: sha(readFileSync(serverJar)), scope: 'Two non-operator offline clients on a shared Linux host. Console-only trusted fixture wraps the production factory scheduler and holds selected bounded tasks; releases still use the original global scheduler, real admission and the real 30-second expiry. Permission attachments are diagnostic. Roster mutations use normal commands and menu clicks. No human, physical power-loss, timing or external settlement acceptance.' }
 const sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms))
@@ -153,6 +156,11 @@ function memberSlot(bot, member) {
   throw new Error(`No member slot for ${member}`)
 }
 async function roster(bot) { await open(bot, 'factory org menu', '工厂组织') }
+async function delayedOpen(bot, label) {
+  await arm(label, 0); await sleep(1100)
+  appendFileSync(commandLog, `${bot.username} > /genesis factory org menu (delayed)\n`)
+  bot.chat('/genesis factory org menu'); await held(label)
+}
 async function addWithHeldRefresh(bot, label) {
   await roster(bot); assert.ok(textAt(bot, 28).includes(names[1]))
   await arm(label); await click(bot, 28, '加入组织'); await held(label)
@@ -203,6 +211,43 @@ try {
   const selfDenied = await clickObserved(owner, memberSlot(owner, owners[0]))
   check('owner_cannot_remove_self', same(initial, observation()) && selfDenied.some(m => m.includes('所有者不能')))
 
+  if (args['initial-open']) {
+    await delayedOpen(owner, 'initial-switch')
+    await open(owner, 'ecosystem', '封闭生态实验室'); const switched = owner.currentWindow.id
+    await release('initial-switch'); captureView('initial-switch', owner)
+    check('initial_success_does_not_replace_later_menu', owner.currentWindow?.id === switched)
+
+    await open(owner, 'ecosystem', '封闭生态实验室')
+    await delayedOpen(owner, 'initial-close')
+    owner.closeWindow(owner.currentWindow); await sleep(150)
+    const closedWindows = owner.windows
+    await release('initial-close'); captureView('initial-close', owner)
+    check('initial_success_does_not_reopen_closed_view', !owner.currentWindow && owner.windows === closedWindows)
+
+    await delayedOpen(owner, 'initial-reopen')
+    await roster(owner); const reopened = await status(owner, 'initial-new-roster')
+    await release('initial-reopen'); const afterReopen = await status(owner, 'initial-after-old-success')
+    check('initial_success_preserves_new_roster_holder', same(reopened, afterReopen))
+
+    await delayedOpen(owner, 'initial-permission-switch')
+    await open(owner, 'ecosystem', '封闭生态实验室'); const otherWindow = owner.currentWindow.id
+    await permission(owner, false); await release('initial-permission-switch'); captureView('initial-permission-switch', owner)
+    check('initial_stale_permission_check_preserves_other_menu', owner.currentWindow?.id === otherWindow)
+    await permission(owner, true)
+
+    await open(owner, 'ecosystem', '封闭生态实验室')
+    await delayedOpen(owner, 'initial-current-permission')
+    await permission(owner, false); await release('initial-current-permission')
+    check('initial_current_permission_loss_closes_original_view', !owner.currentWindow)
+    await permission(owner, true)
+
+    await delayedOpen(owner, 'initial-current-success'); await release('initial-current-success')
+    check('initial_current_success_opens_from_player_inventory', Boolean(owner.currentWindow)
+      && JSON.stringify(owner.currentWindow.title).includes('工厂组织') && textAt(owner, 4).includes('1/4'))
+    check('initial_open_scenarios_preserve_committed_roster', same(initial, observation()))
+    capture('after-initial-open')
+  }
+
   // A successful mutation is committed even when its later view refresh is abandoned.
   await addWithHeldRefresh(owner, 'after-close'); capture('close-committed')
   owner.closeWindow(owner.currentWindow); await sleep(150)
@@ -247,11 +292,19 @@ try {
 
   // An expired result from the old holder must not release a newer in-flight mutation.
   await addWithHeldRefresh(owner, 'expired-old')
+  if (args['initial-open']) await delayedOpen(owner, 'initial-expired-old')
   const expiryStart = Date.now(); await until(() => Date.now() - expiryStart >= 31000, 'real old request expiry', 35000)
   await roster(owner); await arm('new-mutation', 0)
   await clickObserved(owner, memberSlot(owner, owners[1])); await held('new-mutation')
-  const newBusy = await status(owner, 'new-busy'), oldMessages = owner.messages.length
+  const newBusy = await status(owner, 'new-busy')
   assert.ok(newBusy.busy)
+  if (args['initial-open']) {
+    const messages = owner.messages.length
+    await release('initial-expired-old'); const current = await status(owner, 'after-initial-old-rejection')
+    check('initial_stale_rejection_does_not_unlock_new_holder', same(newBusy, current) && current.busy)
+    check('initial_stale_rejection_does_not_send_obsolete_retry', !owner.messages.slice(messages).some(m => m.includes('已过期')))
+  }
+  const oldMessages = owner.messages.length
   await release('expired-old'); const stillBusy = await status(owner, 'after-old-rejection')
   check('stale_rejection_does_not_unlock_new_holder', same(newBusy, stillBusy) && stillBusy.busy)
   check('stale_rejection_does_not_send_obsolete_retry', !owner.messages.slice(oldMessages).some(m => m.includes('已过期')))
@@ -262,8 +315,16 @@ try {
 
   // The same rejection still releases its own holder and permits a direct retry.
   await addWithHeldRefresh(owner, 'expired-current')
+  if (args['initial-open']) await delayedOpen(owner, 'initial-expired-current')
   const currentExpiry = Date.now(); await until(() => Date.now() - currentExpiry >= 31000, 'real current request expiry', 35000)
-  const sameBusy = await status(owner, 'same-busy'), sameMessages = owner.messages.length
+  const sameBusy = await status(owner, 'same-busy')
+  if (args['initial-open']) {
+    const messages = owner.messages.length
+    await release('initial-expired-current'); const current = await status(owner, 'after-initial-current-rejection')
+    check('initial_current_rejection_preserves_pending_mutation_holder', same(sameBusy, current) && current.busy)
+    check('initial_current_rejection_reports_retry', owner.messages.slice(messages).some(m => m.includes('已过期')))
+  }
+  const sameMessages = owner.messages.length
   await release('expired-current'); const sameReleased = await status(owner, 'same-released')
   check('current_rejection_unlocks_own_holder', sameBusy.holder === sameReleased.holder && !sameReleased.busy)
   check('current_rejection_reports_retry', owner.messages.slice(sameMessages).some(m => m.includes('已过期')))
@@ -301,7 +362,8 @@ try {
   check('frozen_menu_prevents_further_edits', same(frozenBefore, observation()) && frozenMessages.some(m => m.includes('名册已冻结')))
 
   const drained = await diagnostic('drained', 'SGFACTORYMENU DRAINED')
-  check('all_held_production_tasks_released', /captured=9 released=9/.test(drained))
+  const expectedHeld = args['initial-open'] ? 17 : 9
+  check('all_held_production_tasks_released', drained.includes(`captured=${expectedHeld} released=${expectedHeld}`))
   check('no_event_or_fixture_errors', !/Could not pass event|SGFACTORYMENU ERROR/.test(output))
   check('clients_remain_non_operators', readFileSync(join(directory, 'ops.json'), 'utf8').trim() === '[]')
   check('real_settlement_disabled', /allow-real-settlement: false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))

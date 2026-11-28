@@ -1,0 +1,111 @@
+{
+  "phase": "P6 factory initial menu open callback ownership",
+  "date": "2026-11-28",
+  "base_commit": "325709605f0bf757d176cc247db996397fbf21af",
+  "source_files": [
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryOrganizationMenu.java"
+  ],
+  "changes": [
+    "Capture the originating Inventory for every organization inspection, including the first command-triggered open.",
+    "Apply success, permission-driven close and rejection feedback only if the same Inventory remains open on the player scheduler.",
+    "Post-mutation holder ownership and busy release remain intact; a separate initial-open rejection never releases another operation."
+  ],
+  "preserved_contracts": [
+    "Normal first open from the player inventory, current-view permission checks and current-request rejection feedback.",
+    "Owner-only edits, owner protection, four-member limit, frozen factory roster, durable save before publishing state, shared admission and real 30-second expiry.",
+    "Closing a view does not cancel submitted member operations. Real settlement remains disabled."
+  ],
+  "artifacts": {
+    "java21": "122555eeee773a36881f2422f249f0614275ecd6f50867892669b6c54c43051f",
+    "java25": "baf9825a01f613b22c7a866c5727b6a0d116af139d7c320202736f44dd443cd8"
+  },
+  "baseline_artifacts": {
+    "java21": "b67194a56e22e2a2088282878a11f2d229928d8fbf16a406f540489759dba1f9",
+    "java25": "abbd8e61f6d6fc3ea68a9e5e2c485de6f64368801e4d44e4b93fbc741ac826a6"
+  },
+  "jar_diff": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/FactoryOrganizationMenu$OrganizationHolder.class",
+        "dev/stargenesis/paper/FactoryOrganizationMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/FactoryOrganizationMenu$OrganizationHolder.class": true
+      }
+    },
+    "java25": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/paper/FactoryOrganizationMenu$OrganizationHolder.class",
+        "dev/stargenesis/paper/FactoryOrganizationMenu.class"
+      ],
+      "nested_instructions_identical": {
+        "dev/stargenesis/paper/FactoryOrganizationMenu$OrganizationHolder.class": true
+      }
+    }
+  },
+  "baseline_observation": {
+    "platform": "Java 21 Paper",
+    "checks": 37,
+    "corrected_failed_checks": [
+      "initial_stale_permission_check_preserves_other_menu",
+      "initial_stale_rejection_does_not_send_obsolete_retry",
+      "initial_success_does_not_reopen_closed_view",
+      "initial_success_does_not_replace_later_menu",
+      "initial_success_preserves_new_roster_holder"
+    ],
+    "initial_harness_failure": "The first run reported one extra failure because an inherited post-mutation message window included the earlier initial-open rejection. The exact original baseline-script.mjs and complete run remain archived. The final script only moves the two observation starts after the initial-open rejection. Portable audit verifies that exact diff and the individual reply intervals.",
+    "corrected_reproduction": "Fresh directory, unchanged baseline JAR, final script. Five initial-open failures remain; the inherited post-mutation checks pass.",
+    "lifecycle": "Both baseline runs completed 37 checks and exited normally after aggregate assertion failure."
+  },
+  "validation": {
+    "junit_each_jdk": {
+      "tests": 1252,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 124
+    },
+    "new_java_tests": 0,
+    "python_tests": 32,
+    "module_boundaries": "passed",
+    "script_syntax": "passed",
+    "runtime_each_server": {
+      "java": 21,
+      "platforms": [
+        "Paper",
+        "Folia"
+      ],
+      "checks": 37,
+      "clients": 2,
+      "operators": 0,
+      "held_tasks": 17,
+      "expired_tasks": 4,
+      "normal_exits": 1,
+      "scope": "Existing console-only diagnostic fixture wraps the production factory scheduler; at most four tasks are held. Releases retain the original global scheduler and real admission/expiry. Two offline clients perform menu/command work; two fixed offline UUIDs complete the roster only for freeze checks. Permission changes are diagnostic, write rejection uses POSIX chmod."
+    },
+    "independently_decoded": {
+      "roster_records": 36,
+      "factory_records": 8
+    },
+    "identical_record_quartets": 9,
+    "recorded_processes_exited": 21,
+    "payload_files": 122
+  },
+  "evidence": {
+    "inventory": "factory-menu-open-20261128/inventory.json",
+    "payload": "factory-menu-open-20261128/payload.tar.gz",
+    "audit_script": "factory-menu-open-20261128/audit_evidence.py",
+    "audit_result": "factory-menu-open-20261128-audit.json",
+    "portable_command": "python3 -B docs/evidence/p6/factory-menu-open-20261128/audit_evidence.py docs/evidence/p6/factory-menu-open-20261128",
+    "verified_from_cwd": "/"
+  },
+  "limitations": [
+    "Only functional menu lifecycle and unchanged persistence checks. No latency, allocation or whole-server performance measurements.",
+    "No new signing/mTLS, proxy/cluster, endurance, crash/restart, machine power-loss, human or external acceptance.",
+    "No push, tag, deployment or publication. P9 published atomic API and external acceptance remain unavailable; the full goal remains incomplete."
+  ]
+}
