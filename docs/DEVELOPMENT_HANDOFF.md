@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的协议玩家存储批次
+## 当前已完成的个人生态后台存储批次
+
+工作目录 `.work/ecology-player-worker-20261128`，基线 `8a95292`。新增 `EcologyPlayerStore`，读取、迁移、重置、步进、基因编辑和配方增删统一串行执行；玩家线程只采集限量 PDC、检查权限和操作 Inventory。提取 `PlayerStorageWorker` 供协议与生态分别实例化，保持原准入/期限/关闭逻辑；每个 worker 全局 256 / 每玩家 4 个请求、32 MiB 快照预算，额度覆盖回调。共享执行器改名及配置差异见 `worker-source-diff.txt`，协议线程名未变。
+
+`PlayerStateStore` 新增整记录快照读写，每次生态事务只读一次权威记录。操作核对完整 canonical checkpoint，冲突只刷新；相同字节不重写。当前字段优先，损坏不回退；显式 reset 不越过损坏外层或不确定提交的暂停保护。不可变视图、复制后的配方草稿、原 Inventory 与最新打开标识共同防止迟到覆盖。断线核对具体连接；已开始提交可完成，过期/断线/停服的排队变更不执行，关闭最多五秒等待并汇总结果。
+
+新增九项 `EcologyPlayerStoreTest`，定向 48；Java 21/25 全仓各 **1,385** 项、136 套；Python 32、Node helper 4、边界和语法通过。源码在双构建前冻结于 `source/`，之后未改 Java。旧 Paper 同初版脚本完整 34 项、21 项隔离失败，正常退出。最终慢存储 Paper/Folia 各 62 项；既有生态菜单各 39 项（各含一次自有 SIGKILL 与恢复）；协议后台回归各 40 项，共 **282** 项成功检查，均使用本批 Java 21 构件。
+
+保留的脚本问题：`fixed-paper` 29 项后因空窗口标题 TypeError 退出，源码/夹具/driver 在 `first-worker-script/`。随后将队列场景加强为“延迟真实步进，排队 reset”，令错误执行可通过 tick/配方识别。`fixed-v2-paper` 57 项中只有末次重启步进断言失败：通用 Inventory ACK 到达后过早捕获 tick 4，实际最终文件已到 tick 5，内部状态哈希 `c2ec6b69dc8af4f009bbf7cc3b45fd3e80301515821ebbb56ab238958ce7691a`，文件 SHA-256 `5cfe3a76d7e5b742b9a09ebe4bbfd0c1de9729bf53d556acafd4bd95d54606f7`。`second-worker-script/` 保存原脚本。终版按具体 tick/标题/选择等待，并应用服务器 cursor 更新；两端均通过。三轮生产源码与 JAR 相同，未覆盖失败结果，未重跑旧基线或已经成功的菜单/协议回归。
+
+独立审计核验 144 份生态和 46 份协议记录，重算 134 个当前及 16 个历史检查点，单独核验 16 个故意损坏的内部字段；全部 36 份最终玩家文件均解码并与最后快照绑定，提前捕获的失败场景单独验证实际 tick 5。校验群体、栖息格、物质及能量守恒，不宣称重新演算整个生态。349 份载荷首次在 cwd `/` 通过审计，56 个记录 PID 均退出。复核：`python3 -B docs/evidence/p5/ecology-player-worker-20261128/audit_evidence.py docs/evidence/p5/ecology-player-worker-20261128`；见[证据摘要](evidence/p5/ecology-player-worker-20261128.json)。
+
+终稿 `.work/ecology-player-worker-20261128/java21|java25/plugin.jar`：Java 21 SHA-256 `26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7`，Java 25 `7730e46438afb5526786be8e0711de3ec787c4524dbcde1ee70648baf05f29f6`。target 已放回同一 Java 21 JAR，见 `target-artifact.json`。全部构建和驱动均结束，最后 `fixed-v3-driver` 已收取退出 0，无待观察句柄，**不要重跑已完成驱动**。没有部署、推送或发布。
+
+下一项可检查 `ProgramEditorMenu` 与 `LaboratoryMenu` 的个人存储，再处理蓝图/工坊/装配及 `ArenaRulesetMenu`。这些仍同步调用 `PlayerStateStore.get/set(Player, ...)`，涉及跨菜单状态、设计文档和编译/调试，不能机械替换为后台调用。每个域须明确线程归属、最新状态与持久后发布。用户已确认无外部验收资源，不重复追问；合成延迟不代表专用硬件性能，真实结算关闭，总目标 active。
+
+## 已完成的前一协议玩家存储批次
 
 工作目录 `.work/protocol-player-worker-20261128`，基线 `d06898a`。新增 `ProtocolStorageWorker` 与 `ProtocolPlayerStore`，协议芯片、收件箱及目标跨服提交统一串行后台执行。玩家线程采集限量 PDC、检查权限并更新 Inventory；全局 256 / 每玩家 4 个请求、32 MiB 快照预算，额度持有到回调结束。保留原 30 秒准入和 120 秒包期限，慢读取后重新判定过期；存储故障不发终态 ACK，持久成功后才确认。
 

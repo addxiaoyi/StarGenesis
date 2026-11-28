@@ -4,17 +4,18 @@ import dev.stargenesis.sim.EcologyOrganism;
 import dev.stargenesis.sim.EcologySettings;
 import dev.stargenesis.sim.EcologySnapshot;
 import dev.stargenesis.sim.EcologyStatistics;
-import dev.stargenesis.sim.EcologyStepResult;
 import dev.stargenesis.sim.EcologyWorld;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -23,7 +24,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,36 +35,45 @@ final class EcosystemMenu implements Listener {
     private static final int STEP_SLOT = 49;
     private static final int CLOSE_SLOT = 53;
 
-    private final JavaPlugin plugin;
-    private final PlayerStateStore stateStore;
-    private final NamespacedKey checkpointKey;
-    private final NamespacedKey versionThreeCheckpointKey;
-    private final NamespacedKey versionTwoCheckpointKey;
-    private final NamespacedKey legacyCheckpointKey;
+    private final EcologyPlayerStore store;
     private EcologyRecipeMenu recipeMenu;
 
     EcosystemMenu(JavaPlugin plugin, PlayerStateFileStore files) {
-        this.plugin = plugin;
-        checkpointKey = new NamespacedKey(plugin, "ecosystem-checkpoint-v4");
-        versionThreeCheckpointKey = new NamespacedKey(plugin, "ecosystem-checkpoint-v3");
-        versionTwoCheckpointKey = new NamespacedKey(plugin, "ecosystem-checkpoint-v2");
-        legacyCheckpointKey = new NamespacedKey(plugin, "ecosystem-checkpoint-v1");
-        stateStore = new PlayerStateStore(files, "ecology", checkpointKey, versionThreeCheckpointKey, versionTwoCheckpointKey, legacyCheckpointKey);
+        store = new EcologyPlayerStore(plugin, files);
     }
 
-    void open(Player player, boolean reset) {
+    @EventHandler public void onJoin(PlayerJoinEvent event) { store.connected(event.getPlayer()); }
+    @EventHandler public void onQuit(PlayerQuitEvent event) { store.disconnected(event.getPlayer()); }
+    @EventHandler public void onClose(InventoryCloseEvent event) {
+        if (event.getPlayer() instanceof Player player) store.cancelView(player);
+    }
+
+    void open(Player player, boolean reset) { open(player, reset, () -> { }); }
+
+    void open(Player player, boolean reset, Runnable settled) {
         if (!player.hasPermission("stargenesis.ecosystem")) {
+            settled.run();
             player.sendMessage(Component.text("你没有使用生态实验室的权限。"));
             return;
         }
-        EcologySession session = load(player, reset);
-        if (session == null) return;
-        EcosystemHolder holder = new EcosystemHolder(player.getUniqueId(), session);
-        Inventory inventory = Bukkit.createInventory(holder, INVENTORY_SIZE, Component.text("封闭生态实验室"));
-        holder.inventory = inventory;
-        inventory.setContents(render(holder));
-        player.openInventory(inventory);
+        var request = store.beginView(player);
+        store.load(player, reset, (state, failure) -> {
+            settled.run();
+            if (!store.takeView(player, request) || !player.hasPermission("stargenesis.ecosystem")) return;
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法打开生态实验室：", failure)));
+                return;
+            }
+            EcosystemHolder holder = new EcosystemHolder(player.getUniqueId(), state);
+            Inventory inventory = Bukkit.createInventory(holder, INVENTORY_SIZE, Component.text("封闭生态实验室"));
+            holder.inventory = inventory;
+            inventory.setContents(render(holder));
+            player.openInventory(inventory);
+        });
     }
+
+    EcologyPlayerStore store() { return store; }
+    boolean close() { return store.close(); }
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
@@ -82,12 +91,13 @@ final class EcosystemMenu implements Listener {
             player.closeInventory();
             return;
         }
+        if (holder.busy) return;
         if (slot == 50 && recipeMenu != null) {
-            recipeMenu.open(player, holder.session);
+            recipeMenu.open(player, holder.state);
             return;
         }
         if (slot >= FIRST_ORGANISM_SLOT && slot < FIRST_GENE_SLOT) {
-            List<EcologyOrganism> organisms = holder.session.snapshot(holder.playerId).organisms();
+            List<EcologyOrganism> organisms = holder.state.snapshot().organisms();
             int organismIndex = slot - FIRST_ORGANISM_SLOT;
             holder.selectedOrganismId = organismIndex < organisms.size() ? organisms.get(organismIndex).id() : null;
             inventory.setContents(render(holder));
@@ -99,40 +109,31 @@ final class EcosystemMenu implements Listener {
                 return;
             }
             if (event.getClick() != ClickType.LEFT && event.getClick() != ClickType.RIGHT) return;
-            EcologySession committed = holder.session;
-            try {
-                byte[] before = committed.encodeCheckpoint(holder.playerId);
-                EcologySession candidate = EcologySession.resume(holder.playerId, before);
-                int direction = event.getClick() == ClickType.RIGHT ? -1 : 1;
-                candidate.editGenome(holder.playerId, holder.selectedOrganismId,
-                        slot - FIRST_GENE_SLOT, direction);
-                byte[] updated = candidate.encodeCheckpoint(holder.playerId);
-                if (Arrays.equals(before, updated)) return;
-                stateStore.set(player, checkpointKey, updated);
-                holder.session = candidate;
-                inventory.setContents(render(holder));
-            } catch (IllegalArgumentException | IllegalStateException failure) {
-                holder.session = committed;
-                player.sendMessage(Component.text(PlayerStateStore.failureMessage("基因编辑未应用：", failure)));
-                inventory.setContents(render(holder));
-            }
+            int direction = event.getClick() == ClickType.RIGHT ? -1 : 1;
+            holder.busy = true;
+            store.cancelView(player);
+            store.editGenome(player, holder.state, holder.selectedOrganismId, slot - FIRST_GENE_SLOT, direction,
+                    (change, failure) -> complete(player, holder, inventory, change, failure, "基因编辑未应用："));
             return;
         }
         if (slot != STEP_SLOT) return;
-        EcologySession committed = holder.session;
-        try {
-            holder.session = EcologySession.resume(holder.playerId, committed.encodeCheckpoint(holder.playerId));
-            EcologyStepResult result = holder.session.step(holder.playerId);
-            persist(player, holder);
-            if (result.terminal()) {
-                player.sendMessage(Component.text("生态步 " + result.tick() + " 已结束：" + result.terminalReason()));
-            }
-            inventory.setContents(render(holder));
-        } catch (IllegalArgumentException | IllegalStateException failure) {
-            holder.session = committed;
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("生态步未保存：", failure)));
-            inventory.setContents(render(holder));
+        holder.busy = true;
+        store.cancelView(player);
+        store.step(player, holder.state,
+                (change, failure) -> complete(player, holder, inventory, change, failure, "生态步未保存："));
+    }
+
+    private void complete(Player player, EcosystemHolder holder, Inventory inventory,
+                          EcologyPlayerStore.Change change, RuntimeException failure, String prefix) {
+        holder.busy = false;
+        if (player.getOpenInventory().getTopInventory() != inventory) return;
+        if (!player.hasPermission("stargenesis.ecosystem")) { player.closeInventory(); return; }
+        if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage(prefix, failure)));
+        else {
+            holder.state = change.state();
+            if (change.message() != null) player.sendMessage(Component.text(change.message()));
         }
+        inventory.setContents(render(holder));
     }
 
     @EventHandler
@@ -140,42 +141,9 @@ final class EcosystemMenu implements Listener {
         if (event.getView().getTopInventory().getHolder() instanceof EcosystemHolder) event.setCancelled(true);
     }
 
-    private EcologySession load(Player player, boolean reset) {
-        byte[] stored = stateStore.get(player, checkpointKey);
-        byte[] checkpoint = stored;
-        if (!reset && checkpoint == null) checkpoint = stateStore.get(player, versionThreeCheckpointKey);
-        if (!reset && checkpoint == null) checkpoint = stateStore.get(player, versionTwoCheckpointKey);
-        if (!reset && checkpoint == null) checkpoint = stateStore.get(player, legacyCheckpointKey);
-        if (reset || checkpoint == null) {
-            EcologySession created = EcologySession.start(player.getUniqueId());
-            persist(player, created);
-            return created;
-        }
-        try {
-            EcologySession resumed = EcologySession.resume(player.getUniqueId(), checkpoint);
-            byte[] canonical = resumed.encodeCheckpoint(player.getUniqueId());
-            // Old keys, wire formats and missing catalogs still require a durable migration.
-            if (!Arrays.equals(stored, canonical)) stateStore.set(player, checkpointKey, canonical);
-            return resumed;
-        } catch (IllegalArgumentException failure) {
-            player.sendMessage(Component.text("生态实验存档无效。使用 /genesis ecosystem reset 创建新生态。"));
-            plugin.getLogger().warning("Rejected ecology checkpoint for " + player.getUniqueId() + ": " + failure.getMessage());
-            return null;
-        }
-    }
-
-    private void persist(Player player, EcosystemHolder holder) {
-        persist(player, holder.session);
-    }
-
-    void persist(Player player, EcologySession session) {
-        stateStore.set(player, checkpointKey,
-                session.encodeCheckpoint(player.getUniqueId()));
-    }
-
     private ItemStack[] render(EcosystemHolder holder) {
-        EcologySnapshot snapshot = holder.session.snapshot(holder.playerId);
-        EcologySettings settings = holder.session.settings(holder.playerId);
+        EcologySnapshot snapshot = holder.state.snapshot();
+        EcologySettings settings = holder.state.settings();
         ItemStack[] contents = new ItemStack[INVENTORY_SIZE];
         EcologyStatistics statistics = snapshot.statistics();
         int[] populationByCell = new int[EcologyWorld.HABITAT_CELL_COUNT];
@@ -310,13 +278,14 @@ final class EcosystemMenu implements Listener {
 
     private static final class EcosystemHolder implements InventoryHolder {
         private final UUID playerId;
-        private EcologySession session;
+        private EcologyPlayerStore.State state;
+        private boolean busy;
         private Long selectedOrganismId;
         private Inventory inventory;
 
-        private EcosystemHolder(UUID playerId, EcologySession session) {
+        private EcosystemHolder(UUID playerId, EcologyPlayerStore.State state) {
             this.playerId = playerId;
-            this.session = session;
+            this.state = state;
         }
 
         @Override public Inventory getInventory() { return inventory; }

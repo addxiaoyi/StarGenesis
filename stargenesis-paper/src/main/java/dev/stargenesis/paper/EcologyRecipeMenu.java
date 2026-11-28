@@ -44,13 +44,13 @@ final class EcologyRecipeMenu implements Listener {
         this.ecosystemMenu = ecosystemMenu;
     }
 
-    void open(Player player, EcologySession session) {
+    void open(Player player, EcologyPlayerStore.State state) {
         if (!player.hasPermission("stargenesis.ecosystem")) {
             player.sendMessage(Component.text("你没有使用生态实验室的权限。"));
             return;
         }
-        RecipeHolder holder = new RecipeHolder(player.getUniqueId(), session);
-        EcologySettings settings = session.settings(player.getUniqueId());
+        RecipeHolder holder = new RecipeHolder(player.getUniqueId(), state);
+        EcologySettings settings = state.settings();
         List<MatterSpecies> species = settings.reactionSpecies();
         int biomassIndex = indexOf(species, "ecology:biomass");
         int nutrientIndex = indexOf(species, NUTRIENT_ID);
@@ -76,16 +76,16 @@ final class EcologyRecipeMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= INVENTORY_SIZE) return;
-        EcologySettings settings = holder.session.settings(holder.playerId);
+        EcologySettings settings = holder.state.settings();
         List<MatterSpecies> species = settings.reactionSpecies();
         if (slot == RETURN_SLOT) {
-            try {
-                ecosystemMenu.open(player, false);
-            } catch (IllegalArgumentException | IllegalStateException failure) {
-                player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法返回生态实验室：", failure)));
-            }
+            if (holder.busy) return;
+            holder.busy = true;
+            ecosystemMenu.open(player, false, () -> holder.busy = false);
             return;
         }
+        if (holder.busy) return;
+        ecosystemMenu.store().cancelView(player);
         if (slot >= INPUT_FIRST_SLOT && slot < INPUT_FIRST_SLOT + MAX_TERMS) {
             editIngredient(holder, true, slot - INPUT_FIRST_SLOT, species, event.getClick());
         } else if (slot >= OUTPUT_FIRST_SLOT && slot < OUTPUT_FIRST_SLOT + MAX_TERMS) {
@@ -97,7 +97,7 @@ final class EcologyRecipeMenu implements Listener {
         } else if (slot == REMOVE_RECIPE_SLOT) {
             removeSelected(player, holder, settings.matterReactions());
         } else if (slot == ADD_RECIPE_SLOT) {
-            addRecipe(player, holder, settings);
+            addRecipe(player, holder);
         }
         inventory.setContents(render(holder));
     }
@@ -127,25 +127,10 @@ final class EcologyRecipeMenu implements Listener {
                 : new EcologyRecipeDraft.Ingredient(species.get(nextIndex).id(), current == null ? 1 : current.amount()));
     }
 
-    private void addRecipe(Player player, RecipeHolder holder, EcologySettings settings) {
-        DesignId reactionId = nextReactionId(settings.matterReactions());
-        if (reactionId == null) {
-            player.sendMessage(Component.text("反应网络已达到上限。"));
-            return;
-        }
-        EcologySession committed = holder.session;
-        try {
-            holder.session = EcologySession.resume(holder.playerId, committed.encodeCheckpoint(holder.playerId));
-            MatterReaction reaction = EcologyRecipeDraft.build(reactionId, settings.reactionSpecies(),
-                    holder.inputTerms, holder.outputTerms, holder.maxFirings);
-            holder.session.addReaction(holder.playerId, reaction);
-            ecosystemMenu.persist(player, holder.session);
-            player.sendMessage(Component.text("已保存配方 " + reactionId.value()));
-            holder.selectedReactionIndex = holder.session.settings(holder.playerId).matterReactions().size() - 1;
-        } catch (IllegalArgumentException | IllegalStateException failure) {
-            holder.session = committed;
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("配方未保存：", failure)));
-        }
+    private void addRecipe(Player player, RecipeHolder holder) {
+        holder.busy = true;
+        ecosystemMenu.store().addRecipe(player, holder.state, holder.inputTerms, holder.outputTerms, holder.maxFirings,
+                (change, failure) -> complete(player, holder, change, failure, true, "配方未保存："));
     }
 
     private void removeSelected(Player player, RecipeHolder holder, List<MatterReaction> reactions) {
@@ -154,21 +139,28 @@ final class EcologyRecipeMenu implements Listener {
             return;
         }
         MatterReaction selected = reactions.get(Math.floorMod(holder.selectedReactionIndex, reactions.size()));
-        EcologySession committed = holder.session;
-        try {
-            holder.session = EcologySession.resume(holder.playerId, committed.encodeCheckpoint(holder.playerId));
-            holder.session.removeReaction(holder.playerId, selected.id());
-            ecosystemMenu.persist(player, holder.session);
-            holder.selectedReactionIndex = Math.max(0, holder.selectedReactionIndex - 1);
-            player.sendMessage(Component.text("已删除配方 " + selected.id().value()));
-        } catch (IllegalArgumentException | IllegalStateException failure) {
-            holder.session = committed;
-            player.sendMessage(Component.text(PlayerStateStore.failureMessage("配方未删除：", failure)));
+        holder.busy = true;
+        ecosystemMenu.store().removeRecipe(player, holder.state, selected.id(),
+                (change, failure) -> complete(player, holder, change, failure, false, "配方未删除："));
+    }
+
+    private void complete(Player player, RecipeHolder holder, EcologyPlayerStore.Change change,
+                          RuntimeException failure, boolean added, String prefix) {
+        holder.busy = false;
+        if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
+        if (!player.hasPermission("stargenesis.ecosystem")) { player.closeInventory(); return; }
+        if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage(prefix, failure)));
+        else {
+            holder.state = change.state();
+            if (change.applied()) holder.selectedReactionIndex = added
+                    ? holder.state.settings().matterReactions().size() - 1 : Math.max(0, holder.selectedReactionIndex - 1);
+            if (change.message() != null) player.sendMessage(Component.text(change.message()));
         }
+        holder.inventory.setContents(render(holder));
     }
 
     private ItemStack[] render(RecipeHolder holder) {
-        EcologySettings settings = holder.session.settings(holder.playerId);
+        EcologySettings settings = holder.state.settings();
         List<MatterSpecies> species = settings.reactionSpecies();
         ItemStack[] contents = new ItemStack[INVENTORY_SIZE];
         for (int slot = 0; slot < contents.length; slot++) {
@@ -262,15 +254,6 @@ final class EcologyRecipeMenu implements Listener {
         return -1;
     }
 
-    private static DesignId nextReactionId(List<MatterReaction> reactions) {
-        for (int index = 1; index <= MatterReactionNetwork.MAX_REACTIONS; index++) {
-            String suffix = index < 10 ? "0" + index : Integer.toString(index);
-            DesignId candidate = new DesignId("player:recipe-" + suffix);
-            if (reactions.stream().noneMatch(reaction -> reaction.id().equals(candidate))) return candidate;
-        }
-        return null;
-    }
-
     private static ItemStack item(Material material, String title, List<String> lore) {
         ItemStack stack = new ItemStack(material);
         ItemMeta meta = stack.getItemMeta();
@@ -284,7 +267,8 @@ final class EcologyRecipeMenu implements Listener {
 
     private static final class RecipeHolder implements InventoryHolder {
         private final UUID playerId;
-        private EcologySession session;
+        private EcologyPlayerStore.State state;
+        private boolean busy;
         private final List<EcologyRecipeDraft.Ingredient> inputTerms = emptySide();
         private final List<EcologyRecipeDraft.Ingredient> outputTerms = emptySide();
         private int maxFirings = 16;
@@ -297,9 +281,9 @@ final class EcologyRecipeMenu implements Listener {
             return terms;
         }
 
-        private RecipeHolder(UUID playerId, EcologySession session) {
+        private RecipeHolder(UUID playerId, EcologyPlayerStore.State state) {
             this.playerId = playerId;
-            this.session = session;
+            this.state = state;
         }
 
         @Override public Inventory getInventory() { return inventory; }

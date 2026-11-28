@@ -46,6 +46,21 @@ final class PlayerStateStore {
         catch (IOException failure) { throw unavailable(failure); }
     }
 
+    /** One authoritative read for domains with several legacy checkpoint keys. Caller serializes mutations. */
+    Map<String, byte[]> get(Snapshot snapshot) {
+        try { return Map.copyOf(load(snapshot)); }
+        catch (IOException failure) { throw unavailable(failure); }
+    }
+
+    /** Commit fields already loaded by the same serial transaction, avoiding a second filesystem read. */
+    void set(Snapshot snapshot, Map<String, byte[]> fields) {
+        if (snapshot.store != this) throw new IllegalArgumentException("Player snapshot belongs to another store");
+        if (fields.keySet().stream().anyMatch(name -> keys.stream().noneMatch(key -> key.getKey().equals(name))))
+            throw new IllegalArgumentException("Unregistered player state key");
+        try { files.save(snapshot.owner, domain, fields); }
+        catch (IOException failure) { throw unavailable(failure); }
+    }
+
     private <T> T decode(byte[] encoded, UUID owner, NamespacedKey key, BiFunction<byte[], UUID, T> decoder) {
         if (encoded == null) return null;
         try { return decoder.apply(encoded, owner); }

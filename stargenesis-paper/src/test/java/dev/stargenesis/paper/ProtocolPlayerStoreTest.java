@@ -174,7 +174,7 @@ class ProtocolPlayerStoreTest {
         assertEquals(java.util.Collections.singletonList(null), answers);
         var failure = new AtomicReference<RuntimeException>();
         store.loadChip(player, () -> false, (state, error) -> failure.set(error), () -> fail()); callback();
-        assertEquals(ProtocolStorageWorker.EXPIRED, failure.get().getMessage());
+        assertEquals(ProtocolPlayerStore.EXPIRED, failure.get().getMessage());
         assertFalse(Files.exists(files.path(OWNER, "protocol-chips")));
         assertFalse(Files.exists(files.path(OWNER, "protocol-inbox")));
     }

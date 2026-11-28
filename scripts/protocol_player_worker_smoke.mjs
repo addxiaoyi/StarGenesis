@@ -233,7 +233,7 @@ try {
   }
   check('clients_non_operators', readFileSync(join(directory, 'ops.json'), 'utf8').trim() === '[]')
   check('real_settlement_disabled', /allow-real-settlement: false/.test(readFileSync(join(data, 'config.yml'), 'utf8')))
-  check('no_fixture_or_callback_errors', !/Cannot install protocol player diagnostic|Could not pass event|Protocol player storage worker failed|Could not schedule protocol player storage completion/.test(readFileSync(serverLog, 'utf8')))
+  check('no_fixture_or_callback_errors', !/Cannot install protocol player diagnostic|Could not pass event|(?:Protocol player|protocol-player) storage worker failed|Could not schedule (?:protocol player|protocol-player) storage completion/.test(readFileSync(serverLog, 'utf8')))
   await stopServer()
   check('normal_lifecycles', result.lifecycles.length === (args.baseline ? 1 : 2) && result.lifecycles.every(run => run.ready && run.exit_code === 0 && run.signal === null))
   result.passed = Object.values(result.checks).every(Boolean); result.lifecycle = 'completed'

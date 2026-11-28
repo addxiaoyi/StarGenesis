@@ -121,7 +121,7 @@ final class ProtocolMenu implements Listener {
         store.cancelView(player);
         Inventory origin = player.getOpenInventory().getTopInventory();
         ProtocolHolder holder = origin.getHolder() instanceof ProtocolHolder value ? value : null;
-        if (holder != null && holder.busy) { player.sendMessage(Component.text(ProtocolStorageWorker.BUSY)); return; }
+        if (holder != null && holder.busy) { player.sendMessage(Component.text(ProtocolPlayerStore.BUSY)); return; }
         if (holder != null) holder.busy = true;
         store.resetChip(player, (state, failure) -> {
             if (holder != null) holder.busy = false;

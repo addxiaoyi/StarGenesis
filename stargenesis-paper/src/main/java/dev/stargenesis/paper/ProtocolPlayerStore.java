@@ -23,9 +23,11 @@ import java.util.function.BooleanSupplier;
 
 /** One serial owner for chip changes and inbox transactions, including authenticated relay receipts. */
 final class ProtocolPlayerStore {
+    static final String BUSY = PlayerStorageWorker.busy("协议");
+    static final String EXPIRED = PlayerStorageWorker.expired("协议");
     private static final int MAX_CHIP_BYTES = 16_384;
     private final PlayerCallbacks callbacks;
-    private final ProtocolStorageWorker worker;
+    private final PlayerStorageWorker worker;
     private final PlayerStateStore chips;
     private final NamespacedKey chipKey;
     private final ProtocolInboxStore inbox;
@@ -47,7 +49,7 @@ final class ProtocolPlayerStore {
         chips = new PlayerStateStore(files, "protocol-chips", chipKey);
         inbox = new ProtocolInboxStore(inboxKey, files);
         this.millis = millis;
-        worker = new ProtocolStorageWorker(warning, nanos);
+        worker = new PlayerStorageWorker("protocol-player", "协议", warning, nanos);
     }
 
     void connected(Player player) {
@@ -76,8 +78,8 @@ final class ProtocolPlayerStore {
     void loadChip(Player player, BooleanSupplier admitted, BiConsumer<ProtocolChipState, RuntimeException> result, Runnable abandoned) {
         submit(player, MAX_CHIP_BYTES, () -> {
             var snapshot = chips.capture(player, MAX_CHIP_BYTES);
-            return new ProtocolStorageWorker.Prepared<>(snapshot.bytes(), () -> {
-                if (!admitted.getAsBoolean()) throw new IllegalStateException(ProtocolStorageWorker.EXPIRED);
+            return new PlayerStorageWorker.Prepared<>(snapshot.bytes(), () -> {
+                if (!admitted.getAsBoolean()) throw new IllegalStateException(ProtocolPlayerStore.EXPIRED);
                 return loadChip(snapshot);
             });
         }, result, abandoned);
@@ -91,7 +93,7 @@ final class ProtocolPlayerStore {
     void resetChip(Player player, BiConsumer<ProtocolChipState, RuntimeException> result) {
         submit(player, MAX_CHIP_BYTES, () -> {
             var snapshot = chips.capture(player, MAX_CHIP_BYTES);
-            return new ProtocolStorageWorker.Prepared<>(snapshot.bytes(), () -> {
+            return new PlayerStorageWorker.Prepared<>(snapshot.bytes(), () -> {
                 var state = ProtocolChipState.empty(snapshot.owner());
                 // Explicit repair can replace a malformed inner chip; the outer file must remain valid.
                 chips.set(snapshot, chipKey, ProtocolChipStateCodec.encode(state));
@@ -104,7 +106,7 @@ final class ProtocolPlayerStore {
                     BiConsumer<ChipChange, RuntimeException> result) {
         submit(player, MAX_CHIP_BYTES, () -> {
             var snapshot = chips.capture(player, MAX_CHIP_BYTES);
-            return new ProtocolStorageWorker.Prepared<>(snapshot.bytes(), () -> {
+            return new PlayerStorageWorker.Prepared<>(snapshot.bytes(), () -> {
                 boolean[] matched = {false};
                 ProtocolChipState updated = chips.update(snapshot, chipKey, ProtocolChipStateCodec::decode, stored -> {
                         ProtocolChipState current = stored == null ? ProtocolChipState.empty(snapshot.owner()) : stored;
@@ -119,7 +121,7 @@ final class ProtocolPlayerStore {
     void loadInbox(Player player, BiConsumer<ProtocolInboxCheckpoint, RuntimeException> result) {
         submit(player, ProtocolInboxStore.MAX_LEGACY_BYTES, () -> {
             var snapshot = inbox.capture(player);
-            return new ProtocolStorageWorker.Prepared<>(snapshot.bytes(), () -> inbox.load(snapshot));
+            return new PlayerStorageWorker.Prepared<>(snapshot.bytes(), () -> inbox.load(snapshot));
         }, result, () -> { });
     }
 
@@ -127,7 +129,7 @@ final class ProtocolPlayerStore {
                      BiConsumer<ProtocolInboxCheckpoint, RuntimeException> result, Runnable abandoned) {
         submit(player, ProtocolInboxStore.MAX_LEGACY_BYTES, () -> {
             var snapshot = inbox.capture(player);
-            return new ProtocolStorageWorker.Prepared<>(snapshot.bytes(), () -> inbox.update(snapshot, change));
+            return new PlayerStorageWorker.Prepared<>(snapshot.bytes(), () -> inbox.update(snapshot, change));
         }, result, abandoned);
     }
 
@@ -148,7 +150,7 @@ final class ProtocolPlayerStore {
         submit(player, MAX_CHIP_BYTES + ProtocolInboxStore.MAX_LEGACY_BYTES, () -> {
             var chip = chips.capture(player, MAX_CHIP_BYTES);
             var mailbox = inbox.capture(player);
-            return new ProtocolStorageWorker.Prepared<>(chip.bytes() + mailbox.bytes(), () -> {
+            return new PlayerStorageWorker.Prepared<>(chip.bytes() + mailbox.bytes(), () -> {
                 if (!admitted.getAsBoolean()) throw new ExpiredRelay();
                 if (packet.expiresAtMillis() <= millis.getAsLong()) return null;
                 ProtocolChipState state = loadChip(chip);
@@ -176,14 +178,14 @@ final class ProtocolPlayerStore {
         }, () -> result.accept(null));
     }
 
-    private <T> void submit(Player player, int maximumBytes, Supplier<ProtocolStorageWorker.Prepared<T>> capture,
+    private <T> void submit(Player player, int maximumBytes, Supplier<PlayerStorageWorker.Prepared<T>> capture,
                             BiConsumer<T, RuntimeException> result, Runnable abandoned) {
         Connection connection = connections.get(player.getUniqueId());
         if (connection == null || connection.player != player || !connection.active.get()) { abandoned.run(); return; }
         if (!worker.submit(player.getUniqueId(), connection.active::get, maximumBytes, capture,
                 (work, retired) -> callbacks.execute(player, work, retired),
                 value -> result.accept(value, null), failure -> result.accept(null, failure), abandoned))
-            result.accept(null, new IllegalStateException(ProtocolStorageWorker.BUSY));
+            result.accept(null, new IllegalStateException(ProtocolPlayerStore.BUSY));
     }
 
     ViewRequest beginView(Player player) {

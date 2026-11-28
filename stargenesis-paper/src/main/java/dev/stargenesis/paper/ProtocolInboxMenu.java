@@ -54,7 +54,7 @@ final class ProtocolInboxMenu implements Listener {
         store.cancelView(player);
         Inventory origin = player.getOpenInventory().getTopInventory();
         InboxHolder holder = origin.getHolder() instanceof InboxHolder value ? value : null;
-        if (holder != null && holder.busy) { player.sendMessage(Component.text(ProtocolStorageWorker.BUSY)); return; }
+        if (holder != null && holder.busy) { player.sendMessage(Component.text(ProtocolPlayerStore.BUSY)); return; }
         if (holder != null) holder.busy = true;
         store.changeInbox(player, ProtocolInboxCheckpoint::clearMessages, (checkpoint, failure) -> {
             if (holder != null) holder.busy = false;

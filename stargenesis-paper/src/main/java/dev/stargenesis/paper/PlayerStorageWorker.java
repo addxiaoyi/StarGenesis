@@ -16,11 +16,9 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
-/** Serializes personal protocol records; preparation and completion belong to the caller's player thread. */
-final class ProtocolStorageWorker {
-    static final String BUSY = "协议存储请求过于频繁或队列繁忙，请稍后重试。";
-    static final String EXPIRED = "协议存储请求排队已超过 30 秒，请查看最新状态后重试。";
-    private static final String FAILED = "协议存储服务已暂停，请检查存档并重启后重试。";
+/** Serializes personal records; preparation and completion belong to the caller's player thread. */
+final class PlayerStorageWorker {
+    private final String name, expiredMessage, failedMessage;
     static final int MAX_CAPTURE_BYTES = 32 * 1024 * 1024;
     private final ThreadPoolExecutor worker;
     private final PlayerRequestGate requests;
@@ -30,16 +28,20 @@ final class ProtocolStorageWorker {
     private volatile boolean closing, failed;
     private int capturedBytes, runningCallbacks;
 
-    ProtocolStorageWorker(BiConsumer<String, Throwable> warning) { this(warning, System::nanoTime); }
-
-    ProtocolStorageWorker(BiConsumer<String, Throwable> warning, LongSupplier clock) {
+    PlayerStorageWorker(String name, String feature, BiConsumer<String, Throwable> warning, LongSupplier clock) {
+        this.name = Objects.requireNonNull(name);
+        expiredMessage = expired(feature);
+        failedMessage = feature + "存储服务已暂停，请检查存档并重启后重试。";
         this.warning = Objects.requireNonNull(warning);
         requests = new PlayerRequestGate(clock);
         worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(PlayerRequestGate.MAX_PENDING),
-                Thread.ofPlatform().daemon().name("StarGenesis-protocol-player-storage").factory(),
+                Thread.ofPlatform().daemon().name("StarGenesis-" + name + "-storage").factory(),
                 new ThreadPoolExecutor.AbortPolicy());
     }
+
+    static String busy(String feature) { return feature + "存储请求过于频繁或队列繁忙，请稍后重试。"; }
+    static String expired(String feature) { return feature + "存储请求排队已超过 30 秒，请查看最新状态后重试。"; }
 
     /** Reserves capture space before touching PDC. A false return leaves reporting to the caller. */
     <T> boolean submit(UUID actor, BooleanSupplier connected, int maximumCaptureBytes, Supplier<Prepared<T>> prepare,
@@ -89,8 +91,8 @@ final class ProtocolStorageWorker {
                 if (closing || !pending.contains(job)) return;
                 // Closing after this boundary allows the admitted transaction to finish.
             }
-            if (!job.permit.current()) completion = () -> failure.accept(new IllegalStateException(EXPIRED));
-            else if (failed) completion = () -> failure.accept(new IllegalStateException(FAILED));
+            if (!job.permit.current()) completion = () -> failure.accept(new IllegalStateException(expiredMessage));
+            else if (failed) completion = () -> failure.accept(new IllegalStateException(failedMessage));
             else {
                 T result = prepared.operation().get();
                 completion = () -> success.accept(result);
@@ -99,8 +101,8 @@ final class ProtocolStorageWorker {
             completion = () -> failure.accept(problem);
         } catch (RuntimeException | LinkageError problem) {
             failed = true;
-            warn("Protocol player storage worker failed; restart and inspect checkpoints", problem);
-            completion = () -> failure.accept(new IllegalStateException(FAILED, problem));
+            warn(name + " storage worker failed; restart and inspect checkpoints", problem);
+            completion = () -> failure.accept(new IllegalStateException(failedMessage, problem));
         } catch (Error problem) { failed = true; finish(job, true); throw problem; }
         deliver(job, completion);
     }
@@ -112,7 +114,7 @@ final class ProtocolStorageWorker {
                 final boolean connected;
                 try { connected = job.connected.getAsBoolean(); }
                 catch (RuntimeException failure) {
-                    finish(job, true); warn("Could not check protocol player connection", failure); return;
+                    finish(job, true); warn("Could not check " + name + " connection", failure); return;
                 }
                 boolean abandoned;
                 synchronized (lifecycle) {
@@ -130,7 +132,7 @@ final class ProtocolStorageWorker {
         } catch (RejectedExecutionException | org.bukkit.plugin.IllegalPluginAccessException stopped) {
             // A committed checkpoint remains authoritative if its player callback is unavailable.
         } catch (RuntimeException failure) {
-            warn("Could not schedule protocol player storage completion", failure);
+            warn("Could not schedule " + name + " storage completion", failure);
         } finally { if (!scheduled) abandonCallback(job); }
     }
 
@@ -150,7 +152,7 @@ final class ProtocolStorageWorker {
         job.permit.close();
         if (abandoned) {
             try { job.abandoned.run(); }
-            catch (RuntimeException failure) { warn("Could not settle abandoned protocol storage request", failure); }
+            catch (RuntimeException failure) { warn("Could not settle abandoned " + name + " storage request", failure); }
         }
         return true;
     }
@@ -179,9 +181,9 @@ final class ProtocolStorageWorker {
                     if (runningCallbacks == 0) return true;
                 }
             }
-            warn("Protocol player storage worker or callback exit was not confirmed; inspect checkpoints before restart", null);
+            warn(name + " storage worker or callback exit was not confirmed; inspect checkpoints before restart", null);
         } catch (InterruptedException failure) {
-            Thread.currentThread().interrupt(); warn("Interrupted while waiting for protocol player storage to stop", failure);
+            Thread.currentThread().interrupt(); warn("Interrupted while waiting for " + name + " storage to stop", failure);
         }
         return false;
     }

@@ -1,0 +1,349 @@
+{
+  "date": "2026-11-28",
+  "phase": "P5",
+  "scope": "Personal ecology computation and storage on a bounded worker, with committed menu views and shared worker infrastructure",
+  "base_commit": "8a952921bc65e7ce7ba8dee117e4499b662dbce7",
+  "work_directory": ".work/ecology-player-worker-20261128",
+  "problem": "Personal ecology reads, migration, simulation and saves ran on player schedulers. Slow storage blocked heartbeats, and asynchronous mutation needed authoritative reads and connection/view checks to prevent stale overwrites.",
+  "production_changes": [
+    "EcologyPlayerStore serializes load, reset, step, genome edits and recipe changes. The player scheduler captures bounded legacy PDC; the worker owns decoding, simulation and file commit; callbacks receive immutable committed snapshots.",
+    "Generalizes ProtocolStorageWorker to PlayerStorageWorker with feature-specific messages and unchanged admission/lifecycle logic. Protocol and ecology use distinct serial workers; each has 256 global / 4 per-player pending requests and a 32 MiB captured-data budget held through callback completion.",
+    "Each ecology transaction reads the authoritative record once. Mutations compare the full canonical checkpoint to the originating view, refresh stale views without applying their action, and skip writes when canonical bytes are unchanged.",
+    "Current v4 fields take priority over legacy v1/v2/v3. Damaged current data never silently falls back. Explicit reset can repair valid outer records with invalid inner data; corrupt outer records and uncertain commits retain their storage fence.",
+    "Menu callbacks verify the original inventory, newest open token and exact player connection. Failed writes retain the prior state or recipe draft. Late callbacks do not reopen closed menus or replace new menus.",
+    "Queued jobs retain the original 30-second deadline and are cancelled on disconnect or shutdown. Admitted IO can finish; shutdown waits up to five seconds for the worker and running callbacks and reports incomplete exit."
+  ],
+  "baseline": {
+    "kind": "paper",
+    "checks": 34,
+    "failed_checks": 21,
+    "runtime_error": null,
+    "details": "Seven real delayed reads/writes each fail worker-thread, global-heartbeat and player-heartbeat isolation checks. The baseline exits normally and retains the exact first script."
+  },
+  "validation": {
+    "payload_files": 349,
+    "full_junit_tests_per_jdk": 1385,
+    "new_java_tests": 9,
+    "focused_tests": 48,
+    "python_tests": 32,
+    "node_helper_tests": 4,
+    "runtime_checks": 282,
+    "worker_checks_per_server": 62,
+    "menu_checks_per_server": 39,
+    "protocol_checks_per_server": 40,
+    "baseline_checks": 34,
+    "baseline_failed_checks": 21,
+    "first_script_checks_before_error": 29,
+    "second_script_checks": 57,
+    "second_script_failed_checks": [
+      "restart_accepts_next_mutation"
+    ],
+    "second_script_captured_tick": 4,
+    "second_script_actual_final_tick": 5,
+    "decoded_ecology_records": 144,
+    "rehashed_current_checkpoints": 134,
+    "rehashed_legacy_checkpoints": 16,
+    "validated_invalid_inner_fields": 16,
+    "decoded_protocol_records": 46,
+    "final_player_files": 36,
+    "recorded_pids_exited": 56
+  },
+  "runtime": {
+    "baseline-paper": {
+      "passed": false,
+      "lifecycle": "completed",
+      "checks": 34,
+      "failed_checks": [
+        "open-read_storage_on_worker",
+        "open-read_global_heartbeat_before_release",
+        "open-read_player_heartbeat_before_release",
+        "step-write_storage_on_worker",
+        "step-write_global_heartbeat_before_release",
+        "step-write_player_heartbeat_before_release",
+        "gene-write_storage_on_worker",
+        "gene-write_global_heartbeat_before_release",
+        "gene-write_player_heartbeat_before_release",
+        "recipe-write_storage_on_worker",
+        "recipe-write_global_heartbeat_before_release",
+        "recipe-write_player_heartbeat_before_release",
+        "recipe-delete_storage_on_worker",
+        "recipe-delete_global_heartbeat_before_release",
+        "recipe-delete_player_heartbeat_before_release",
+        "return-read_storage_on_worker",
+        "return-read_global_heartbeat_before_release",
+        "return-read_player_heartbeat_before_release",
+        "reset-write_storage_on_worker",
+        "reset-write_global_heartbeat_before_release",
+        "reset-write_player_heartbeat_before_release"
+      ],
+      "lifecycles": [
+        {
+          "pid": 1362735,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "f836fe8fedb3134798e74ee418eebca15c3f8aa6d3011c7a6e465f2f08acb522"
+    },
+    "fixed-paper": {
+      "passed": false,
+      "lifecycle": "failed",
+      "checks": 29,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1373858,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7"
+    },
+    "fixed-v2-paper": {
+      "passed": false,
+      "lifecycle": "failed",
+      "checks": 57,
+      "failed_checks": [
+        "restart_accepts_next_mutation"
+      ],
+      "lifecycles": [
+        {
+          "pid": 1376721,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1383617,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1384869,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7"
+    },
+    "fixed-v3-folia": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 62,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1395459,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1397583,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1397870,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7"
+    },
+    "fixed-v3-paper": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 62,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1392825,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1394611,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1394928,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7"
+    },
+    "menus-folia": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 39,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1376034,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1378168,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7"
+    },
+    "menus-paper": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 39,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1373904,
+          "ready": true,
+          "exit_code": null,
+          "signal": "SIGKILL"
+        },
+        {
+          "pid": 1375397,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7"
+    },
+    "protocol-folia": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 40,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1376985,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1383328,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7"
+    },
+    "protocol-paper": {
+      "passed": true,
+      "lifecycle": "completed",
+      "checks": 40,
+      "failed_checks": [],
+      "lifecycles": [
+        {
+          "pid": 1374102,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "pid": 1376304,
+          "ready": true,
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "plugin_sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7"
+    }
+  },
+  "artifact_provenance": {
+    "baseline": {
+      "java21": "f836fe8fedb3134798e74ee418eebca15c3f8aa6d3011c7a6e465f2f08acb522",
+      "java25": "f92ae28305ce0ccbcb1aeb3c7f28b5db27560f1dfac4e3e7a0198867104b9713"
+    },
+    "verified_artifacts": {
+      "java21": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7",
+      "java25": "7730e46438afb5526786be8e0711de3ec787c4524dbcde1ee70648baf05f29f6"
+    },
+    "frozen_java_source": "source/",
+    "unchanged_during_script_corrections": true,
+    "target": {
+      "source": "/home/add/stargenesis/.work/ecology-player-worker-20261128/java21/plugin.jar",
+      "target": "/home/add/stargenesis/stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar",
+      "sha256": "26c67ec7aa33d2ffe6bfc6611904e7292ad3c9ac40207263afe1ace480e0d3b7",
+      "restored_utc": "2026-11-28T19:47:55.597387+00:00",
+      "frozen_java_source_matches": true
+    }
+  },
+  "retained_corrections": [
+    "First fixed Paper run: 29 passing checks, then a test-only TypeError from JSON.stringify(undefined). Original script, fixture, driver, logs and snapshots remain in first-worker-script and fixed-paper files. Absent titles now default to an empty string.",
+    "Expiry/disconnect/shutdown scripts were strengthened after that failure: a held real step is followed by a queued reset. Tick and recipe snapshots now prove the reset never executes. The original pair of resets could not prove cancellation from final state alone. The baseline covered the unchanged initial seven operations and was not repeated.",
+    "Second fixed Paper run: 57 checks with only restart_accepts_next_mutation false. Its helper observed an inventory acknowledgement before the asynchronous step result, capturing tick 4. Independent decoding proves the actual final file reached tick 5 and matches both successful v3 runs. The corrected script waits for the expected tick/title/selection and applies authoritative cursor packets. Its exact prior source and all three normal JVM exits remain preserved.",
+    "Production Java source and both built JARs are unchanged throughout script corrections. The portable evidence audit passed on its first execution from cwd /."
+  ],
+  "archive": {
+    "path": "docs/evidence/p5/ecology-player-worker-20261128",
+    "payload_files": 349,
+    "inventory": "inventory.json",
+    "portable_audit": "audit_evidence.py",
+    "independent_decoders": [
+      "ecology_review.py",
+      "ecology_records.py",
+      "protocol_review.py"
+    ],
+    "audit_command": {
+      "command": [
+        "python3",
+        "-B",
+        "/home/add/stargenesis/docs/evidence/p5/ecology-player-worker-20261128/audit_evidence.py",
+        "/home/add/stargenesis/docs/evidence/p5/ecology-player-worker-20261128"
+      ],
+      "started_utc": "2026-11-28T19:48:07.638965+00:00",
+      "pid": 1398751,
+      "exit_code": 0,
+      "finished_utc": "2026-11-28T19:48:07.745647+00:00"
+    },
+    "includes_final_player_files": 36
+  },
+  "limitations": [
+    "Synthetic storage delays prove scheduler isolation, queue expiry and commit ordering, not dedicated-hardware latency or throughput.",
+    "Paper/Folia runs use automated non-operator offline clients on an isolated shared host. They do not replace real-player, organization identity, long-duration or physical-failure acceptance.",
+    "The independent parsers verify record ownership, checksums, checkpoint hashes, population, habitat, matter and energy conservation. They do not rerun the full simulation.",
+    "Program editor, laboratory, blueprint/workshop/assembly and arena ruleset personal storage still require separate migration and thread-boundary review.",
+    "No new cross-server, cluster or long-duration run is claimed for this batch. Prior evidence is not reassigned to these artifacts.",
+    "Real settlement stays disabled; dedicated resources, human players, organization signers and a published StarCore atomic transfer API remain external acceptance gates."
+  ],
+  "goal_complete": false,
+  "real_settlement_enabled": false,
+  "audit_format_change": {
+    "file": "ecology_records.py",
+    "original_sha256": "076f27a340b29484a7bb44afe722758696df30ca820ca12fb43eafae4b331699",
+    "final_sha256": "6ca6a1550a746fd63dfbb3bb12c9865747ee7e5d37cfc58ab2b17f0a5e76cee5",
+    "change": "Remove one trailing blank line only; no executable statement changed. Original remains in the work directory. A second portable audit verifies the exported copy.",
+    "verification_command": {
+      "command": [
+        "python3",
+        "-B",
+        "/home/add/stargenesis/docs/evidence/p5/ecology-player-worker-20261128/audit_evidence.py",
+        "/home/add/stargenesis/docs/evidence/p5/ecology-player-worker-20261128"
+      ],
+      "started_utc": "2026-11-28T19:50:31.355753+00:00",
+      "pid": 1405138,
+      "exit_code": 0,
+      "finished_utc": "2026-11-28T19:50:31.466200+00:00"
+    }
+  }
+}
