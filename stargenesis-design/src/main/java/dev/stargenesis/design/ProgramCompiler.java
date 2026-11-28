@@ -9,6 +9,9 @@ import java.util.Set;
 
 /** Compiles the original declarative Program graph into the typed P3 execution IR. */
 public final class ProgramCompiler {
+    /** Bump when the declarative graph to IR translation changes incompatibly. */
+    public static final String IDENTITY = "stargenesis:program-compiler-v1";
+
     public ProgramIR compile(Program program) {
         new DesignCodec().write(program);
         Map<String, Program.Node> nodes = new HashMap<>();

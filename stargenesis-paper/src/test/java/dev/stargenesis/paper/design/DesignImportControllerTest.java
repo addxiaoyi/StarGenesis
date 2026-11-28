@@ -13,6 +13,65 @@ class DesignImportControllerTest {
     @TempDir Path root;
     private final Sender sender = new Sender();
 
+    @Test void signedProgramCommandCreatesAPrivateCompiledCopyAndOffersExplicitOpen() throws Exception {
+        var keys = trusted(root, KEY); stageProgram(root, keys, "program");
+        new SignedDesignPackageStore(root).install(OWNER, "program");
+        var controller = new DesignImportController(root);
+        controller.handle(sender.player, new String[]{"CLONE-PROGRAM", "player:program", "player:copy"});
+        var store = new dev.stargenesis.paper.program.ProgramStore(root.resolve("programs"), new dev.stargenesis.design.TypedProgramCodec());
+        var saved = store.load(OWNER, new dev.stargenesis.api.design.DesignId("player:copy")).orElseThrow();
+        assertEquals(OWNER, saved.author()); assertNotNull(saved.origin()); assertTrue(store.list(OTHER).isEmpty());
+        assertTrue(sender.messages.getFirst().contains("已保存私有程序 player:copy"));
+        assertEquals("编辑：/genesis program open player:copy", sender.messages.getLast());
+        assertEquals(List.of("clone-program"), controller.complete(sender.player, new String[]{"clone-p"}));
+    }
+
+    @Test void programCloneRequiresImportAndProgramPermissionsBeforeReadingStorage() {
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+        var service = new SignedProgramImportService((owner, id) -> { reads.incrementAndGet(); throw new IOException("No read"); },
+                (owner, id, program, origin) -> { fail("No save"); return null; });
+        var controller = new DesignImportController(new ImportAccess(null), null, null, null, service);
+        sender.programs = false;
+        controller.handle(sender.player, new String[]{"clone-program", "player:program", "player:copy"});
+        assertTrue(sender.messages.getLast().contains("stargenesis.program"));
+        assertTrue(controller.complete(sender.player, new String[]{"clone"}).isEmpty());
+        sender.programs = true; sender.imports = false;
+        controller.handle(sender.player, new String[]{"clone-program", "player:program", "player:copy"});
+        assertTrue(sender.messages.getLast().contains("stargenesis.import"));
+        assertTrue(controller.complete(sender.player, new String[]{"clone"}).isEmpty()); assertEquals(0, reads.get());
+    }
+
+    @Test void malformedProgramCommandCannotReadStorageOrRevealPrivateIds() {
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+        var service = new SignedProgramImportService((owner, id) -> { reads.incrementAndGet(); throw new IOException("No read"); },
+                (owner, id, program, origin) -> { fail("No save"); return null; });
+        var controller = new DesignImportController(new ImportAccess(null), null, null, null, service);
+        for (var args : List.of(new String[]{"clone-program"}, new String[]{"clone-program", "player:a"},
+                new String[]{"clone-program", "../source", "player:copy"}, new String[]{"clone-program", "player:a", "../copy"},
+                new String[]{"clone-program", "player:a", "player:a"}, new String[]{"clone-program", "player:a", "player:b", OTHER.toString()}))
+            controller.handle(sender.player, args);
+        assertEquals(0, reads.get()); assertTrue(controller.complete(sender.console, new String[]{"clone"}).isEmpty());
+        assertTrue(controller.complete(sender.player, new String[]{"clone-program", ""}).isEmpty());
+    }
+
+    @Test void programCloneFailureDoesNotExposeStoragePaths() {
+        var service = new SignedProgramImportService((owner, id) -> { throw new IOException("C:/private/program-source"); },
+                (owner, id, program, origin) -> { fail("No save"); return null; });
+        new DesignImportController(new ImportAccess(null), null, null, null, service).handle(sender.player,
+                new String[]{"clone-program", "player:a", "player:b"});
+        assertEquals(1, sender.messages.size()); assertFalse(sender.messages.getFirst().contains("program-source")); safeLines(sender.messages);
+    }
+
+    @Test void lostProgramResponseLeavesOneSavedCopyAndRetryCannotOverwrite() throws Exception {
+        var keys = trusted(root, KEY); stageProgram(root, keys, "program"); new SignedDesignPackageStore(root).install(OWNER, "program");
+        var controller = new DesignImportController(root); sender.failSend = true;
+        controller.handle(sender.player, new String[]{"clone-program", "player:program", "player:copy"}); assertEquals(1, sender.sendCalls);
+        var store = new dev.stargenesis.paper.program.ProgramStore(root.resolve("programs"), new dev.stargenesis.design.TypedProgramCodec());
+        assertEquals(1, store.list(OWNER).size()); var before = savedData(root);
+        sender.failSend = false; controller.handle(sender.player, new String[]{"clone-program", "player:program", "player:copy"});
+        assertEquals(before, savedData(root)); assertFalse(sender.messages.getLast().contains("已保存"));
+    }
+
     @Test void signedArenaCloneCommandCreatesOnlyAPrivateDraft() throws Exception {
         var keys = trusted(root, KEY); stageArena(root, keys, "arena");
         new SignedDesignPackageStore(root).install(OWNER, "arena");
@@ -25,7 +84,7 @@ class DesignImportControllerTest {
         assertTrue(store.latestPublished(saved.metadata().id()).isEmpty());
         assertTrue(sender.messages.getFirst().contains("已保存私有竞技规则草稿 player:copy"));
         assertEquals("编辑：/genesis arena open player:copy", sender.messages.getLast());
-        assertEquals(List.of("clone-blueprint", "clone-arena"), controller.complete(sender.player, new String[]{"clone"}));
+        assertEquals(List.of("clone-blueprint", "clone-arena", "clone-program"), controller.complete(sender.player, new String[]{"clone"}));
     }
 
     @Test void arenaCloneCompletionAndDispatchRequireArenaAndImportPermissions() throws Exception {

@@ -33,7 +33,7 @@ final class DesignCommandFixtures {
 
     static final class Sender {
         final List<String> messages = new ArrayList<>();
-        boolean imports = true, publishers = true, blueprints = true, arenas = true, failPermission, failSend;
+        boolean imports = true, publishers = true, blueprints = true, arenas = true, programs = true, failPermission, failSend;
         int sendCalls;
         UUID owner = OWNER;
         Runnable afterMessage = () -> { };
@@ -51,6 +51,7 @@ final class DesignCommandFixtures {
                             case "stargenesis.publishers" -> publishers;
                             case "stargenesis.blueprint" -> blueprints;
                             case "stargenesis.arena" -> arenas;
+                            case "stargenesis.program" -> programs;
                             default -> throw new AssertionError("Unexpected permission: " + args[0]);
                         };
                     }
@@ -105,6 +106,15 @@ final class DesignCommandFixtures {
                 "signed-arena-test", List.of(), "", new DesignPermissions(false, false, Set.of()));
         return (dev.stargenesis.design.ArenaRuleset) stageDocument(root, keys, alias,
                 new dev.stargenesis.design.ArenaRuleset(metadata, 24, 18, 900, 8));
+    }
+
+    static dev.stargenesis.design.Program stageProgram(Path root, KeyPair keys, String alias) throws Exception {
+        var metadata = new DesignMetadata(new DesignId("player:" + alias), 1, "1.0.0", OWNER,
+                "signed-program-test", List.of(), "", new DesignPermissions(false, false, Set.of()));
+        return (dev.stargenesis.design.Program) stageDocument(root, keys, alias,
+                new dev.stargenesis.design.Program(metadata, List.of(new dev.stargenesis.design.Program.Node("wait",
+                        dev.stargenesis.design.Program.Operation.WAIT, dev.stargenesis.design.Program.ValueType.NONE,
+                        dev.stargenesis.design.Program.ValueType.NONE, Map.of())), List.of(), 32));
     }
 
     static DesignDocument stageDocument(Path root, KeyPair keys, String alias, DesignDocument document) throws Exception {

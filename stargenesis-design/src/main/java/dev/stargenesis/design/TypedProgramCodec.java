@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import dev.stargenesis.api.design.DesignId;
+import dev.stargenesis.api.design.DesignDependency;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,6 +23,7 @@ import java.util.UUID;
 /** Strict, bounded persistence codec for the versioned typed-program format. */
 public final class TypedProgramCodec {
     public static final int SCHEMA_VERSION = 1;
+    public static final int IMPORTED_SCHEMA_VERSION = 2;
     public static final int MAX_DOCUMENT_BYTES = 262_144;
     private final ObjectMapper mapper;
 
@@ -37,10 +39,20 @@ public final class TypedProgramCodec {
                 DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS);
         mapper.disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
         mapper.disable(MapperFeature.ALLOW_COERCION_OF_SCALARS);
+        // Jackson's general scalar flag does not disable number/boolean to String coercion.
+        mapper.coercionConfigFor(com.fasterxml.jackson.databind.type.LogicalType.Textual)
+                .setCoercion(com.fasterxml.jackson.databind.cfg.CoercionInputShape.Integer, com.fasterxml.jackson.databind.cfg.CoercionAction.Fail)
+                .setCoercion(com.fasterxml.jackson.databind.cfg.CoercionInputShape.Float, com.fasterxml.jackson.databind.cfg.CoercionAction.Fail)
+                .setCoercion(com.fasterxml.jackson.databind.cfg.CoercionInputShape.Boolean, com.fasterxml.jackson.databind.cfg.CoercionAction.Fail);
     }
 
     public String seal(DesignId id, UUID author, ProgramIR program) {
-        TypedProgramDocument unsigned = new TypedProgramDocument(id, author, SCHEMA_VERSION, "", program);
+        return seal(id, author, program, null);
+    }
+
+    public String seal(DesignId id, UUID author, ProgramIR program, ProgramOrigin origin) {
+        TypedProgramDocument unsigned = new TypedProgramDocument(id, author,
+                origin == null ? SCHEMA_VERSION : IMPORTED_SCHEMA_VERSION, "", program, origin);
         ObjectNode root = node(unsigned);
         root.put("hash", hash(root));
         String encoded = json(canonical(root));
@@ -52,9 +64,21 @@ public final class TypedProgramCodec {
 
     public TypedProgramDocument load(String encoded) {
         ObjectNode root = parse(encoded);
-        TypedProgramWire wire = convert(root, TypedProgramWire.class);
+        var version = root.get("schemaVersion");
+        if (version == null || !version.isIntegralNumber() || !version.canConvertToInt()
+                || (version.intValue() != SCHEMA_VERSION && version.intValue() != IMPORTED_SCHEMA_VERSION))
+            throw new DesignValidationException("Unsupported typed program schemaVersion");
+        ProgramOrigin origin = null;
+        ObjectNode body = root;
+        if (version.intValue() == IMPORTED_SCHEMA_VERSION) {
+            if (!(root.get("origin") instanceof ObjectNode source))
+                throw new DesignValidationException("Missing typed program origin");
+            origin = origin(source);
+            body = root.deepCopy();
+            body.remove("origin");
+        }
+        TypedProgramWire wire = convert(body, TypedProgramWire.class);
         if (!"TYPED_PROGRAM".equals(wire.kind())) throw new DesignValidationException("Expected TYPED_PROGRAM document");
-        if (wire.schemaVersion() != SCHEMA_VERSION) throw new DesignValidationException("Unsupported typed program schemaVersion");
         if (wire.id() == null || wire.author() == null || wire.hash() == null || !wire.hash().matches("[0-9a-f]{64}"))
             throw new DesignValidationException("Missing typed program identity or SHA-256");
         DesignId id;
@@ -80,7 +104,7 @@ public final class TypedProgramCodec {
             if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),
                     wire.hash().getBytes(StandardCharsets.US_ASCII)))
                 throw new DesignValidationException("Typed program hash mismatch");
-            return new TypedProgramDocument(id, author, wire.schemaVersion(), wire.hash(), program);
+            return new TypedProgramDocument(id, author, wire.schemaVersion(), wire.hash(), program, origin);
         } catch (DesignValidationException invalid) {
             throw invalid;
         } catch (RuntimeException invalid) {
@@ -128,6 +152,23 @@ public final class TypedProgramCodec {
         root.put("id", document.id().value());
         root.put("author", document.author().toString());
         root.put("hash", document.hash());
+        if (document.origin() != null) {
+            ProgramOrigin origin = document.origin();
+            ObjectNode source = root.putObject("origin");
+            source.put("publisherKeyId", origin.publisherKeyId());
+            source.put("author", origin.author().toString());
+            source.put("id", origin.id().value());
+            source.put("version", origin.version());
+            source.put("hash", origin.hash());
+            source.put("compiler", origin.compiler());
+            ArrayNode dependencies = source.putArray("dependencies");
+            for (DesignDependency dependency : origin.dependencies()) {
+                ObjectNode entry = dependencies.addObject();
+                entry.put("id", dependency.id().value());
+                entry.put("version", dependency.version());
+                entry.put("hash", dependency.hash());
+            }
+        }
         root.put("maxInstructionsPerStep", document.program().maxInstructionsPerStep());
         ArrayNode instructions = root.putArray("instructions");
         for (ProgramIR.Instruction instruction : document.program().instructions()) {
@@ -139,6 +180,21 @@ public final class TypedProgramCodec {
             item.set("parameters", mapper.valueToTree(instruction.parameters()));
         }
         return root;
+    }
+
+    private ProgramOrigin origin(ObjectNode node) {
+        OriginWire wire = convert(node, OriginWire.class);
+        try {
+            UUID author = UUID.fromString(wire.author());
+            if (!author.toString().equals(wire.author())) throw new IllegalArgumentException("Noncanonical source author");
+            List<DesignDependency> dependencies = new ArrayList<>();
+            for (DependencyWire dependency : wire.dependencies())
+                dependencies.add(new DesignDependency(new DesignId(dependency.id()), dependency.version(), dependency.hash()));
+            return new ProgramOrigin(wire.publisherKeyId(), author, new DesignId(wire.id()), wire.version(),
+                    wire.hash(), wire.compiler(), dependencies);
+        } catch (RuntimeException invalid) {
+            throw new DesignValidationException("Invalid typed program origin", invalid);
+        }
     }
 
     private String hash(ObjectNode root) {
@@ -180,4 +236,7 @@ public final class TypedProgramCodec {
                                     int maxInstructionsPerStep, List<InstructionWire> instructions) { }
     private record InstructionWire(String id, String operation, List<String> inputs,
                                   java.util.Map<String, String> parameters) { }
+    private record OriginWire(String publisherKeyId, String author, String id, String version, String hash,
+                              String compiler, List<DependencyWire> dependencies) { }
+    private record DependencyWire(String id, String version, String hash) { }
 }

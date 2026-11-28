@@ -28,7 +28,7 @@ P1 新生命周期将快照及其完整历史放入单个 `lab/<owner UUID>.lab.
 
 新实验先提交第0步，之后每100步、停止、自然结束及关闭保存；失败进入 SAVING 并冻结待保存状态，下一轮重试。首次提交失败可取消且不会替代上一局；后续停止保存失败仍占用活跃实验席位。最终关服保存失败会记录错误并保留上一有效文件，不保证未保存步骤。回放始终只读；终局检查点恢复不会再推进。检查点恢复按历史输入重演并逐帧核对状态哈希、事件及最终完整状态，矛盾旧存档现在拒绝；合法旧档保留原哈希。固定 snapshot/replay fixture 从 `556a5e3` 的已验证JAR导出，验证第50步到第100步的原哈希。新场次ID使用随机UUID，重复种子与重启不会复用旧实验事件身份；恢复继续使用已存ID。
 
-P3 typed IR 使用独立 `TYPED_PROGRAM` schemaVersion=1，不改变原 schema-v1 Program 文档；旧 Program 只通过显式 `ProgramCompiler` 编译。typed-program 文档使用规范 JSON SHA-256，未知 schema、原语、字段或类型拒绝加载。Paper 存储按作者 UUID 隔离，每玩家64份，显式保存并检查打开时的基准哈希。当前尚无 schema v0 或兼容性迁移。
+P3普通typed IR使用独立 `TYPED_PROGRAM` schemaVersion=1，保留原规范JSON和hash，不改变原schema-v1 Program文档。P10显式 `design clone-program` 使用现有 `ProgramCompiler` 转换获准的当前签名来源，新建带必需origin的typed schemaVersion=2副本，普通编辑保存继续保留origin。v1拒绝origin，v2拒绝缺失来源，未知schema/编译器/原语/字段或类型拒绝加载。来源及原依赖pin属于历史说明，不是新程序的publisher签名，也不代表依赖已解析或激活。Paper存储按作者UUID隔离，每玩家64份，显式保存并检查打开时基准哈希；不原地批量迁移v1。同步修正Jackson数字/布尔到字符串的隐式转换：正常v1字节和哈希不变，但手写为数字/布尔的字符串字段现在拒绝，即使重算了哈希。旧插件不能读取v2，回退须保留新文件，详见 `SIGNED_PROGRAM_CLONING.md`。
 
 P3 预算修复继续使用同一typed-program schema与内容hash。执行时以 `min(program.maxInstructionsPerStep, host.nodesPerAgentStep)` 创建受限执行视图，保存文档的声明预算不改写；因此降低主机预算后仍可打开旧程序，但执行可能报告 BUDGET_EXCEEDED。逐指令step/continue共用同次执行额度，编辑或上下文变化则明确开始新执行。短时simulate使用完整主机SimulationBudget，最多20步且不越过主机maxSteps；任何参与agent的程序/消息/动作验证失败都不提交该tick的输入或信号。每次命令模拟使用独立UUID场次，已有世界回放算法与schema不变。
 

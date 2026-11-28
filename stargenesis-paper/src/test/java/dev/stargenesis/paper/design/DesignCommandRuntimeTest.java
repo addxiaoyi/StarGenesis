@@ -39,6 +39,78 @@ import static org.junit.jupiter.api.Assertions.*;
 class DesignCommandRuntimeTest {
     @TempDir Path directory;
 
+    @Test void signedProgramCloneUsesWorkerCapturedArgumentsAndRepeatableReceiptWithoutExecution() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "program-a"); f.manual = true;
+            String[] args = {"clone-program", "player:program-a", "player:copy"};
+            String token = f.playerCommand(args); args[1] = "player:missing"; args[2] = "player:wrong";
+            assertEquals(0, f.operations.get()); f.fire(f.next()); f.idle(); f.fire(f.next());
+            var saved = f.programs.list(OWNER).getFirst();
+            assertEquals("player:copy", saved.id().value()); assertEquals(OWNER, saved.author());
+            assertNotNull(saved.origin()); assertTrue(f.programs.list(OTHER).isEmpty());
+            var before = savedData(directory);
+            assertTrue(f.pollPlayer(token).getFirst().contains("已保存私有程序")); f.pollPlayer(token);
+            assertEquals(1, f.operations.get()); assertEquals(before, savedData(directory));
+        }
+    }
+
+    @Test void queuedProgramCloneRechecksBothPermissionsAndIgnoresBlueprintPermission() throws Exception {
+        for (boolean withdrawProgram : List.of(false, true)) {
+            try (var f = new Fixture(directory.resolve(Boolean.toString(withdrawProgram)), true)) {
+                f.importStore.install(OWNER, "program-a"); f.manual = true;
+                String token = f.playerCommand("clone-program", "player:program-a", "player:copy");
+                var check = f.next(); f.onRegion(() -> { if (withdrawProgram) f.programAllowed = false; else f.allowed = false; });
+                f.fire(check); f.idle(); assertEquals(0, f.operations.get()); assertTrue(f.programs.list(OWNER).isEmpty());
+                f.onRegion(() -> f.allowed = true); assertTrue(f.pollPlayer(token).getFirst().contains("尚未开始"));
+            }
+        }
+    }
+
+    @Test void programClonePermissionDeniedAtAdmissionDoesNotConsumeARequestSlot() throws Exception {
+        try (var f = new Fixture(directory, true, 1, Duration.ofSeconds(5), System::nanoTime)) {
+            f.importStore.install(OWNER, "program-a");
+            f.onRegion(() -> f.programAllowed = false);
+            assertEquals("", f.playerCommand("clone-program", "player:program-a", "player:copy"));
+            assertEquals(0, f.operations.get());
+            f.onRegion(() -> { f.programAllowed = true; f.blueprintAllowed = false; });
+            assertFalse(f.playerCommand("clone-program", "player:program-a", "player:copy").isEmpty());
+            f.idle(); assertEquals(1, f.programs.list(OWNER).size());
+        }
+    }
+
+    @Test void queuedProgramCloneRevalidatesCurrentPublisherTrust() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "program-a"); f.manual = true;
+            String token = f.playerCommand("clone-program", "player:program-a", "player:copy");
+            var check = f.next(); f.trustStore.revoke(KEY, "queued withdrawal");
+            f.fire(check); f.idle(); assertEquals(1, f.operations.get()); assertTrue(f.programs.list(OWNER).isEmpty());
+            assertTrue(f.pollPlayer(token).getFirst().contains("未确认完成"));
+        }
+    }
+
+    @Test void programCloneRejectsPlayerReplacementAndKeepsReceiptPrivate() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "program-a"); f.manual = true;
+            String token = f.playerCommand("clone-program", "player:program-a", "player:copy");
+            var check = f.next(); f.onRegion(() -> f.player = f.newPlayer());
+            f.fire(check); f.idle(); assertEquals(0, f.operations.get()); assertTrue(f.programs.list(OWNER).isEmpty());
+            assertTrue(f.pollPlayer(token).getFirst().contains("不属于"));
+        }
+    }
+
+    @Test void programPermissionWithdrawalInsideStorageKeepsCommittedReceiptUnderImportPermission() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            f.importStore.install(OWNER, "program-a"); f.manual = true;
+            String token = f.playerCommand("clone-program", "player:program-a", "player:copy");
+            f.beforeStorage = () -> f.onRegion(() -> f.programAllowed = false);
+            f.fire(f.next()); f.idle();
+            assertEquals(1, f.programs.list(OWNER).size());
+            assertTrue(f.pollPlayer(token).getFirst().contains("已保存私有程序"));
+            f.onRegion(() -> f.allowed = false); assertTrue(f.pollPlayer(token).isEmpty());
+            assertEquals(1, f.operations.get());
+        }
+    }
+
     @Test void signedArenaCloneUsesWorkerCapturedArgumentsAndRepeatableReceiptWithoutPublication() throws Exception {
         try (var f = new Fixture(directory, true)) {
             f.importStore.install(OWNER, "arena-a"); f.manual = true;
@@ -789,7 +861,7 @@ class DesignCommandRuntimeTest {
         private final List<Callback> callbacks = new CopyOnWriteArrayList<>();
         private final BlockingQueue<Callback> pending = new LinkedBlockingQueue<>();
         private final AtomicInteger operations = new AtomicInteger();
-        private volatile boolean enabled = true, online = true, allowed = true, blueprintAllowed = true, arenaAllowed = true, sameServer = true, manual, failSend;
+        private volatile boolean enabled = true, online = true, allowed = true, blueprintAllowed = true, arenaAllowed = true, programAllowed = true, sameServer = true, manual, failSend;
         private volatile String scheduleMode = "normal";
         private volatile Runnable beforeStorage = () -> { }, afterStorage = () -> { }, onSend = () -> { };
         private volatile IOException storageFailure;
@@ -803,6 +875,7 @@ class DesignCommandRuntimeTest {
         private final SignedDesignPackageStore importStore;
         private final dev.stargenesis.paper.blueprint.BlueprintStore blueprints;
         private final dev.stargenesis.paper.arena.ArenaRulesetStore arenas;
+        private final dev.stargenesis.paper.program.ProgramStore programs;
         private final PublisherKeyStore trustStore;
         private final Path leasePath;
         private final PersistentWorker worker;
@@ -842,11 +915,13 @@ class DesignCommandRuntimeTest {
             var keys = trusted(directory, KEY);
             stage(directory, keys, "design-a", "worker-test");
             stageArena(directory, keys, "arena-a");
+            stageProgram(directory, keys, "program-a");
             Files.createDirectories(directory.resolve("publisher-inbox"));
             Files.writeString(directory.resolve("publisher-inbox/incoming.pub"), pem(keys));
             importStore = new SignedDesignPackageStore(directory);
             blueprints = new dev.stargenesis.paper.blueprint.BlueprintStore(directory.resolve("blueprints"), new dev.stargenesis.design.DesignCodec());
             arenas = new dev.stargenesis.paper.arena.ArenaRulesetStore(directory.resolve("arenas"));
+            programs = new dev.stargenesis.paper.program.ProgramStore(directory.resolve("programs"), new dev.stargenesis.design.TypedProgramCodec());
             trustStore = new PublisherKeyStore(directory.resolve("trusted-publishers"));
             leasePath = directory.resolve(importing ? ".import-commands" : ".publisher-commands");
             worker = PersistentWorker.commands("test-design-command-worker", leasePath, capacity);
@@ -863,7 +938,9 @@ class DesignCommandRuntimeTest {
             }, runtime, new SignedBlueprintImportService((owner, id) -> { storage(); return importStore.loadVerified(owner, id); },
                     copy -> { var saved = blueprints.save(copy.metadata().author(), copy, ""); afterStorage.run(); return saved; }),
                     new SignedArenaImportService((owner, id) -> { storage(); return importStore.loadVerified(owner, id); },
-                    copy -> { var saved = arenas.saveDraft(copy.metadata().author(), copy, ""); afterStorage.run(); return saved; }));
+                    copy -> { var saved = arenas.saveDraft(copy.metadata().author(), copy, ""); afterStorage.run(); return saved; }),
+                    new SignedProgramImportService((owner, id) -> { storage(); return importStore.loadVerified(owner, id); },
+                    (owner, id, program, origin) -> { var saved = programs.createImported(owner, id, program, origin); afterStorage.run(); return saved; }));
             publishers = new PublisherTrustController(new PublisherTrustController.Access() {
                 public List<PublisherKeyStore.PublisherEntry> listEntries() throws IOException { storage(); return trustStore.listEntries(); }
                 public PublisherKeyStore.PublisherEntry addFromInbox(String key, String alias) throws IOException { storage(); return trustStore.addFromInbox(key, alias); }
@@ -916,9 +993,12 @@ class DesignCommandRuntimeTest {
         private Object senderCall(String method, Object[] args) {
             return switch (method) {
                 case "hasPermission" -> {
-                    assertTrue(List.of(DesignImportController.PERMISSION, PublisherTrustController.PERMISSION, DesignImportController.BLUEPRINT_PERMISSION, DesignImportController.ARENA_PERMISSION).contains(args[0]));
+                    assertTrue(List.of(DesignImportController.PERMISSION, PublisherTrustController.PERMISSION,
+                            DesignImportController.BLUEPRINT_PERMISSION, DesignImportController.ARENA_PERMISSION,
+                            DesignImportController.PROGRAM_PERMISSION).contains(args[0]));
                     yield DesignImportController.BLUEPRINT_PERMISSION.equals(args[0]) ? blueprintAllowed
-                            : DesignImportController.ARENA_PERMISSION.equals(args[0]) ? arenaAllowed : allowed;
+                            : DesignImportController.ARENA_PERMISSION.equals(args[0]) ? arenaAllowed
+                            : DesignImportController.PROGRAM_PERMISSION.equals(args[0]) ? programAllowed : allowed;
                 }
                 case "sendMessage" -> {
                     if (failSend) throw new IllegalStateException("Closed response buffer");

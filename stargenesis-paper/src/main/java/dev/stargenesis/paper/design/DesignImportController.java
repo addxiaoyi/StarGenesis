@@ -15,37 +15,45 @@ import dev.stargenesis.api.design.DesignId;
 import dev.stargenesis.design.DesignCodec;
 import dev.stargenesis.paper.blueprint.BlueprintStore;
 import dev.stargenesis.paper.arena.ArenaRulesetStore;
+import dev.stargenesis.paper.program.ProgramStore;
+import dev.stargenesis.design.TypedProgramCodec;
 
 /** Player entry to an administrator-staged, trusted-key signed design import inbox. */
 public final class DesignImportController implements AutoCloseable {
     public static final String PERMISSION = "stargenesis.import";
     static final String BLUEPRINT_PERMISSION = "stargenesis.blueprint";
     static final String ARENA_PERMISSION = "stargenesis.arena";
+    static final String PROGRAM_PERMISSION = "stargenesis.program";
     private static final int MAX_PAGES = DesignCommandOutput.pages(SignedDesignPackageStore.MAX_IMPORTS_PER_PLAYER);
-    private static final String USAGE = "/genesis design list [page] | install <packageName> | inspect <namespace:id> | clone-blueprint/clone-arena <source-id> <new-id> | result <uuid>";
+    private static final String USAGE = "/genesis design list [page] | install <packageName> | inspect <namespace:id> | clone-blueprint/clone-arena/clone-program <source-id> <new-id> | result <uuid>";
     private static final String INVALID = "设计参数无效，请检查包名、完整设计 ID 和页码（1–" + MAX_PAGES + "）。";
     private final Access store;
     private final DesignCommandRuntime runtime;
     private final SignedBlueprintImportService blueprints;
     private final SignedArenaImportService arenas;
+    private final SignedProgramImportService programs;
 
     public static DesignImportController open(Plugin plugin, Path dataDirectory) throws IOException {
         var store = new SignedDesignPackageStore(dataDirectory);
         var blueprints = blueprintImports(dataDirectory, store);
         var arenas = arenaImports(dataDirectory, store);
+        var programs = programImports(dataDirectory, store);
         return new DesignImportController(access(store), DesignCommandRuntime.open(plugin,
-                dataDirectory.resolve(".import-commands"), PERMISSION, "/genesis design"), blueprints, arenas);
+                dataDirectory.resolve(".import-commands"), PERMISSION, "/genesis design"), blueprints, arenas, programs);
     }
     /** Synchronous adapter for offline callers; the plugin uses open. */
     public DesignImportController(Path dataDirectory) throws IOException { this(dataDirectory, new SignedDesignPackageStore(dataDirectory)); }
     private DesignImportController(Path dataDirectory, SignedDesignPackageStore store) throws IOException {
-        this(access(store), null, blueprintImports(dataDirectory, store), arenaImports(dataDirectory, store));
+        this(access(store), null, blueprintImports(dataDirectory, store), arenaImports(dataDirectory, store), programImports(dataDirectory, store));
     }
     private static SignedBlueprintImportService blueprintImports(Path dataDirectory, SignedDesignPackageStore store) throws IOException {
         return new SignedBlueprintImportService(store, new BlueprintStore(dataDirectory.resolve("blueprints"), new DesignCodec()));
     }
     private static SignedArenaImportService arenaImports(Path dataDirectory, SignedDesignPackageStore store) throws IOException {
         return new SignedArenaImportService(store, new ArenaRulesetStore(dataDirectory.resolve("arenas")));
+    }
+    private static SignedProgramImportService programImports(Path dataDirectory, SignedDesignPackageStore store) throws IOException {
+        return new SignedProgramImportService(store, new ProgramStore(dataDirectory.resolve("programs"), new TypedProgramCodec()));
     }
     DesignImportController(SignedDesignPackageStore store) { this(access(store)); }
     private static Access access(SignedDesignPackageStore store) {
@@ -63,7 +71,12 @@ public final class DesignImportController implements AutoCloseable {
         this(store, runtime, blueprints, null);
     }
     DesignImportController(Access store, DesignCommandRuntime runtime, SignedBlueprintImportService blueprints, SignedArenaImportService arenas) {
+        this(store, runtime, blueprints, arenas, null);
+    }
+    DesignImportController(Access store, DesignCommandRuntime runtime, SignedBlueprintImportService blueprints,
+                           SignedArenaImportService arenas, SignedProgramImportService programs) {
         this.store = Objects.requireNonNull(store); this.runtime = runtime; this.blueprints = blueprints; this.arenas = arenas;
+        this.programs = programs;
     }
 
     public boolean handle(Player player, String[] args) {
@@ -111,8 +124,9 @@ public final class DesignImportController implements AutoCloseable {
             }
             boolean cloneBlueprint = args.length == 3 && args[0].equalsIgnoreCase("clone-blueprint") && blueprints != null;
             boolean cloneArena = args.length == 3 && args[0].equalsIgnoreCase("clone-arena") && arenas != null;
-            if (cloneBlueprint || cloneArena) {
-                String permission = cloneBlueprint ? BLUEPRINT_PERMISSION : ARENA_PERMISSION;
+            boolean cloneProgram = args.length == 3 && args[0].equalsIgnoreCase("clone-program") && programs != null;
+            if (cloneBlueprint || cloneArena || cloneProgram) {
+                String permission = cloneBlueprint ? BLUEPRINT_PERMISSION : cloneArena ? ARENA_PERMISSION : PROGRAM_PERMISSION;
                 if (!authorized(player, permission)) {
                     send(player, List.of("StarGenesis: permission denied (" + permission + ")"));
                     return true;
@@ -122,6 +136,11 @@ public final class DesignImportController implements AutoCloseable {
                 var targetId = new DesignId(args[2]);
                 if (sourceId.equals(targetId)) throw new IllegalArgumentException("Clone must use a new design ID");
                 Operation operation = () -> {
+                    if (cloneProgram) {
+                        var saved = programs.cloneProgram(owner, sourceId, targetId);
+                        return List.of("已保存私有程序 " + saved.id().value() + " · hash=" + saved.hash(),
+                                "编辑：/genesis program open " + saved.id().value());
+                    }
                     DesignDocument saved = cloneBlueprint ? blueprints.cloneBlueprint(owner, sourceId, targetId) : arenas.cloneArena(owner, sourceId, targetId);
                     return List.of((cloneBlueprint ? "已保存私有蓝图 " : "已保存私有竞技规则草稿 ") + saved.metadata().id().value() + " · hash=" + saved.metadata().hash(),
                             "编辑：/genesis " + (cloneBlueprint ? "blueprint" : "arena") + " open " + saved.metadata().id().value());
@@ -176,6 +195,7 @@ public final class DesignImportController implements AutoCloseable {
             if (canImport) options.addAll(runtime == null ? List.of("list", "install", "inspect") : List.of("list", "install", "inspect", "result"));
             if (canImport && blueprints != null && authorized(sender, BLUEPRINT_PERMISSION)) options.add("clone-blueprint");
             if (canImport && arenas != null && authorized(sender, ARENA_PERMISSION)) options.add("clone-arena");
+            if (canImport && programs != null && authorized(sender, PROGRAM_PERMISSION)) options.add("clone-program");
             if (authorized(sender, PublisherTrustController.PERMISSION)) options.add("publishers");
             return DesignCommandOutput.complete(options, args[0]);
         }

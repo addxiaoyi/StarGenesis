@@ -2,6 +2,7 @@ package dev.stargenesis.paper.program;
 
 import dev.stargenesis.api.design.DesignId;
 import dev.stargenesis.design.ProgramIR;
+import dev.stargenesis.design.ProgramOrigin;
 import dev.stargenesis.design.TypedProgramCodec;
 import dev.stargenesis.design.TypedProgramDocument;
 import dev.stargenesis.design.DesignValidationException;
@@ -56,10 +57,19 @@ public final class ProgramStore {
 
     public synchronized TypedProgramDocument save(UUID owner, DesignId id, ProgramIR program,
                                                    String expectedHash) throws IOException {
-        return writes.execute(() -> saveLocked(owner, id, program, expectedHash));
+        return writes.execute(() -> saveLocked(owner, id, program, expectedHash, null));
     }
 
-    private TypedProgramDocument saveLocked(UUID owner, DesignId id, ProgramIR program, String expectedHash) throws IOException {
+    /** Create only; ordinary edits preserve this historical origin inside the same CAS/atomic save. */
+    public synchronized TypedProgramDocument createImported(UUID owner, DesignId id, ProgramIR program,
+                                                              ProgramOrigin origin) throws IOException {
+        Objects.requireNonNull(origin, "origin");
+        if (id.equals(origin.id())) throw new IllegalArgumentException("Clone must use a new design ID");
+        return writes.execute(() -> saveLocked(owner, id, program, "", origin));
+    }
+
+    private TypedProgramDocument saveLocked(UUID owner, DesignId id, ProgramIR program, String expectedHash,
+                                             ProgramOrigin origin) throws IOException {
         Path directory = ownerDirectory(owner);
         Files.createDirectories(directory);
         rejectSymlink(directory);
@@ -67,12 +77,12 @@ public final class ProgramStore {
         Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
         if (Files.isSymbolicLink(target) || Files.isSymbolicLink(temporary))
             throw new IOException("Symlink program path rejected");
-        verifyExpectedVersion(owner, id, target, expectedHash);
+        TypedProgramDocument current = verifyExpectedVersion(owner, id, target, expectedHash);
         if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS) && countPrograms(directory) >= MAX_PROGRAMS_PER_PLAYER)
             throw new IOException("Program limit reached");
 
         String encoded;
-        try { encoded = codec.seal(id, owner, program); }
+        try { encoded = codec.seal(id, owner, program, current == null ? origin : current.origin()); }
         catch (DesignValidationException invalid) { throw new IOException("Program validation failed", invalid); }
         byte[] data = encoded.getBytes(StandardCharsets.UTF_8);
         if (data.length > TypedProgramCodec.MAX_DOCUMENT_BYTES) throw new IOException("Program exceeds the document size limit");
@@ -126,7 +136,7 @@ public final class ProgramStore {
         return programs.stream().sorted(Comparator.comparing(document -> document.id())).toList();
     }
 
-    private void verifyExpectedVersion(UUID owner, DesignId id, Path target, String expectedHash) throws IOException {
+    private TypedProgramDocument verifyExpectedVersion(UUID owner, DesignId id, Path target, String expectedHash) throws IOException {
         if (expectedHash == null || !(expectedHash.isEmpty() || expectedHash.matches("[0-9a-f]{64}")))
             throw new IllegalArgumentException("Invalid expected program hash");
         boolean exists = Files.exists(target, LinkOption.NOFOLLOW_LINKS);
@@ -137,7 +147,9 @@ public final class ProgramStore {
             verifyOwner(owner, id, current);
             if (!current.hash().equals(expectedHash))
                 throw new IOException("Saved program changed since it was opened; reopen it before saving");
+            return current;
         }
+        return null;
     }
 
     private TypedProgramDocument read(Path file) throws IOException {
