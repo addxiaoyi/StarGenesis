@@ -1,0 +1,55 @@
+{
+  "recordedAt": "2026-11-28T00:03:49.639094+00:00",
+  "baseCommit": "072e60faa78a969406c9aab54b001319b6163357",
+  "change": "Registered publisher/import commands use leased serial workers, current scheduled authorization, bounded responses and explicit non-reexecuting receipt lookup. RCON confirms from fresh permitted polling invocations and never retains its sender buffer.",
+  "newTests": 25,
+  "focused": {
+    "tests": 70,
+    "reports": 5
+  },
+  "java": {
+    "21": {
+      "tests": {
+        "tests": 896,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 104,
+      "passed": true
+    },
+    "25": {
+      "tests": {
+        "tests": 896,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "reports": 104,
+      "passed": true
+    }
+  },
+  "archivedReports": 213,
+  "sourceInputs": 315,
+  "exactTestCasesMatchAcrossJdks": true,
+  "completeDefaultSuiteSourceInventory": true,
+  "sourceSha256": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java": "b9bb53f38af35ecfde620f316039bd35e95fa6f1bdfd225645d0e88d49fd14c3",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/design/DesignImportController.java": "7c3a1ff8f1eefd7e0fb76532cf9b2d410bba3a9282df56ba48ee22cdd0848e16",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/design/PublisherTrustController.java": "cf8274d1e22011ec18a77ecde0dbef77cdf30c242bf0175669468cd2d6cef695",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/design/DesignCommandOutput.java": "cce493a60ba2c37ad946e5d1b057f43e0ed63b56f1360c391099fcd544265bc4",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/design/DesignCommandRuntime.java": "db15c99074f4f5ea994ecb236589a28224f6932b9b6e6b7ddb2bb0d4f6b62154",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/design/DesignCommandRuntimeTest.java": "0359004909992192e922e07d6ce9c631a31ef094b695a223deed3fe66f4d5007",
+    "scripts/offline_client_workflow_smoke.cjs": "c003b0d0b4b09d00060d5beb0a5d034c1ec6f7397464e437d6a5e8301a760cce"
+  },
+  "limits": [
+    "Five base modules only; real temporary storage and ephemeral Ed25519 keys, actual PersistentWorker, strict Bukkit sender/scheduler proxies.",
+    "No Paper/Folia/RCON server, optional bridge, new candidate, production key or acceptance run. Node syntax and module boundary checks passed; updated workflow has not been run on a server.",
+    "Permission is rechecked immediately before entering storage, not held atomically through lock acquisition or commit; an entered write may complete after revocation/shutdown.",
+    "Results are bounded in-memory snapshots for60s; re-polling does not revalidate historical trust or execute again. Restart/expiration loses receipts, not committed files.",
+    "RCON has no stable cross-invocation principal. Unpredictable receipt possession plus current publisher permission authorizes confirmation/result retrieval; do not disclose tokens.",
+    "One service holds32 queued/running/completed receipt slots. Queue deadline30s, permission wait5s, output10 lines of512 codepoints. Capacity includes completed receipts until expiration.",
+    "Initial memory admission denials were not test runs. All final batches passed fresh admission and exited0; shared host memory/disk load varied.",
+    "No old-implementation failure run claimed: these tests exercise the newly introduced runtime API; pre-existing33 controller regressions also passed."
+  ]
+}

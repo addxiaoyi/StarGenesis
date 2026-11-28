@@ -2,9 +2,10 @@ package dev.stargenesis.paper.design;
 
 import org.bukkit.entity.Player;
 import org.bukkit.command.CommandSender;
-
+import org.bukkit.plugin.Plugin;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -13,83 +14,121 @@ import dev.stargenesis.api.design.DesignDocument;
 import dev.stargenesis.api.design.DesignId;
 
 /** Player entry to an administrator-staged, trusted-key signed design import inbox. */
-public final class DesignImportController {
+public final class DesignImportController implements AutoCloseable {
     public static final String PERMISSION = "stargenesis.import";
     private static final int MAX_PAGES = DesignCommandOutput.pages(SignedDesignPackageStore.MAX_IMPORTS_PER_PLAYER);
-    private static final String USAGE = "/genesis design list [page] | install <packageName> | inspect <namespace:id>";
+    private static final String USAGE = "/genesis design list [page] | install <packageName> | inspect <namespace:id> | result <uuid>";
+    private static final String INVALID = "设计参数无效，请检查包名、完整设计 ID 和页码（1–" + MAX_PAGES + "）。";
     private final Access store;
+    private final DesignCommandRuntime runtime;
 
-    public DesignImportController(Path dataDirectory) throws IOException {
-        this(new SignedDesignPackageStore(dataDirectory));
+    public static DesignImportController open(Plugin plugin, Path dataDirectory) throws IOException {
+        var store = new SignedDesignPackageStore(dataDirectory);
+        return new DesignImportController(access(store), DesignCommandRuntime.open(plugin,
+                dataDirectory.resolve(".import-commands"), PERMISSION, "/genesis design"));
     }
-
-    DesignImportController(SignedDesignPackageStore store) {
-        this(new Access() {
+    /** Synchronous adapter for offline callers; the plugin uses open. */
+    public DesignImportController(Path dataDirectory) throws IOException { this(new SignedDesignPackageStore(dataDirectory)); }
+    DesignImportController(SignedDesignPackageStore store) { this(access(store)); }
+    private static Access access(SignedDesignPackageStore store) {
+        return new Access() {
             public List<SignedDesignPackageStore.Imported> list(UUID owner) throws IOException { return store.list(owner); }
             public DesignDocument load(UUID owner, DesignId id) throws IOException { return store.load(owner, id); }
             public SignedDesignPackageStore.Imported install(UUID owner, String alias) throws IOException { return store.install(owner, alias); }
-        });
+        };
+    }
+    DesignImportController(Access store) { this(store, null); }
+    DesignImportController(Access store, DesignCommandRuntime runtime) {
+        this.store = Objects.requireNonNull(store); this.runtime = runtime;
     }
 
-    DesignImportController(Access store) { this.store = Objects.requireNonNull(store); }
-
     public boolean handle(Player player, String[] args) {
-        if (!DesignCommandOutput.begin(player, PERMISSION)) return true;
+        if (runtime != null && !runtime.canAddress(player)) return true;
+        if (!authorized(player, PERMISSION)) {
+            DesignCommandOutput.deliver(player, "StarGenesis: permission denied (" + PERMISSION + ")");
+            return true;
+        }
         try {
+            DesignCommandOutput.boundedArguments(args);
+            if (args.length == 2 && args[0].equalsIgnoreCase("result")) {
+                send(player, runtime == null ? List.of("此入口没有后台结果。") : runtime.poll(player, args[1]));
+                return true;
+            }
             if ((args.length == 1 || args.length == 2) && args[0].equalsIgnoreCase("list")) {
                 int page = args.length == 2 ? DesignCommandOutput.page(args[1], MAX_PAGES) : 1;
-                List<SignedDesignPackageStore.Imported> imports = store.list(player.getUniqueId());
-                int pages = DesignCommandOutput.pages(imports.size());
-                if (page > pages) {
-                    DesignCommandOutput.send(player, PERMISSION, "页码超出范围：1–" + pages + "。");
-                    return true;
-                }
-                if (imports.isEmpty()) { DesignCommandOutput.send(player, PERMISSION, "没有已导入的签名设计。page=1/1"); return true; }
-                var lines = new ArrayList<String>();
-                lines.add("私有签名设计 " + imports.size() + "/" + SignedDesignPackageStore.MAX_IMPORTS_PER_PLAYER + " · page=" + page + "/" + pages);
-                for (var item : imports.subList((page - 1) * DesignCommandOutput.PAGE_SIZE,
-                        Math.min(page * DesignCommandOutput.PAGE_SIZE, imports.size())))
-                    lines.add(item.id().value() + " " + item.kind() + " v" + item.version() + " · publisher="
-                            + item.publisherKeyId() + " · hash=" + item.documentHash().substring(0, 12));
-                if (page < pages) lines.add("下一页：/genesis design list " + (page + 1));
-                DesignCommandOutput.send(player, PERMISSION, lines);
+                UUID owner = player.getUniqueId();
+                dispatch(player, () -> list(owner, page));
                 return true;
             }
             if (args.length == 2 && args[0].equalsIgnoreCase("inspect")) {
-                var document = store.load(player.getUniqueId(), new DesignId(args[1]));
-                DesignCommandOutput.send(player, PERMISSION, document.kind() + " " + document.metadata().id().value()
-                        + " v" + document.metadata().version() + " · publisher hash="
-                        + document.metadata().hash(),
-                        "author=" + document.metadata().author() + " · source=" + document.metadata().source()
-                        + " · dependencies=" + document.metadata().dependencies().size()
-                        + " · publicRead=" + document.metadata().permissions().publicRead()
-                        + " · allowClone=" + document.metadata().permissions().allowClone());
+                UUID owner = player.getUniqueId();
+                var id = new DesignId(args[1]);
+                dispatch(player, () -> {
+                    var document = store.load(owner, id);
+                    return List.of(document.kind() + " " + document.metadata().id().value()
+                            + " v" + document.metadata().version() + " · publisher hash=" + document.metadata().hash(),
+                            "author=" + document.metadata().author() + " · source=" + document.metadata().source()
+                            + " · dependencies=" + document.metadata().dependencies().size()
+                            + " · publicRead=" + document.metadata().permissions().publicRead()
+                            + " · allowClone=" + document.metadata().permissions().allowClone());
+                });
                 return true;
             }
             if (args.length == 2 && args[0].equalsIgnoreCase("install")) {
-                SignedDesignPackageStore.Imported imported = store.install(player.getUniqueId(), args[1]);
-                DesignCommandOutput.send(player, PERMISSION, "签名设计已导入到个人库 " + imported.id().value() + " · " + imported.kind()
-                        + " v" + imported.version() + " · publisher=" + imported.publisherKeyId()
-                        + " · hash=" + imported.documentHash());
+                UUID owner = player.getUniqueId();
+                String alias = args[1];
+                dispatch(player, () -> {
+                    var imported = store.install(owner, alias);
+                    return List.of("签名设计已导入到个人库 " + imported.id().value() + " · " + imported.kind()
+                            + " v" + imported.version() + " · publisher=" + imported.publisherKeyId()
+                            + " · hash=" + imported.documentHash());
+                });
                 return true;
             }
-        } catch (IllegalArgumentException invalid) {
-            DesignCommandOutput.send(player, PERMISSION, "设计参数无效，请检查包名、完整设计 ID 和页码（1–" + MAX_PAGES + "）。");
-            return true;
-        } catch (IOException | SecurityException failure) {
-            DesignCommandOutput.send(player, PERMISSION, "设计操作未确认完成，请检查签名、信任状态和个人库并重试原命令。");
-            return true;
-        }
-        DesignCommandOutput.send(player, PERMISSION, USAGE, "只能导入管理员暂存且由受信 Ed25519 公钥验证的签名设计。");
+        } catch (IllegalArgumentException invalid) { send(player, List.of(INVALID)); return true; }
+        send(player, List.of(USAGE, "只能导入管理员暂存且由受信 Ed25519 公钥验证的签名设计。"));
         return true;
     }
 
+    private List<String> list(UUID owner, int page) throws IOException {
+        var imports = store.list(owner);
+        int pages = DesignCommandOutput.pages(imports.size());
+        if (page > pages) return List.of("页码超出范围：1–" + pages + "。");
+        if (imports.isEmpty()) return List.of("没有已导入的签名设计。page=1/1");
+        var lines = new ArrayList<String>();
+        lines.add("私有签名设计 " + imports.size() + "/" + SignedDesignPackageStore.MAX_IMPORTS_PER_PLAYER + " · page=" + page + "/" + pages);
+        for (var item : imports.subList((page - 1) * DesignCommandOutput.PAGE_SIZE,
+                Math.min(page * DesignCommandOutput.PAGE_SIZE, imports.size())))
+            lines.add(item.id().value() + " " + item.kind() + " v" + item.version() + " · publisher="
+                    + item.publisherKeyId() + " · hash=" + item.documentHash().substring(0, 12));
+        if (page < pages) lines.add("下一页：/genesis design list " + (page + 1));
+        return List.copyOf(lines);
+    }
+    private void dispatch(Player player, Operation action) {
+        if (runtime == null) send(player, perform(action));
+        else send(player, runtime.submit(player, () -> perform(action)));
+    }
+    private List<String> perform(Operation action) {
+        try { return action.run(); }
+        catch (IllegalArgumentException invalid) { return List.of(INVALID); }
+        catch (IOException | SecurityException failure) {
+            return List.of("设计操作未确认完成，请检查签名、信任状态和个人库并重试原命令。");
+        }
+    }
+    private boolean authorized(CommandSender sender, String permission) {
+        return runtime == null ? DesignCommandOutput.authorized(sender, permission) : runtime.authorized(sender, permission);
+    }
+    private void send(CommandSender sender, List<String> lines) {
+        if (runtime == null) DesignCommandOutput.send(sender, PERMISSION, lines);
+        else runtime.send(sender, lines);
+    }
+
     public List<String> complete(CommandSender sender, String[] args) {
-        boolean canImport = sender instanceof Player && DesignCommandOutput.authorized(sender, PERMISSION);
+        boolean canImport = sender instanceof Player && authorized(sender, PERMISSION);
         if (args.length == 1) {
             var options = new ArrayList<String>();
-            if (canImport) options.addAll(List.of("list", "install", "inspect"));
-            if (DesignCommandOutput.authorized(sender, PublisherTrustController.PERMISSION)) options.add("publishers");
+            if (canImport) options.addAll(runtime == null ? List.of("list", "install", "inspect") : List.of("list", "install", "inspect", "result"));
+            if (authorized(sender, PublisherTrustController.PERMISSION)) options.add("publishers");
             return DesignCommandOutput.complete(options, args[0]);
         }
         if (canImport && args.length == 2 && args[0].equalsIgnoreCase("list"))
@@ -97,6 +136,9 @@ public final class DesignImportController {
         return List.of();
     }
 
+    public boolean isStopped() { return runtime == null || runtime.isStopped(); }
+    @Override public void close() { if (runtime != null) runtime.shutdown(Duration.ofSeconds(5), Duration.ofSeconds(1)); }
+    @FunctionalInterface private interface Operation { List<String> run() throws IOException; }
     interface Access {
         List<SignedDesignPackageStore.Imported> list(UUID owner) throws IOException;
         DesignDocument load(UUID owner, DesignId id) throws IOException;

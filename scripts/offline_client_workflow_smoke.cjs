@@ -705,13 +705,13 @@ async function main() {
     await command(bots.alice, "design install offline_fixture", "签名设计已导入到个人库");
     await command(bots.alice, "design list", signedDesign.designId);
     await command(bots.alice, `design inspect ${signedDesign.designId}`, "author=");
-    await command(bots.bob, `design inspect ${signedDesign.designId}`, "设计导入未完成");
+    await command(bots.bob, `design inspect ${signedDesign.designId}`, "设计操作未确认完成");
     const rotatedDesign = stageSignedDesign(options["data-directory"], options["blueprint-source"], `${suffix}-rotated`);
     await command(bots.observer, `design publishers add ${rotatedDesign.keyId} ${rotatedDesign.fileAlias}`, "Publisher trust root active");
     await command(bots.alice, "design install offline_fixture", "签名设计已导入到个人库");
     await command(bots.alice, `design inspect ${rotatedDesign.designId}`, "author=");
     await command(bots.observer, `design publishers revoke ${signedDesign.keyId} scheduled-rotation`, "Publisher trust root revoked");
-    await command(bots.alice, `design inspect ${signedDesign.designId}`, "设计导入未完成");
+    await command(bots.alice, `design inspect ${signedDesign.designId}`, "设计操作未确认完成");
     await command(bots.alice, `design inspect ${rotatedDesign.designId}`, "author=");
     checks.push({
       stage: "P10",

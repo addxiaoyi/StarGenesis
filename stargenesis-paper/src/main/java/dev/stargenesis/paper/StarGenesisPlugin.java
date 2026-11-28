@@ -101,8 +101,8 @@ public final class StarGenesisPlugin extends JavaPlugin {
             factory = new FactoryController(this, getDataFolder().toPath().resolve("factory"));
             arenas = new ArenaController(this, new ArenaRulesetStore(getDataFolder().toPath().resolve("arenas")),
                     getDataFolder().toPath().resolve("arena-matches"));
-            designImports = new DesignImportController(getDataFolder().toPath());
-            publisherTrust = new PublisherTrustController(getDataFolder().toPath());
+            designImports = DesignImportController.open(this, getDataFolder().toPath());
+            publisherTrust = PublisherTrustController.open(this, getDataFolder().toPath());
             settlements = SettlementDiagnosticsController.open(this, getDataFolder().toPath().resolve("settlements"));
             radio = new RadioController(this, budget.messagesPerStep());
             getLogger().info("Virtual radio protocol pinned | " + RadioProtocol.ID.value() + " | hash="
@@ -362,8 +362,8 @@ public final class StarGenesisPlugin extends JavaPlugin {
         if (projection != null) clean &= stop("Model projection", projection::close, () -> projection.reservedEntities() == 0);
         getServer().getServicesManager().unregisterAll(this);
         modelCatalog = null;
-        if (publisherTrust != null) { publisherTrust = null; }
-        if (designImports != null) { designImports = null; }
+        if (publisherTrust != null) { clean &= stop("Publisher commands", publisherTrust::close, publisherTrust::isStopped); publisherTrust = null; }
+        if (designImports != null) { clean &= stop("Import commands", designImports::close, designImports::isStopped); designImports = null; }
         if (arenas != null) { clean &= stop("Arena", arenas::close, arenas::isStopped); arenas = null; }
         if (factory != null) { clean &= stop("Factory", factory::close, factory::isStopped); factory = null; }
         if (ecology != null) { clean &= stop("Ecology", ecology::close, ecology::isStopped); ecology = null; }

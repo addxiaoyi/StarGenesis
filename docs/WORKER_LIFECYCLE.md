@@ -22,6 +22,10 @@ P1实验室、P4无线、P5生态、P6工厂和P8竞技场比赛通过`Persisten
 | Ecology | `ecology/.worker.lock` |
 | Factory | `factory/.worker.lock` |
 | Arena比赛 | `arena-matches/.worker.lock` |
+| Publisher命令 | `.publisher-commands/.worker.lock` |
+| 私有导入命令 | `.import-commands/.worker.lock` |
+
+P10命令各有一个32项请求/结果预算的worker，启动打开仓库、运行期后台存储，执行前通过玩家/全局调度器或RCON当前领取调用复核权限。关闭时取消未开始请求并唤醒权限等待，已进入存储的操作仍可能提交；实际退出前继续持有上表目录锁。结果编号仅在内存保留，完整规则与单测范围见`DESIGN_COMMAND_WORKER.md`。它们不改变历史四锁/五锁实服证据的覆盖范围。
 
 文件保持存在，不删除、不改成存档，也不计入比赛JSON目录容量。真实路径用于归一化身份，目录或锁文件的直接符号链接拒绝。OS文件锁排除不同进程；同一JVM还使用`dev.stargenesis.runtime.workerLease:<real lock path>`字符串系统属性预留，值为本次运行的随机token，按token释放。它跨插件类加载器共享，避免POSIX上“打开再关闭一个重复文件句柄”可能释放当前进程原有锁的问题。不能清除这些内部属性、删除持有中的锁文件，或让不遵守该协议的旧版本并行使用同一目录。
 

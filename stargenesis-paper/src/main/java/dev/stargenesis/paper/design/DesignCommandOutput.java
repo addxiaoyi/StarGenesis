@@ -30,7 +30,7 @@ final class DesignCommandOutput {
         }
     }
 
-    private static boolean deliver(CommandSender sender, String line) {
+    static boolean deliver(CommandSender sender, String line) {
         try { sender.sendMessage(text(line)); return true; }
         catch (RuntimeException | LinkageError unavailable) { return false; }
     }
@@ -42,6 +42,16 @@ final class DesignCommandOutput {
         return page;
     }
 
+    static void boundedArguments(String[] args) {
+        if (args.length > 260) throw new IllegalArgumentException("Too many arguments");
+        int length = 0;
+        for (String arg : args) {
+            if (arg == null || arg.length() > 1024) throw new IllegalArgumentException("Invalid argument length");
+            length += arg.length() + 1;
+            if (length > 1024) throw new IllegalArgumentException("Command arguments exceed budget");
+        }
+    }
+
     static int pages(int entries) { return Math.max(1, (entries + PAGE_SIZE - 1) / PAGE_SIZE); }
 
     static List<String> complete(List<String> options, String prefix) {
@@ -49,7 +59,7 @@ final class DesignCommandOutput {
         return options.stream().filter(value -> value.startsWith(normalized)).limit(PAGE_SIZE).toList();
     }
 
-    private static String text(String value) {
+    static String text(String value) {
         StringBuilder result = new StringBuilder();
         int count = 0;
         for (int offset = 0; offset < value.length();) {
