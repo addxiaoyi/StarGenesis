@@ -1,0 +1,32 @@
+{
+  "created_at_utc": "2026-11-28T08:04:26.694615+00:00",
+  "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+  "logical_cpu_count": 32,
+  "java": "21.0.10",
+  "jvm_flags": [
+    "-Xms128m",
+    "-Xmx512m",
+    "-XX:+UseG1GC"
+  ],
+  "warmup_per_command": 300,
+  "iterations_per_round": 500,
+  "rounds_per_fork": 5,
+  "forks_per_variant_and_fixture": 3,
+  "allocation_counter": "com.sun.management.ThreadMXBean.getThreadAllocatedBytes(currentThread)",
+  "aggregation": "Median of 15 per-round arithmetic means, not per-request latency percentile.",
+  "commands": [
+    "status",
+    "station status",
+    "orders"
+  ],
+  "input_sizes": {
+    "idle.checkpoint": 887,
+    "history.checkpoint": 254083
+  },
+  "limitations": [
+    "Shared host; independent unrelated services were preserved.",
+    "Session query microbenchmark excludes startup, mutation, persistence, relay transport, network and server scheduling.",
+    "Warmup and JVM scheduling can affect timings; unchanged orders control measured 2.074 vs 2.635 microseconds on history fixture.",
+    "No new P11 long-run, isolated-hardware or human acceptance result."
+  ]
+}

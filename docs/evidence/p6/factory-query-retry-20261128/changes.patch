@@ -1,0 +1,585 @@
+diff --git a/scripts/factory_production_smoke.mjs b/scripts/factory_production_smoke.mjs
+index 011d2f4..145cd38 100644
+--- a/scripts/factory_production_smoke.mjs
++++ b/scripts/factory_production_smoke.mjs
+@@ -1,7 +1,7 @@
+ import { spawn } from 'node:child_process'
+ import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+ import { createRequire } from 'node:module'
+-import { join, resolve } from 'node:path'
++import { delimiter, join, resolve } from 'node:path'
+ import { createHash } from 'node:crypto'
+ 
+ const require = createRequire(resolve('.work/arena-e2e/package.json'))
+@@ -29,6 +29,7 @@ let owner
+ let guest
+ const checks = {}
+ const versions = []
++const retryCheckpoints = {}
+ 
+ function sleep(milliseconds) {
+   return new Promise(resolvePromise => setTimeout(resolvePromise, milliseconds))
+@@ -62,6 +63,10 @@ function libraryJars(directoryPath) {
+ }
+ 
+ function configureServer() {
++  const eulaPath = options.eula ? resolve(options.eula) : join(runtimeDirectory, 'eula.txt')
++  if (!existsSync(eulaPath) || !/^eula=true\s*$/m.test(readFileSync(eulaPath, 'utf8'))) {
++    throw new Error('An existing accepted eula.txt is required for the isolated server')
++  }
+   const plugins = join(directory, 'plugins')
+   const config = join(directory, 'config')
+   mkdirSync(plugins, { recursive: true })
+@@ -70,7 +75,7 @@ function configureServer() {
+     cpSync(join(runtimeDirectory, name), join(directory, name), { recursive: true })
+   }
+   copyFileSync(pluginJar, join(plugins, 'StarGenesis.jar'))
+-  writeFileSync(join(directory, 'eula.txt'), 'eula=true\n')
++  copyFileSync(eulaPath, join(directory, 'eula.txt'))
+   writeFileSync(join(directory, 'server.properties'), [
+     'server-ip=127.0.0.1', `server-port=${port}`, 'online-mode=false', 'enable-rcon=false',
+     'view-distance=2', 'simulation-distance=2', 'spawn-protection=0', 'max-players=4',
+@@ -84,7 +89,7 @@ function configureServer() {
+ 
+ async function startServer() {
+   serverOutput = ''
+-  const classPath = [serverJar, ...libraryJars(join(directory, 'libraries'))].join(';')
++  const classPath = [serverJar, ...libraryJars(join(directory, 'libraries'))].join(delimiter)
+   server = spawn(java, ['-Xms256M', '-Xmx512M', '-XX:ActiveProcessorCount=4', '-cp', classPath,
+     'org.bukkit.craftbukkit.Main', '--nogui'], {
+     cwd: directory,
+@@ -297,6 +302,15 @@ function sha256(path) {
+   return createHash('sha256').update(readFileSync(path)).digest('hex')
+ }
+ 
++function recordRetryCheckpoint(name) {
++  const source = join(directory, 'plugins', 'StarGenesis', 'factory-v1.checkpoint')
++  const target = join(directory, 'retry-checkpoints', `${name}.checkpoint`)
++  mkdirSync(join(directory, 'retry-checkpoints'), { recursive: true })
++  copyFileSync(source, target)
++  retryCheckpoints[name] = { path: target, sha256: sha256(target) }
++  return retryCheckpoints[name].sha256
++}
++
+ try {
+   requireFreshDirectory()
+   writeFileSync(logPath, '')
+@@ -338,6 +352,25 @@ try {
+   checks.frozen_roster_rejects_menu_mutation = true
+   owner.closeWindow(owner.currentWindow)
+ 
++  if (options['retry-checks'] === 'true') {
++    await command('/genesis factory station queue factory:frame 35 1', '预计 tick 2')
++    await command('/genesis factory station cancel 36', '原料已退回')
++    const cancelled = recordRetryCheckpoint('cancelled-before-retry')
++    await command('/genesis factory station queue factory:frame 35 1', '历史结果：已排入任务')
++    checks.cancelled_queue_retry_keeps_checkpoint = recordRetryCheckpoint('cancelled-after-retry') === cancelled
++    await command('/genesis factory station queue factory:plate 37 2', '预计 tick 2')
++    const replacement = recordRetryCheckpoint('replacement-before-retry')
++    const historicalQueue = await command('/genesis factory station queue factory:frame 35 1', '历史结果：已排入任务')
++    checks.queue_retry_does_not_report_replacement_deadline = !historicalQueue.includes('预计 tick')
++    await command('/genesis factory station cancel 36', '历史结果：已取消任务')
++    checks.cancel_retry_keeps_replacement_checkpoint = recordRetryCheckpoint('replacement-after-retry') === replacement
++    const replacementStatus = await command('/genesis factory station status', '运行中 factory:plate')
++    checks.replacement_job_stays_active = replacementStatus.includes('批次 2')
++    await command('/genesis factory station queue factory:frame 35 2', 'reused with different input')
++    checks.reused_sequence_rejects_conflicting_input = recordRetryCheckpoint('replacement-after-conflict') === replacement
++    await command('/genesis factory station cancel 38', '原料已退回')
++  }
++
+   const firstQueue = await command('/genesis factory station queue factory:frame 41 2', '预计 tick 4')
+   checks.frame_recipe_queued = firstQueue.includes('生产任务已排入')
+   const activeStatus = await command('/genesis factory station status', '运行中 factory:frame')
+@@ -349,11 +382,22 @@ try {
+   checks.completed_components_collected = true
+ 
+   await command('/genesis factory station queue factory:plate 43 4', '预计 tick 8')
++  if (options['retry-checks'] === 'true') {
++    await command('/genesis factory station cancel 47', '原料已退回')
++    await command('/genesis factory station queue factory:plate 48 4', '预计 tick 8')
++    recordRetryCheckpoint('restart-before')
++  }
+   checks.second_job_queued_for_restart = true
+   await disconnect()
+   await stopServer()
+   await startServer()
+   owner = await connect()
++  if (options['retry-checks'] === 'true') {
++    await command('/genesis factory station queue factory:plate 43 4', '历史结果：已排入任务')
++    await command('/genesis factory station cancel 47', '历史结果：已取消任务')
++    checks.retries_after_restart_keep_replacement_checkpoint = recordRetryCheckpoint('restart-after')
++      === retryCheckpoints['restart-before'].sha256
++  }
+   const resumedStatus = await command('/genesis factory station status', '运行中 factory:plate')
+   checks.pending_job_restored_after_restart = resumedStatus.includes('完成 tick 8')
+   await command('/genesis factory advance 4 4', '当前 tick 8')
+@@ -385,6 +429,7 @@ try {
+     owner: ownerName,
+     owner_uuid: ownerId,
+     checks,
++    retry_checkpoints: retryCheckpoints,
+     passed: Object.values(checks).every(Boolean),
+     plugin_sha256: sha256(pluginJar),
+     server_sha256: sha256(serverJar),
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactorySession.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactorySession.java
+index 68ec9dd..4ac1266 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactorySession.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactorySession.java
+@@ -10,6 +10,7 @@ import dev.stargenesis.sim.FactorySettings;
+ import dev.stargenesis.sim.FactoryWorld;
+ 
+ import java.util.List;
++import java.util.Map;
+ import java.util.Objects;
+ import java.util.UUID;
+ 
+@@ -36,7 +37,9 @@ final class FactorySession {
+     }
+ 
+     static FactorySession restore(FactoryCheckpoint checkpoint) {
+-        FactoryCheckpointCodec.encode(checkpoint);
++        byte[] encoded = FactoryCheckpointCodec.encode(checkpoint);
++        // Queries use the validated immutable state, including the current-format hash after migration.
++        if (checkpoint.formatVersion() == 1) checkpoint = FactoryCheckpointCodec.decode(encoded);
+         return new FactorySession(checkpoint);
+     }
+ 
+@@ -91,8 +94,10 @@ final class FactorySession {
+         long actionSequence = parseLong(arguments[3], "action-sequence");
+         int batches = parseInt(arguments[4], "batches");
+         return mutate(world -> {
++            boolean replay = world.productionAction(actor, actionSequence) != null;
+             FactoryWorld.ProductionActionResult result = world.queueProduction(actor, actionSequence,
+                     recipeId, batches);
++            if (replay) return productionReplay(result);
+             return switch (result) {
+                 case QUEUED -> {
+                     FactoryWorld.StationJob job = world.workstation(actor).job();
+@@ -109,14 +114,31 @@ final class FactorySession {
+         requireLength(arguments, 3,
+                 "Usage: /genesis factory station cancel <action-sequence>");
+         long actionSequence = parseLong(arguments[2], "action-sequence");
+-        return mutate(world -> switch (world.cancelProduction(actor, actionSequence)) {
+-            case CANCELLED -> "生产任务已取消，原料已退回成员库存。";
+-            case NO_JOB -> "当前工位没有运行中的任务。";
+-            case QUEUED, STATION_BUSY, INSUFFICIENT_MATERIALS ->
+-                    throw new IllegalStateException("Unexpected factory cancel result");
++        return mutate(world -> {
++            boolean replay = world.productionAction(actor, actionSequence) != null;
++            FactoryWorld.ProductionActionResult result = world.cancelProduction(actor, actionSequence);
++            if (replay) return productionReplay(result);
++            return switch (result) {
++                case CANCELLED -> "生产任务已取消，原料已退回成员库存。";
++                case NO_JOB -> "当前工位没有运行中的任务。";
++                case QUEUED, STATION_BUSY, INSUFFICIENT_MATERIALS ->
++                        throw new IllegalStateException("Unexpected factory cancel result");
++            };
+         });
+     }
+ 
++    private static String productionReplay(FactoryWorld.ProductionActionResult result) {
++        String history = switch (result) {
++            case QUEUED -> "已排入任务";
++            case CANCELLED -> "已取消任务并退回原料";
++            case NO_JOB -> "当时没有运行任务";
++            case STATION_BUSY -> "当时工位忙，未排入任务";
++            case INSUFFICIENT_MATERIALS -> "当时原料不足，未排入任务";
++        };
++        return "该生产请求已登记，未重复执行。历史结果：" + history
++                + "。当前工位请查看 /genesis factory station status。";
++    }
++
+     private CommandResult collectProduction(AgentId actor, String[] arguments) {
+         requireLength(arguments, 4,
+                 "Usage: /genesis factory station collect <action-sequence> <amount>");
+@@ -133,29 +155,29 @@ final class FactorySession {
+     }
+ 
+     private String stationStatus(AgentId actor) {
+-        try (FactoryWorld world = FactoryWorld.restore(checkpoint)) {
+-            FactoryWorld.WorkstationSnapshot workstation = world.workstation(actor);
+-            StringBuilder message = new StringBuilder("虚拟工位 | tick ").append(world.tick())
+-                    .append(" | 原料：成员库存矿石 ")
+-                    .append(world.balance(FactoryWorld.playerAccount(actor), FactoryWorld.ORE_RESOURCE))
+-                    .append("、聚合物 ")
+-                    .append(world.balance(FactoryWorld.playerAccount(actor), FactoryWorld.POLYMER_RESOURCE))
+-                    .append(" | 工位矿石 ").append(workstation.ore())
+-                    .append("、聚合物 ").append(workstation.polymer())
+-                    .append("、组件 ").append(workstation.components());
+-            if (workstation.job() == null) message.append("\n当前没有运行任务。");
+-            else message.append("\n运行中 ").append(workstation.job().recipeId().value())
+-                    .append(" | 批次 ").append(workstation.job().batches())
+-                    .append(" | 完成 tick ").append(workstation.job().completesAt());
+-            message.append("\n配方 ");
+-            for (int index = 0; index < FactoryWorld.recipes().size(); index++) {
+-                FactoryRecipe recipe = FactoryWorld.recipes().get(index);
+-                if (index > 0) message.append("、");
+-                message.append(recipe.id().value()).append(" ").append(recipe.ticksPerBatch())
+-                        .append(" tick/批，最多 ").append(recipe.maxBatches()).append(" 批");
+-            }
+-            return message.toString();
++        String inventory = FactoryWorld.playerAccount(actor);
++        String workstation = FactoryWorld.workstationAccount(actor);
++        FactoryWorld.StationJob job = checkpoint.stationJobs().stream()
++                .filter(value -> value.owner().equals(actor)).findFirst().orElse(null);
++        StringBuilder message = new StringBuilder("虚拟工位 | tick ").append(checkpoint.tick())
++                .append(" | 原料：成员库存矿石 ")
++                .append(balance(inventory, FactoryWorld.ORE_RESOURCE))
++                .append("、聚合物 ").append(balance(inventory, FactoryWorld.POLYMER_RESOURCE))
++                .append(" | 工位矿石 ").append(balance(workstation, FactoryWorld.ORE_RESOURCE))
++                .append("、聚合物 ").append(balance(workstation, FactoryWorld.POLYMER_RESOURCE))
++                .append("、组件 ").append(balance(workstation, FactoryWorld.COMPONENT_RESOURCE));
++        if (job == null) message.append("\n当前没有运行任务。");
++        else message.append("\n运行中 ").append(job.recipeId().value())
++                .append(" | 批次 ").append(job.batches())
++                .append(" | 完成 tick ").append(job.completesAt());
++        message.append("\n配方 ");
++        for (int index = 0; index < FactoryWorld.recipes().size(); index++) {
++            FactoryRecipe recipe = FactoryWorld.recipes().get(index);
++            if (index > 0) message.append("、");
++            message.append(recipe.id().value()).append(" ").append(recipe.ticksPerBatch())
++                    .append(" tick/批，最多 ").append(recipe.maxBatches()).append(" 批");
+         }
++        return message.toString();
+     }
+ 
+     private CommandResult createOrder(UUID actorId, String[] arguments) {
+@@ -227,26 +249,26 @@ final class FactorySession {
+     }
+ 
+     private String status() {
+-        try (FactoryWorld world = FactoryWorld.restore(checkpoint)) {
+-            StringBuilder message = new StringBuilder("虚拟工厂 factory-main | tick ")
+-                    .append(checkpoint.tick()).append('/').append(checkpoint.settings().maxSteps())
+-                    .append(" | 订单 ").append(checkpoint.orders().size()).append('/')
+-                    .append(checkpoint.settings().maxOrders()).append('\n')
+-                    .append("状态哈希 ").append(world.snapshot().stateHash(), 0, 16).append('\n')
+-                    .append("四人固定名册与虚拟余额");
+-            for (AgentId member : checkpoint.settings().members()) {
+-                message.append("\n").append(member.value()).append(" | 组件 ")
+-                        .append(world.balance(FactoryWorld.playerAccount(member), FactoryWorld.COMPONENT_RESOURCE))
+-                        .append(" | 矿石 ")
+-                        .append(world.balance(FactoryWorld.playerAccount(member), FactoryWorld.ORE_RESOURCE))
+-                        .append(" | 聚合物 ")
+-                        .append(world.balance(FactoryWorld.playerAccount(member), FactoryWorld.POLYMER_RESOURCE))
+-                        .append(" | 信用 ")
+-                        .append(world.balance(FactoryWorld.playerAccount(member), FactoryWorld.CREDIT_RESOURCE));
+-            }
+-            message.append("\n真实物品和经济未启用。");
+-            return message.toString();
++        StringBuilder message = new StringBuilder("虚拟工厂 ").append(checkpoint.settings().worldId())
++                .append(" | tick ").append(checkpoint.tick()).append('/').append(checkpoint.settings().maxSteps())
++                .append(" | 订单 ").append(checkpoint.orders().size()).append('/')
++                .append(checkpoint.settings().maxOrders()).append('\n')
++                .append("状态哈希 ").append(checkpoint.stateHash(), 0, 16).append('\n')
++                .append("四人固定名册与虚拟余额");
++        for (AgentId member : checkpoint.settings().members()) {
++            String inventory = FactoryWorld.playerAccount(member);
++            message.append("\n").append(member.value()).append(" | 组件 ")
++                    .append(balance(inventory, FactoryWorld.COMPONENT_RESOURCE))
++                    .append(" | 矿石 ").append(balance(inventory, FactoryWorld.ORE_RESOURCE))
++                    .append(" | 聚合物 ").append(balance(inventory, FactoryWorld.POLYMER_RESOURCE))
++                    .append(" | 信用 ").append(balance(inventory, FactoryWorld.CREDIT_RESOURCE));
+         }
++        message.append("\n真实物品和经济未启用。");
++        return message.toString();
++    }
++
++    private long balance(String account, String resource) {
++        return checkpoint.ledger().balances().getOrDefault(account, Map.of()).getOrDefault(resource, 0L);
+     }
+ 
+     private CommandResult orders(String[] arguments) {
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryServiceTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryServiceTest.java
+index 65eaa01..97fe691 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryServiceTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryServiceTest.java
+@@ -112,6 +112,39 @@ class FactoryServiceTest {
+         assertFalse(replies.getFirst().contains("已过期"));
+     }
+ 
++    @Test
++    void cancelledProductionRetryRepliesLocallyAndThroughDurableRelayRecovery() throws Exception {
++        FactoryService service = service();
++        String[] production = {"station", "queue", "factory:frame", "11", "1"};
++        service.execute(ACTOR, production, replies::add);
++        drain();
++        service.execute(ACTOR, new String[] {"station", "cancel", "12"}, replies::add);
++        drain();
++        byte[] cancelled = Files.readAllBytes(directory.resolve("factory-v1.checkpoint"));
++        service.execute(ACTOR, production, replies::add);
++        drain();
++        assertTrue(replies.getLast().contains("历史结果：已排入任务"));
++        FactoryRelayPacket packet = request(production);
++        service.executeRelayed(packet, replies::add);
++        drain();
++        String historicalReply = replies.getLast();
++        assertTrue(historicalReply.contains("历史结果：已排入任务"));
++        assertArrayEquals(cancelled, Files.readAllBytes(directory.resolve("factory-v1.checkpoint")));
++        assertEquals(FactoryRelayReceiptStore.State.DONE,
++                service.relayReceipts().find(packet.requestId()).orElseThrow().state());
++        service.close();
++
++        FactoryService recovered = new FactoryService(directory, queue::add, List::of,
++                warnings::add, new PlayerRequestGate(clock::get));
++        Map<String, String> committed = files();
++        recovered.executeRelayed(packet, replies::add);
++        drain();
++        assertEquals(historicalReply, replies.getLast());
++        assertEquals(committed, files());
++        assertTrue(warnings.isEmpty());
++        recovered.close();
++    }
++
+     @Test
+     void shutdownSkipsAlreadyQueuedWritesAndRejectsAllNewEntryPoints() throws Exception {
+         FactoryService service = service();
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactorySessionTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactorySessionTest.java
+index af2abf0..df7db50 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactorySessionTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactorySessionTest.java
+@@ -1,11 +1,18 @@
+ package dev.stargenesis.paper;
+ 
+ import dev.stargenesis.api.sim.AgentId;
++import dev.stargenesis.sim.ConservingResourceLedger;
++import dev.stargenesis.sim.FactoryCheckpoint;
++import dev.stargenesis.sim.FactoryCheckpointCodec;
+ import dev.stargenesis.sim.FactoryWorld;
+ import org.junit.jupiter.api.Test;
+ 
+ import java.util.List;
++import java.util.Map;
++import java.util.TreeMap;
+ import java.util.UUID;
++import java.util.concurrent.Executors;
++import java.util.concurrent.TimeUnit;
+ 
+ import static org.junit.jupiter.api.Assertions.*;
+ 
+@@ -185,4 +192,166 @@ class FactorySessionTest {
+                     FactoryWorld.ORE_RESOURCE));
+         }
+     }
++
++    @Test
++    void queueRetryAfterCancellationAndRecoveryReturnsHistoryWithoutReapplyingMaterials() {
++        UUID member = MEMBERS.getFirst();
++        String[] request = {"station", "queue", "factory:frame", "11", "1"};
++        FactorySession queued = FactorySession.start(MEMBERS).command(member, request).session();
++        FactorySession cancelled = queued.command(member, new String[] {"station", "cancel", "12"}).session();
++        FactorySession recovered = FactorySession.restore(FactoryCheckpointCodec.decode(cancelled.encode()));
++
++        assertProductionReplay(cancelled, member, request, "已排入任务");
++        assertProductionReplay(recovered, member, request, "已排入任务");
++        assertProductionReplay(queued, member, request, "已排入任务");
++        assertTrue(recovered.checkpoint().stationJobs().isEmpty());
++        assertThrows(IllegalArgumentException.class, () -> recovered.command(member,
++                new String[] {"station", "queue", "factory:frame", "11", "2"}));
++        assertThrows(IllegalArgumentException.class, () -> recovered.command(member,
++                new String[] {"station", "cancel", "11"}));
++    }
++
++    @Test
++    void retriesAfterReplacementDoNotReportTheNewJobsDeadlineOrCancelIt() {
++        UUID member = MEMBERS.getFirst();
++        String[] request = {"station", "queue", "factory:plate", "21", "1"};
++        String[] cancel = {"station", "cancel", "22"};
++        FactorySession session = FactorySession.start(MEMBERS).command(member, request).session();
++        session = session.command(member, cancel).session();
++        session = session.command(member,
++                new String[] {"station", "queue", "factory:frame", "23", "3"}).session();
++        FactorySession recovered = FactorySession.restore(FactoryCheckpointCodec.decode(session.encode()));
++
++        assertProductionReplay(recovered, member, request, "已排入任务");
++        assertProductionReplay(recovered, member, cancel, "已取消任务");
++        assertEquals(6, recovered.checkpoint().stationJobs().getFirst().completesAt());
++    }
++
++    @Test
++    void rejectedProductionRetriesStayHistoricalWhenTheWorkstationChanges() {
++        UUID member = MEMBERS.getFirst();
++        String[] emptyCancel = {"station", "cancel", "30"};
++        String[] busyQueue = {"station", "queue", "factory:plate", "32", "1"};
++        FactorySession session = FactorySession.start(MEMBERS).command(member, emptyCancel).session();
++        session = session.command(member,
++                new String[] {"station", "queue", "factory:frame", "31", "1"}).session();
++        assertProductionReplay(session, member, emptyCancel, "当时没有运行任务");
++        session = session.command(member, busyQueue).session();
++        session = session.command(member, new String[] {"station", "cancel", "33"}).session();
++        assertProductionReplay(session, member, busyQueue, "当时工位忙");
++        assertTrue(session.checkpoint().stationJobs().isEmpty());
++
++        session = session.command(member,
++                new String[] {"station", "queue", "factory:frame", "34", "8"}).session();
++        session = session.command(member, new String[] {"advance", "0", "16"}).session();
++        String[] insufficient = {"station", "queue", "factory:plate", "35", "1"};
++        session = session.command(member, insufficient).session();
++        assertProductionReplay(session, member, insufficient, "当时原料不足");
++    }
++
++    @Test
++    void productionSequenceCanBeUsedForANewRequestAfterTheTickChanges() {
++        UUID member = MEMBERS.getFirst();
++        String[] request = {"station", "queue", "factory:frame", "11", "1"};
++        FactorySession session = FactorySession.start(MEMBERS).command(member, request).session();
++        session = session.command(member, new String[] {"advance", "0", "2"}).session();
++        FactorySession.CommandResult next = session.command(member, request);
++        assertTrue(next.changed());
++        assertTrue(next.message().contains("预计 tick 4"));
++        assertEquals(2, next.session().checkpoint().productionActions().size());
++    }
++
++    @Test
++    void queriesMatchValidatedWorldAcrossProductionCollectionRecoveryAndThreadHandoff() throws Exception {
++        UUID member = MEMBERS.getFirst();
++        FactorySession initial = FactorySession.start(MEMBERS);
++        FactorySession queued = initial.command(member,
++                new String[] {"station", "queue", "factory:frame", "11", "2"}).session();
++        FactorySession completed = queued.command(member, new String[] {"advance", "0", "4"}).session();
++        FactorySession collected = completed.command(member,
++                new String[] {"station", "collect", "12", "8"}).session();
++        FactorySession recovered = FactorySession.restore(FactoryCheckpointCodec.decode(collected.encode()));
++        try (var workers = Executors.newFixedThreadPool(2)) {
++            for (FactorySession session : List.of(initial, queued, completed, collected, recovered)) {
++                byte[] before = session.encode();
++                var first = workers.submit(() -> assertQueryView(session));
++                var second = workers.submit(() -> assertQueryView(session));
++                first.get(10, TimeUnit.SECONDS);
++                second.get(10, TimeUnit.SECONDS);
++                assertArrayEquals(before, session.encode());
++            }
++        }
++    }
++
++    @Test
++    void restoreStillRejectsAnUnverifiedCheckpointBeforeQueriesCanUseItsHashOrBalances() {
++        FactoryCheckpoint original = FactorySession.start(MEMBERS).checkpoint();
++        FactoryCheckpoint corrupted = new FactoryCheckpoint(original.settings(), original.tick(),
++                original.orders(), original.ledger(), original.bidActions(), original.stationJobs(),
++                original.productionActions(), original.productionMaterialsSeeded(), original.formatVersion(),
++                original.nextAutomaticSequence(), "0".repeat(64));
++        assertThrows(IllegalArgumentException.class, () -> FactorySession.restore(corrupted));
++    }
++
++    @Test
++    void legacyRestoreUsesTheMigratedHashWithoutSeedingMaterialsOrMutatingOnRead() {
++        FactoryCheckpoint fresh = FactorySession.start(MEMBERS).checkpoint();
++        Map<String, Map<String, Long>> balances = new TreeMap<>();
++        for (AgentId member : fresh.settings().members())
++            balances.put(FactoryWorld.playerAccount(member), Map.of(FactoryWorld.COMPONENT_RESOURCE, 24L));
++        balances.put(FactoryWorld.TREASURY_ACCOUNT, Map.of(FactoryWorld.CREDIT_RESOURCE, 1_000L));
++        // Fixed v1 digest: factory-main, tick 0, four UUID(0, 1..4) members, no history or raw materials.
++        FactoryCheckpoint legacy = new FactoryCheckpoint(fresh.settings(), 0, List.of(),
++                new ConservingResourceLedger.Checkpoint(balances, List.of(), FactoryWorld.MAX_LEDGER_ATTEMPTS),
++                List.of(), List.of(), List.of(), false, 1, fresh.nextAutomaticSequence(),
++                "220085b6cbec7a21d4f4ce7da243a091e58b4e5dac523aab0cf18e2c32ea0b3d");
++        FactorySession restored = FactorySession.restore(legacy);
++        assertEquals(2, restored.checkpoint().formatVersion());
++        assertFalse(restored.checkpoint().productionMaterialsSeeded());
++        assertNotEquals(legacy.stateHash(), restored.checkpoint().stateHash());
++        assertQueryView(restored);
++        assertEquals(restored.checkpoint(), FactoryCheckpointCodec.decode(restored.encode()));
++        assertTrue(restored.command(MEMBERS.getFirst(), new String[] {"station", "status"}).message()
++                .contains("成员库存矿石 0、聚合物 0"));
++    }
++
++    private static void assertQueryView(FactorySession session) {
++        try (FactoryWorld world = FactoryWorld.restore(session.checkpoint())) {
++            FactorySession.CommandResult status = session.command(null, new String[] {"status"});
++            assertFalse(status.changed());
++            assertSame(session, status.session());
++            assertTrue(status.message().contains("状态哈希 " + world.snapshot().stateHash().substring(0, 16)));
++            assertTrue(status.message().contains("tick " + world.tick() + "/"));
++            for (AgentId member : session.checkpoint().settings().members()) {
++                String account = FactoryWorld.playerAccount(member);
++                assertTrue(status.message().contains(member.value() + " | 组件 "
++                        + world.balance(account, FactoryWorld.COMPONENT_RESOURCE) + " | 矿石 "
++                        + world.balance(account, FactoryWorld.ORE_RESOURCE) + " | 聚合物 "
++                        + world.balance(account, FactoryWorld.POLYMER_RESOURCE) + " | 信用 "
++                        + world.balance(account, FactoryWorld.CREDIT_RESOURCE)));
++                FactorySession.CommandResult station = session.command(member.value(), new String[] {"station", "status"});
++                assertFalse(station.changed());
++                assertSame(session, station.session());
++                FactoryWorld.WorkstationSnapshot expected = world.workstation(member);
++                assertTrue(station.message().contains("工位矿石 " + expected.ore()
++                        + "、聚合物 " + expected.polymer() + "、组件 " + expected.components()));
++                if (expected.job() == null) assertTrue(station.message().contains("当前没有运行任务"));
++                else assertTrue(station.message().contains("运行中 " + expected.job().recipeId().value()
++                        + " | 批次 " + expected.job().batches() + " | 完成 tick " + expected.job().completesAt()));
++            }
++        }
++    }
++
++    private static void assertProductionReplay(FactorySession session, UUID member,
++                                               String[] request, String historicalResult) {
++        byte[] before = session.encode();
++        FactorySession.CommandResult retry = session.command(member, request);
++        assertFalse(retry.changed());
++        assertSame(session, retry.session());
++        assertArrayEquals(before, retry.session().encode());
++        assertTrue(retry.message().contains("历史结果"), retry.message());
++        assertTrue(retry.message().contains(historicalResult), retry.message());
++        assertTrue(retry.message().contains("station status"), retry.message());
++        assertFalse(retry.message().contains("预计 tick"), retry.message());
++    }
+ }
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java
+index cc9112e..4449a71 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/FactoryWorld.java
+@@ -203,6 +203,12 @@ public final class FactoryWorld implements AutoCloseable {
+                 stationJobs.get(member));
+     }
+ 
++    /** Recorded queue/cancel outcome for this member and sequence at the current tick, or null. */
++    public ProductionAction productionAction(AgentId member, long actionSequence) {
++        requireOpen();
++        return productionActions.get(playerEvidence(actionSequence, requireMember(member)));
++    }
++
+     public ProductionActionResult queueProduction(AgentId member, long actionSequence,
+                                                   DesignId recipeId, int batches) {
+         requireOpen();
+diff --git a/stargenesis-sim/src/test/java/dev/stargenesis/sim/FactoryWorldTest.java b/stargenesis-sim/src/test/java/dev/stargenesis/sim/FactoryWorldTest.java
+index 9cc10cd..95e68d3 100644
+--- a/stargenesis-sim/src/test/java/dev/stargenesis/sim/FactoryWorldTest.java
++++ b/stargenesis-sim/src/test/java/dev/stargenesis/sim/FactoryWorldTest.java
+@@ -17,6 +17,37 @@ class FactoryWorldTest {
+             40, 20, 1_000, 8);
+     private static final DesignId ORDER = new DesignId("factory:frame-order");
+ 
++    @Test
++    void productionHistoryLookupIsReadOnlyMemberScopedTickScopedAndRecoverable() {
++        AgentId member = MEMBERS.getFirst();
++        try (FactoryWorld world = new FactoryWorld(SETTINGS)) {
++            assertNull(world.productionAction(member, 7));
++            world.queueProduction(member, 7, new DesignId("factory:frame"), 1);
++            world.cancelProduction(member, 8);
++            FactoryCheckpoint checkpoint = world.checkpoint();
++            FactoryWorld.ProductionAction recorded = world.productionAction(member, 7);
++            assertEquals(FactoryWorld.ProductionActionResult.QUEUED, recorded.result());
++            assertEquals("queue|factory:frame|1", recorded.fingerprint());
++            assertEquals(member, recorded.member());
++            assertNull(world.productionAction(MEMBERS.get(1), 7));
++            assertEquals(FactoryWorld.ProductionActionResult.CANCELLED, world.productionAction(member, 8).result());
++            assertThrows(SecurityException.class,
++                    () -> world.productionAction(new AgentId(new UUID(0, 99)), 7));
++            assertThrows(IllegalArgumentException.class, () -> world.productionAction(member, -1));
++            assertThrows(IllegalArgumentException.class,
++                    () -> world.productionAction(member, FactoryWorld.MAX_ACTION_SEQUENCE + 1));
++            assertEquals(checkpoint, world.checkpoint());
++            try (FactoryWorld recovered = FactoryWorld.restore(checkpoint)) {
++                assertEquals(recorded, recovered.productionAction(member, 7));
++                recovered.step();
++                assertNull(recovered.productionAction(member, 7));
++            }
++        }
++        FactoryWorld closed = new FactoryWorld(SETTINGS);
++        closed.close();
++        assertThrows(IllegalStateException.class, () -> closed.productionAction(member, 7));
++    }
++
+     @Test
+     void fourMemberAuctionUsesLowestBidAndStableMemberTieBreak() {
+         try (FactoryWorld world = new FactoryWorld(SETTINGS)) {

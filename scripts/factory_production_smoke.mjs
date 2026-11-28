@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join, resolve } from 'node:path'
+import { delimiter, join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 
 const require = createRequire(resolve('.work/arena-e2e/package.json'))
@@ -29,6 +29,7 @@ let owner
 let guest
 const checks = {}
 const versions = []
+const retryCheckpoints = {}
 
 function sleep(milliseconds) {
   return new Promise(resolvePromise => setTimeout(resolvePromise, milliseconds))
@@ -62,6 +63,10 @@ function libraryJars(directoryPath) {
 }
 
 function configureServer() {
+  const eulaPath = options.eula ? resolve(options.eula) : join(runtimeDirectory, 'eula.txt')
+  if (!existsSync(eulaPath) || !/^eula=true\s*$/m.test(readFileSync(eulaPath, 'utf8'))) {
+    throw new Error('An existing accepted eula.txt is required for the isolated server')
+  }
   const plugins = join(directory, 'plugins')
   const config = join(directory, 'config')
   mkdirSync(plugins, { recursive: true })
@@ -70,7 +75,7 @@ function configureServer() {
     cpSync(join(runtimeDirectory, name), join(directory, name), { recursive: true })
   }
   copyFileSync(pluginJar, join(plugins, 'StarGenesis.jar'))
-  writeFileSync(join(directory, 'eula.txt'), 'eula=true\n')
+  copyFileSync(eulaPath, join(directory, 'eula.txt'))
   writeFileSync(join(directory, 'server.properties'), [
     'server-ip=127.0.0.1', `server-port=${port}`, 'online-mode=false', 'enable-rcon=false',
     'view-distance=2', 'simulation-distance=2', 'spawn-protection=0', 'max-players=4',
@@ -84,7 +89,7 @@ function configureServer() {
 
 async function startServer() {
   serverOutput = ''
-  const classPath = [serverJar, ...libraryJars(join(directory, 'libraries'))].join(';')
+  const classPath = [serverJar, ...libraryJars(join(directory, 'libraries'))].join(delimiter)
   server = spawn(java, ['-Xms256M', '-Xmx512M', '-XX:ActiveProcessorCount=4', '-cp', classPath,
     'org.bukkit.craftbukkit.Main', '--nogui'], {
     cwd: directory,
@@ -297,6 +302,15 @@ function sha256(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
 
+function recordRetryCheckpoint(name) {
+  const source = join(directory, 'plugins', 'StarGenesis', 'factory-v1.checkpoint')
+  const target = join(directory, 'retry-checkpoints', `${name}.checkpoint`)
+  mkdirSync(join(directory, 'retry-checkpoints'), { recursive: true })
+  copyFileSync(source, target)
+  retryCheckpoints[name] = { path: target, sha256: sha256(target) }
+  return retryCheckpoints[name].sha256
+}
+
 try {
   requireFreshDirectory()
   writeFileSync(logPath, '')
@@ -338,6 +352,25 @@ try {
   checks.frozen_roster_rejects_menu_mutation = true
   owner.closeWindow(owner.currentWindow)
 
+  if (options['retry-checks'] === 'true') {
+    await command('/genesis factory station queue factory:frame 35 1', '预计 tick 2')
+    await command('/genesis factory station cancel 36', '原料已退回')
+    const cancelled = recordRetryCheckpoint('cancelled-before-retry')
+    await command('/genesis factory station queue factory:frame 35 1', '历史结果：已排入任务')
+    checks.cancelled_queue_retry_keeps_checkpoint = recordRetryCheckpoint('cancelled-after-retry') === cancelled
+    await command('/genesis factory station queue factory:plate 37 2', '预计 tick 2')
+    const replacement = recordRetryCheckpoint('replacement-before-retry')
+    const historicalQueue = await command('/genesis factory station queue factory:frame 35 1', '历史结果：已排入任务')
+    checks.queue_retry_does_not_report_replacement_deadline = !historicalQueue.includes('预计 tick')
+    await command('/genesis factory station cancel 36', '历史结果：已取消任务')
+    checks.cancel_retry_keeps_replacement_checkpoint = recordRetryCheckpoint('replacement-after-retry') === replacement
+    const replacementStatus = await command('/genesis factory station status', '运行中 factory:plate')
+    checks.replacement_job_stays_active = replacementStatus.includes('批次 2')
+    await command('/genesis factory station queue factory:frame 35 2', 'reused with different input')
+    checks.reused_sequence_rejects_conflicting_input = recordRetryCheckpoint('replacement-after-conflict') === replacement
+    await command('/genesis factory station cancel 38', '原料已退回')
+  }
+
   const firstQueue = await command('/genesis factory station queue factory:frame 41 2', '预计 tick 4')
   checks.frame_recipe_queued = firstQueue.includes('生产任务已排入')
   const activeStatus = await command('/genesis factory station status', '运行中 factory:frame')
@@ -349,11 +382,22 @@ try {
   checks.completed_components_collected = true
 
   await command('/genesis factory station queue factory:plate 43 4', '预计 tick 8')
+  if (options['retry-checks'] === 'true') {
+    await command('/genesis factory station cancel 47', '原料已退回')
+    await command('/genesis factory station queue factory:plate 48 4', '预计 tick 8')
+    recordRetryCheckpoint('restart-before')
+  }
   checks.second_job_queued_for_restart = true
   await disconnect()
   await stopServer()
   await startServer()
   owner = await connect()
+  if (options['retry-checks'] === 'true') {
+    await command('/genesis factory station queue factory:plate 43 4', '历史结果：已排入任务')
+    await command('/genesis factory station cancel 47', '历史结果：已取消任务')
+    checks.retries_after_restart_keep_replacement_checkpoint = recordRetryCheckpoint('restart-after')
+      === retryCheckpoints['restart-before'].sha256
+  }
   const resumedStatus = await command('/genesis factory station status', '运行中 factory:plate')
   checks.pending_job_restored_after_restart = resumedStatus.includes('完成 tick 8')
   await command('/genesis factory advance 4 4', '当前 tick 8')
@@ -385,6 +429,7 @@ try {
     owner: ownerName,
     owner_uuid: ownerId,
     checks,
+    retry_checkpoints: retryCheckpoints,
     passed: Object.values(checks).every(Boolean),
     plugin_sha256: sha256(pluginJar),
     server_sha256: sha256(serverJar),

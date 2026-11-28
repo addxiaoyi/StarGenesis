@@ -113,6 +113,39 @@ class FactoryServiceTest {
     }
 
     @Test
+    void cancelledProductionRetryRepliesLocallyAndThroughDurableRelayRecovery() throws Exception {
+        FactoryService service = service();
+        String[] production = {"station", "queue", "factory:frame", "11", "1"};
+        service.execute(ACTOR, production, replies::add);
+        drain();
+        service.execute(ACTOR, new String[] {"station", "cancel", "12"}, replies::add);
+        drain();
+        byte[] cancelled = Files.readAllBytes(directory.resolve("factory-v1.checkpoint"));
+        service.execute(ACTOR, production, replies::add);
+        drain();
+        assertTrue(replies.getLast().contains("历史结果：已排入任务"));
+        FactoryRelayPacket packet = request(production);
+        service.executeRelayed(packet, replies::add);
+        drain();
+        String historicalReply = replies.getLast();
+        assertTrue(historicalReply.contains("历史结果：已排入任务"));
+        assertArrayEquals(cancelled, Files.readAllBytes(directory.resolve("factory-v1.checkpoint")));
+        assertEquals(FactoryRelayReceiptStore.State.DONE,
+                service.relayReceipts().find(packet.requestId()).orElseThrow().state());
+        service.close();
+
+        FactoryService recovered = new FactoryService(directory, queue::add, List::of,
+                warnings::add, new PlayerRequestGate(clock::get));
+        Map<String, String> committed = files();
+        recovered.executeRelayed(packet, replies::add);
+        drain();
+        assertEquals(historicalReply, replies.getLast());
+        assertEquals(committed, files());
+        assertTrue(warnings.isEmpty());
+        recovered.close();
+    }
+
+    @Test
     void shutdownSkipsAlreadyQueuedWritesAndRejectsAllNewEntryPoints() throws Exception {
         FactoryService service = service();
         Map<String, String> before = files();

@@ -203,6 +203,12 @@ public final class FactoryWorld implements AutoCloseable {
                 stationJobs.get(member));
     }
 
+    /** Recorded queue/cancel outcome for this member and sequence at the current tick, or null. */
+    public ProductionAction productionAction(AgentId member, long actionSequence) {
+        requireOpen();
+        return productionActions.get(playerEvidence(actionSequence, requireMember(member)));
+    }
+
     public ProductionActionResult queueProduction(AgentId member, long actionSequence,
                                                   DesignId recipeId, int batches) {
         requireOpen();

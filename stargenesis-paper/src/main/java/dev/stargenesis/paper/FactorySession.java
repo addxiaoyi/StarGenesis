@@ -10,6 +10,7 @@ import dev.stargenesis.sim.FactorySettings;
 import dev.stargenesis.sim.FactoryWorld;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -36,7 +37,9 @@ final class FactorySession {
     }
 
     static FactorySession restore(FactoryCheckpoint checkpoint) {
-        FactoryCheckpointCodec.encode(checkpoint);
+        byte[] encoded = FactoryCheckpointCodec.encode(checkpoint);
+        // Queries use the validated immutable state, including the current-format hash after migration.
+        if (checkpoint.formatVersion() == 1) checkpoint = FactoryCheckpointCodec.decode(encoded);
         return new FactorySession(checkpoint);
     }
 
@@ -91,8 +94,10 @@ final class FactorySession {
         long actionSequence = parseLong(arguments[3], "action-sequence");
         int batches = parseInt(arguments[4], "batches");
         return mutate(world -> {
+            boolean replay = world.productionAction(actor, actionSequence) != null;
             FactoryWorld.ProductionActionResult result = world.queueProduction(actor, actionSequence,
                     recipeId, batches);
+            if (replay) return productionReplay(result);
             return switch (result) {
                 case QUEUED -> {
                     FactoryWorld.StationJob job = world.workstation(actor).job();
@@ -109,12 +114,29 @@ final class FactorySession {
         requireLength(arguments, 3,
                 "Usage: /genesis factory station cancel <action-sequence>");
         long actionSequence = parseLong(arguments[2], "action-sequence");
-        return mutate(world -> switch (world.cancelProduction(actor, actionSequence)) {
-            case CANCELLED -> "生产任务已取消，原料已退回成员库存。";
-            case NO_JOB -> "当前工位没有运行中的任务。";
-            case QUEUED, STATION_BUSY, INSUFFICIENT_MATERIALS ->
-                    throw new IllegalStateException("Unexpected factory cancel result");
+        return mutate(world -> {
+            boolean replay = world.productionAction(actor, actionSequence) != null;
+            FactoryWorld.ProductionActionResult result = world.cancelProduction(actor, actionSequence);
+            if (replay) return productionReplay(result);
+            return switch (result) {
+                case CANCELLED -> "生产任务已取消，原料已退回成员库存。";
+                case NO_JOB -> "当前工位没有运行中的任务。";
+                case QUEUED, STATION_BUSY, INSUFFICIENT_MATERIALS ->
+                        throw new IllegalStateException("Unexpected factory cancel result");
+            };
         });
+    }
+
+    private static String productionReplay(FactoryWorld.ProductionActionResult result) {
+        String history = switch (result) {
+            case QUEUED -> "已排入任务";
+            case CANCELLED -> "已取消任务并退回原料";
+            case NO_JOB -> "当时没有运行任务";
+            case STATION_BUSY -> "当时工位忙，未排入任务";
+            case INSUFFICIENT_MATERIALS -> "当时原料不足，未排入任务";
+        };
+        return "该生产请求已登记，未重复执行。历史结果：" + history
+                + "。当前工位请查看 /genesis factory station status。";
     }
 
     private CommandResult collectProduction(AgentId actor, String[] arguments) {
@@ -133,29 +155,29 @@ final class FactorySession {
     }
 
     private String stationStatus(AgentId actor) {
-        try (FactoryWorld world = FactoryWorld.restore(checkpoint)) {
-            FactoryWorld.WorkstationSnapshot workstation = world.workstation(actor);
-            StringBuilder message = new StringBuilder("虚拟工位 | tick ").append(world.tick())
-                    .append(" | 原料：成员库存矿石 ")
-                    .append(world.balance(FactoryWorld.playerAccount(actor), FactoryWorld.ORE_RESOURCE))
-                    .append("、聚合物 ")
-                    .append(world.balance(FactoryWorld.playerAccount(actor), FactoryWorld.POLYMER_RESOURCE))
-                    .append(" | 工位矿石 ").append(workstation.ore())
-                    .append("、聚合物 ").append(workstation.polymer())
-                    .append("、组件 ").append(workstation.components());
-            if (workstation.job() == null) message.append("\n当前没有运行任务。");
-            else message.append("\n运行中 ").append(workstation.job().recipeId().value())
-                    .append(" | 批次 ").append(workstation.job().batches())
-                    .append(" | 完成 tick ").append(workstation.job().completesAt());
-            message.append("\n配方 ");
-            for (int index = 0; index < FactoryWorld.recipes().size(); index++) {
-                FactoryRecipe recipe = FactoryWorld.recipes().get(index);
-                if (index > 0) message.append("、");
-                message.append(recipe.id().value()).append(" ").append(recipe.ticksPerBatch())
-                        .append(" tick/批，最多 ").append(recipe.maxBatches()).append(" 批");
-            }
-            return message.toString();
+        String inventory = FactoryWorld.playerAccount(actor);
+        String workstation = FactoryWorld.workstationAccount(actor);
+        FactoryWorld.StationJob job = checkpoint.stationJobs().stream()
+                .filter(value -> value.owner().equals(actor)).findFirst().orElse(null);
+        StringBuilder message = new StringBuilder("虚拟工位 | tick ").append(checkpoint.tick())
+                .append(" | 原料：成员库存矿石 ")
+                .append(balance(inventory, FactoryWorld.ORE_RESOURCE))
+                .append("、聚合物 ").append(balance(inventory, FactoryWorld.POLYMER_RESOURCE))
+                .append(" | 工位矿石 ").append(balance(workstation, FactoryWorld.ORE_RESOURCE))
+                .append("、聚合物 ").append(balance(workstation, FactoryWorld.POLYMER_RESOURCE))
+                .append("、组件 ").append(balance(workstation, FactoryWorld.COMPONENT_RESOURCE));
+        if (job == null) message.append("\n当前没有运行任务。");
+        else message.append("\n运行中 ").append(job.recipeId().value())
+                .append(" | 批次 ").append(job.batches())
+                .append(" | 完成 tick ").append(job.completesAt());
+        message.append("\n配方 ");
+        for (int index = 0; index < FactoryWorld.recipes().size(); index++) {
+            FactoryRecipe recipe = FactoryWorld.recipes().get(index);
+            if (index > 0) message.append("、");
+            message.append(recipe.id().value()).append(" ").append(recipe.ticksPerBatch())
+                    .append(" tick/批，最多 ").append(recipe.maxBatches()).append(" 批");
         }
+        return message.toString();
     }
 
     private CommandResult createOrder(UUID actorId, String[] arguments) {
@@ -227,26 +249,26 @@ final class FactorySession {
     }
 
     private String status() {
-        try (FactoryWorld world = FactoryWorld.restore(checkpoint)) {
-            StringBuilder message = new StringBuilder("虚拟工厂 factory-main | tick ")
-                    .append(checkpoint.tick()).append('/').append(checkpoint.settings().maxSteps())
-                    .append(" | 订单 ").append(checkpoint.orders().size()).append('/')
-                    .append(checkpoint.settings().maxOrders()).append('\n')
-                    .append("状态哈希 ").append(world.snapshot().stateHash(), 0, 16).append('\n')
-                    .append("四人固定名册与虚拟余额");
-            for (AgentId member : checkpoint.settings().members()) {
-                message.append("\n").append(member.value()).append(" | 组件 ")
-                        .append(world.balance(FactoryWorld.playerAccount(member), FactoryWorld.COMPONENT_RESOURCE))
-                        .append(" | 矿石 ")
-                        .append(world.balance(FactoryWorld.playerAccount(member), FactoryWorld.ORE_RESOURCE))
-                        .append(" | 聚合物 ")
-                        .append(world.balance(FactoryWorld.playerAccount(member), FactoryWorld.POLYMER_RESOURCE))
-                        .append(" | 信用 ")
-                        .append(world.balance(FactoryWorld.playerAccount(member), FactoryWorld.CREDIT_RESOURCE));
-            }
-            message.append("\n真实物品和经济未启用。");
-            return message.toString();
+        StringBuilder message = new StringBuilder("虚拟工厂 ").append(checkpoint.settings().worldId())
+                .append(" | tick ").append(checkpoint.tick()).append('/').append(checkpoint.settings().maxSteps())
+                .append(" | 订单 ").append(checkpoint.orders().size()).append('/')
+                .append(checkpoint.settings().maxOrders()).append('\n')
+                .append("状态哈希 ").append(checkpoint.stateHash(), 0, 16).append('\n')
+                .append("四人固定名册与虚拟余额");
+        for (AgentId member : checkpoint.settings().members()) {
+            String inventory = FactoryWorld.playerAccount(member);
+            message.append("\n").append(member.value()).append(" | 组件 ")
+                    .append(balance(inventory, FactoryWorld.COMPONENT_RESOURCE))
+                    .append(" | 矿石 ").append(balance(inventory, FactoryWorld.ORE_RESOURCE))
+                    .append(" | 聚合物 ").append(balance(inventory, FactoryWorld.POLYMER_RESOURCE))
+                    .append(" | 信用 ").append(balance(inventory, FactoryWorld.CREDIT_RESOURCE));
         }
+        message.append("\n真实物品和经济未启用。");
+        return message.toString();
+    }
+
+    private long balance(String account, String resource) {
+        return checkpoint.ledger().balances().getOrDefault(account, Map.of()).getOrDefault(resource, 0L);
     }
 
     private CommandResult orders(String[] arguments) {

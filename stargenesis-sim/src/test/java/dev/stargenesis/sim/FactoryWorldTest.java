@@ -18,6 +18,37 @@ class FactoryWorldTest {
     private static final DesignId ORDER = new DesignId("factory:frame-order");
 
     @Test
+    void productionHistoryLookupIsReadOnlyMemberScopedTickScopedAndRecoverable() {
+        AgentId member = MEMBERS.getFirst();
+        try (FactoryWorld world = new FactoryWorld(SETTINGS)) {
+            assertNull(world.productionAction(member, 7));
+            world.queueProduction(member, 7, new DesignId("factory:frame"), 1);
+            world.cancelProduction(member, 8);
+            FactoryCheckpoint checkpoint = world.checkpoint();
+            FactoryWorld.ProductionAction recorded = world.productionAction(member, 7);
+            assertEquals(FactoryWorld.ProductionActionResult.QUEUED, recorded.result());
+            assertEquals("queue|factory:frame|1", recorded.fingerprint());
+            assertEquals(member, recorded.member());
+            assertNull(world.productionAction(MEMBERS.get(1), 7));
+            assertEquals(FactoryWorld.ProductionActionResult.CANCELLED, world.productionAction(member, 8).result());
+            assertThrows(SecurityException.class,
+                    () -> world.productionAction(new AgentId(new UUID(0, 99)), 7));
+            assertThrows(IllegalArgumentException.class, () -> world.productionAction(member, -1));
+            assertThrows(IllegalArgumentException.class,
+                    () -> world.productionAction(member, FactoryWorld.MAX_ACTION_SEQUENCE + 1));
+            assertEquals(checkpoint, world.checkpoint());
+            try (FactoryWorld recovered = FactoryWorld.restore(checkpoint)) {
+                assertEquals(recorded, recovered.productionAction(member, 7));
+                recovered.step();
+                assertNull(recovered.productionAction(member, 7));
+            }
+        }
+        FactoryWorld closed = new FactoryWorld(SETTINGS);
+        closed.close();
+        assertThrows(IllegalStateException.class, () -> closed.productionAction(member, 7));
+    }
+
+    @Test
     void fourMemberAuctionUsesLowestBidAndStableMemberTieBreak() {
         try (FactoryWorld world = new FactoryWorld(SETTINGS)) {
             var open = world.createOrder(MEMBERS.getFirst(), ORDER, 10, 100, 8, 5);
