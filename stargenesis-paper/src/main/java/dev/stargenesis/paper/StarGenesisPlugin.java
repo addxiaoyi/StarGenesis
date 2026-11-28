@@ -27,7 +27,6 @@ import dev.stargenesis.integrations.EntityProjection;
 import dev.stargenesis.integrations.LabProjectionSource;
 import dev.stargenesis.paper.integration.ModelCatalogController;
 import dev.stargenesis.paper.integration.ItemCatalogController;
-import dev.stargenesis.paper.integration.ItemStackBridge;
 import dev.stargenesis.integrations.ItemCatalog;
 import dev.stargenesis.integrations.RecipeCatalog;
 import dev.stargenesis.paper.integration.RecipeCatalogController;
@@ -83,14 +82,9 @@ public final class StarGenesisPlugin extends JavaPlugin {
             if (stepDuration < 50 || stepDuration > 1000) throw new IllegalArgumentException("step-duration-millis must be 50..1000");
             verifyBundledDesigns();
             statuses = inspectCapabilities();
-            modelCatalog = new ModelCatalogController(this::currentModelCatalog);
-            recipeCatalog = new RecipeCatalogController(this::currentRecipeCatalog);
-            itemCatalog = new ItemCatalogController(this::currentItemCatalog, player -> {
-                var registration = getServer().getServicesManager().getRegistration(ItemStackBridge.class);
-                if (registration == null || !registration.getPlugin().isEnabled())
-                    throw new IllegalStateException("Item bridge is unavailable");
-                return registration.getProvider().capture(player.getInventory().getItemInMainHand());
-            });
+            modelCatalog = new ModelCatalogController(this, this::currentModelCatalog);
+            recipeCatalog = new RecipeCatalogController(this, this::currentRecipeCatalog);
+            itemCatalog = new ItemCatalogController(this, this::currentItemCatalog);
             labs = new LabController(this, budget, stepDuration, getDataFolder().toPath().resolve("labs"));
             getServer().getServicesManager().register(LabProjectionSource.class, labs::projectionSnapshot,
                     this, org.bukkit.plugin.ServicePriority.Normal);

@@ -11,10 +11,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class RecipeCatalogControllerTest {
     private final List<String> messages=new ArrayList<>();
     private boolean allowed=true;
+    private Runnable afterReply=()->{};
     private final CommandSender sender=(CommandSender)Proxy.newProxyInstance(CommandSender.class.getClassLoader(),new Class<?>[]{CommandSender.class},
             (p,m,a)->switch(m.getName()) {
                 case "hasPermission" -> { assertEquals("stargenesis.recipes",a[0]); yield allowed; }
-                case "sendMessage" -> { messages.add((String)a[0]); yield null; }
+                case "sendMessage" -> { messages.add((String)a[0]); afterReply.run(); yield null; }
                 default -> throw new AssertionError(m.getName());
             });
     @Test void permissionUsageAndInvalidKeysNeverTouchTheProvider() {
@@ -44,5 +45,27 @@ class RecipeCatalogControllerTest {
         controller.handle(sender,new String[]{"inspect","pot","flex","test:missing"});assertTrue(messages.getLast().contains("尚未加载"));
         controller.handle(sender,new String[]{"inspect","pot","flex","test:present"});assertEquals(2,calls.get());
         assertTrue(messages.getLast().length()<260);
+    }
+
+    @Test void permissionRevokedDuringLookupPreventsRecipeRead() {
+        var reads=new AtomicInteger(); RecipeCatalog service=service(reads);
+        new RecipeCatalogController(()->{allowed=false;return service;}).handle(sender,new String[]{"list","pot","flex"});
+        assertEquals(0,reads.get());assertTrue(messages.isEmpty());
+    }
+
+    @Test void permissionRevokedAfterFirstLineSuppressesRecipePage() {
+        afterReply=()->allowed=false;
+        new RecipeCatalogController(()->service(new AtomicInteger())).handle(sender,new String[]{"list","pot","flex"});
+        assertEquals(1,messages.size());
+    }
+
+    private RecipeCatalog service(AtomicInteger reads) {
+        return new RecipeCatalog() {
+            public String integrationId(){return "senluo.cookery";}
+            public Summary summary(){throw new AssertionError();}
+            public List<String> list(Appliance a,Family f){reads.incrementAndGet();return List.of("test:one","test:two");}
+            public Optional<Definition> inspect(Key key){throw new AssertionError();}
+            public AdapterVerification verify(InstalledPlugin plugin){throw new AssertionError();}
+        };
     }
 }
