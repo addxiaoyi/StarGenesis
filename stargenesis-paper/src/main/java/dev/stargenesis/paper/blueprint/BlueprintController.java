@@ -25,9 +25,13 @@ public final class BlueprintController implements Listener {
     private final BlueprintSessions sessions;
 
     public BlueprintController(JavaPlugin plugin, BlueprintStore store) {
+        this(store);
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    }
+
+    BlueprintController(BlueprintStore store) {
         this.store = store;
         sessions = new BlueprintSessions(store);
-        plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
     public boolean handle(Player player, String[] args) {

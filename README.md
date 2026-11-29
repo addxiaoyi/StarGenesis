@@ -17,7 +17,7 @@ python scripts/check_boundaries.py
 
 Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar` 与 reactor aggregate CycloneDX 1.6 SBOM `target/sbom.json`；安装此 shaded JAR，不要安装 `original-*` 或 api/sim 等独立库 JAR。Paper API 固定 `1.21.11-R0.1-20260511.115010-91`；未把 Bukkit/Paper 或第三方插件打入发布物。
 
-2026-11-29 最新工程验证：当前Java源码的完整单元矩阵在JDK21/25各通过1,568项/134类（默认子集1,451项、可选桥接117项），见[完整单元证据](docs/evidence/p11/unit-refresh-20261129/summary.json)。其后的构建报告校验与签名自检修复未改变Java源码，正式Python回归已通过112项；另32项本地辅助脚本回归及双JDK临时签名接口检查通过，见[签名自检证据](docs/evidence/p11/probe-result-safety/summary.json)。这些结果不代表重跑完整Maven verify/打包、交付新候选或完成实际验收；下面各批记录保留当时的验证范围。
+2026-11-29 最新工程验证：P2/P3新增30项直接命令流程测试，最终JDK21/25各独立编译并通过216项相关用例/21类，见[命令流程证据](docs/evidence/p11/editor-command-flows/summary.json)。此前提交dba512d的完整单元矩阵各通过1,568项/134类（默认子集1,451项、可选桥接117项），该[历史完整结果](docs/evidence/p11/unit-refresh-20261129/summary.json)尚未在当前408份输入上全量重跑。构建报告校验与签名自检修复的112项正式Python回归、32项本地辅助脚本回归及双JDK临时签名检查见[签名自检证据](docs/evidence/p11/probe-result-safety/summary.json)。实际验收继续暂缓，下面各批记录保留当时范围。
 
 2026-11-28 默认单元覆盖更新：JDK 21/25 分别独立编译，各通过 1,272 项测试/124 个类，失败、错误和跳过均为 0。每个 JDK 由 243 项 Maven 定向测试加四个串行 JUnit 批次组成，覆盖当前五个默认模块；没有重跑整个 Maven verify/打包生命周期或可选桥接。源码、编译产物、依赖和原始报告见[验证证据](docs/evidence/p11/default-unit-refresh/summary.json)。
 

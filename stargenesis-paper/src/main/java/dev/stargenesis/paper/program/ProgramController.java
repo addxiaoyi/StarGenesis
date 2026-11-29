@@ -36,10 +36,14 @@ public final class ProgramController implements Listener {
     }
 
     public ProgramController(JavaPlugin plugin, ProgramStore store, SimulationBudget budget) {
+        this(store, budget);
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    }
+
+    ProgramController(ProgramStore store, SimulationBudget budget) {
         this.store = store;
         this.budget = java.util.Objects.requireNonNull(budget);
         sessions = new ProgramSessions(store, budget);
-        plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
     public boolean handle(Player player, String[] args) {

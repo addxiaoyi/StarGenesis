@@ -1,0 +1,40 @@
+{
+  "baseCommit": "7a0f6b58ed5aa61ebccb92a0afd3739c0bf57c40",
+  "recordedAt": "2026-11-29T09:08:52.523305+00:00",
+  "newTests": 30,
+  "blueprintTests": 14,
+  "programTests": 16,
+  "relatedTestsPerJdk": 216,
+  "relatedClassesPerJdk": 21,
+  "previousRelatedCasesPreserved": 186,
+  "sourceInputs": 408,
+  "originalReports": 75,
+  "changedSources": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/blueprint/BlueprintController.java": "d4dbf91b09f027254596eed813e4fd358d7631bbd72cffce401feb1921723c8f",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/program/ProgramController.java": "c18616818b29933673b304c2b61321ae3ebe0134c3a5de6f358ed2d0c5c090fe",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/blueprint/BlueprintControllerTest.java": "87cd02d81bf89d4db305ce6d4214d9ffbea4416b789de46bb80d0e3eafde638d",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/program/ProgramControllerTest.java": "4ed7ecc4c81d5b98c3b438de160af158b0166b89677a35ce5c5c2493edf00fbe",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/runtime/EditorCommandPlayer.java": "234199eb2bc150cdd65046b1e769be2460a715ec6d5e6c36755a125eb4fee716"
+  },
+  "finalLabels": {
+    "21": "java21-current",
+    "25": "java25-current"
+  },
+  "compiledFilesPerJdk": {
+    "21": 757,
+    "25": 757
+  },
+  "dependencyJarsPerJdk": {
+    "21": 68,
+    "25": 68
+  },
+  "limits": [
+    "Package-private constructors permit real BlueprintController/ProgramController command dispatch with actual sessions, interpreters and atomic document stores. Public plugin constructors still register the same listeners. No confirmed runtime defect or persistence/command behavior change in this batch.",
+    "Strict Player proxy only permits UUID, exact permission checks and string replies. All new command cases fail on world/inventory/server access. Covers typed parsing, author/collaborator/read-only isolation, clone provenance, persisted permission revocation, dirty close/undo/discard, injected write failure/retry, separate-store CAS conflict, quit/shutdown, pagination, breakpoints and host budget across step/continue, context parsing/isolation/invalidation, and 1/20-tick replay.",
+    "Initial JDK21 focused30/2 and first related216/21 passed. Test-only cleanup removed an unused import and renamed a test from stored bytes to stored program to match document equality assertion. Later both quit-event fixtures use current three-argument API with DISCONNECTED reason. All exact source snapshots retained; no production change between any runs.",
+    "Two JDK25 attempts passed75design cases each then failed formatting diagnostics during paper test compilation with javac UnsharedNameTable hashes=null. Guard not triggered; documented compilerReuseStrategy=alwaysNew did not fix it. Final tests replace the deprecated-for-removal PlayerQuitEvent overload with current three-argument API; default compiler strategy then passes. Same192MiBheap/128MiBmetaspace throughout; all failed sources, partial outputs, reports and traces retained. No claim of definitive toolchain root cause or permanent fix.",
+    "Final JDK21 and25 independently compile all eight modules at release21, then execute the same216 selected cases/21classes (186previous +30new), zero failures/errors/skips. Other classes are compiled but not run. Last full1568/134matrix is historical and not proof for these new408inputs; no full Maven verify/package, candidate, server, provider, human acceptance, release or push.",
+    "Serial Maven in-process192MiBheap/128MiBmetaspace/512KiBstack, SerialGC,2CPU. Admission requires3stable samples with1000MiBphysical+commit,1024MiBdisk,zerootherJava. Guard polls0.25sec and stops only its child tree below384MiBmemory,256MiBdisk or1200sec. Guard is monitoring, not reservation or an absolute OOM guarantee.",
+    "All source/compiled snapshots, original75Surefire XML, Maven logs, case baseline and dependency hashes are archived. Cached dependency identities checked against prior locked runtime; no upstream rebuild. No other process changed and no historical deletion/compression."
+  ]
+}
