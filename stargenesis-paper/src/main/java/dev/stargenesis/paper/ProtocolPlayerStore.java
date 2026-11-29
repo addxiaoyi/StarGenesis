@@ -144,12 +144,18 @@ final class ProtocolPlayerStore {
     void append(Player player, List<ProtocolInboxEntry> entries,
                 BiConsumer<ProtocolInboxCheckpoint, RuntimeException> result, Runnable abandoned) {
         List<ProtocolInboxEntry> captured = List.copyOf(entries);
+        append(player, () -> captured, result, abandoned);
+    }
+
+    /** Admission runs on the worker after the latest inbox read and before its mutation. */
+    void append(Player player, Supplier<List<ProtocolInboxEntry>> admission,
+                BiConsumer<ProtocolInboxCheckpoint, RuntimeException> result, Runnable abandoned) {
         UUID actor = player.getUniqueId();
         Connection connection = connections.get(actor);
         if (connection == null || connection.player != player || !connection.active.get()) { abandoned.run(); return; }
         if (!worker.submitTransaction(actor, connection.active::get, ProtocolInboxStore.MAX_LEGACY_BYTES, () -> {
             var snapshot = inbox.capture(player);
-            return new PlayerStorageWorker.Prepared<>(snapshot.bytes(), () -> inbox.update(snapshot, current -> current.append(captured)));
+            return new PlayerStorageWorker.Prepared<>(snapshot.bytes(), () -> inbox.update(snapshot, current -> current.append(admission.get())));
         }, value -> result.accept(value, null), failure -> result.accept(null, failure), abandoned))
             result.accept(null, new IllegalStateException(ProtocolPlayerStore.BUSY));
     }

@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的同服投递完成修复
+## 当前已完成的同服消息期限修复
+
+工作目录 `.work/protocol-local-expiry-20261129`，基线 `8dffa17`。生产新增 `ProtocolDeliveryTracker`，并修改 `ProtocolNetworkService` / `ProtocolPlayerStore`。全局线程在hub推进前发布下一逻辑步；worker在权威收件箱读取后、构造变更前准入仍在原期限内的消息。未准入的过期消息不入箱；已准入事务可跨期限完成，批次未决时推迟过期反馈，成功仅ACK仍待处理的子集。已准入保存未确认则保守记为不确定，跨未准入重试保留直到确认或到期，避免把可能已rename的消息说成确定过期。批次token保护迟到回调，进行中的收件人暂不退休。纯sim/checkpoint合同及原timestamps不变；首次PDC读取仍可迁移已有状态。
+
+新增tracker10项+store2项，定向52通过；404份源码/资源/POM冻结后，双JDK clean verify各 **1523项/146套**，Node helper4、两个脚本语法和模块边界通过。Java21只新增tracker四个class，network/store及六内部类变化；六内部类方法反汇编相同，sim和codec条目未变。
+
+旧Paper完整21项8失败，覆盖读期间过期仍写入、提交期间过期误反馈/ACK失败、不确定rename误报。新Paper/Folia各21项期限场景全通过，又分别通过上一批7项断线/清空完成回归。控制台一次性夹具最多15秒扣留真实read/pre-rename/post-rename，真实命令触发；全局线程调用真实tick至原expiry，未修改包时间。独立解析15最终记录+36快照，以及首次夹具失败10记录；保留期限1200，前期限未准入为空，准入后仅9，不确定rename保留10且不报成功。新版语义相同，session及逻辑入队秒数按进程核验。
+
+首次baseline诊断在finish后查询已退休recipient，得到Unknown recipient并超时，JVM正常退出。原源码/日志/全部文件在`first-runtime-fixture`。仅把诊断改为先查participants，再在新目录跑完整baseline；没有丢弃生产失败。全部六个服务JVM正常退出。Java21 `9f30df1054de378128815c17aec6ddaabbf94a63cb893afbb7c91544fab4bcdf`；Java25 `c8732cf0452d91dcec0efaecc32ac5e9b76db94edd14a2401083daa1a00ea19d`，target恢复Java21。
+
+225份载荷首次cwd `/`便携审计通过，43归档记录进程退出，archive退出另见completion。全部会话已收取：初次baseline6489、完整baseline9458、定向57672、双构建43899、Paper期限19491、Folia期限38062、Paper完成28469、Folia完成78259、反汇编89118。**无遗留运行，不重跑已完成build/runtime。** [证据](evidence/p4/protocol-local-expiry-20261129.json)、[审计](evidence/p4/protocol-local-expiry-20261129-audit.json)、[完成记录](evidence/p4/protocol-local-expiry-20261129-completion.json)。复核：`python3 -B docs/evidence/p4/protocol-local-expiry-20261129/audit_evidence.py docs/evidence/p4/protocol-local-expiry-20261129`。
+
+这是逻辑时序验收，不是20分钟自然计时、延迟/分配/吞吐或堆测量；build和部分功能实服重叠。默认堆门仍开放，旧调优结果不转授本构件。用户确认外部资源暂缺，不重复索要；P9发布API/生产adapter、真实授权、真人/组织/目标硬件及正式发布仍缺。真实结算关闭，总目标active；无推送/部署/发布。
+
+## 前一批已完成的同服投递完成修复
 
 工作目录 `.work/protocol-local-completion-20261129`，基线 `0606d67`。生产 `PlayerStorageWorker` 新增事务完成入口，仍在I/O前检查连接，结果直接回报事务所属队列；普通界面提交保留原实体回调。`ProtocolPlayerStore.append` 采用该入口，调用方继续只调度global完成。修复已落盘消息在收件人断线、旧实体回调不可达后仍留内存队列的问题；真实重连/清空后不会被旧消息重放。格式、额度、原期限、最终目录刷盘、存储不确定屏障及停服关闭不变。
 

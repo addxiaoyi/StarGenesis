@@ -1,0 +1,117 @@
+{
+  "phase": "P4 local delivery expiry",
+  "baseline": true,
+  "kind": "paper",
+  "lifecycle": "finished",
+  "passed": false,
+  "started_at": "2026-11-29T05:53:10.534Z",
+  "checks": {
+    "normal_delivery_and_chip_ready": true,
+    "before-admission_does_not_report_expired_while_storage_is_unresolved": false,
+    "before-admission_storage_runs_off_global_thread": true,
+    "before-admission_queue_settles_once": true,
+    "expired_before_admission_never_enters_inbox": false,
+    "expired_before_admission_has_one_expiry_notice": true,
+    "expired_before_admission_has_no_success_notice": true,
+    "before-admission_does_not_acknowledge_an_expired_queue_entry": false,
+    "after-admission_does_not_report_expired_while_storage_is_unresolved": false,
+    "after-admission_storage_runs_off_global_thread": true,
+    "after-admission_queue_settles_once": true,
+    "admitted_commit_has_one_success_and_no_expiry": false,
+    "admitted_commit_changes_inbox": true,
+    "after-admission_does_not_acknowledge_an_expired_queue_entry": false,
+    "uncertain-commit_does_not_report_expired_while_storage_is_unresolved": false,
+    "uncertain-commit_storage_runs_off_global_thread": true
+  },
+  "lifecycles": [
+    {
+      "pid": 384850,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    }
+  ],
+  "owners": [
+    "5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9",
+    "22b1b93a-ef64-336e-88ad-2548039a00ea"
+  ],
+  "checkpoints": {
+    "initial_inbox": {
+      "domain": "protocol-inbox",
+      "owner": "5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9",
+      "sha256": "df084d896ed334928a063b5d47b9e8210ac736cf964347543e657a3da8883c84"
+    },
+    "initial_chip": {
+      "domain": "protocol-chips",
+      "owner": "5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9",
+      "sha256": "a00a09c27728fcc23a4908bcbbfc5eb4aae74d569017afffe8e70d226e53aca1"
+    },
+    "before-admission-before": {
+      "domain": "protocol-inbox",
+      "owner": "5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9",
+      "sha256": "8ca1da69b55c3699b230d9f70ee75bb6e206b4cfee379f76aff9e7180dc454cf"
+    },
+    "before-admission-after": {
+      "domain": "protocol-inbox",
+      "owner": "5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9",
+      "sha256": "1c6b220b1d11cbbed6cfd8dab80188c8e69b89ef0aa5db725097b2fed06bfb45"
+    },
+    "after-admission-before": {
+      "domain": "protocol-inbox",
+      "owner": "5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9",
+      "sha256": "8ca1da69b55c3699b230d9f70ee75bb6e206b4cfee379f76aff9e7180dc454cf"
+    },
+    "after-admission-after": {
+      "domain": "protocol-inbox",
+      "owner": "5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9",
+      "sha256": "482c8ff3643a14b139a08b97c1bf28d610ada3f1c1c6da1bf075fd09313fd86e"
+    },
+    "uncertain-commit-before": {
+      "domain": "protocol-inbox",
+      "owner": "5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9",
+      "sha256": "8ca1da69b55c3699b230d9f70ee75bb6e206b4cfee379f76aff9e7180dc454cf"
+    }
+  },
+  "views": {},
+  "script_sha256": "988d8b93fe1884b8908226cbb61140fe9cc5c146b517693c8d4ee361488881ca",
+  "plugin_sha256": "6032f43d140fb9cf8cf1df84142216fe1107b1d4db4f1267e12744187577ae5f",
+  "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "scope": "Two non-operator offline clients on isolated real Paper/Folia. Console-only one-shot barriers stop an actual inbox read, pre-rename commit or ambiguous rename for at most 15 seconds. Console advances the real global protocol tick to the original message expiry; no message timestamp is edited. Functional interleavings, not elapsed-lifetime, real-player or performance acceptance.",
+  "fixture": {
+    "path": "/home/add/stargenesis/.work/protocol-local-expiry-20261129/baseline-runtime/SgProtocolExpiryFixture.jar",
+    "compile_pid": 384712,
+    "compile_exit": 0,
+    "archive_pid": 384808,
+    "archive_exit": 0,
+    "jar_sha256": "22943cfd6aae9a474a06cd248de0676cd02b6fff6068524fe478b6d6687d8771",
+    "sources": {
+      "ProtocolExpiryFixture.java": "209b31f382b1ca455c13b60df122d7ff5ce857432714a7dea88a17c400ea0c14",
+      "plugin.yml": "6aac52184de6b67b9c6e346b2f09ab5d486dacc4be2ac07452122e5ae23c2e16"
+    }
+  },
+  "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+  "before-admission-settled": {
+    "pending": 0,
+    "flushing": false
+  },
+  "before-admission": {
+    "sender": [
+      "消息已排队，等待收件箱保存。",
+      "发给 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9 的协议消息已过期。"
+    ],
+    "recipient": []
+  },
+  "after-admission-settled": {
+    "pending": 0,
+    "flushing": false
+  },
+  "after-admission": {
+    "sender": [
+      "消息已排队，等待收件箱保存。",
+      "发给 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9 的协议消息已过期。"
+    ],
+    "recipient": []
+  },
+  "error": "Error: Timeout status uncertain-commit-settled; [[\"收件箱新增 1 条协议消息。\",\"协议收件箱已清空。\",\"协议收件箱已清空。\",\"协议收件箱已清空。\",\"收件箱无法保存待投递消息。请清理或修复 /genesis protocol inbox。\"],[\"发给 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9 的协议消息已过期。\",\"消息已排队，等待收件箱保存。\",\"发给 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9 的协议消息已过期。\",\"消息已排队，等待收件箱保存。\",\"发给 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9 的协议消息已过期。\"]]\n    at until (file:///home/add/stargenesis/scripts/protocol_local_expiry_smoke.mjs:49:38)\n    at async status (file:///home/add/stargenesis/scripts/protocol_local_expiry_smoke.mjs:116:3)\n    at async file:///home/add/stargenesis/scripts/protocol_local_expiry_smoke.mjs:181:5",
+  "finished_at": "2026-11-29T05:54:02.640Z"
+}

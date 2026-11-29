@@ -1,0 +1,107 @@
+{
+  "phase": "P4 local message deadline and storage completion",
+  "date": "2026-11-29",
+  "baseline_commit": "8dffa17eb985151afd0663f48ae5b9885a163e58",
+  "status": "implemented and locally verified; full goal remains active",
+  "problem": "A queue expiry could send a terminal expired notice while a selected batch was still being read or committed. The late write then saved an expired message and tried to acknowledge a queue entry already removed. An ambiguous rename was also falsely reported as expired.",
+  "change": {
+    "production_files": [
+      "stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolDeliveryTracker.java",
+      "stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolNetworkService.java",
+      "stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolPlayerStore.java"
+    ],
+    "admission": "Publish the next logical step before expiring the hub. The worker reads this clock after the authoritative inbox read, immediately before building the new inbox, and admits only messages whose original deadline has not passed.",
+    "completion": "A batch admitted before its deadline may finish after it. Defer expiry feedback while its storage result is unresolved. Success acknowledges only still-pending messages and reports the complete saved batch once; expired unadmitted entries never enter the inbox.",
+    "uncertainty": "An admitted save without successful completion is conservatively unconfirmed. Track that state through subsequent retries until confirmation or original expiry; expiry feedback then says delivery result awaits confirmation, not that it definitely failed.",
+    "identity_and_bounds": "One batch per recipient with an exact completion token. Stale callbacks cannot release newer batches. Pending batches retain recipient registration until completion. Original hub capacity, TTL, codec, storage barriers and worker limits remain.",
+    "format": "No simulator, inbox, personal-state or packet format change. Hub checkpoint never contains an expired pending entry. Original timestamps are preserved."
+  },
+  "validation": {
+    "source_files_frozen": 404,
+    "focused_tests": 52,
+    "new_java_tests": 12,
+    "jdk_builds": {
+      "java21": {
+        "junit": {
+          "tests": 1523,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "suites": 146
+        },
+        "plugin_sha256": "9f30df1054de378128815c17aec6ddaabbf94a63cb893afbb7c91544fab4bcdf"
+      },
+      "java25": {
+        "junit": {
+          "tests": 1523,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "suites": 146
+        },
+        "plugin_sha256": "c8732cf0452d91dcec0efaecc32ac5e9b76db94edd14a2401083daa1a00ea19d"
+      }
+    },
+    "node_helpers": 4,
+    "module_boundaries": "passed",
+    "node_syntax": "passed"
+  },
+  "runtime": {
+    "baseline": {
+      "passed": false,
+      "checks": 21,
+      "failed": [
+        "before-admission_does_not_report_expired_while_storage_is_unresolved",
+        "expired_before_admission_never_enters_inbox",
+        "before-admission_does_not_acknowledge_an_expired_queue_entry",
+        "after-admission_does_not_report_expired_while_storage_is_unresolved",
+        "admitted_commit_has_one_success_and_no_expiry",
+        "after-admission_does_not_acknowledge_an_expired_queue_entry",
+        "uncertain-commit_does_not_report_expired_while_storage_is_unresolved",
+        "uncertain_commit_reports_uncertainty_without_expiry"
+      ]
+    },
+    "paper": {
+      "passed": true,
+      "checks": 21,
+      "failed": []
+    },
+    "folia": {
+      "passed": true,
+      "checks": 21,
+      "failed": []
+    },
+    "paper-completion": {
+      "passed": true,
+      "checks": 7,
+      "failed": []
+    },
+    "folia-completion": {
+      "passed": true,
+      "checks": 7,
+      "failed": []
+    }
+  },
+  "storage_audit": {
+    "final_records": 15,
+    "snapshots": 36,
+    "preparation_records": 10,
+    "new_expiry_runtime_semantics_equal": true
+  },
+  "runtime_method": "Two non-operator offline clients, real send/clear/reconnect commands and real file stores. A one-shot console-only hook holds a read, pre-rename save or renamed-but-uncertain save for at most 15 seconds. On the owning global thread the fixture advances actual protocol ticks to each message original expiry; no timestamps are edited. Separate completion regressions preserve the prior disconnect/clear behavior.",
+  "artifact_scope": "Java21 adds the tracker and its three nested classes; only ProtocolNetworkService, ProtocolPlayerStore and six existing nested classes change. The six existing nested method disassemblies are identical. Simulator and codec entries are unchanged.",
+  "retained_failures": [
+    "First baseline runtime queried an already-retired recipient in its status diagnostic and timed out. The server exited normally. Its source, commands, logs and ten valid records/snapshots are retained. The fixture now observes participant registration before querying pending messages.",
+    "Corrected baseline completes 21 checks with eight failed assertions covering late writes, premature expiry feedback, failed acknowledgement and ambiguous commits. Candidate Paper/Folia each pass 21 expiry and seven completion checks."
+  ],
+  "evidence_directory": "protocol-local-expiry-20261129",
+  "audit": "protocol-local-expiry-20261129-audit.json",
+  "manifest_payloads": 225,
+  "recorded_processes_exited": 43,
+  "limitations": [
+    "Artificial logical-clock advancement tests boundary ordering, not twenty minutes of wall-clock load.",
+    "No performance timing, allocation or heap claim; default 480 MiB gate remains open and older tuned results do not transfer to this artifact.",
+    "Initial legacy PDC loading can migrate its existing state before admission; expired new messages are excluded from the inbox mutation.",
+    "P9 released atomic API and production adapter, real authorization, real players, organization signers, target hardware and formal release remain open. Real settlement remains disabled; no push, deployment or release."
+  ]
+}

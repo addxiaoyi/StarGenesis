@@ -320,6 +320,56 @@ class ProtocolPlayerStoreTest {
         assertFalse(Files.exists(files.path(OWNER, "protocol-inbox")));
     }
 
+    @Test void localDeadlineIsCheckedAfterTheAuthoritativeReadWithoutWritingAnExpiredMessage() throws Exception {
+        var ordinary = new PlayerStateFileStore(directory); saveInbox(ordinary, ProtocolInboxCheckpoint.empty(OWNER));
+        byte[] before = Files.readAllBytes(ordinary.path(OWNER, "protocol-inbox"));
+        var entered = new CountDownLatch(1); var release = new CountDownLatch(1); var done = new CountDownLatch(1);
+        var files = new PlayerStateFileStore(directory, (temporary, target) -> fail("Expired message rewrote inbox"), path -> {
+            if (path.getFileName().toString().equals(OWNER.toString())) { entered.countDown(); await(release); }
+            PlayerStateFileStore.forceDirectory(path);
+        });
+        var store = store(files); var hub = new dev.stargenesis.sim.ProtocolMailboxHub();
+        var recipient = new AgentId(OWNER); var sender = new AgentId(SENDER);
+        hub.register(sender, java.util.Set.of(PROTOCOL)); hub.register(recipient, java.util.Set.of(PROTOCOL));
+        var message = hub.send(sender, recipient, PROTOCOL, "expired", 1).message();
+        var tracker = new ProtocolDeliveryTracker();
+        var batch = tracker.begin(recipient, List.of(new ProtocolInboxEntry(message, "Sender", new UUID(0, 3))), hub.tick());
+        var result = new AtomicReference<ProtocolInboxCheckpoint>(); var error = new AtomicReference<RuntimeException>();
+        try {
+            store.append(player, batch::admit, (state, failure) -> { result.set(state); error.set(failure); done.countDown(); }, () -> fail());
+            assertTrue(entered.await(5, TimeUnit.SECONDS)); assertTrue(tracker.advance(hub).isEmpty()); release.countDown();
+            assertTrue(done.await(5, TimeUnit.SECONDS)); assertNull(error.get()); assertTrue(result.get().entries().isEmpty());
+            assertArrayEquals(before, Files.readAllBytes(ordinary.path(OWNER, "protocol-inbox")));
+            assertEquals(List.of(new ProtocolDeliveryTracker.Expiry(message, false)), tracker.finish(hub, recipient, batch, true).expired());
+            assertTrue(callbacks.isEmpty());
+        } finally { release.countDown(); }
+    }
+
+    @Test void admittedLocalSaveCanFinishAfterExpiryAndAcknowledgeItsActualDurableResult() throws Exception {
+        var ordinary = new PlayerStateFileStore(directory); saveInbox(ordinary, ProtocolInboxCheckpoint.empty(OWNER));
+        var entered = new CountDownLatch(1); var release = new CountDownLatch(1); var done = new CountDownLatch(1);
+        var files = new PlayerStateFileStore(directory, (temporary, target) -> {
+            entered.countDown(); await(release);
+            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        });
+        var store = store(files); var hub = new dev.stargenesis.sim.ProtocolMailboxHub();
+        var recipient = new AgentId(OWNER); var sender = new AgentId(SENDER);
+        hub.register(sender, java.util.Set.of(PROTOCOL)); hub.register(recipient, java.util.Set.of(PROTOCOL));
+        var message = hub.send(sender, recipient, PROTOCOL, "admitted", 1).message();
+        var tracker = new ProtocolDeliveryTracker(); var entry = new ProtocolInboxEntry(message, "Sender", new UUID(0, 3));
+        var batch = tracker.begin(recipient, List.of(entry), hub.tick()); var error = new AtomicReference<RuntimeException>();
+        try {
+            store.append(player, batch::admit, (state, failure) -> { error.set(failure); done.countDown(); }, () -> fail());
+            assertTrue(entered.await(5, TimeUnit.SECONDS)); assertEquals(1, done.getCount());
+            assertTrue(tracker.advance(hub).isEmpty()); release.countDown();
+            assertTrue(done.await(5, TimeUnit.SECONDS)); assertNull(error.get());
+            assertEquals(List.of(entry), inbox(ordinary).entries());
+            var result = tracker.finish(hub, recipient, batch, true);
+            assertEquals(List.of(message), result.persisted()); assertTrue(result.expired().isEmpty());
+            assertTrue(callbacks.isEmpty());
+        } finally { release.countDown(); }
+    }
+
     private ProtocolPlayerStore store(PlayerStateFileStore files) {
         var store = new ProtocolPlayerStore(CHIP, INBOX, files, (player, work, retired) -> { callbacks.add(work); return true; },
                 (message, failure) -> fail(message, failure), nanos::get, millis::get);

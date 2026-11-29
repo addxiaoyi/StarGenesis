@@ -1,0 +1,44 @@
+SgExpiryOwner < SgExpiryOwner joined the game
+SgExpiryOwner < SgExpiryPeer joined the game
+SgExpiryPeer < SgExpiryPeer joined the game
+SgExpiryOwner > /genesis protocol
+SgExpiryOwner > slot 15
+SgExpiryOwner < 已解锁公开入门协议芯片：genesis:protocol
+SgExpiryOwner > slot 15
+SgExpiryOwner < 已装备协议芯片：genesis:protocol
+SgExpiryPeer > /genesis protocol
+SgExpiryPeer > slot 15
+SgExpiryPeer < 已解锁公开入门协议芯片：genesis:protocol
+SgExpiryPeer > slot 15
+SgExpiryPeer < 已装备协议芯片：genesis:protocol
+SgExpiryPeer > /genesis protocol send SgExpiryOwner 1
+SgExpiryPeer < 消息已排队，等待收件箱保存。
+SgExpiryOwner < 收件箱新增 1 条协议消息。
+SgExpiryOwner > /genesis protocol inbox clear
+SgExpiryOwner < 协议收件箱已清空。
+CONSOLE > localexpiry arm before-admission read 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9
+SgExpiryPeer > /genesis protocol send SgExpiryOwner 8
+SgExpiryPeer < 消息已排队，等待收件箱保存。
+CONSOLE > localexpiry expire before-admission 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9
+SgExpiryPeer < 发给 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9 的协议消息已过期。
+CONSOLE > localexpiry release before-admission
+CONSOLE > localexpiry status before-admission-settled 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9
+SgExpiryOwner > /genesis protocol inbox clear
+SgExpiryOwner < 协议收件箱已清空。
+CONSOLE > localexpiry arm after-admission write 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9
+SgExpiryPeer > /genesis protocol send SgExpiryOwner 9
+SgExpiryPeer < 消息已排队，等待收件箱保存。
+CONSOLE > localexpiry expire after-admission 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9
+SgExpiryPeer < 发给 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9 的协议消息已过期。
+CONSOLE > localexpiry release after-admission
+CONSOLE > localexpiry status after-admission-settled 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9
+SgExpiryOwner > /genesis protocol inbox clear
+SgExpiryOwner < 协议收件箱已清空。
+CONSOLE > localexpiry arm uncertain-commit uncertain 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9
+SgExpiryPeer > /genesis protocol send SgExpiryOwner 10
+SgExpiryPeer < 消息已排队，等待收件箱保存。
+CONSOLE > localexpiry expire uncertain-commit 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9
+SgExpiryPeer < 发给 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9 的协议消息已过期。
+CONSOLE > localexpiry release uncertain-commit
+SgExpiryOwner < 收件箱无法保存待投递消息。请清理或修复 /genesis protocol inbox。
+CONSOLE > localexpiry status uncertain-commit-settled 5c2849b2-26b8-3da9-8cdd-ab6e27b76bc9

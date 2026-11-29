@@ -1,0 +1,67 @@
+{
+  "passed": true,
+  "manifest_payloads": 225,
+  "source_files": 404,
+  "tests": {
+    "java21": {
+      "tests": 1523,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 146
+    },
+    "java25": {
+      "tests": 1523,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 146
+    }
+  },
+  "runtime": {
+    "baseline": {
+      "passed": false,
+      "checks": 21,
+      "failed": [
+        "before-admission_does_not_report_expired_while_storage_is_unresolved",
+        "expired_before_admission_never_enters_inbox",
+        "before-admission_does_not_acknowledge_an_expired_queue_entry",
+        "after-admission_does_not_report_expired_while_storage_is_unresolved",
+        "admitted_commit_has_one_success_and_no_expiry",
+        "after-admission_does_not_acknowledge_an_expired_queue_entry",
+        "uncertain-commit_does_not_report_expired_while_storage_is_unresolved",
+        "uncertain_commit_reports_uncertainty_without_expiry"
+      ]
+    },
+    "paper": {
+      "passed": true,
+      "checks": 21,
+      "failed": []
+    },
+    "folia": {
+      "passed": true,
+      "checks": 21,
+      "failed": []
+    },
+    "paper-completion": {
+      "passed": true,
+      "checks": 7,
+      "failed": []
+    },
+    "folia-completion": {
+      "passed": true,
+      "checks": 7,
+      "failed": []
+    }
+  },
+  "final_records": 15,
+  "snapshots": 36,
+  "preparation_records": 10,
+  "new_expiry_runtime_semantics_equal": true,
+  "recorded_processes_exited": 43,
+  "limitations": [
+    "Controlled logical-clock advancement on shared-host real servers; not elapsed-lifetime or performance acceptance.",
+    "Initial fixture queried a retired recipient as registered; failure and snapshots retained.",
+    "No machine power loss, real players, organization signers or production settlement acceptance."
+  ]
+}

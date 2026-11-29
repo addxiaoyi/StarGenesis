@@ -14,7 +14,6 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,7 +37,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
     private final Map<UUID, Player> connectedRelayPlayers = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile boolean stopped;
     private final Map<MessageIdentity, String> senderNames = new HashMap<>();
-    private final Set<AgentId> flushing = new HashSet<>();
+    private final ProtocolDeliveryTracker flushing = new ProtocolDeliveryTracker();
     private final RelayIngressQueue relayIngress = new RelayIngressQueue();
     private final PlayerRequestGate relaySubmissions = new PlayerRequestGate();
     private final ProtocolTaskQueues tasks = new ProtocolTaskQueues();
@@ -128,7 +127,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
         AgentId participant = new AgentId(id);
         scheduleGlobal(() -> {
             removeConnection(onlinePlayers, participant, player);
-            if (hub != null && !onlinePlayers.containsKey(participant)) hub.retireIfIdle(participant);
+            if (hub != null && !onlinePlayers.containsKey(participant) && !flushing.contains(participant)) hub.retireIfIdle(participant);
         });
     }
 
@@ -259,14 +258,10 @@ final class ProtocolNetworkService implements PluginMessageListener {
     private void tick() {
         if (stopped) return;
         if (hub != null) {
-            for (ProtocolDelivery delivery : hub.advance()) {
-                senderNames.remove(MessageIdentity.of(delivery.message()));
-                sendTo(delivery.message().sender(), "发给 " + delivery.message().recipient().value()
-                        + " 的协议消息已过期。");
-            }
+            for (ProtocolDeliveryTracker.Expiry expired : flushing.advance(hub)) reportExpiry(expired);
             for (AgentId recipient : hub.pendingRecipients()) flush(recipient);
             for (AgentId participant : hub.participants()) {
-                if (!onlinePlayers.containsKey(participant)) hub.retireIfIdle(participant);
+                if (!onlinePlayers.containsKey(participant) && !flushing.contains(participant)) hub.retireIfIdle(participant);
             }
         }
         if (relaySettings.enabled()) dispatchPendingRelays();
@@ -411,20 +406,21 @@ final class ProtocolNetworkService implements PluginMessageListener {
     private void flush(AgentId recipient) {
         if (stopped) return;
         Player player = onlinePlayers.get(recipient);
-        if (player == null || !flushing.add(recipient)) return;
+        if (player == null || flushing.contains(recipient)) return;
         List<ProtocolMessage> messages = hub.pendingMessages(recipient);
-        if (messages.isEmpty()) { flushing.remove(recipient); return; }
+        if (messages.isEmpty()) return;
         List<ProtocolInboxEntry> entries = messages.stream().map(message -> new ProtocolInboxEntry(message,
                 senderNames.getOrDefault(MessageIdentity.of(message), shortId(message.sender().value())), sessionId)).toList();
-        Runnable abandoned = () -> scheduleGlobal(() -> finishFlush(recipient, List.of(), null));
+        ProtocolDeliveryTracker.Batch batch = flushing.begin(recipient, entries, hub.tick());
+        Runnable abandoned = () -> scheduleGlobal(() -> finishFlush(recipient, batch, false, null));
         try {
             boolean scheduled = player.getScheduler().execute(plugin, () ->
-                    playerStore.append(player, entries, (checkpoint, failure) ->
-                            scheduleGlobal(() -> finishFlush(recipient, failure == null ? messages : List.of(),
+                    playerStore.append(player, batch::admit, (checkpoint, failure) ->
+                            scheduleGlobal(() -> finishFlush(recipient, batch, failure == null,
                                     failure == null ? null : failure.getMessage())), abandoned), abandoned, 1L);
-            if (!scheduled) { flushing.remove(recipient); removeConnection(onlinePlayers, recipient, player); }
+            if (!scheduled) { removeConnection(onlinePlayers, recipient, player); finishFlush(recipient, batch, false, null); }
         } catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) {
-            flushing.remove(recipient);
+            finishFlush(recipient, batch, false, null);
         }
     }
 
@@ -434,24 +430,35 @@ final class ProtocolNetworkService implements PluginMessageListener {
         catch (org.bukkit.plugin.IllegalPluginAccessException | java.util.concurrent.RejectedExecutionException stopped) { return false; }
     }
 
-    private void finishFlush(AgentId recipient, List<ProtocolMessage> persisted, String failure) {
-        flushing.remove(recipient);
+    private void finishFlush(AgentId recipient, ProtocolDeliveryTracker.Batch batch, boolean committed, String failure) {
         if (stopped) return;
+        final ProtocolDeliveryTracker.Completion completion;
+        try { completion = flushing.finish(hub, recipient, batch, committed); }
+        catch (IllegalArgumentException | IllegalStateException stateFailure) {
+            plugin.getLogger().warning("Could not acknowledge persisted protocol messages for "
+                    + recipient.value() + ": " + stateFailure.getMessage());
+            return;
+        }
+        if (completion == null) return;
+        List<ProtocolMessage> persisted = completion.persisted();
+        completion.expired().forEach(this::reportExpiry);
         if (failure == null && !persisted.isEmpty()) {
-            try {
-                hub.acknowledgePersisted(recipient, persisted);
-                persisted.forEach(message -> senderNames.remove(MessageIdentity.of(message)));
-                sendTo(recipient, "收件箱新增 " + persisted.size() + " 条协议消息。");
-            } catch (IllegalArgumentException | IllegalStateException stateFailure) {
-                plugin.getLogger().warning("Could not acknowledge persisted protocol messages for "
-                        + recipient.value() + ": " + stateFailure.getMessage());
-            }
+            persisted.forEach(message -> senderNames.remove(MessageIdentity.of(message)));
+            sendTo(recipient, "收件箱新增 " + persisted.size() + " 条协议消息。");
         } else if (failure != null) {
             plugin.getLogger().warning("Could not persist protocol inbox for " + recipient.value() + ": " + failure);
             sendTo(recipient, "收件箱无法保存待投递消息。请清理或修复 /genesis protocol inbox。");
         }
         if (failure == null && !persisted.isEmpty() && onlinePlayers.containsKey(recipient)) flush(recipient);
         else if (hub != null) hub.retireIfIdle(recipient);
+    }
+
+    private void reportExpiry(ProtocolDeliveryTracker.Expiry expired) {
+        ProtocolMessage message = expired.message();
+        senderNames.remove(MessageIdentity.of(message));
+        sendTo(message.sender(), "发给 " + message.recipient().value() + (expired.uncertain()
+                ? " 的协议消息投递结果待确认，请核对收件箱并联系管理员检查存储。"
+                : " 的协议消息已过期。"));
     }
 
     private void sendTo(AgentId recipient, String message) {

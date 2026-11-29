@@ -86,8 +86,11 @@ public final class ProtocolLocalFixture extends JavaPlugin {
                     Object hub = field(network, "hub");
                     Class<?> type = Class.forName("dev.stargenesis.api.sim.AgentId", true, network.getClass().getClassLoader());
                     Object id = type.getConstructor(UUID.class).newInstance(owner);
-                    int count = hub == null ? 0 : ((java.util.List<?>) hub.getClass().getMethod("pendingMessages", type).invoke(hub, id)).size();
-                    boolean flushing = ((java.util.Set<?>) field(network, "flushing")).contains(id);
+                    int count = hub == null || !((java.util.Set<?>) hub.getClass().getMethod("participants").invoke(hub)).contains(id) ? 0 : ((java.util.List<?>) hub.getClass().getMethod("pendingMessages", type).invoke(hub, id)).size();
+                    Object tracker = field(network, "flushing");
+                    boolean flushing;
+                    if (tracker instanceof java.util.Set<?> set) flushing = set.contains(id);
+                    else { Method contains = tracker.getClass().getDeclaredMethod("contains", type); contains.setAccessible(true); flushing = (boolean) contains.invoke(tracker, id); }
                     getLogger().info("SGLOCAL STATUS " + args[1] + " pending=" + count + " flushing=" + flushing);
                 } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
             });
