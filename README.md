@@ -17,7 +17,7 @@ python scripts/check_boundaries.py
 
 Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar` 与 reactor aggregate CycloneDX 1.6 SBOM `target/sbom.json`；安装此 shaded JAR，不要安装 `original-*` 或 api/sim 等独立库 JAR。Paper API 固定 `1.21.11-R0.1-20260511.115010-91`；未把 Bukkit/Paper 或第三方插件打入发布物。
 
-2026-11-29 最新工程验证：P5修复生态命令排队期间撤权/断线后仍执行，以及回复中途撤权后继续输出的问题；新增23项回归，JDK21/25各独立编译并通过252项相关用例/28类，见[生态授权证据](docs/evidence/p5/command-authorization/summary.json)。此前P2/P3新增30项直接命令流程测试、双JDK各216项相关用例见[命令流程证据](docs/evidence/p11/editor-command-flows/summary.json)。提交dba512d的完整单元矩阵各通过1,568项/134类（默认子集1,451项、可选桥接117项），该[历史完整结果](docs/evidence/p11/unit-refresh-20261129/summary.json)尚未在当前410份输入上全量重跑。构建报告校验与签名自检修复的112项正式Python回归、32项本地辅助脚本回归及双JDK临时签名检查见[签名自检证据](docs/evidence/p11/probe-result-safety/summary.json)。实际验收继续暂缓，下面各批记录保留当时范围。
+2026-11-29 最新工程验证：P6补齐工厂命令、邀请、管理员目录/清理和通知的执行授权，新增30项回归；JDK21/25各独立编译并通过147项相关用例/11类，见[工厂授权证据](docs/evidence/p6/command-authorization/summary.json)。此前P5生态授权新增23项、双JDK各252项相关用例见[生态授权证据](docs/evidence/p5/command-authorization/summary.json)，P2/P3新增30项直接命令流程及双JDK各216项相关用例见[命令流程证据](docs/evidence/p11/editor-command-flows/summary.json)。提交dba512d的完整单元矩阵各通过1,568项/134类（默认子集1,451项、可选桥接117项），该[历史完整结果](docs/evidence/p11/unit-refresh-20261129/summary.json)尚未在当前411份输入上全量重跑。构建报告校验与签名自检修复的112项正式Python回归、32项本地辅助脚本回归及双JDK临时签名检查见[签名自检证据](docs/evidence/p11/probe-result-safety/summary.json)。实际验收继续暂缓，下面各批记录保留当时范围。
 
 2026-11-28 默认单元覆盖更新：JDK 21/25 分别独立编译，各通过 1,272 项测试/124 个类，失败、错误和跳过均为 0。每个 JDK 由 243 项 Maven 定向测试加四个串行 JUnit 批次组成，覆盖当前五个默认模块；没有重跑整个 Maven verify/打包生命周期或可选桥接。源码、编译产物、依赖和原始报告见[验证证据](docs/evidence/p11/default-unit-refresh/summary.json)。
 
@@ -232,6 +232,8 @@ P6 四人工厂由两组双人组织组成。玩家邀请在线伙伴并接受�
 拍卖在第4 tick 截止，模拟 ore 归最高出价组织，平局按组织 ID 决胜。获胜方提交订单时 escrow 预留 credits、ore 与 parts。订单按 deadline 完成；固定 seed 可能触发部分生产故障，补偿路径退回已处理和未处理 ore、credits 与 parts，并把每条 saga 事件写入 replay。比赛 replay 原子保存在 `<matchId>.factory.json`，新场次使用独立 run UUID，旧 v1 回放继续保持原哈希。重连/重启优先恢复活跃参赛，`select` 可查看自己的历史；查看历史不能绕过活跃参赛限制。比赛结束后任一成员 `leave` 解散双人组织，历史不会重新加入已退出成员。
 
 目录限256场且合计64 MiB，单场限8 MiB；写入失败保留原数据。具备 `stargenesis.factory.manage` 的管理员（默认 OP）可用 `/genesis factory prune <matchId>` 清理已结束且全部订单已完成或补偿的历史。旧 `reset [matchId]` 改为同权限的历史清理别名，普通成员不能删除共享比赛，管理员也不能删除活跃比赛。`matches` 对普通玩家只列本人记录，对管理员列全部记录。比赛账户只保存模拟资产，不调用 Bukkit 库存、真实经济或 StarCore。P6 代码测试和服务端启动不代替四名真人玩家的比赛验收。
+
+工厂请求在执行前及每行回复前重核权限；管理员matches排队期间撤权会停止原查询，普通matches期间提权不会扩大范围。invite/accept、登录恢复、开赛成员快照和通知也绑定原连接；已进入服务的操作可能在随后撤权时提交，见[工厂命令授权](docs/FACTORY_COMMAND_AUTHORIZATION.md)。
 
 P7 ArenaRuleset 使用现有 schema-v1 严格格式。玩家编辑有界宽高、时长、单位预算、版本和访问许可，并可撤销最近32次修改。公开提交需要 publicRead，所有依赖都必须在内置设计或公开 catalog 中存在，版本/hash 精确一致且授权 publicRead + allowClone；依赖循环和超过16层的链拒绝提交。`publish` 将固定设计 hash 提交到持久审核队列，批准前不进入公开 catalog。具有 `stargenesis.arena.review` 权限的审核员必须是非作者，拒绝决定需记录理由；批准后才将该版本不可变发布，升级需提高语义版本。公开 catalog 仅包含内置示例与已批准 UGC：
 

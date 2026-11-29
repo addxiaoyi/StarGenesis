@@ -1,7 +1,9 @@
 package dev.stargenesis.paper.factory;
 
 import dev.stargenesis.sim.FactoryReplay;
+import dev.stargenesis.paper.runtime.CommandText;
 import dev.stargenesis.paper.runtime.PersistentWorker;
+import dev.stargenesis.paper.runtime.PlayerCommandAccess;
 import dev.stargenesis.paper.runtime.PlayerCommandQueue;
 import dev.stargenesis.paper.runtime.PlayerCommandQueue.Connection;
 import org.bukkit.entity.Player;
@@ -10,68 +12,109 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.Plugin;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.LongSupplier;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 /** Paper/Folia routing for worker-owned simulated organizations and factory matches. */
 public final class FactoryController implements Listener, AutoCloseable {
     private static final int MAX_QUEUE = 128;
-    private final JavaPlugin plugin;
+    private static final String PERMISSION = "stargenesis.factory", MANAGE = "stargenesis.factory.manage";
+    private final Plugin plugin;
     private final FactoryService service;
     private final PersistentWorker worker;
     private final PlayerCommandQueue commands;
     private final AtomicBoolean closed = new AtomicBoolean();
+    private final AtomicReference<PlayerCommandAccess> waiting = new AtomicReference<>();
+    private final Duration permissionWait, queueWait;
+    private final LongSupplier clock;
 
     public FactoryController(JavaPlugin plugin, Path directory) throws IOException {
+        this(plugin, PersistentWorker.commands("StarGenesis-Factory", directory, MAX_QUEUE), directory);
+        try { plugin.getServer().getPluginManager().registerEvents(this, plugin); }
+        catch (RuntimeException | Error failure) { close(); throw failure; }
+    }
+
+    private FactoryController(Plugin plugin, PersistentWorker worker, Path directory) throws IOException {
+        this(plugin, worker, loadService(directory, worker));
+    }
+
+    private static FactoryService loadService(Path directory, PersistentWorker worker) throws IOException {
+        try { return new FactoryService(new FactoryPersistence(directory)); }
+        catch (IOException | RuntimeException | Error failure) { worker.close(); throw failure; }
+    }
+
+    FactoryController(Plugin plugin, PersistentWorker worker, FactoryService service) {
+        this(plugin, worker, service, Duration.ofSeconds(5), Duration.ofSeconds(30), System::nanoTime);
+    }
+
+    FactoryController(Plugin plugin, PersistentWorker worker, FactoryService service,
+                      Duration permissionWait, Duration queueWait, LongSupplier clock) {
         this.plugin = plugin;
-        worker = PersistentWorker.commands("StarGenesis-Factory", directory, MAX_QUEUE);
+        this.worker = worker;
+        this.service = service;
+        this.permissionWait = permissionWait; this.queueWait = queueWait; this.clock = clock;
         try {
-            service = new FactoryService(new FactoryPersistence(directory));
             commands = new PlayerCommandQueue(worker, service::disconnected, service::retainOnline);
             plugin.getServer().getOnlinePlayers().forEach(player -> commands.connected(player.getUniqueId()));
-            plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        } catch (IOException | RuntimeException | Error failure) { worker.close(); throw failure; }
+        } catch (RuntimeException | Error failure) { worker.close(); throw failure; }
     }
 
     public boolean handle(Player player, String[] args) {
-        if (!player.hasPermission("stargenesis.factory")) {
-            player.sendMessage("StarGenesis: permission denied (stargenesis.factory)");
-            return true;
-        }
-        if (closed.get()) {
-            player.sendMessage("工厂模拟已停止。");
-            return true;
-        }
-        UUID owner = player.getUniqueId();
-        Connection connection = commands.connection(owner);
-        if (!commands.isCurrent(connection)) return true;
-        if (args.length > 0 && args[0].equalsIgnoreCase("invite")) return invite(player, connection, args);
-        if (args.length > 0 && args[0].equalsIgnoreCase("accept")) return accept(player, connection, args);
+        Connection connection;
+        try {
+            if (closed.get() || !plugin.isEnabled() || !plugin.getServer().isOwnedByCurrentRegion(player)) return true;
+            connection = commands.connection(player.getUniqueId());
+        } catch (RuntimeException | LinkageError unavailable) { return true; }
+        var access = capture(player, connection, false);
+        if (access == null) return true;
+        if (!access.authorized()) { access.denied(); return true; }
         String[] request = args.clone();
-        boolean manager = player.hasPermission("stargenesis.factory.manage");
-        if (args.length > 0 && args[0].equalsIgnoreCase("start")) {
-            plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
-                if (closed.get() || !commands.isCurrent(connection)) return;
-                Set<UUID> online = plugin.getServer().getOnlinePlayers().stream()
-                        .map(Player::getUniqueId).collect(Collectors.toUnmodifiableSet());
-                enqueue(connection, player, request, online, manager);
+        String operation = request.length == 0 ? "" : request[0];
+        boolean manager = operation.equalsIgnoreCase("prune") || operation.equalsIgnoreCase("reset")
+                || operation.equalsIgnoreCase("matches") && access.authorized(MANAGE);
+        if (manager) {
+            access = capture(player, connection, true);
+            if (access == null) return true;
+            if (!access.authorized()) { access.denied(); return true; }
+        }
+        if (operation.equalsIgnoreCase("invite")) return invite(player, connection, access, request);
+        if (operation.equalsIgnoreCase("accept")) return accept(player, connection, access, request);
+        if (operation.equalsIgnoreCase("start")) {
+            var requestAccess = access;
+            scheduleGlobal(connection, requestAccess, () -> {
+                Map<UUID, Connection> online = onlineConnections();
+                enqueue(connection, requestAccess, request, online, false);
             });
-        } else enqueue(connection, player, request, Set.of(), manager);
+        } else enqueue(connection, access, request, Map.of(), manager);
         return true;
     }
 
-    private void enqueue(Connection connection, Player player, String[] request, Set<UUID> online, boolean manager) {
+    private PlayerCommandAccess capture(Player player, Connection connection, boolean manager) {
+        return PlayerCommandAccess.capture(plugin, player, connection, this::isCurrent,
+                manager ? List.of(PERMISSION, MANAGE) : List.of(PERMISSION), permissionWait, queueWait, clock);
+    }
+
+    private boolean isCurrent(Connection connection) { return !closed.get() && commands.isCurrent(connection); }
+
+    private void enqueue(Connection connection, PlayerCommandAccess access, String[] request, Map<UUID, Connection> online, boolean manager) {
         UUID owner = connection.player();
-        submit(connection, connection, player, () -> {
-            List<String> lines = service.run(owner, request, online, manager);
+        submit(connection, connection, access, () -> {
+            Set<UUID> currentOnline = online.values().stream().filter(this::isCurrent)
+                    .map(Connection::player).collect(Collectors.toUnmodifiableSet());
+            List<String> lines = service.run(owner, request, currentOnline, manager);
             if (request.length > 0 && request[0].equalsIgnoreCase("start")) {
                 try { broadcastMatch(service.current(owner)); }
                 catch (IOException | RuntimeException failure) {
@@ -88,8 +131,9 @@ public final class FactoryController implements Listener, AutoCloseable {
         Connection connection;
         try { connection = commands.connected(player.getUniqueId()); }
         catch (RejectedExecutionException stopped) { return; }
-        if (player.hasPermission("stargenesis.factory"))
-            enqueue(connection, player, new String[]{"restore"}, Set.of(), false);
+        var access = capture(player, connection, false);
+        if (access != null && access.authorized())
+            enqueue(connection, access, new String[]{"restore"}, Map.of(), false);
     }
 
     @EventHandler public void onQuit(PlayerQuitEvent event) {
@@ -97,93 +141,134 @@ public final class FactoryController implements Listener, AutoCloseable {
         commands.disconnected(leaving);
     }
 
-    private boolean invite(Player inviter, Connection connection, String[] args) {
-        if (args.length != 2) { inviter.sendMessage("用法：/genesis factory invite <online player>"); return true; }
-        UUID owner = inviter.getUniqueId();
+    private boolean invite(Player inviter, Connection connection, PlayerCommandAccess access, String[] args) {
+        if (args.length != 2) { access.send(List.of("用法：/genesis factory invite <online player>")); return true; }
+        UUID owner = connection.player();
         String inviterName = inviter.getName();
         String invitedName = args[1];
-        plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
-            if (closed.get() || !commands.isCurrent(connection)) return;
+        scheduleGlobal(connection, access, () -> {
             Player invited = plugin.getServer().getPlayerExact(invitedName);
-            if (invited == null) { send(owner, inviter, List.of("受邀玩家须在线。")); return; }
+            if (invited == null) { access.respond(List.of("受邀玩家须在线。")); return; }
             UUID invitedId = invited.getUniqueId();
-            submit(connection, commands.connection(invitedId), inviter, () -> {
+            Connection other = commands.connection(invitedId);
+            submit(connection, other, access, () -> {
                 service.invite(owner, invitedId);
-                send(invitedId, invited, List.of(inviterName + " 邀请你组成模拟工厂组织。使用 /genesis factory accept。"));
-                return List.of("已邀请 " + invitedName + " 加入双人模拟组织。");
+                send(other, invited, List.of(CommandText.plainLine(inviterName + " 邀请你组成模拟工厂组织。使用 /genesis factory accept。")));
+                return List.of(CommandText.plainLine("已邀请 " + invitedName + " 加入双人模拟组织。"));
             });
         });
         return true;
     }
 
-    private boolean accept(Player player, Connection connection, String[] args) {
-        if (args.length != 1) { player.sendMessage("用法：/genesis factory accept"); return true; }
-        UUID invited = player.getUniqueId();
+    private boolean accept(Player player, Connection connection, PlayerCommandAccess access, String[] args) {
+        if (args.length != 1) { access.send(List.of("用法：/genesis factory accept")); return true; }
+        UUID invited = connection.player();
         String invitedName = player.getName();
-        submit(connection, connection, player, () -> {
+        submit(connection, connection, access, () -> {
             UUID inviter = service.accept(invited);
-            notifyOnline(inviter, invitedName + " 已接受组织邀请。");
+            notifyOnline(inviter, CommandText.plainLine(invitedName + " 已接受组织邀请。"));
             return List.of("已组成双人模拟组织。集齐另一个双人组织后即可开始四人工厂。");
         });
         return true;
     }
 
-    private void submit(Connection connection, Connection other, Player player, Operation operation) {
+    private void submit(Connection connection, Connection other, PlayerCommandAccess access, Operation operation) {
         UUID owner = connection.player();
         try {
             commands.execute(connection, other, () -> {
+                boolean allowed;
+                waiting.set(access);
+                try { allowed = isCurrent(connection) && isCurrent(other) && access.authorize()
+                        && isCurrent(connection) && isCurrent(other); }
+                finally { access.cancel(); waiting.compareAndSet(access, null); }
+                if (!allowed) {
+                    if (isCurrent(connection)) access.respond(List.of("工厂请求已失效，尚未执行；请重新提交原命令。"));
+                    return;
+                }
                 List<String> lines;
                 try { lines = operation.run(); }
                 catch (IOException failure) {
                     plugin.getLogger().log(Level.SEVERE, "Factory persistence failed for " + owner, failure);
-                    lines = List.of("工厂状态未保存：" + failure.getMessage());
+                    lines = List.of("工厂操作未完成，存档未能读写；请稍后重试。");
+                } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+                    lines = List.of(CommandText.plainLine("工厂操作未完成：" + failure.getMessage()));
                 } catch (RuntimeException failure) {
-                    lines = List.of("工厂操作未完成：" + failure.getMessage());
+                    plugin.getLogger().log(Level.WARNING, "Factory operation failed for " + owner, failure);
+                    lines = List.of("工厂操作未完成；请联系管理员检查日志。");
                 }
-                send(owner, player, lines);
+                access.respond(lines);
             });
         } catch (RejectedExecutionException full) {
-            send(owner, player, List.of(closed.get() ? "工厂模拟已停止。" : "工厂命令队列已满或玩家连接已失效，请稍后重试。"));
+            access.respond(List.of("工厂命令队列已满或玩家连接已失效，请稍后重试。"));
         }
+    }
+
+    /** Global snapshots only contain immutable IDs; permissions are always read on the owning entity region. */
+    private Map<UUID, Connection> onlineConnections() {
+        return plugin.getServer().getOnlinePlayers().stream().map(Player::getUniqueId)
+                .map(commands::connection).filter(this::isCurrent)
+                .collect(Collectors.toUnmodifiableMap(Connection::player, connection -> connection));
+    }
+
+    private void scheduleGlobal(Connection connection, PlayerCommandAccess access, Runnable operation) {
+        var invoked = new AtomicBoolean();
+        try {
+            plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+                if (!invoked.compareAndSet(false, true) || !isCurrent(connection)) return;
+                try { if (plugin.isEnabled()) operation.run(); }
+                catch (RuntimeException | LinkageError unavailable) { access.respond(List.of("工厂请求未能调度，请稍后重试。")); }
+            });
+        } catch (RuntimeException | LinkageError unavailable) { access.respond(List.of("工厂请求未能调度，请稍后重试。")); }
     }
 
     private void broadcastMatch(FactoryReplay replay) {
         if (closed.get()) return;
+        var recipients = replay.participants().stream().map(commands::connection).filter(this::isCurrent).toList();
+        var invoked = new AtomicBoolean();
         plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
-            if (closed.get()) return;
-            for (UUID participant : replay.participants()) {
-                Player player = plugin.getServer().getPlayer(participant);
-                if (player != null) send(participant, player, List.of("四人工厂已开始 · match=" + replay.matchId()));
+            if (!invoked.compareAndSet(false, true) || closed.get()) return;
+            for (Connection recipient : recipients) {
+                if (!isCurrent(recipient)) continue;
+                Player player = plugin.getServer().getPlayer(recipient.player());
+                if (player != null) send(recipient, player, List.of("四人工厂已开始 · match=" + replay.matchId()));
             }
         });
     }
 
-    private void send(UUID owner, Player player, List<String> lines) {
-        if (player == null || closed.get()) return;
+    private void send(Connection connection, Player player, List<String> lines) {
+        if (player == null || !isCurrent(connection)) return;
+        var delivered = new AtomicBoolean();
+        var retired = new AtomicBoolean();
         try {
-            player.getScheduler().run(plugin, task -> {
-                if (!closed.get() && player.isOnline()) lines.forEach(player::sendMessage);
-            }, () -> { });
-        } catch (RuntimeException failure) {
-            plugin.getLogger().log(Level.FINE, "Factory response could not reach player " + owner, failure);
-        }
+            var scheduled = player.getScheduler().run(plugin, task -> {
+                if (!delivered.compareAndSet(false, true) || retired.get()) return;
+                var access = PlayerCommandAccess.capture(plugin, player, connection,
+                        current -> !retired.get() && isCurrent(current), List.of(PERMISSION));
+                if (access != null) access.send(lines);
+            }, () -> retired.set(true));
+            if (scheduled == null) retired.set(true);
+            else if (retired.get() || !isCurrent(connection)) scheduled.cancel();
+        } catch (RuntimeException | LinkageError failure) { retired.set(true); }
     }
 
     private void notifyOnline(UUID owner, String message) {
-        if (closed.get()) return;
+        Connection connection = commands.connection(owner);
+        if (!isCurrent(connection)) return;
+        var invoked = new AtomicBoolean();
         try {
             plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
-                if (closed.get()) return;
+                if (!invoked.compareAndSet(false, true) || !isCurrent(connection)) return;
                 Player player = plugin.getServer().getPlayer(owner);
-                if (player != null) send(owner, player, List.of(message));
+                if (player != null) send(connection, player, List.of(message));
             });
-        } catch (RuntimeException failure) {
+        } catch (RuntimeException | LinkageError failure) {
             plugin.getLogger().log(Level.FINE, "Factory notification could not reach player " + owner, failure);
         }
     }
 
     @Override public void close() {
         closed.set(true);
+        var access = waiting.get(); if (access != null) access.cancel();
         commands.close();
         worker.shutdown(plugin.getLogger(), "Factory");
     }
