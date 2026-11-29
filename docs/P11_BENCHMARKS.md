@@ -99,6 +99,14 @@ The initial release gate assumes the supplied four-core, 8 GiB host, four offlin
 
 If a run stops after collecting samples, the result still includes summary statistics and individual gate outcomes. `passed` remains false unless the requested duration, workload, sample coverage, performance and memory gates, and normal server exit all complete.
 
+New results use `benchmark_format_version: 2`. With `--gc-log`, the final `passed` also requires
+`gc_heap_gate.passed`: at least one valid completed collection summary in the measured window,
+with no observed pre-collection heap above the unchanged 480 MiB limit. A missing, malformed,
+duplicated or oversized GC log cannot pass. GC summaries use rounded MiB values and exclude
+startup and shutdown; they supplement periodic samples. Without `--gc-log`, `gc_heap_gate` is
+explicitly null and the outcome covers periodic samples only. `performance_gate` always retains
+the independent periodic-sample result, including when the GC gate makes the final outcome fail.
+
 ## Export-durability candidate: completed 2026-11-28
 
 Production source `bd88108`, Java 21 plugin SHA-256 `e3c58a28a76a6df31f7ab1b6b1001e9c3d01166169fc53179ab068de7dadd176`, completed four sequential 1,800-second profiles at **2026-11-28 00:56:34 UTC** and archive review at **00:56:35 UTC**. The queue started automatically on November 27 at 22:55:49 UTC after the preceding asynchronous-settlement measurements, archive, relocation audit and associated process exits. All scheduled queues are now complete.
@@ -267,7 +275,7 @@ python3 scripts/audit_benchmark_evidence.py \
 
 Select the actual archived GC filename; `--gc-log` is optional. `--expected-result-sha256` can additionally pin the raw JSON against an independently retained manifest. The output path must be new. Exit code 0 means the supplied evidence is internally consistent, including when its recorded performance outcome is a failure. It does not certify hardware isolation, a live process state or authentic provenance by itself.
 
-The report separately exposes `recorded_run_passed`, `full_workload_sample_gate_passed` and `all_observed_heap_at_most_480_mib`. The last field includes GC heap summaries during the measured interval; it is null when no GC log was supplied. A passing periodic sample gate can coexist with a GC observation above 480 MiB. A supplied GC log with no matching measured-window summaries fails the audit instead of silently claiming a clean heap. Rounded GC values remain supplementary observations, not replacements for periodic samples or a changed threshold.
+The report separately exposes `recorded_run_passed`, `full_workload_sample_gate_passed` and `all_observed_heap_at_most_480_mib`. The last field includes GC heap summaries during the measured interval; it is null when no GC log was supplied. A passing periodic sample gate can coexist with a GC observation above 480 MiB. For format 2 with GC logging, the auditor requires the explicitly supplied log, recomputes `gc_heap_gate`, checks its agreement with the recorded JVM arguments and requires both heap checks for the final outcome. Historical results without a format marker retain their original periodic-only outcome semantics. A supplied GC log with no matching measured-window summaries fails the audit instead of silently claiming a clean heap. Rounded GC values remain supplementary observations, not replacements for periodic samples or a changed threshold.
 
 The [offline audit evidence](evidence/p11/offline-auditor-20261125.json) records eight passing tests and six consistent historical/current run reviews, preserving the default-profile failures and the distinction between periodic heap samples and GC peaks. Its newer P5 runs use frozen JAR `79b6418712a451baebb3b768915fb8686056b1918cbe96b38d5589e8363959f2`; they do not certify the later P8/P10 plugin build.
 

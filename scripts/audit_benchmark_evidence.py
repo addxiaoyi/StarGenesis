@@ -34,8 +34,9 @@ FIELDS = {
     "heap_used_mib": ("heap_used_bytes", 2**20),
 }
 GC_EVENT = re.compile(
-    r"^\[([^]]+)\].*?GC\((\d+)\) (Pause .+?) (\d+)M->(\d+)M\((\d+)M\) ([\d.]+)ms$"
+    r"^\[([^]]+)\].*?GC\((\d+)\) (Pause .+?) (\d+)M->(\d+)M\((\d+)M\) (\d+(?:\.\d+)?)ms$"
 )
+GC_SUMMARY = re.compile(r"^\[([^]]+)\].*\[gc\s*\]\s+GC\([^)]*\) Pause ")
 
 
 def finite(value):
@@ -65,10 +66,17 @@ def gc_observations(lines, begin, duration):
     events = []
     seen = set()
     for line in lines:
-        match = GC_EVENT.match(line.rstrip())
-        if match is None or not start <= timestamp(match[1]) <= end:
+        candidate = GC_SUMMARY.match(line)
+        if candidate is None or not start <= timestamp(candidate[1]) <= end:
             continue
-        identity = (match[2], match[3])
+        match = GC_EVENT.match(line.rstrip())
+        if match is None:
+            raise ValueError("Malformed GC heap summary in the measured window")
+        identity = (int(match[2]), match[3])
+        values = [int(match[index]) for index in [2, 4, 5, 6]]
+        if (any(value > 2**53 - 1 for value in values) or values[3] <= 0
+                or values[1] > values[3] or values[2] > values[3] or not math.isfinite(float(match[7]))):
+            raise ValueError("Invalid GC heap values in the measured window")
         if identity in seen:
             raise ValueError("Duplicated GC summary in the measured window")
         seen.add(identity)
@@ -87,6 +95,11 @@ def audit(raw, gc_lines=None, expected_plugin=None):
     if not isinstance(raw, dict):
         raise ValueError("Benchmark result must be an object")
     issues = []
+    version = raw.get("benchmark_format_version", 1)
+    if type(version) is not int or version not in [1, 2]:
+        raise ValueError("Unsupported benchmark format version")
+    if version == 1 and "gc_heap_gate" in raw:
+        issues.append("gc_heap_gate: requires benchmark format version 2")
 
     def compare(path, expected, actual):
         if isinstance(expected, dict) and isinstance(actual, dict):
@@ -193,10 +206,39 @@ def audit(raw, gc_lines=None, expected_plugin=None):
         }
     else:
         raise ValueError("Unknown benchmark workload")
+    gc = None
+    all_heap = None
+    gc_gate = None
+    if gc_lines is not None:
+        gc = gc_observations(gc_lines, raw["benchmark_started_at"], measured)
+        if not gc["collection_summaries"]:
+            issues.append("gc_log: no measured-window heap summaries found")
+        else:
+            all_heap = checks["heap_used_mib"]["passed"] and gc["maximum_before_mib_rounded"] <= 480
+    gc_required = version == 2 and raw.get("gc_log") is not None
+    if version == 2:
+        if "gc_log" not in raw or "gc_heap_gate" not in raw:
+            issues.append("gc_log/gc_heap_gate: format 2 requires explicit GC observation status")
+        logging_argument = any(isinstance(arg, str) and arg.startswith("-Xlog:gc")
+                               for arg in raw.get("jvm_arguments", []))
+        if logging_argument != gc_required:
+            issues.append("gc_log: observation status differs from the recorded JVM arguments")
+        if gc_required:
+            if not isinstance(raw["gc_log"], str) or not raw["gc_log"]:
+                issues.append("gc_log: expected a nonempty log path or null")
+            if gc is None:
+                issues.append("gc_log: format 2 requires the explicitly supplied recorded GC log")
+            else:
+                gc_gate = dict(passed=bool(gc["collection_summaries"]) and gc["maximum_before_mib_rounded"] <= 480,
+                               maximum_heap_mib=480, collection_summaries=gc["collection_summaries"],
+                               full_collections=gc["full_collections"],
+                               maximum_before_mib_rounded=gc["maximum_before_mib_rounded"],
+                               scope="Measured workload only; rounded HotSpot MiB values supplement periodic samples.")
+        compare("gc_heap_gate", gc_gate, raw.get("gc_heap_gate"))
     completed_run = (raw.get("lifecycle") == "completed" and no_failure and clean_clients and normal_exit
                      and measured >= duration and workload.get("connected_clients") == 4
                      and workload_complete
-                     and telemetry and gate["passed"])
+                     and telemetry and gate["passed"] and (not gc_required or gc_gate is not None and gc_gate["passed"]))
     compare("passed", completed_run, raw.get("passed"))
     if expected_plugin is not None:
         if not re.fullmatch(r"[0-9a-f]{64}", expected_plugin):
@@ -211,21 +253,13 @@ def audit(raw, gc_lines=None, expected_plugin=None):
         "no_failure": no_failure,
         "periodic_sample_gate": gate["passed"],
     }
-    gc = None
-    all_heap = None
-    if gc_lines is not None:
-        gc = gc_observations(gc_lines, raw["benchmark_started_at"], measured)
-        if not gc["collection_summaries"]:
-            issues.append("gc_log: no measured-window heap summaries found")
-        else:
-            all_heap = checks["heap_used_mib"]["passed"] and gc["maximum_before_mib_rounded"] <= 480
     return {"evidence_consistent": not issues, "issues": issues, "recorded_run_passed": raw.get("passed"),
             "plugin_sha256": raw.get("plugin_jar_sha256"), "kind": raw.get("kind"), "workload_kind": workload_kind,
             "measurement_mode": raw.get("runtime_environment", {}).get("measurement_mode"),
             "statistics": stats, "performance_gate": gate,
             "full_workload_checks": acceptance,
             "full_workload_sample_gate_passed": not issues and all(acceptance.values()),
-            "all_observed_heap_at_most_480_mib": all_heap, "gc": gc,
+            "all_observed_heap_at_most_480_mib": all_heap, "gc": gc, "gc_heap_gate": gc_gate,
             "scope": "Independent offline metric/counter recomputation only; personal record journals require a separate audit. "
                      "No server starts, process termination, hardware certification or human acceptance."}
 

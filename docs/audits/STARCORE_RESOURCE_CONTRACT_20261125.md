@@ -33,3 +33,5 @@
 2026-11-27 10:24:31 UTC 再次通过 GitHub 连接器只读复核 `main`、releases 和 tags，结果仍为同一 main、空发布列表及仅有 `latest`。未找到满足原子双国/领域绑定契约的固定发布版本，真实结算继续关闭。见 [复核证据](../evidence/p9/upstream-release-recheck-20261127-1024.json)。
 
 2026-11-27 13:03:17 UTC 再次只读复核，`main` 仍为 `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空，tags 仅有原 `latest`。与 10:24 的记录一致；未取得新的生产 API 或发布构件，其他分发渠道不在本次查询范围。见 [13:03 复核证据](../evidence/p9/upstream-release-recheck-20261127-1303.json)。
+
+2026-11-29 通过 GitHub 连接器再次只读复核上述三个端点，`main`、空 releases 和唯一 `latest` tag 均未变。尚未找到满足 P9 契约的固定发布构件；其他分发渠道不在查询范围，真实结算继续关闭。见[本次证据](../evidence/p9/upstream-release-recheck-20261129.json)。

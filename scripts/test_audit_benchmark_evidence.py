@@ -44,6 +44,55 @@ def fixture():
 
 
 class AuditTest(unittest.TestCase):
+    def version_two(self, before):
+        raw = fixture()
+        raw.update(benchmark_format_version=2, gc_log="recorded/benchmark-gc.log", passed=before <= 480,
+                   gc_heap_gate=dict(passed=before <= 480, maximum_heap_mib=480, collection_summaries=1,
+                                     full_collections=0, maximum_before_mib_rounded=before,
+                                     scope="Measured workload only; rounded HotSpot MiB values supplement periodic samples."))
+        raw["jvm_arguments"].append("-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0")
+        lines = [f"[2026-11-25T00:15:00.000+0000][900s][info][gc] GC(1) Pause Young (Normal) {before}M->120M(512M) 3.123ms"]
+        return raw, lines
+
+    def test_format_two_final_outcome_includes_gc_peak_even_when_periodic_samples_pass(self):
+        for peak in [434, 480, 481, 490]:
+            with self.subTest(peak=peak):
+                raw, lines = self.version_two(peak)
+                report = audit(raw, lines)
+                self.assertTrue(report["evidence_consistent"], report["issues"])
+                self.assertTrue(report["full_workload_sample_gate_passed"])
+                self.assertEqual(report["recorded_run_passed"], peak <= 480)
+                self.assertEqual(report["all_observed_heap_at_most_480_mib"], peak <= 480)
+
+    def test_format_two_cannot_hide_required_gc_evidence_or_forge_its_gate(self):
+        raw, lines = self.version_two(481)
+        self.assertFalse(audit(raw)["evidence_consistent"])
+        for mutate in [lambda r: r.update(passed=True), lambda r: r.pop("gc_heap_gate"),
+                       lambda r: r.pop("benchmark_format_version"), lambda r: r.update(gc_log=None),
+                       lambda r: r.update(gc_log=""), lambda r: r["jvm_arguments"].pop(),
+                       lambda r: r["gc_heap_gate"].update(maximum_heap_mib=600),
+                       lambda r: r["gc_heap_gate"].update(maximum_before_mib_rounded=434),
+                       lambda r: r["gc_heap_gate"].update(collection_summaries=2)]:
+            raw, lines = self.version_two(481); mutate(raw)
+            self.assertFalse(audit(raw, lines)["evidence_consistent"])
+
+    def test_format_two_without_gc_logging_explicitly_retains_periodic_scope(self):
+        raw = fixture(); raw.update(benchmark_format_version=2, gc_log=None, gc_heap_gate=None)
+        report = audit(raw)
+        self.assertTrue(report["evidence_consistent"], report["issues"])
+        self.assertTrue(report["recorded_run_passed"])
+        self.assertIsNone(report["all_observed_heap_at_most_480_mib"])
+        for version in [True, 0, 3, "2"]:
+            raw["benchmark_format_version"] = version
+            with self.assertRaises(ValueError): audit(raw)
+
+    def test_malformed_and_impossible_measured_gc_summaries_are_not_silently_ignored(self):
+        raw, lines = self.version_two(434)
+        for bad in [lines[0].replace("434M->", "badM->"), lines[0].replace("434M->", "513M->"),
+                    lines[0].replace("120M", "513M"), lines[0].replace("GC(1)", "GC(9007199254740992)"),
+                    lines[0].replace("3.123ms", "NaNms")]:
+            with self.assertRaises(ValueError): audit(raw, lines + [bad])
+
     def test_personal_load_is_separate_and_requires_all_six_domains(self):
         raw = fixture()
         raw["workload"] = dict(kind="personal-storage", connected_clients=4, rounds=360, transactions=1440,

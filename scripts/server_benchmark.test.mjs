@@ -12,6 +12,7 @@ import {
   describeChildProcessError,
   detachedWorkerArguments,
   evaluatePerformanceGate,
+  evaluateGcHeapGate,
   launchDetachedWorker,
   monitorBenchmarkBot,
   normalizeExitCode,
@@ -37,6 +38,48 @@ function isProcessRunning(pid) {
     throw error
   }
 }
+
+const gcLine = (at, id, before, after = 120, kind = 'Pause Young (Normal)') =>
+  `[${at}][900s][info][gc] GC(${id}) ${kind} ${before}M->${after}M(512M) 3.123ms`
+const gcStart = '2026-11-25T00:00:00.000Z'
+
+test('GC gate catches peaks between periodic samples and accepts the original exact limit', () => {
+  for (const before of [434, 480, 481, 490]) {
+    const gate = evaluateGcHeapGate(gcLine('2026-11-25T00:15:00.000+0000', 1, before), gcStart, 1800)
+    assert.equal(gate.passed, before <= 480)
+    assert.equal(gate.maximum_heap_mib, 480)
+    assert.equal(gate.maximum_before_mib_rounded, before)
+    assert.equal(gate.collection_summaries, 1)
+  }
+  assert.equal(evaluateGcHeapGate('', gcStart, 1800).passed, false)
+})
+
+test('GC gate uses only completed measured-window summaries and retains full collections', () => {
+  const lines = [gcLine('2026-11-24T23:59:59.999+0000', 1, 512),
+    gcLine(gcStart, 2, 434, 100, 'Pause Full (G1 Compaction Pause)'),
+    '[2026-11-25T00:15:00.000+0000][900s][info][gc,start] GC(3) Pause Young (Normal)',
+    gcLine('2026-11-25T00:30:00.000+0000', 3, 440),
+    gcLine('2026-11-25T00:30:00.001+0000', 4, 512)]
+  const gate = evaluateGcHeapGate(lines.join('\r\n'), gcStart, 1800)
+  assert.equal(gate.passed, true)
+  assert.equal(gate.maximum_before_mib_rounded, 440)
+  assert.equal(gate.collection_summaries, 2)
+  assert.equal(gate.full_collections, 1)
+})
+
+test('GC evidence with duplicate, malformed, impossible or unbounded observations cannot pass', () => {
+  const line = gcLine('2026-11-25T00:15:00.000+0000', 1, 490)
+  for (const log of [line + '\n' + line, line.replace('490M->', 'badM->'),
+    line.replace('490M->', '513M->'), line.replace('120M', '513M'),
+    line.replace('GC(1)', 'GC(9007199254740992)'), line.replace('3.123ms', 'NaNms')]) {
+    assert.throws(() => evaluateGcHeapGate(log, gcStart, 1800))
+  }
+  for (const start of [null, 'bad-date', '2026-11-25T00:00:00'])
+    assert.throws(() => evaluateGcHeapGate(line, start, 1800))
+  for (const duration of [-1, NaN, Infinity, true, Number.MAX_VALUE])
+    assert.throws(() => evaluateGcHeapGate(line, gcStart, duration))
+  assert.throws(() => evaluateGcHeapGate(null, gcStart, 1800))
+})
 
 async function removeTemporaryDirectory(directory) {
   const deadline = Date.now() + 5_000

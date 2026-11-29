@@ -1,5 +1,5 @@
 import { spawn, execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statfsSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statfsSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -632,6 +632,50 @@ export function evaluatePerformanceGate(performance, options) {
   }
 }
 
+/** Check completed GC summaries in the same measured window as the periodic samples. */
+export function evaluateGcHeapGate(log, benchmarkStartedAt, measuredDurationSeconds) {
+  const timestamp = value => {
+    if (typeof value !== 'string' || !/(?:Z|[+-]\d{2}:?\d{2})$/.test(value) || !Number.isFinite(Date.parse(value)))
+      throw new Error('GC timestamps must include a valid time zone')
+    return Date.parse(value)
+  }
+  const begin = timestamp(benchmarkStartedAt)
+  if (!Number.isFinite(measuredDurationSeconds) || measuredDurationSeconds < 0)
+    throw new Error('GC measured duration must be a nonnegative finite number')
+  const end = begin + measuredDurationSeconds * 1000
+  if (!Number.isFinite(end)) throw new Error('GC measurement window exceeds its timestamp range')
+  if (typeof log !== 'string' || Buffer.byteLength(log, 'utf8') > 64 * 1024 * 1024)
+    throw new Error('GC log exceeds its 64 MiB byte budget')
+  const seen = new Set()
+  let maximum = null, fullCollections = 0
+  for (const line of log.split(/\r?\n/)) {
+    // gc,start records have no heap observation; ignore them, not malformed gc summaries.
+    const candidate = line.match(/^\[([^\]]+)\].*\[gc\s*\]\s+GC\([^)]*\) Pause /)
+    if (!candidate) continue
+    const at = timestamp(candidate[1])
+    if (at < begin || at > end) continue
+    const match = line.trimEnd().match(/^\[[^\]]+\].*?GC\((\d+)\) (Pause .+?) (\d+)M->(\d+)M\((\d+)M\) (\d+(?:\.\d+)?)ms$/)
+    if (!match) throw new Error('Malformed GC heap summary in the measured window')
+    const [id, before, after, capacity] = [match[1], match[3], match[4], match[5]].map(Number)
+    if (![id, before, after, capacity].every(Number.isSafeInteger) || capacity <= 0 || before > capacity
+        || after > capacity || !Number.isFinite(Number(match[6])))
+      throw new Error('Invalid GC heap values in the measured window')
+    const identity = `${id}/${match[2]}`
+    if (seen.has(identity)) throw new Error('Duplicated GC summary in the measured window')
+    seen.add(identity)
+    maximum = Math.max(maximum ?? 0, before)
+    if (match[2].includes('Pause Full')) fullCollections++
+  }
+  return {
+    passed: maximum !== null && maximum <= PERFORMANCE_LIMITS.maximumHeapUsedMebibytes,
+    maximum_heap_mib: PERFORMANCE_LIMITS.maximumHeapUsedMebibytes,
+    collection_summaries: seen.size,
+    full_collections: fullCollections,
+    maximum_before_mib_rounded: maximum,
+    scope: 'Measured workload only; rounded HotSpot MiB values supplement periodic samples.'
+  }
+}
+
 async function main() {
   const arguments_ = process.argv.slice(2)
   const options = parseArguments(arguments_)
@@ -702,6 +746,7 @@ async function main() {
   ]
   const result = {
     phase: 'P11 Paper/Folia runtime load and memory benchmark',
+    benchmark_format_version: 2,
     worker_pid: process.pid,
     lifecycle: 'running',
     passed: false,
@@ -714,6 +759,7 @@ async function main() {
     memory_sample_interval_seconds: options.memorySampleSeconds,
     g1_reserve_percent: options.g1ReservePercent,
     gc_log: options.gcLog ? join(options.directory, 'benchmark-gc.log') : null,
+    gc_heap_gate: null,
     jvm_arguments: command,
     server_jar_sha256: sha256(options.serverJar),
     backend_jar_sha256: options.backendJar ? sha256(options.backendJar) : null,
@@ -1001,6 +1047,15 @@ async function main() {
   result.performance = sampleSummary.performance
   result.telemetry_complete = sampleSummary.telemetry_complete
   result.performance_gate = evaluatePerformanceGate(result.performance, options)
+  if (options.gcLog) {
+    try {
+      if (statSync(result.gc_log).size > 64 * 1024 * 1024) throw new Error('GC log exceeds its 64 MiB byte budget')
+      result.gc_heap_gate = evaluateGcHeapGate(readFileSync(result.gc_log, 'utf8'),
+        result.benchmark_started_at, result.measured_duration_seconds)
+    } catch (error) {
+      result.gc_heap_gate = { passed: false, error: error.message }
+    }
+  }
   result.server_exit = serverExit
   result.passed = runCompleted
     && result.measured_duration_seconds >= options.durationSeconds
@@ -1009,6 +1064,7 @@ async function main() {
       : result.workload.status_commands > 0 && result.workload.advance_commands > 0)
     && result.telemetry_complete
     && result.performance_gate.passed
+    && (!options.gcLog || result.gc_heap_gate?.passed === true)
     && serverExit?.code === 0
   writeBenchmarkResult(options.result, result)
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
