@@ -28,7 +28,7 @@ P0 实现可启动诊断插件、可校验的五种设计格式、模拟接口�
 
 - DesignId 使用有界 `namespace:path`，拒绝 `..`，不可解释为磁盘路径；AgentId 使用 UUID，其字典顺序为 UUID ASCII 字符串序。
 - 文档包含 stable ID、schemaVersion、语义版本、UUID 作者、来源、精确版本/哈希依赖、权限与哈希。集合防御复制并不可变。
-- 当前持久格式为 schemaVersion=1。只有显式 v0→v1 迁移；未知版本拒绝，不自动覆盖原文。迁移保留前后哈希，参见 MIGRATIONS.md。
+- 五种 DesignDocument 的当前格式为 schemaVersion=1，只支持显式 v0→v1 迁移；未知版本拒绝，不自动覆盖原文。typed程序、模拟历史、结算仓库各自有独立版本与兼容边界，不能把此处的设计文档版本用于所有持久文件。迁移及来源哈希规则参见 MIGRATIONS.md。
 - SHA-256 用于内容完整性与依赖固定，不是作者数字签名或授权证明。P10 signed envelope 可证明受信 Ed25519 publisher key 签过内容，但不替代 publisher trust-root 生命周期、设计作者许可或游戏操作授权。
 - P10 新公钥准入为每个活跃身份预留撤销空间，active+revoked至多4096且active至多32。信任库完整操作在目录锁内完成；撤销先落盘再清理公钥，已撤销keyId不能复用，已导入内容在每次读取时按当前信任再验证。
 - 可选Helstera桥接只在Paper1.21.11主线程访问当前模型注册表和实体。模型结果与实验室帧为有界不可变值，提供方停用后服务注销；不从模型/动画反写模拟。投影要求固定依赖补丁支持创建回滚和拥有实体的清理重试，旧版提供方仅查询；行为注册保持关闭。
@@ -47,14 +47,14 @@ P1/P4/P5/P6/P8后台服务在加载状态前取得持久目录所有权，执行
 
 ## 资源、幂等与恢复
 
-- 模拟材料、能源、耐久与真实库存/货币是不同资产域。实验得分不能兑付真实物品；P0 没有真实结算路径，配置企图启用时拒绝启动。
+- 模拟材料、能源、耐久与真实库存/货币是不同资产域，实验得分不能兑付真实物品。P9真实资产执行入口默认关闭；显式开启还要求精确指定资产provider和独立执行策略，实际请求检查当前服务注册、权限及交易授权，不因配置开启自动获得资产操作许可。仓库不附带真实资产provider或生产策略，详见 SETTLEMENT_EXECUTION_COMMANDS.md。
 - EvidenceId 格式 `sg:v1:<world>:<tick>:<sequence>`；world 不含冒号。用于事件和模拟转移去重，不能直接当作第三方已经支持的幂等参数。
 - ResourceLedger 只在初始场景中注入有限资产；随后只能账户间转移，禁止 mint。相同 evidence + 同请求不重复支付；同 evidence + 不同请求拒绝。
 - 余额不足也消耗该 evidence；补充余额后须以新 evidence 重试。账本 checkpoint 包含余额与成功/失败历史，恢复后继续去重。容量达到上限时停止，不能删除历史后重用旧键。
 - MemoryEventOutbox 是内存参考实现，不具备崩溃持久性。P9 已有持久 saga protocol 和本地 repository；真实世界订单仍须额外通过真实 adapter 的外部幂等、权限、compensation 和第三方故障恢复验收后才启用。
 - P9 每个同步推进必须在repository提供的排他范围内完成查询、授权、外部调用和持久状态替换。外部副作用与本地文件不是一个原子事务，写盘失败后仍需权威幂等查询。provider的NOT_APPLIED/NO_EFFECT必须排除仍可能晚到生效的请求，pending或不确定结果返回UNKNOWN/INDETERMINATE；具体要求见 `SETTLEMENT_PROVIDER_CONTRACT.md`。
 - P9自动协调器固定包含恢复能力、credits/item资产权威与幂等历史域的同一快照，授权、查询、外部调用和写盘边界检查失效或声明变化。新交易将原始绑定与saga原子保存为schema-v3，普通推进和复核保留绑定；重建协调器也须核对原始域，旧v1/v2未绑定记录可读但不能自动采用当前provider。异常保留原状态，已提交外部结果只在原始域恢复后通过原幂等键查询恢复。复核的三项查询与提交必须保持同一声明，失效不保存部分历史。声明相同不认证资产所有权、证明幂等历史仍存在或替代provider操作lease。
-- P9人工复核由独立审核员和单独授权adapter发起，固定saga/review UUID、预期revision和case reference；审核员不能填写资产结果。复核只重新查询付款/交付/退款，在相同排他范围内原子保存结果与审计记录，已确认APPLIED不能被后续缺失查询抹除。未扣款则关闭、已交付则完成、已退款则补偿完成、仅扣款则进入原幂等退款流程；未知或矛盾结果保持停止。16条历史/64 KiB预算不自动清理。当前没有生产授权adapter或命令入口，真实交易继续禁用。
+- P9人工复核由独立审核员和单独授权adapter发起，固定saga/review UUID、预期revision和case reference；审核员不能填写资产结果。复核只重新查询付款/交付/退款，在相同排他范围内原子保存结果与审计记录，已确认APPLIED不能被后续缺失查询抹除。未扣款则关闭、已交付则完成、已退款则补偿完成、仅扣款则记录待补偿状态，由独立执行入口按原幂等键推进；未知或矛盾结果保持停止。16条历史/64 KiB预算不自动清理。默认关闭的复核、执行和旧档迁移命令已接入各自权限、worker及生命周期；真实provider、可信生产策略和实际验收仍待完成。命令与边界分别见 SETTLEMENT_REVIEW_COMMANDS.md、SETTLEMENT_EXECUTION_COMMANDS.md、SETTLEMENT_MIGRATION_COMMANDS.md。
 
 ## 权限、预算与公平
 
