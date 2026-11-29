@@ -19,14 +19,19 @@ public final class DesignCodec {
     public static final int MAX_DOCUMENT_BYTES = 262_144;
     private static final Pattern CANONICAL_UUID = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
     private static final Pattern CANONICAL_HASH = Pattern.compile("[0-9a-f]{64}");
-    private final ObjectMapper mapper;
+    // Fully configured before publication; never reconfigure or expose this mapper.
+    // Sharing its type caches avoids rebuilding bindings for each short-lived editor codec.
+    // Parsed trees and document state remain local to each operation.
+    private static final ObjectMapper MAPPER = createMapper();
 
-    public DesignCodec() {
+    public DesignCodec() { }
+
+    private static ObjectMapper createMapper() {
         JsonFactory factory = JsonFactory.builder()
                 .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(32)
                         .maxStringLength(4096).maxNumberLength(10).build()).build();
-        mapper = new ObjectMapper(factory);
+        ObjectMapper mapper = new ObjectMapper(factory);
         mapper.enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
         mapper.enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES);
         mapper.enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
@@ -39,6 +44,7 @@ public final class DesignCodec {
                 .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
                 .setCoercion(CoercionInputShape.Float, CoercionAction.Fail)
                 .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail);
+        return mapper;
     }
 
     public DesignDocument load(String json) {
@@ -154,7 +160,7 @@ public final class DesignCodec {
     private ObjectNode parse(String value) {
         requireDocumentBudget(value);
         try {
-            JsonNode node = mapper.readTree(value);
+            JsonNode node = MAPPER.readTree(value);
             if (!(node instanceof ObjectNode root)) throw new DesignValidationException("Expected JSON object");
             validateUnicode(root);
             return root;
@@ -195,20 +201,20 @@ public final class DesignCodec {
             };
             rejectDuplicateEditors(root);
             // Deserialization only reads children; isolate the top-level discriminator removal.
-            ObjectNode body = mapper.createObjectNode(); body.setAll(root); body.remove("kind");
+            ObjectNode body = MAPPER.createObjectNode(); body.setAll(root); body.remove("kind");
             if (kind == DesignKind.ARENA_RULESET && metadata(root).path("schemaVersion").intValue() == SCHEMA_VERSION) {
-                LegacyArena arena = mapper.treeToValue(body, LegacyArena.class);
+                LegacyArena arena = MAPPER.treeToValue(body, LegacyArena.class);
                 return new ArenaRuleset(arena.metadata(), arena.width(), arena.height(), arena.durationSteps(),
                         arena.unitBudget());
             }
-            return mapper.treeToValue(body, type);
+            return MAPPER.treeToValue(body, type);
         } catch (JsonProcessingException | IllegalArgumentException ex) {
             throw new DesignValidationException("Invalid " + kindNode.asText() + " document", ex);
         }
     }
 
     private ObjectNode encode(DesignDocument document) {
-        ObjectNode root = mapper.valueToTree(document);
+        ObjectNode root = MAPPER.valueToTree(document);
         if (document instanceof ArenaRuleset arena && arena.metadata().schemaVersion() == SCHEMA_VERSION)
             root.remove(List.of("layout", "victory"));
         root.put("kind", document.kind().name());
@@ -264,25 +270,25 @@ public final class DesignCodec {
 
     private JsonNode canonical(JsonNode node) {
         if (node instanceof ObjectNode object) {
-            ObjectNode result = mapper.createObjectNode(); List<String> names = new ArrayList<>();
+            ObjectNode result = MAPPER.createObjectNode(); List<String> names = new ArrayList<>();
             object.fieldNames().forEachRemaining(names::add); Collections.sort(names);
             for (String name : names) result.set(name, canonical(object.get(name)));
             // Editors are a set. This field is always an array of canonical UUID strings.
             if (result.path("editors").isArray()) {
                 List<String> editors = new ArrayList<>(); result.path("editors").forEach(e -> editors.add(e.asText()));
-                Collections.sort(editors); ArrayNode sorted = mapper.createArrayNode(); editors.forEach(sorted::add);
+                Collections.sort(editors); ArrayNode sorted = MAPPER.createArrayNode(); editors.forEach(sorted::add);
                 result.set("editors", sorted);
             }
             return result;
         }
         if (node instanceof ArrayNode array) {
-            ArrayNode result = mapper.createArrayNode(); array.forEach(item -> result.add(canonical(item))); return result;
+            ArrayNode result = MAPPER.createArrayNode(); array.forEach(item -> result.add(canonical(item))); return result;
         }
         return node;
     }
 
     private String json(JsonNode value) {
-        try { return mapper.writeValueAsString(value); }
+        try { return MAPPER.writeValueAsString(value); }
         catch (JsonProcessingException ex) { throw new DesignValidationException("Cannot encode document", ex); }
     }
 }

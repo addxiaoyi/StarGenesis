@@ -261,4 +261,53 @@ class DesignCodecTest {
         }
         for (int i = 0; i < documents.size(); i++) assertEquals(documents.get(i), codec.load(encoded.get(i)));
     }
+
+    @Test void separateCodecsIsolateDocumentsAndRejectInvalidInputDuringConcurrentUse() throws Exception {
+        record Input(String unsigned, String signed, DesignDocument document, String invalid) { }
+        List<List<Input>> inputs = new ArrayList<>();
+        for (int worker = 0; worker < 4; worker++) {
+            List<Input> documents = new ArrayList<>();
+            for (String name : List.of("blueprint", "program", "protocol", "contract", "arena_ruleset", "arena_ruleset-v2")) {
+                ObjectNode source = (ObjectNode) json.readTree(resource("/examples/" + name + ".json"));
+                ObjectNode metadata = (ObjectNode) source.path("metadata");
+                metadata.put("hash", "");
+                metadata.put("source", "worker-" + worker + "-" + name + "-界-🚀");
+                metadata.put("author", new UUID(0, 100 + worker).toString());
+                String unsigned = source.toString(), signed = new DesignCodec().seal(unsigned);
+                ((ObjectNode) metadata.path("permissions")).put("publicRead", "true");
+                documents.add(new Input(unsigned, signed, new DesignCodec().load(signed), source.toString()));
+            }
+            inputs.add(List.copyOf(documents));
+        }
+        CountDownLatch ready = new CountDownLatch(4), start = new CountDownLatch(1);
+        try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
+            List<Future<?>> tasks = new ArrayList<>();
+            for (List<Input> documents : inputs) tasks.add(executor.submit(() -> {
+                ready.countDown();
+                assertTrue(start.await(10, TimeUnit.SECONDS));
+                for (int repeat = 0; repeat < 12; repeat++) {
+                    for (Input input : documents) {
+                        assertEquals(input.document(), new DesignCodec().load(input.signed()));
+                        assertThrows(DesignValidationException.class, () -> new DesignCodec().seal(input.invalid()));
+                        assertThrows(DesignValidationException.class, () -> new DesignCodec().load(
+                                input.signed().replace("worker-", "other-")));
+                        assertThrows(DesignValidationException.class, () -> new DesignCodec().load(
+                                "{\"kind\":\"PROGRAM\"," + input.signed().substring(1)));
+                        assertThrows(SecurityException.class, () -> new DesignCodec().writeEdited(
+                                input.document(), new UUID(-1, -1)));
+                        assertEquals(input.signed(), new DesignCodec().seal(input.unsigned()));
+                        assertEquals(input.signed(), new DesignCodec().write(input.document()));
+                        assertEquals(input.signed(), new DesignCodec().writeEdited(
+                                input.document(), input.document().metadata().author()));
+                    }
+                }
+                return null;
+            }));
+            try { assertTrue(ready.await(10, TimeUnit.SECONDS)); }
+            finally { start.countDown(); }
+            for (Future<?> task : tasks) task.get(30, TimeUnit.SECONDS);
+        }
+        for (List<Input> documents : inputs)
+            for (Input input : documents) assertEquals(input.document(), new DesignCodec().load(input.signed()));
+    }
 }

@@ -21,8 +21,9 @@ public final class DesignCodecAllocationProbe {
         switch (args[0]) {
             case "prepare" -> probe.prepare(Path.of(args[1]));
             case "verify" -> probe.verify(Path.of(args[1]), Path.of(args[2]));
-            case "measure" -> probe.measure(Path.of(args[1]), Integer.parseInt(args[2]), Integer.parseInt(args[3]));
-            default -> throw new IllegalArgumentException("prepare DIR | verify INPUT OUTPUT | measure INPUT WARMUP_MS SAMPLE_MS");
+            case "measure", "measure-lifecycle" -> probe.measure(Path.of(args[1]), Integer.parseInt(args[2]),
+                    Integer.parseInt(args[3]), args[0].equals("measure-lifecycle"));
+            default -> throw new IllegalArgumentException("prepare DIR | verify INPUT OUTPUT | measure[-lifecycle] INPUT WARMUP_MS SAMPLE_MS");
         }
     }
 
@@ -92,7 +93,7 @@ public final class DesignCodecAllocationProbe {
         System.out.println("Verified " + results.size() + " cases");
     }
 
-    private void measure(Path input, int warmupMs, int sampleMs) throws Exception {
+    private void measure(Path input, int warmupMs, int sampleMs, boolean lifecycle) throws Exception {
         if (warmupMs < 100 || warmupMs > 10_000 || sampleMs < 100 || sampleMs > 10_000)
             throw new IllegalArgumentException("Invalid duration");
         byte[] bytes = Files.readAllBytes(input);
@@ -106,13 +107,37 @@ public final class DesignCodecAllocationProbe {
         operations.put("seal", () -> sink = codec.seal(unsigned));
         operations.put("write", () -> sink = codec.write(document));
         operations.put("writeEdited", () -> sink = codec.writeEdited(document, document.metadata().author()));
+        if (lifecycle) {
+            operations.clear();
+            // Match callers that create a codec for a single operation and discard it afterwards.
+            // A reused edit is a control for warm caches; the editor cycle includes real budget/preview work.
+            operations.put("freshLoad", () -> sink = new DesignCodec().load(sealed));
+            operations.put("freshWriteEdited", () -> sink = new DesignCodec().writeEdited(document, document.metadata().author()));
+            operations.put("reusedWriteEdited", () -> sink = codec.writeEdited(document, document.metadata().author()));
+            if (document instanceof Program program && program.nodes().stream().anyMatch(node ->
+                    node.operation() == Program.Operation.CONSTANT && node.outputType() == Program.ValueType.INTEGER)) {
+                Program.Node constant = program.nodes().stream().filter(node -> node.operation() == Program.Operation.CONSTANT
+                                && node.outputType() == Program.ValueType.INTEGER).findFirst().orElseThrow();
+                var editor = ProgramEditorSession.edit(program.metadata().author(), program);
+                String changed = constant.parameters().get("value").equals("7") ? "8" : "7";
+                editor.updateParameters(constant.id(), Map.of("value", changed));
+                editor.preview();
+                byte[] checkpoint = editor.encodeCheckpoint(codec);
+                operations.put("editorResumeChangePreviewCheckpoint", () -> {
+                    var restored = ProgramEditorSession.resume(program.metadata().author(), checkpoint, codec);
+                    restored.updateParameters(constant.id(), constant.parameters());
+                    restored.preview();
+                    sink = restored.encodeCheckpoint(codec);
+                });
+            }
+        }
         ThreadMXBean memory = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         if (!memory.isThreadAllocatedMemorySupported()) throw new IllegalStateException("Allocation counter required");
         memory.setThreadAllocatedMemoryEnabled(true);
         long thread = Thread.currentThread().threadId();
         System.out.println(json.writeValueAsString(Map.of("java", System.getProperty("java.version"),
                 "input", input.getFileName().toString(), "input_sha256", hash(bytes), "bytes", bytes.length,
-                "warmup_ms", warmupMs, "sample_ms", sampleMs, "rounds", 5)));
+                "warmup_ms", warmupMs, "sample_ms", sampleMs, "rounds", 5, "lifecycle", lifecycle)));
         for (var entry : operations.entrySet()) {
             Runnable operation = entry.getValue();
             long deadline = System.nanoTime() + warmupMs * 1_000_000L;

@@ -1,0 +1,48 @@
+{
+  "order": [
+    [
+      "baseline",
+      "java21"
+    ],
+    [
+      "java21",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "java21"
+    ]
+  ],
+  "inputs": [
+    "program",
+    "program-64",
+    "at-limit"
+  ],
+  "java": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+  "jvm": [
+    "-Xms256m",
+    "-Xmx256m",
+    "-XX:+UseG1GC",
+    "-XX:ActiveProcessorCount=2"
+  ],
+  "mode": "measure-lifecycle",
+  "warmup_ms": 4000,
+  "sample_ms": 1000,
+  "rounds": 5,
+  "shared_host": true,
+  "no_concurrent_task_build_or_service": true,
+  "profile_runs_excluded": true,
+  "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+  "cpu_count": 32,
+  "cpu_model": "AMD Ryzen 9 9950X 16-Core Processor",
+  "probe_sha256": "c1a91d5821857f6d2588243395bbee93f98ca8f59590acadb66c6279116e4aff",
+  "input_hashes": {
+    "program": "04ff9963aefc5510435a6cb509db8cb59451559b2d2258cde9ae4efb2169b00e",
+    "program-64": "1ce736e8b7c6df5479fd71fba83b55b928b1260b2f9805754384c8e01250be91",
+    "at-limit": "8bfc283d8143f9527ebbd23e1bb3c015d9bc4081c29a2b54c32a0e3d9ee8996e"
+  },
+  "artifacts": {
+    "baseline": "1b5bc2e7efe326b8d5aefb8fc651d73aaf6e237f9392ec06bed050ba78d985c6",
+    "java21": "d8cd595b7211240d69d425f49713e569db4cd0af6c93cc5b24529052512caa65"
+  }
+}

@@ -1,0 +1,500 @@
+{
+  "phase": "P11",
+  "date": "2026-11-29",
+  "change": "Share the privately configured DesignCodec mapper across short-lived instances.",
+  "source_baseline": "c1bfccd68d4996d47c1bac2f9850d6ff4fc61866",
+  "status": "Code and bounded runtime regression complete; whole-project acceptance remains open.",
+  "artifacts": {
+    "baseline": "1b5bc2e7efe326b8d5aefb8fc651d73aaf6e237f9392ec06bed050ba78d985c6",
+    "java21": "d8cd595b7211240d69d425f49713e569db4cd0af6c93cc5b24529052512caa65",
+    "java25": "4c787bc5fd706adf0e0472634b2ef09723d9c93dce67d09d9541f76b4ba1c2fd"
+  },
+  "junit_per_jdk": 1484,
+  "compatibility_cases_per_artifact": 142,
+  "independent_documents": 135,
+  "performance": [
+    {
+      "input": "program",
+      "operation": "freshLoad",
+      "baseline": {
+        "ns_per_op": 92565.73843021103,
+        "bytes_per_op": 209979.69203461282
+      },
+      "candidate": {
+        "ns_per_op": 5026.649940184774,
+        "bytes_per_op": 16448.0
+      },
+      "allocation_reduction_percent": 92.16686154712109,
+      "time_reduction_percent": 94.56964312559926,
+      "baseline_forks": [
+        {
+          "ns_per_op": 107501.38213479523,
+          "bytes_per_op": 209979.69203461282
+        },
+        {
+          "ns_per_op": 92565.73843021103,
+          "bytes_per_op": 210364.65499187578
+        },
+        {
+          "ns_per_op": 84756.22095092805,
+          "bytes_per_op": 209371.77625312778
+        }
+      ],
+      "candidate_forks": [
+        {
+          "ns_per_op": 5412.873918150179,
+          "bytes_per_op": 16448.0
+        },
+        {
+          "ns_per_op": 4828.1276409810735,
+          "bytes_per_op": 16448.0
+        },
+        {
+          "ns_per_op": 5026.649940184774,
+          "bytes_per_op": 16288.0
+        }
+      ]
+    },
+    {
+      "input": "program",
+      "operation": "freshWriteEdited",
+      "baseline": {
+        "ns_per_op": 207791.58591315188,
+        "bytes_per_op": 558269.6616780045
+      },
+      "candidate": {
+        "ns_per_op": 7995.554649396338,
+        "bytes_per_op": 27608.0
+      },
+      "allocation_reduction_percent": 95.05471962832121,
+      "time_reduction_percent": 96.15212780909323,
+      "baseline_forks": [
+        {
+          "ns_per_op": 224918.0274342253,
+          "bytes_per_op": 558269.6616780045
+        },
+        {
+          "ns_per_op": 207791.58591315188,
+          "bytes_per_op": 558933.0978949519
+        },
+        {
+          "ns_per_op": 205608.30756578947,
+          "bytes_per_op": 557365.3075180226
+        }
+      ],
+      "candidate_forks": [
+        {
+          "ns_per_op": 7995.554649396338,
+          "bytes_per_op": 27608.0
+        },
+        {
+          "ns_per_op": 7812.843071995,
+          "bytes_per_op": 27608.0
+        },
+        {
+          "ns_per_op": 8044.123677754093,
+          "bytes_per_op": 27448.0
+        }
+      ]
+    },
+    {
+      "input": "program",
+      "operation": "reusedWriteEdited",
+      "baseline": {
+        "ns_per_op": 8099.793212376479,
+        "bytes_per_op": 27432.0
+      },
+      "candidate": {
+        "ns_per_op": 7992.890250335699,
+        "bytes_per_op": 27592.0
+      },
+      "allocation_reduction_percent": -0.5832604257801188,
+      "time_reduction_percent": 1.3198233490384847,
+      "baseline_forks": [
+        {
+          "ns_per_op": 8780.109935554112,
+          "bytes_per_op": 27432.0
+        },
+        {
+          "ns_per_op": 7813.32700977443,
+          "bytes_per_op": 27592.0
+        },
+        {
+          "ns_per_op": 8099.793212376479,
+          "bytes_per_op": 27432.0
+        }
+      ],
+      "candidate_forks": [
+        {
+          "ns_per_op": 7992.890250335699,
+          "bytes_per_op": 27592.0
+        },
+        {
+          "ns_per_op": 7832.6522181840965,
+          "bytes_per_op": 27592.0
+        },
+        {
+          "ns_per_op": 8393.069914222886,
+          "bytes_per_op": 27432.0
+        }
+      ]
+    },
+    {
+      "input": "program-64",
+      "operation": "freshLoad",
+      "baseline": {
+        "ns_per_op": 209156.02363028022,
+        "bytes_per_op": 576590.1127315727
+      },
+      "candidate": {
+        "ns_per_op": 124165.92922771294,
+        "bytes_per_op": 382488.0
+      },
+      "allocation_reduction_percent": 33.66379485975257,
+      "time_reduction_percent": 40.63478207675343,
+      "baseline_forks": [
+        {
+          "ns_per_op": 208980.7615963226,
+          "bytes_per_op": 576590.1127315727
+        },
+        {
+          "ns_per_op": 209156.02363028022,
+          "bytes_per_op": 577285.9488857085
+        },
+        {
+          "ns_per_op": 223203.68377594286,
+          "bytes_per_op": 576405.9183218032
+        }
+      ],
+      "candidate_forks": [
+        {
+          "ns_per_op": 107578.22020223753,
+          "bytes_per_op": 382456.0
+        },
+        {
+          "ns_per_op": 124165.92922771294,
+          "bytes_per_op": 382488.0
+        },
+        {
+          "ns_per_op": 129065.04000516195,
+          "bytes_per_op": 382504.0
+        }
+      ]
+    },
+    {
+      "input": "program-64",
+      "operation": "freshWriteEdited",
+      "baseline": {
+        "ns_per_op": 402190.59067149175,
+        "bytes_per_op": 1157247.2397075798
+      },
+      "candidate": {
+        "ns_per_op": 194301.30814066448,
+        "bytes_per_op": 624496.0
+      },
+      "allocation_reduction_percent": 46.036077808420494,
+      "time_reduction_percent": 51.68924568417632,
+      "baseline_forks": [
+        {
+          "ns_per_op": 393515.4689221086,
+          "bytes_per_op": 1157247.2397075798
+        },
+        {
+          "ns_per_op": 402190.59067149175,
+          "bytes_per_op": 1161655.1773940346
+        },
+        {
+          "ns_per_op": 422139.7872520051,
+          "bytes_per_op": 1156415.2339716903
+        }
+      ],
+      "candidate_forks": [
+        {
+          "ns_per_op": 194301.30814066448,
+          "bytes_per_op": 624496.0
+        },
+        {
+          "ns_per_op": 193663.16085946574,
+          "bytes_per_op": 624464.0
+        },
+        {
+          "ns_per_op": 211182.68074324325,
+          "bytes_per_op": 624544.0
+        }
+      ]
+    },
+    {
+      "input": "program-64",
+      "operation": "reusedWriteEdited",
+      "baseline": {
+        "ns_per_op": 192043.84139784946,
+        "bytes_per_op": 625696.0
+      },
+      "candidate": {
+        "ns_per_op": 197112.41426882145,
+        "bytes_per_op": 624480.0
+      },
+      "allocation_reduction_percent": 0.1943435789904413,
+      "time_reduction_percent": -2.639279049033205,
+      "baseline_forks": [
+        {
+          "ns_per_op": 185308.8671484158,
+          "bytes_per_op": 625696.0
+        },
+        {
+          "ns_per_op": 192043.84139784946,
+          "bytes_per_op": 625696.0
+        },
+        {
+          "ns_per_op": 193574.11420828494,
+          "bytes_per_op": 625600.0
+        }
+      ],
+      "candidate_forks": [
+        {
+          "ns_per_op": 197112.41426882145,
+          "bytes_per_op": 624480.0
+        },
+        {
+          "ns_per_op": 197080.59921182267,
+          "bytes_per_op": 624448.0
+        },
+        {
+          "ns_per_op": 209098.4599623667,
+          "bytes_per_op": 624528.0
+        }
+      ]
+    },
+    {
+      "input": "program-64",
+      "operation": "editorResumeChangePreviewCheckpoint",
+      "baseline": {
+        "ns_per_op": 3367881.0168350167,
+        "bytes_per_op": 10403657.277955271
+      },
+      "candidate": {
+        "ns_per_op": 2633204.765789474,
+        "bytes_per_op": 8788760.435643565
+      },
+      "allocation_reduction_percent": 15.522395626522378,
+      "time_reduction_percent": 21.8141985234371,
+      "baseline_forks": [
+        {
+          "ns_per_op": 3220093.3376205787,
+          "bytes_per_op": 10403657.277955271
+        },
+        {
+          "ns_per_op": 3367881.0168350167,
+          "bytes_per_op": 10416961.926421404
+        },
+        {
+          "ns_per_op": 4024919.56626506,
+          "bytes_per_op": 10401165.25984252
+        }
+      ],
+      "candidate_forks": [
+        {
+          "ns_per_op": 2497445.074812968,
+          "bytes_per_op": 8788760.435643565
+        },
+        {
+          "ns_per_op": 2756344.0743801654,
+          "bytes_per_op": 8789184.0
+        },
+        {
+          "ns_per_op": 2633204.765789474,
+          "bytes_per_op": 8749344.0
+        }
+      ]
+    },
+    {
+      "input": "at-limit",
+      "operation": "freshLoad",
+      "baseline": {
+        "ns_per_op": 1730743.4619377162,
+        "bytes_per_op": 6178527.183391004
+      },
+      "candidate": {
+        "ns_per_op": 1605034.1282051282,
+        "bytes_per_op": 5988464.0
+      },
+      "allocation_reduction_percent": 3.076189158832676,
+      "time_reduction_percent": 7.263314089994921,
+      "baseline_forks": [
+        {
+          "ns_per_op": 1874721.9812734083,
+          "bytes_per_op": 6183168.014981274
+        },
+        {
+          "ns_per_op": 1730743.4619377162,
+          "bytes_per_op": 6178527.183391004
+        },
+        {
+          "ns_per_op": 1689936.133445946,
+          "bytes_per_op": 6147234.507666099
+        }
+      ],
+      "candidate_forks": [
+        {
+          "ns_per_op": 1555799.2877138413,
+          "bytes_per_op": 5988464.0
+        },
+        {
+          "ns_per_op": 1605034.1282051282,
+          "bytes_per_op": 5988466.024844721
+        },
+        {
+          "ns_per_op": 1661053.688225539,
+          "bytes_per_op": 5939448.768211921
+        }
+      ]
+    },
+    {
+      "input": "at-limit",
+      "operation": "freshWriteEdited",
+      "baseline": {
+        "ns_per_op": 2860290.3857142855,
+        "bytes_per_op": 11740166.933333334
+      },
+      "candidate": {
+        "ns_per_op": 2496867.967581047,
+        "bytes_per_op": 11162160.0
+      },
+      "allocation_reduction_percent": 4.923328063523735,
+      "time_reduction_percent": 12.705787494456889,
+      "baseline_forks": [
+        {
+          "ns_per_op": 2879332.054597701,
+          "bytes_per_op": 11707736.067988668
+        },
+        {
+          "ns_per_op": 2860290.3857142855,
+          "bytes_per_op": 11742356.23796034
+        },
+        {
+          "ns_per_op": 2849313.090909091,
+          "bytes_per_op": 11740166.933333334
+        }
+      ],
+      "candidate_forks": [
+        {
+          "ns_per_op": 2330605.111627907,
+          "bytes_per_op": 11210992.0
+        },
+        {
+          "ns_per_op": 2496867.967581047,
+          "bytes_per_op": 11146224.0
+        },
+        {
+          "ns_per_op": 2718070.350543478,
+          "bytes_per_op": 11162160.0
+        }
+      ]
+    },
+    {
+      "input": "at-limit",
+      "operation": "reusedWriteEdited",
+      "baseline": {
+        "ns_per_op": 2456369.8848039214,
+        "bytes_per_op": 11174824.0
+      },
+      "candidate": {
+        "ns_per_op": 2412540.243373494,
+        "bytes_per_op": 11161840.0
+      },
+      "allocation_reduction_percent": 0.11618974938665261,
+      "time_reduction_percent": 1.784325793178576,
+      "baseline_forks": [
+        {
+          "ns_per_op": 2388548.4295942723,
+          "bytes_per_op": 11146240.0
+        },
+        {
+          "ns_per_op": 2456369.8848039214,
+          "bytes_per_op": 11189376.0
+        },
+        {
+          "ns_per_op": 2760544.7052341597,
+          "bytes_per_op": 11174824.0
+        }
+      ],
+      "candidate_forks": [
+        {
+          "ns_per_op": 2410741.4409638555,
+          "bytes_per_op": 11210944.0
+        },
+        {
+          "ns_per_op": 2551666.647959184,
+          "bytes_per_op": 11146208.0
+        },
+        {
+          "ns_per_op": 2412540.243373494,
+          "bytes_per_op": 11161840.0
+        }
+      ]
+    }
+  ],
+  "allocation_profiles": {
+    "baseline": {
+      "events": 4450,
+      "estimated_weight_bytes": {
+        "all": 2249229752,
+        "plugin_stack": 604326712,
+        "codec_stack": 393757064,
+        "codec_binding_cache_construction": 218525576,
+        "codec_constructor": 3319104
+      }
+    },
+    "candidate-": {
+      "events": 3260,
+      "estimated_weight_bytes": {
+        "all": 1994313608,
+        "plugin_stack": 359447512,
+        "codec_stack": 161939136
+      }
+    }
+  },
+  "runtime": {
+    "paper-profile": {
+      "transactions": 352,
+      "checkpoints": 276,
+      "document_transitions": 175,
+      "periodic_pass": true,
+      "all_observed_heap_pass": false,
+      "periodic_heap_peak_mib": 450.119140625,
+      "gc_peak_mib": 483
+    },
+    "paper-candidate": {
+      "transactions": 356,
+      "checkpoints": 278,
+      "document_transitions": 178,
+      "periodic_pass": true,
+      "all_observed_heap_pass": false,
+      "periodic_heap_peak_mib": 452.3291015625,
+      "gc_peak_mib": 483
+    },
+    "folia-candidate": {
+      "transactions": 356,
+      "checkpoints": 278,
+      "document_transitions": 178,
+      "periodic_pass": false,
+      "all_observed_heap_pass": false,
+      "periodic_heap_peak_mib": 481.9560546875,
+      "gc_peak_mib": 490
+    }
+  },
+  "common_transactions_identical": 352,
+  "restart_records_verified": 48,
+  "external_resources": "Unavailable, as confirmed by the user. No repeated request.",
+  "limitations": [
+    "JFR allocation weights are sampled estimates.",
+    "Paired probes run on a shared host; no task-owned concurrent build/server.",
+    "Runtime runs are 180-second diagnostic/functional checks, not the 30-minute acceptance profile.",
+    "Prior default heap gate failures remain open; no lowering or changing gates.",
+    "No real settlement, production deployment, human acceptance or target-hardware acceptance."
+  ],
+  "archive": "codec-sharing-20261129/",
+  "audit": "codec-sharing-20261129-audit.json",
+  "audit_command": "python3 -B docs/evidence/p11/codec-sharing-20261129/audit_evidence.py docs/evidence/p11/codec-sharing-20261129",
+  "recorded_processes_exited": 62
+}

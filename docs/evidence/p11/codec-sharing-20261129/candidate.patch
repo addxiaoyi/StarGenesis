@@ -1,0 +1,221 @@
+diff --git a/scripts/fixtures/DesignCodecAllocationProbe.java b/scripts/fixtures/DesignCodecAllocationProbe.java
+index a05255e..8226ae6 100644
+--- a/scripts/fixtures/DesignCodecAllocationProbe.java
++++ b/scripts/fixtures/DesignCodecAllocationProbe.java
+@@ -21,8 +21,9 @@ public final class DesignCodecAllocationProbe {
+         switch (args[0]) {
+             case "prepare" -> probe.prepare(Path.of(args[1]));
+             case "verify" -> probe.verify(Path.of(args[1]), Path.of(args[2]));
+-            case "measure" -> probe.measure(Path.of(args[1]), Integer.parseInt(args[2]), Integer.parseInt(args[3]));
+-            default -> throw new IllegalArgumentException("prepare DIR | verify INPUT OUTPUT | measure INPUT WARMUP_MS SAMPLE_MS");
++            case "measure", "measure-lifecycle" -> probe.measure(Path.of(args[1]), Integer.parseInt(args[2]),
++                    Integer.parseInt(args[3]), args[0].equals("measure-lifecycle"));
++            default -> throw new IllegalArgumentException("prepare DIR | verify INPUT OUTPUT | measure[-lifecycle] INPUT WARMUP_MS SAMPLE_MS");
+         }
+     }
+ 
+@@ -92,7 +93,7 @@ public final class DesignCodecAllocationProbe {
+         System.out.println("Verified " + results.size() + " cases");
+     }
+ 
+-    private void measure(Path input, int warmupMs, int sampleMs) throws Exception {
++    private void measure(Path input, int warmupMs, int sampleMs, boolean lifecycle) throws Exception {
+         if (warmupMs < 100 || warmupMs > 10_000 || sampleMs < 100 || sampleMs > 10_000)
+             throw new IllegalArgumentException("Invalid duration");
+         byte[] bytes = Files.readAllBytes(input);
+@@ -106,13 +107,37 @@ public final class DesignCodecAllocationProbe {
+         operations.put("seal", () -> sink = codec.seal(unsigned));
+         operations.put("write", () -> sink = codec.write(document));
+         operations.put("writeEdited", () -> sink = codec.writeEdited(document, document.metadata().author()));
++        if (lifecycle) {
++            operations.clear();
++            // Match callers that create a codec for a single operation and discard it afterwards.
++            // A reused edit is a control for warm caches; the editor cycle includes real budget/preview work.
++            operations.put("freshLoad", () -> sink = new DesignCodec().load(sealed));
++            operations.put("freshWriteEdited", () -> sink = new DesignCodec().writeEdited(document, document.metadata().author()));
++            operations.put("reusedWriteEdited", () -> sink = codec.writeEdited(document, document.metadata().author()));
++            if (document instanceof Program program && program.nodes().stream().anyMatch(node ->
++                    node.operation() == Program.Operation.CONSTANT && node.outputType() == Program.ValueType.INTEGER)) {
++                Program.Node constant = program.nodes().stream().filter(node -> node.operation() == Program.Operation.CONSTANT
++                                && node.outputType() == Program.ValueType.INTEGER).findFirst().orElseThrow();
++                var editor = ProgramEditorSession.edit(program.metadata().author(), program);
++                String changed = constant.parameters().get("value").equals("7") ? "8" : "7";
++                editor.updateParameters(constant.id(), Map.of("value", changed));
++                editor.preview();
++                byte[] checkpoint = editor.encodeCheckpoint(codec);
++                operations.put("editorResumeChangePreviewCheckpoint", () -> {
++                    var restored = ProgramEditorSession.resume(program.metadata().author(), checkpoint, codec);
++                    restored.updateParameters(constant.id(), constant.parameters());
++                    restored.preview();
++                    sink = restored.encodeCheckpoint(codec);
++                });
++            }
++        }
+         ThreadMXBean memory = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+         if (!memory.isThreadAllocatedMemorySupported()) throw new IllegalStateException("Allocation counter required");
+         memory.setThreadAllocatedMemoryEnabled(true);
+         long thread = Thread.currentThread().threadId();
+         System.out.println(json.writeValueAsString(Map.of("java", System.getProperty("java.version"),
+                 "input", input.getFileName().toString(), "input_sha256", hash(bytes), "bytes", bytes.length,
+-                "warmup_ms", warmupMs, "sample_ms", sampleMs, "rounds", 5)));
++                "warmup_ms", warmupMs, "sample_ms", sampleMs, "rounds", 5, "lifecycle", lifecycle)));
+         for (var entry : operations.entrySet()) {
+             Runnable operation = entry.getValue();
+             long deadline = System.nanoTime() + warmupMs * 1_000_000L;
+diff --git a/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java b/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java
+index bb8a555..fd0df2e 100644
+--- a/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java
++++ b/stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java
+@@ -19,14 +19,19 @@ public final class DesignCodec {
+     public static final int MAX_DOCUMENT_BYTES = 262_144;
+     private static final Pattern CANONICAL_UUID = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+     private static final Pattern CANONICAL_HASH = Pattern.compile("[0-9a-f]{64}");
+-    private final ObjectMapper mapper;
++    // Fully configured before publication; never reconfigure or expose this mapper.
++    // Sharing its type caches avoids rebuilding bindings for each short-lived editor codec.
++    // Parsed trees and document state remain local to each operation.
++    private static final ObjectMapper MAPPER = createMapper();
+ 
+-    public DesignCodec() {
++    public DesignCodec() { }
++
++    private static ObjectMapper createMapper() {
+         JsonFactory factory = JsonFactory.builder()
+                 .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                 .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(32)
+                         .maxStringLength(4096).maxNumberLength(10).build()).build();
+-        mapper = new ObjectMapper(factory);
++        ObjectMapper mapper = new ObjectMapper(factory);
+         mapper.enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+         mapper.enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES);
+         mapper.enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
+@@ -39,6 +44,7 @@ public final class DesignCodec {
+                 .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
+                 .setCoercion(CoercionInputShape.Float, CoercionAction.Fail)
+                 .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail);
++        return mapper;
+     }
+ 
+     public DesignDocument load(String json) {
+@@ -154,7 +160,7 @@ public final class DesignCodec {
+     private ObjectNode parse(String value) {
+         requireDocumentBudget(value);
+         try {
+-            JsonNode node = mapper.readTree(value);
++            JsonNode node = MAPPER.readTree(value);
+             if (!(node instanceof ObjectNode root)) throw new DesignValidationException("Expected JSON object");
+             validateUnicode(root);
+             return root;
+@@ -195,20 +201,20 @@ public final class DesignCodec {
+             };
+             rejectDuplicateEditors(root);
+             // Deserialization only reads children; isolate the top-level discriminator removal.
+-            ObjectNode body = mapper.createObjectNode(); body.setAll(root); body.remove("kind");
++            ObjectNode body = MAPPER.createObjectNode(); body.setAll(root); body.remove("kind");
+             if (kind == DesignKind.ARENA_RULESET && metadata(root).path("schemaVersion").intValue() == SCHEMA_VERSION) {
+-                LegacyArena arena = mapper.treeToValue(body, LegacyArena.class);
++                LegacyArena arena = MAPPER.treeToValue(body, LegacyArena.class);
+                 return new ArenaRuleset(arena.metadata(), arena.width(), arena.height(), arena.durationSteps(),
+                         arena.unitBudget());
+             }
+-            return mapper.treeToValue(body, type);
++            return MAPPER.treeToValue(body, type);
+         } catch (JsonProcessingException | IllegalArgumentException ex) {
+             throw new DesignValidationException("Invalid " + kindNode.asText() + " document", ex);
+         }
+     }
+ 
+     private ObjectNode encode(DesignDocument document) {
+-        ObjectNode root = mapper.valueToTree(document);
++        ObjectNode root = MAPPER.valueToTree(document);
+         if (document instanceof ArenaRuleset arena && arena.metadata().schemaVersion() == SCHEMA_VERSION)
+             root.remove(List.of("layout", "victory"));
+         root.put("kind", document.kind().name());
+@@ -264,25 +270,25 @@ public final class DesignCodec {
+ 
+     private JsonNode canonical(JsonNode node) {
+         if (node instanceof ObjectNode object) {
+-            ObjectNode result = mapper.createObjectNode(); List<String> names = new ArrayList<>();
++            ObjectNode result = MAPPER.createObjectNode(); List<String> names = new ArrayList<>();
+             object.fieldNames().forEachRemaining(names::add); Collections.sort(names);
+             for (String name : names) result.set(name, canonical(object.get(name)));
+             // Editors are a set. This field is always an array of canonical UUID strings.
+             if (result.path("editors").isArray()) {
+                 List<String> editors = new ArrayList<>(); result.path("editors").forEach(e -> editors.add(e.asText()));
+-                Collections.sort(editors); ArrayNode sorted = mapper.createArrayNode(); editors.forEach(sorted::add);
++                Collections.sort(editors); ArrayNode sorted = MAPPER.createArrayNode(); editors.forEach(sorted::add);
+                 result.set("editors", sorted);
+             }
+             return result;
+         }
+         if (node instanceof ArrayNode array) {
+-            ArrayNode result = mapper.createArrayNode(); array.forEach(item -> result.add(canonical(item))); return result;
++            ArrayNode result = MAPPER.createArrayNode(); array.forEach(item -> result.add(canonical(item))); return result;
+         }
+         return node;
+     }
+ 
+     private String json(JsonNode value) {
+-        try { return mapper.writeValueAsString(value); }
++        try { return MAPPER.writeValueAsString(value); }
+         catch (JsonProcessingException ex) { throw new DesignValidationException("Cannot encode document", ex); }
+     }
+ }
+diff --git a/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java b/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java
+index f4512f8..1a0e87f 100644
+--- a/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java
++++ b/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java
+@@ -261,4 +261,53 @@ class DesignCodecTest {
+         }
+         for (int i = 0; i < documents.size(); i++) assertEquals(documents.get(i), codec.load(encoded.get(i)));
+     }
++
++    @Test void separateCodecsIsolateDocumentsAndRejectInvalidInputDuringConcurrentUse() throws Exception {
++        record Input(String unsigned, String signed, DesignDocument document, String invalid) { }
++        List<List<Input>> inputs = new ArrayList<>();
++        for (int worker = 0; worker < 4; worker++) {
++            List<Input> documents = new ArrayList<>();
++            for (String name : List.of("blueprint", "program", "protocol", "contract", "arena_ruleset", "arena_ruleset-v2")) {
++                ObjectNode source = (ObjectNode) json.readTree(resource("/examples/" + name + ".json"));
++                ObjectNode metadata = (ObjectNode) source.path("metadata");
++                metadata.put("hash", "");
++                metadata.put("source", "worker-" + worker + "-" + name + "-界-🚀");
++                metadata.put("author", new UUID(0, 100 + worker).toString());
++                String unsigned = source.toString(), signed = new DesignCodec().seal(unsigned);
++                ((ObjectNode) metadata.path("permissions")).put("publicRead", "true");
++                documents.add(new Input(unsigned, signed, new DesignCodec().load(signed), source.toString()));
++            }
++            inputs.add(List.copyOf(documents));
++        }
++        CountDownLatch ready = new CountDownLatch(4), start = new CountDownLatch(1);
++        try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
++            List<Future<?>> tasks = new ArrayList<>();
++            for (List<Input> documents : inputs) tasks.add(executor.submit(() -> {
++                ready.countDown();
++                assertTrue(start.await(10, TimeUnit.SECONDS));
++                for (int repeat = 0; repeat < 12; repeat++) {
++                    for (Input input : documents) {
++                        assertEquals(input.document(), new DesignCodec().load(input.signed()));
++                        assertThrows(DesignValidationException.class, () -> new DesignCodec().seal(input.invalid()));
++                        assertThrows(DesignValidationException.class, () -> new DesignCodec().load(
++                                input.signed().replace("worker-", "other-")));
++                        assertThrows(DesignValidationException.class, () -> new DesignCodec().load(
++                                "{\"kind\":\"PROGRAM\"," + input.signed().substring(1)));
++                        assertThrows(SecurityException.class, () -> new DesignCodec().writeEdited(
++                                input.document(), new UUID(-1, -1)));
++                        assertEquals(input.signed(), new DesignCodec().seal(input.unsigned()));
++                        assertEquals(input.signed(), new DesignCodec().write(input.document()));
++                        assertEquals(input.signed(), new DesignCodec().writeEdited(
++                                input.document(), input.document().metadata().author()));
++                    }
++                }
++                return null;
++            }));
++            try { assertTrue(ready.await(10, TimeUnit.SECONDS)); }
++            finally { start.countDown(); }
++            for (Future<?> task : tasks) task.get(30, TimeUnit.SECONDS);
++        }
++        for (List<Input> documents : inputs)
++            for (Input input : documents) assertEquals(input.document(), new DesignCodec().load(input.signed()));
++    }
+ }

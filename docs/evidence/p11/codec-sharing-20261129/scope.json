@@ -1,0 +1,35 @@
+{
+  "recorded_utc": "2026-11-29T02:21:44.780398+00:00",
+  "source_commit": "c1bfccd68d4996d47c1bac2f9850d6ff4fc61866",
+  "production_change": "Only DesignCodec; one fully configured private static mapper, initialized by class initialization. No mapper configuration after publication and no exposure via API. Per-operation mutable trees remain local.",
+  "motivation": {
+    "allocation_samples": 4450,
+    "binding_cache_weight_fraction_of_plugin": 0.36160171586127077,
+    "binding_cache_weight_fraction_of_all": 0.09715573778342942,
+    "caution": "JFR sampled estimated weights; not exact fractions of measured allocations, retained heap or CPU time."
+  },
+  "cache_scope": {
+    "lifetime": "Plugin class loader lifetime; statics belong to shaded plugin classes.",
+    "model_types": "Decoder selects five registered model classes plus the private LegacyArena record. Encoder restricts model types, and writes parse back through the fixed decoder. No default typing or user class resolution.",
+    "jackson_2_18_3_observed_defaults": {
+      "serializer_cache_max_entries": 4000,
+      "deserializer_cache_max_entries": 2000,
+      "char_symbol_reuse_max_entries": 12000,
+      "byte_symbol_reuse_max_entries": 6000
+    },
+    "root_deserializer_map": "Only known document/LegacyArena/tree root types are reachable.",
+    "retention": "No documents, owners, authorizations or JSON trees are cached by DesignCodec. Jackson retains type metadata and bounded parser symbols."
+  },
+  "unchanged": [
+    "strict duplicate and unknown field rejection",
+    "Unicode/depth/string/number/byte limits",
+    "canonical bytes and hash verification",
+    "edit ACL and signed/unsigned separation",
+    "disk transaction format and recovery behavior",
+    "480 MiB heap gate",
+    "real settlement disabled"
+  ],
+  "measurement": "18 fresh JVMs, 3 sizes, alternating order, per-operation timed warmup and 5 samples. The reused path is retained as a control. Shared host, not hardware acceptance.",
+  "runtime": "180-second candidate runs plus normal restart. Paper includes JFR, Folia does not. Both are diagnostics/functional checks, not acceptance or direct timing comparisons.",
+  "external_resources": "Confirmed unavailable; no request repeated; P9 release API and production integration still open."
+}

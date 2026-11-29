@@ -1,6 +1,29 @@
 # P11 Server Benchmarks
 
-## Personal-storage runtime evidence: 2026-11-29
+## Design codec cache reuse: 2026-11-29
+
+The private mapper now completes configuration once and shares type bindings across codec instances. Per-operation document trees, input validation and authorization remain independent. Java21/25 each pass 1,484 tests; all 142 compatibility cases match the baseline, including bytes and exception outcomes. The measured Java21 candidate is `d8cd595b7211240d69d425f49713e569db4cd0af6c93cc5b24529052512caa65`.
+
+Eighteen fresh Java21 JVMs alternate old/new, new/old, old/new across 477, 9,891 and 262,144-byte inputs. Each operation warms up for at least 4 seconds and 500 operations, then collects five samples of at least 1 second and 100 operations. The heap is 256 MiB G1 with two active processors. This is a shared host with no concurrent task-owned build/server; JFR and runtime checks run separately. Values below compare medians of the three per-JVM medians; negative reductions mean an increase. Every pair is preserved in the evidence.
+
+| Input | Operation | Allocation reduction | Time reduction |
+|---|---|---:|---:|
+| program | freshLoad | 92.2% | 94.6% |
+| program | freshWriteEdited | 95.1% | 96.2% |
+| program | reusedWriteEdited | -0.6% | 1.3% |
+| program-64 | freshLoad | 33.7% | 40.6% |
+| program-64 | freshWriteEdited | 46.0% | 51.7% |
+| program-64 | reusedWriteEdited | 0.2% | -2.6% |
+| program-64 | editorResumeChangePreviewCheckpoint | 15.5% | 21.8% |
+| at-limit | freshLoad | 3.1% | 7.3% |
+| at-limit | freshWriteEdited | 4.9% | 12.7% |
+| at-limit | reusedWriteEdited | 0.1% | 1.8% |
+
+The 64-node editor cycle executes real checkpoint restore, parameter change, preview and checkpoint encoding. The reused path is a control; this change does not establish a speedup for every workload or reduced peak/resident heap. Paper JFR observations sample 120 seconds after preparation: the baseline has 4,450 allocation samples, with binding-cache construction accounting for 36.2% of estimated weight attributed to plugin stacks; none of the candidate's 3,260 samples has that cache-construction stack. Sample weights are estimates, not exact allocation percentages or timing comparisons; absence of a sampled stack does not prove zero allocations.
+
+Candidate Paper/Folia each complete a 180-second six-domain functional run (712 combined transactions), followed by normal restart and all 48 unchanged record/menu reopenings. Common 352 transaction records match across baseline Paper and both candidate servers. Candidate Folia still fails the unchanged 480 MiB periodic heap gate at 481.96 MiB; its driver exit code 1 is retained. Candidate Paper/Folia pre-GC peaks are 483/490 MiB. These bounded runs are not 30-minute acceptance; default heap failures remain open. No real settlement, human or target-hardware acceptance is claimed. [Evidence](evidence/p11/codec-sharing-20261129.json), [portable audit](evidence/p11/codec-sharing-20261129-audit.json).
+
+## Previous-artifact personal-storage runtime evidence: 2026-11-29
 
 The latest frozen Java 21 plugin (`1b5bc2e7efe326b8d5aefb8fc651d73aaf6e237f9392ec06bed050ba78d985c6`, production source `45e9c07`) completed two sequential default-G1 profiles on the shared host. Production code did not change in this batch. The final Java21 clean verify passed 1,483 tests in 142 suites and reproduced the exact measured JAR; 52 Node tests, 33 Python tests and module boundaries also passed.
 
