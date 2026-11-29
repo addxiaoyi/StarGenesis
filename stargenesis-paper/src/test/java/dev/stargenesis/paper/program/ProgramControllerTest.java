@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProgramControllerTest {
     private static final DesignId ID = new DesignId("player:controller");
     @TempDir Path directory;
+    private final EditorCommandPlayer.Environment environment = new EditorCommandPlayer.Environment();
     private final EditorCommandPlayer owner = player(1);
     private final EditorCommandPlayer other = player(2);
     private ProgramStore store;
@@ -30,7 +31,7 @@ class ProgramControllerTest {
 
     @BeforeEach void setup() throws Exception {
         store = new ProgramStore(directory, new TypedProgramCodec());
-        controller = new ProgramController(store, SimulationBudget.defaults());
+        controller = new ProgramController(environment.plugin, store, SimulationBudget.defaults());
     }
 
     @Test void deniedCommandsCannotCreateReadOrExecuteAProgram() throws Exception {
@@ -56,7 +57,7 @@ class ProgramControllerTest {
         assertEquals(List.of("start", "start"), instructions.get(1).inputs());
         assertEquals(Map.of("min", "0", "max", "10"), instructions.get(2).parameters());
         assertEquals(256, saved.program().maxInstructionsPerStep());
-        controller.close(); controller = new ProgramController(new ProgramStore(directory, new TypedProgramCodec()), SimulationBudget.defaults());
+        controller.close(); controller = new ProgramController(environment.plugin, new ProgramStore(directory, new TypedProgramCodec()), SimulationBudget.defaults());
         ok(owner, "open", ID.value()); ok(owner, "show"); assertTrue(owner.text().contains("bounded"));
         ok(owner, "run"); assertTrue(owner.text().contains("调试器 COMPLETE · 已执行=3"));
         assertTrue(owner.text().contains("IntegerValue[value=10]")); assertEquals(saved, saved());
@@ -121,7 +122,7 @@ class ProgramControllerTest {
     }
 
     @Test void stepAndContinueShareTheHostInstructionBudget() throws Exception {
-        controller = new ProgramController(store, new SimulationBudget(2, 1, 0, 20, 1, 0));
+        controller = new ProgramController(environment.plugin, store, new SimulationBudget(2, 1, 0, 20, 1, 0));
         arithmetic(); ok(owner, "save"); var original = saved();
         ok(owner, "step"); assertTrue(owner.text().contains("YIELDED · 已执行=1 · next=two"));
         ok(owner, "step"); assertTrue(owner.text().contains("YIELDED · 已执行=2 · next=sum"));
@@ -185,7 +186,7 @@ class ProgramControllerTest {
 
     @Test void failedInitialWriteAllowsCreateToBeRetried() throws Exception {
         var fail = new AtomicBoolean(true); failingWriter(fail);
-        command(owner, "create", ID.value()); assertTrue(owner.text().contains("injected save failure"));
+        command(owner, "create", ID.value()); assertTrue(owner.text().contains("存档未能读写"));
         assertTrue(store.list(owner.id).isEmpty());
         fail.set(false); ok(owner, "create", ID.value()); assertEquals(1, saved().program().instructions().size());
     }
@@ -195,7 +196,7 @@ class ProgramControllerTest {
         ok(owner, "create", ID.value()); var original = saved();
         ok(owner, "add", "wait2", "WAIT", "-", "-"); ok(owner, "step");
         ok(owner, "status"); var before = List.copyOf(owner.messages);
-        fail.set(true); command(owner, "save"); assertTrue(owner.text().contains("injected save failure"));
+        fail.set(true); command(owner, "save"); assertTrue(owner.text().contains("存档未能读写"));
         assertEquals(original, saved()); ok(owner, "status"); assertEquals(before, owner.messages);
         command(owner, "close"); assertTrue(owner.text().contains("有未保存修改"));
         fail.set(false); ok(owner, "save"); assertEquals(2, saved().program().instructions().size());
@@ -205,12 +206,12 @@ class ProgramControllerTest {
 
     @Test void competingCommandSessionsCannotOverwriteNewerStoredInstructions() throws Exception {
         ok(owner, "create", ID.value());
-        var second = new ProgramController(new ProgramStore(directory, new TypedProgramCodec()), SimulationBudget.defaults());
-        second.handle(owner.player, new String[]{"open", ID.value()});
+        var second = new ProgramController(environment.plugin, new ProgramStore(directory, new TypedProgramCodec()), SimulationBudget.defaults());
+        handle(second, owner, new String[]{"open", ID.value()});
         ok(owner, "replace", "start", "CONSTANT_INTEGER", "-", "value=1"); ok(owner, "save"); var committed = saved();
-        second.handle(owner.player, new String[]{"replace", "start", "CONSTANT_INTEGER", "-", "value=2"});
-        owner.clear(); second.handle(owner.player, new String[]{"save"}); assertTrue(owner.text().contains("操作未完成"));
-        assertEquals(committed, saved()); owner.clear(); second.handle(owner.player, new String[]{"show"});
+        handle(second, owner, new String[]{"replace", "start", "CONSTANT_INTEGER", "-", "value=2"});
+        owner.clear(); handle(second, owner, new String[]{"save"}); assertTrue(owner.text().contains("操作未完成"));
+        assertEquals(committed, saved()); owner.clear(); handle(second, owner, new String[]{"show"});
         assertTrue(owner.text().contains("value=2")); second.close();
     }
 
@@ -221,7 +222,7 @@ class ProgramControllerTest {
         command(owner, "show"); assertTrue(owner.text().contains("先 create 或 open"));
         ok(owner, "open", ID.value()); ok(owner, "show"); assertFalse(owner.text().contains("wait2"));
         ok(owner, "status"); assertTrue(owner.text().contains("传感器 0"));
-        controller.close(); command(owner, "create", "player:after_close"); assertTrue(owner.text().contains("服务已停止"));
+        controller.close(); command(owner, "create", "player:after_close"); assertTrue(owner.messages.isEmpty());
         assertEquals(List.of(original), store.list(owner.id));
     }
 
@@ -258,15 +259,131 @@ class ProgramControllerTest {
         ok(owner, "add", "two", "CONSTANT_INTEGER", "-", "value=2"); ok(owner, "add", "sum", "ADD_INTEGER", "start,two", "-");
     }
 
+
+    @Test void disabledPluginCannotCreateEditorDocuments() throws Exception {
+        environment.enabled = false; command(owner, "create", ID.value());
+        assertTrue(store.list(owner.id).isEmpty()); assertTrue(owner.messages.isEmpty());
+    }
+
+    @Test void offlinePlayerCannotCreateEditorDocuments() throws Exception {
+        owner.online = false; command(owner, "create", ID.value());
+        assertTrue(store.list(owner.id).isEmpty());
+    }
+
+    @Test void replacedPlayerObjectCannotStartEditorCommand() throws Exception {
+        var original = owner.player; owner.player = owner.newPlayer();
+        environment.onRegion(owner, () -> controller.handle(original, new String[]{"create", ID.value()}));
+        assertTrue(store.list(owner.id).isEmpty());
+    }
+
+    @Test void wrongRegionFailsBeforeMutablePlayerAccess() throws Exception {
+        assertDoesNotThrow(() -> controller.handle(owner.player, new String[]{"create", ID.value()}));
+        assertTrue(store.list(owner.id).isEmpty());
+    }
+
+    @Test void permissionLookupFailureCannotEscapeOrWriteDocument() throws Exception {
+        owner.failPermission = true;
+        assertDoesNotThrow(() -> command(owner, "create", ID.value()));
+        assertTrue(store.list(owner.id).isEmpty());
+    }
+
+    @Test void permissionLossStopsMultiLineEditorResponse() throws Exception {
+        command(owner, "create", ID.value()); owner.onSend = () -> owner.allowed = false;
+        command(owner, "status"); assertEquals(1, owner.messages.size());
+    }
+
+    @Test void ioFailureIsLoggedWithoutDisclosingPathAndRetryKeepsEdits() throws Exception {
+        var fail = new AtomicBoolean(false); failingWriter(fail); command(owner, "create", ID.value());
+        var original = saved(); command(owner, "add", "wait2", "WAIT", "-", "-"); fail.set(true);
+        command(owner, "save"); var response = List.copyOf(owner.messages); assertEquals(original, saved());
+        fail.set(false); command(owner, "save"); assertEquals(2, saved().program().instructions().size());
+        assertTrue(response.stream().noneMatch(s -> s.contains("private-path") || s.contains(directory.toString())), response.toString());
+        assertTrue(environment.logs.stream().anyMatch(r -> r.getThrown() instanceof IOException));
+    }
+
+    @Test void malformedEditorInputProducesBoundedPlainText() throws Exception {
+        command(owner, "create", ID.value());
+        command(owner, "context", "§\n" + "x".repeat(1000), "0");
+        assertEquals(1, owner.messages.size()); EditorCommandPlayer.assertPlain(owner.messages);
+    }
+
+    @Test void responseFailureDoesNotEscapeAfterSuccessfulSave() throws Exception {
+        command(owner, "create", ID.value()); command(owner, "add", "wait2", "WAIT", "-", "-"); owner.failSend = true;
+        assertDoesNotThrow(() -> command(owner, "save")); assertEquals(2, saved().program().instructions().size());
+    }
+
+    @Test void unexpectedWriterFailureIsContainedAndLogged() throws Exception {
+        store = new ProgramStore(directory, new TypedProgramCodec(), (path, bytes) -> { throw new UnsupportedOperationException("private-path"); });
+        controller = new ProgramController(environment.plugin, store, SimulationBudget.defaults());
+        assertDoesNotThrow(() -> command(owner, "create", ID.value()));
+        assertTrue(store.list(owner.id).isEmpty());
+        assertTrue(environment.logs.stream().anyMatch(r -> r.getThrown() instanceof UnsupportedOperationException));
+        assertFalse(owner.text().contains("private-path"));
+    }
+
+
+    @Test void serverReplacementRejectsEditorCommand() throws Exception {
+        environment.sameServer = false; command(owner, "create", ID.value());
+        assertTrue(store.list(owner.id).isEmpty()); assertTrue(owner.messages.isEmpty());
+    }
+
+    @Test void playerReplacementDuringReplyStopsRemainingLines() throws Exception {
+        owner.onSend = () -> owner.player = owner.newPlayer();
+        command(owner); assertEquals(1, owner.messages.size());
+    }
+
+    @Test void firstDeliveryFailureStopsAllRemainingLinesWithoutRetry() throws Exception {
+        owner.sendFailures = 1; assertDoesNotThrow(() -> command(owner)); assertTrue(owner.messages.isEmpty());
+        command(owner); assertTrue(owner.messages.size() > 1);
+    }
+
+    @Test void permissionCallbackDisconnectRejectsBeforeStorage() throws Exception {
+        owner.onPermission = () -> owner.online = false; command(owner, "create", ID.value());
+        assertTrue(store.list(owner.id).isEmpty()); assertTrue(owner.messages.isEmpty());
+    }
+
+    @Test void closeDuringReplyStopsRemainingHelpLines() throws Exception {
+        owner.onSend = controller::close; command(owner); assertEquals(1, owner.messages.size());
+        command(owner, "create", ID.value()); assertTrue(owner.messages.isEmpty()); assertTrue(store.list(owner.id).isEmpty());
+    }
+
+    @Test void completedWriteRemainsSavedWhenPermissionIsRevokedBeforeReply() throws Exception {
+        var revoke = new AtomicBoolean(false);
+        store = new ProgramStore(directory, new TypedProgramCodec(), (path, bytes) -> {
+            ProgramStore.writeAtomic(path, bytes); if (revoke.get()) owner.allowed = false;
+        });
+        controller = new ProgramController(environment.plugin, store, SimulationBudget.defaults()); command(owner, "create", ID.value()); command(owner, "add", "wait2", "WAIT", "-", "-");
+        revoke.set(true); command(owner, "save"); assertEquals(2, saved().program().instructions().size()); assertTrue(owner.messages.isEmpty());
+        revoke.set(false); owner.allowed = true; command(owner, "status"); assertFalse(owner.messages.isEmpty());
+    }
+
+    @Test void successfulWriteRemainsSavedWhenOriginalPlayerIsReplaced() throws Exception {
+        var replace = new AtomicBoolean(false);
+        store = new ProgramStore(directory, new TypedProgramCodec(), (path, bytes) -> {
+            ProgramStore.writeAtomic(path, bytes); if (replace.get()) owner.player = owner.newPlayer();
+        });
+        controller = new ProgramController(environment.plugin, store, SimulationBudget.defaults()); command(owner, "create", ID.value()); command(owner, "add", "wait2", "WAIT", "-", "-");
+        replace.set(true); command(owner, "save"); assertEquals(2, saved().program().instructions().size()); assertTrue(owner.messages.isEmpty());
+    }
+
+    @Test void permissionDenialCannotEscapeWhenDeliveryAlsoFails() throws Exception {
+        owner.allowed = false; owner.failSend = true;
+        assertDoesNotThrow(() -> command(owner, "create", ID.value())); assertTrue(store.list(owner.id).isEmpty());
+    }
+
     private TypedProgramDocument saved() throws Exception { return store.load(owner.id, ID).orElseThrow(); }
-    private void command(EditorCommandPlayer actor, String... args) { actor.clear(); assertTrue(controller.handle(actor.player, args)); }
+    private void command(EditorCommandPlayer actor, String... args) { actor.clear(); assertTrue(handle(controller, actor, args)); }
     private void ok(EditorCommandPlayer actor, String... args) { command(actor, args); assertFalse(actor.text().contains("操作未完成"), actor.text()); }
-    private static EditorCommandPlayer player(long id) { return new EditorCommandPlayer(id, "stargenesis.program"); }
+    private EditorCommandPlayer player(long id) { return environment.player(id, "stargenesis.program"); }
+    private boolean handle(ProgramController target, EditorCommandPlayer actor, String[] args) {
+        return environment.onRegion(actor, () -> target.handle(actor.player, args));
+    }
+
     private void failingWriter(AtomicBoolean fail) throws IOException {
         store = new ProgramStore(directory, new TypedProgramCodec(), (path, bytes) -> {
-            if (fail.get()) throw new IOException("injected save failure");
+            if (fail.get()) throw new IOException("injected save failure; private-path: " + path);
             ProgramStore.writeAtomic(path, bytes);
         });
-        controller = new ProgramController(store, SimulationBudget.defaults());
+        controller = new ProgramController(environment.plugin, store, SimulationBudget.defaults());
     }
 }

@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class BlueprintControllerTest {
     private static final DesignId ID = new DesignId("player:rover");
     @TempDir Path directory;
+    private final EditorCommandPlayer.Environment environment = new EditorCommandPlayer.Environment();
     private final EditorCommandPlayer owner = player(1);
     private final EditorCommandPlayer editor = player(2);
     private BlueprintStore store;
@@ -27,13 +28,13 @@ class BlueprintControllerTest {
 
     @BeforeEach void setup() throws Exception {
         store = new BlueprintStore(directory, new DesignCodec());
-        controller = new BlueprintController(store);
+        controller = new BlueprintController(environment.plugin, store);
     }
 
     @Test void deniedCommandsDoNotCreateOrExposeAWorkspace() throws Exception {
         owner.allowed = false;
         for (var args : List.of(new String[]{"create", ID.value()}, new String[]{"list"}, new String[]{"preview"}, new String[]{"save"})) {
-            owner.clear(); assertTrue(controller.handle(owner.player, args));
+            owner.clear(); assertTrue(handle(controller, owner, args));
             assertEquals(1, owner.messages.size()); assertTrue(owner.text().contains("permission denied"));
         }
         assertTrue(store.list(owner.id).isEmpty());
@@ -54,7 +55,7 @@ class BlueprintControllerTest {
         assertEquals("1.2.3", saved.metadata().version());
         var right = saved.components().stream().filter(c -> c.id().equals("right")).findFirst().orElseThrow();
         assertEquals(-2, right.x()); assertEquals(3, right.rotation()); assertEquals(2, saved.connections().size());
-        controller.close(); controller = new BlueprintController(new BlueprintStore(directory, new DesignCodec()));
+        controller.close(); controller = new BlueprintController(environment.plugin, new BlueprintStore(directory, new DesignCodec()));
         command(owner, "open", ID.value()); command(owner, "preview");
         assertTrue(owner.text().contains("-2,0,0")); assertTrue(owner.text().contains("rotation=3"));
     }
@@ -85,7 +86,7 @@ class BlueprintControllerTest {
                 new String[]{"rotate", "core", "4"}, new String[]{"access", "public", "maybe"},
                 new String[]{"access", "editor", "not-a-uuid"}, new String[]{"version", "invalid"},
                 new String[]{"preview", "0"}, new String[]{"list", "not-a-uuid"})) {
-            owner.clear(); controller.handle(owner.player, args); assertTrue(owner.text().contains("操作未完成"), owner.text());
+            owner.clear(); handle(controller, owner, args); assertTrue(owner.text().contains("操作未完成"), owner.text());
         }
         command(owner, "close"); assertTrue(owner.text().contains("已关闭")); assertEquals(original, saved());
     }
@@ -98,7 +99,7 @@ class BlueprintControllerTest {
         command(editor, "open", ID.value(), owner.id.toString()); assertTrue(editor.text().contains("只读"));
         for (var args : List.of(new String[]{"add", "beam", "genesis:frame", "1", "0", "0", "core"},
                 new String[]{"save"}, new String[]{"access", "clone", "on"}, new String[]{"version", "2.0.0"})) {
-            editor.clear(); controller.handle(editor.player, args); assertTrue(editor.text().contains("操作未完成"));
+            editor.clear(); handle(controller, editor, args); assertTrue(editor.text().contains("操作未完成"));
         }
         command(editor, "close"); command(editor, "clone", owner.id.toString(), ID.value(), "player:copy");
         assertTrue(editor.text().contains("not allowed cloning")); assertTrue(store.list(editor.id).isEmpty()); assertEquals(original, saved());
@@ -140,14 +141,14 @@ class BlueprintControllerTest {
 
     @Test void failedInitialSaveDoesNotOccupyTheWorkspaceAndCanRetry() throws Exception {
         var fail = new AtomicBoolean(true); failingWriter(fail);
-        command(owner, "create", ID.value()); assertTrue(owner.text().contains("injected save failure")); assertTrue(store.list(owner.id).isEmpty());
+        command(owner, "create", ID.value()); assertTrue(owner.text().contains("存档未能读写")); assertTrue(store.list(owner.id).isEmpty());
         fail.set(false); command(owner, "create", ID.value()); assertTrue(owner.text().contains("已创建并打开")); assertEquals(1, saved().components().size());
     }
 
     @Test void failedSavePreservesOriginalAndEditedDraftUntilRetry() throws Exception {
         var fail = new AtomicBoolean(false); failingWriter(fail); command(owner, "create", ID.value()); Blueprint original = saved();
         command(owner, "add", "beam", "genesis:frame", "1", "0", "0", "core"); fail.set(true);
-        command(owner, "save"); assertTrue(owner.text().contains("injected save failure")); assertEquals(original, saved());
+        command(owner, "save"); assertTrue(owner.text().contains("存档未能读写")); assertEquals(original, saved());
         command(owner, "preview"); assertTrue(owner.text().contains("beam")); command(owner, "close"); assertTrue(owner.text().contains("有未保存修改"));
         fail.set(false); command(owner, "save"); assertEquals(2, saved().components().size());
         command(owner, "undo"); assertTrue(owner.text().contains("没有可撤销"));
@@ -155,12 +156,12 @@ class BlueprintControllerTest {
 
     @Test void competingCommandSessionsCannotOverwriteACommittedEdit() throws Exception {
         command(owner, "create", ID.value());
-        var second = new BlueprintController(new BlueprintStore(directory, new DesignCodec()));
-        second.handle(owner.player, new String[]{"open", ID.value()});
+        var second = new BlueprintController(environment.plugin, new BlueprintStore(directory, new DesignCodec()));
+        handle(second, owner, new String[]{"open", ID.value()});
         command(owner, "add", "first", "genesis:frame", "1", "0", "0", "core"); command(owner, "save"); Blueprint committed = saved();
-        second.handle(owner.player, new String[]{"add", "second", "genesis:frame", "-1", "0", "0", "core"});
-        owner.clear(); second.handle(owner.player, new String[]{"save"}); assertTrue(owner.text().contains("操作未完成"));
-        assertEquals(committed, saved()); owner.clear(); second.handle(owner.player, new String[]{"preview"}); assertTrue(owner.text().contains("second")); second.close();
+        handle(second, owner, new String[]{"add", "second", "genesis:frame", "-1", "0", "0", "core"});
+        owner.clear(); handle(second, owner, new String[]{"save"}); assertTrue(owner.text().contains("操作未完成"));
+        assertEquals(committed, saved()); owner.clear(); handle(second, owner, new String[]{"preview"}); assertTrue(owner.text().contains("second")); second.close();
     }
 
     @Test void disconnectAndServiceCloseDiscardUncommittedChanges() throws Exception {
@@ -169,7 +170,7 @@ class BlueprintControllerTest {
         controller.onQuit(new PlayerQuitEvent(owner.player, Component.empty(), PlayerQuitEvent.QuitReason.DISCONNECTED));
         command(owner, "preview"); assertTrue(owner.text().contains("先 create 或 open"));
         command(owner, "open", ID.value()); command(owner, "preview"); assertFalse(owner.text().contains("beam"));
-        controller.close(); command(owner, "create", "player:after_close"); assertTrue(owner.text().contains("服务已停止"));
+        controller.close(); command(owner, "create", "player:after_close"); assertTrue(owner.messages.isEmpty());
         assertEquals(List.of(original), store.list(owner.id));
     }
 
@@ -182,14 +183,130 @@ class BlueprintControllerTest {
         command(owner, "save"); assertEquals(13, saved().components().size());
     }
 
+
+    @Test void disabledPluginCannotCreateEditorDocuments() throws Exception {
+        environment.enabled = false; command(owner, "create", ID.value());
+        assertTrue(store.list(owner.id).isEmpty()); assertTrue(owner.messages.isEmpty());
+    }
+
+    @Test void offlinePlayerCannotCreateEditorDocuments() throws Exception {
+        owner.online = false; command(owner, "create", ID.value());
+        assertTrue(store.list(owner.id).isEmpty());
+    }
+
+    @Test void replacedPlayerObjectCannotStartEditorCommand() throws Exception {
+        var original = owner.player; owner.player = owner.newPlayer();
+        environment.onRegion(owner, () -> controller.handle(original, new String[]{"create", ID.value()}));
+        assertTrue(store.list(owner.id).isEmpty());
+    }
+
+    @Test void wrongRegionFailsBeforeMutablePlayerAccess() throws Exception {
+        assertDoesNotThrow(() -> controller.handle(owner.player, new String[]{"create", ID.value()}));
+        assertTrue(store.list(owner.id).isEmpty());
+    }
+
+    @Test void permissionLookupFailureCannotEscapeOrWriteDocument() throws Exception {
+        owner.failPermission = true;
+        assertDoesNotThrow(() -> command(owner, "create", ID.value()));
+        assertTrue(store.list(owner.id).isEmpty());
+    }
+
+    @Test void permissionLossStopsMultiLineEditorResponse() throws Exception {
+        command(owner, "create", ID.value()); owner.onSend = () -> owner.allowed = false;
+        command(owner, "preview"); assertEquals(1, owner.messages.size());
+    }
+
+    @Test void ioFailureIsLoggedWithoutDisclosingPathAndRetryKeepsEdits() throws Exception {
+        var fail = new AtomicBoolean(false); failingWriter(fail); command(owner, "create", ID.value());
+        var original = saved(); command(owner, "add", "beam", "genesis:frame", "1", "0", "0", "core"); fail.set(true);
+        command(owner, "save"); var response = List.copyOf(owner.messages); assertEquals(original, saved());
+        fail.set(false); command(owner, "save"); assertEquals(2, saved().components().size());
+        assertTrue(response.stream().noneMatch(s -> s.contains("private-path") || s.contains(directory.toString())), response.toString());
+        assertTrue(environment.logs.stream().anyMatch(r -> r.getThrown() instanceof IOException));
+    }
+
+    @Test void malformedEditorInputProducesBoundedPlainText() throws Exception {
+        command(owner, "create", ID.value());
+        command(owner, "move", "core", "§\n" + "x".repeat(1000), "0", "0");
+        assertEquals(1, owner.messages.size()); EditorCommandPlayer.assertPlain(owner.messages);
+    }
+
+    @Test void responseFailureDoesNotEscapeAfterSuccessfulSave() throws Exception {
+        command(owner, "create", ID.value()); command(owner, "add", "beam", "genesis:frame", "1", "0", "0", "core"); owner.failSend = true;
+        assertDoesNotThrow(() -> command(owner, "save")); assertEquals(2, saved().components().size());
+    }
+
+    @Test void unexpectedWriterFailureIsContainedAndLogged() throws Exception {
+        store = new BlueprintStore(directory, new DesignCodec(), (path, bytes) -> { throw new UnsupportedOperationException("private-path"); });
+        controller = new BlueprintController(environment.plugin, store);
+        assertDoesNotThrow(() -> command(owner, "create", ID.value()));
+        assertTrue(store.list(owner.id).isEmpty());
+        assertTrue(environment.logs.stream().anyMatch(r -> r.getThrown() instanceof UnsupportedOperationException));
+        assertFalse(owner.text().contains("private-path"));
+    }
+
+
+    @Test void serverReplacementRejectsEditorCommand() throws Exception {
+        environment.sameServer = false; command(owner, "create", ID.value());
+        assertTrue(store.list(owner.id).isEmpty()); assertTrue(owner.messages.isEmpty());
+    }
+
+    @Test void playerReplacementDuringReplyStopsRemainingLines() throws Exception {
+        owner.onSend = () -> owner.player = owner.newPlayer();
+        command(owner); assertEquals(1, owner.messages.size());
+    }
+
+    @Test void firstDeliveryFailureStopsAllRemainingLinesWithoutRetry() throws Exception {
+        owner.sendFailures = 1; assertDoesNotThrow(() -> command(owner)); assertTrue(owner.messages.isEmpty());
+        command(owner); assertTrue(owner.messages.size() > 1);
+    }
+
+    @Test void permissionCallbackDisconnectRejectsBeforeStorage() throws Exception {
+        owner.onPermission = () -> owner.online = false; command(owner, "create", ID.value());
+        assertTrue(store.list(owner.id).isEmpty()); assertTrue(owner.messages.isEmpty());
+    }
+
+    @Test void closeDuringReplyStopsRemainingHelpLines() throws Exception {
+        owner.onSend = controller::close; command(owner); assertEquals(1, owner.messages.size());
+        command(owner, "create", ID.value()); assertTrue(owner.messages.isEmpty()); assertTrue(store.list(owner.id).isEmpty());
+    }
+
+    @Test void completedWriteRemainsSavedWhenPermissionIsRevokedBeforeReply() throws Exception {
+        var revoke = new AtomicBoolean(false);
+        store = new BlueprintStore(directory, new DesignCodec(), (path, bytes) -> {
+            BlueprintStore.writeAtomic(path, bytes); if (revoke.get()) owner.allowed = false;
+        });
+        controller = new BlueprintController(environment.plugin, store); command(owner, "create", ID.value()); command(owner, "add", "beam", "genesis:frame", "1", "0", "0", "core");
+        revoke.set(true); command(owner, "save"); assertEquals(2, saved().components().size()); assertTrue(owner.messages.isEmpty());
+        revoke.set(false); owner.allowed = true; command(owner, "preview"); assertFalse(owner.messages.isEmpty());
+    }
+
+    @Test void successfulWriteRemainsSavedWhenOriginalPlayerIsReplaced() throws Exception {
+        var replace = new AtomicBoolean(false);
+        store = new BlueprintStore(directory, new DesignCodec(), (path, bytes) -> {
+            BlueprintStore.writeAtomic(path, bytes); if (replace.get()) owner.player = owner.newPlayer();
+        });
+        controller = new BlueprintController(environment.plugin, store); command(owner, "create", ID.value()); command(owner, "add", "beam", "genesis:frame", "1", "0", "0", "core");
+        replace.set(true); command(owner, "save"); assertEquals(2, saved().components().size()); assertTrue(owner.messages.isEmpty());
+    }
+
+    @Test void permissionDenialCannotEscapeWhenDeliveryAlsoFails() throws Exception {
+        owner.allowed = false; owner.failSend = true;
+        assertDoesNotThrow(() -> command(owner, "create", ID.value())); assertTrue(store.list(owner.id).isEmpty());
+    }
+
     private Blueprint saved() throws Exception { return store.load(owner.id, ID).orElseThrow(); }
-    private void command(EditorCommandPlayer actor, String... args) { actor.clear(); assertTrue(controller.handle(actor.player, args)); }
-    private static EditorCommandPlayer player(long id) { return new EditorCommandPlayer(id, "stargenesis.blueprint"); }
+    private void command(EditorCommandPlayer actor, String... args) { actor.clear(); assertTrue(handle(controller, actor, args)); }
+    private EditorCommandPlayer player(long id) { return environment.player(id, "stargenesis.blueprint"); }
+    private boolean handle(BlueprintController target, EditorCommandPlayer actor, String[] args) {
+        return environment.onRegion(actor, () -> target.handle(actor.player, args));
+    }
+
     private void failingWriter(AtomicBoolean fail) throws IOException {
         store = new BlueprintStore(directory, new DesignCodec(), (path, bytes) -> {
-            if (fail.get()) throw new IOException("injected save failure");
+            if (fail.get()) throw new IOException("injected save failure; private-path: " + path);
             BlueprintStore.writeAtomic(path, bytes);
         });
-        controller = new BlueprintController(store);
+        controller = new BlueprintController(environment.plugin, store);
     }
 }

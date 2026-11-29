@@ -11,10 +11,13 @@ import dev.stargenesis.design.ProgramWorkspace;
 import dev.stargenesis.design.TypedProgramDocument;
 import dev.stargenesis.sim.SandboxView;
 import org.bukkit.entity.Player;
+import dev.stargenesis.paper.runtime.EditorCommandAccess;
+import java.util.logging.Level;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.Plugin;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -27,6 +30,7 @@ import java.util.UUID;
 /** In-game typed program editing, persistence and isolated debugger commands. */
 public final class ProgramController implements Listener {
     private static final int CATALOG_PAGE_SIZE = 8;
+    private final Plugin plugin;
     private final ProgramStore store;
     private final SimulationBudget budget;
     private final ProgramSessions sessions;
@@ -36,22 +40,24 @@ public final class ProgramController implements Listener {
     }
 
     public ProgramController(JavaPlugin plugin, ProgramStore store, SimulationBudget budget) {
-        this(store, budget);
+        this((Plugin) plugin, store, budget);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    ProgramController(ProgramStore store, SimulationBudget budget) {
+    ProgramController(Plugin plugin, ProgramStore store, SimulationBudget budget) {
+        this.plugin = java.util.Objects.requireNonNull(plugin);
         this.store = store;
         this.budget = java.util.Objects.requireNonNull(budget);
         sessions = new ProgramSessions(store, budget);
     }
 
     public boolean handle(Player player, String[] args) {
-        if (!player.hasPermission("stargenesis.program")) {
-            player.sendMessage("StarGenesis: permission denied (stargenesis.program)");
-            return true;
-        }
-        if (sessions.isClosed()) { player.sendMessage("程序工作区服务已停止。"); return true; }
+        var access = EditorCommandAccess.begin(plugin, player, "stargenesis.program", () -> !sessions.isClosed());
+        if (access == null) return true;
+        return edit(access, args);
+    }
+
+    private boolean edit(EditorCommandAccess player, String[] args) {
         if (args.length == 0) { help(player); return true; }
         try {
             switch (args[0].toLowerCase(Locale.ROOT)) {
@@ -78,8 +84,14 @@ public final class ProgramController implements Listener {
                 case "simulate" -> simulate(player, args);
                 default -> help(player);
             }
-        } catch (IllegalArgumentException | IOException | SecurityException failure) {
+        } catch (IOException failure) {
+            plugin.getLogger().log(Level.SEVERE, "Program editor persistence failed for " + player.getUniqueId(), failure);
+            player.sendMessage("程序操作未完成，存档未能读写；请稍后重试。");
+        } catch (IllegalArgumentException | SecurityException | IllegalStateException failure) {
             player.sendMessage("程序操作未完成：" + failure.getMessage());
+        } catch (RuntimeException failure) {
+            plugin.getLogger().log(Level.WARNING, "Program editor operation failed for " + player.getUniqueId(), failure);
+            player.sendMessage("程序操作未完成；请联系管理员检查日志。");
         }
         return true;
     }
@@ -90,7 +102,7 @@ public final class ProgramController implements Listener {
         sessions.disconnected(event.getPlayer().getUniqueId());
     }
 
-    private void create(Player player, String[] args) throws IOException {
+    private void create(EditorCommandAccess player, String[] args) throws IOException {
         requireLength(args, 2);
         UUID owner = player.getUniqueId();
         DesignId id = new DesignId(args[1]);
@@ -98,7 +110,7 @@ public final class ProgramController implements Listener {
         player.sendMessage("已创建并打开 " + id.value() + "，初始指令为 WAIT。");
     }
 
-    private void list(Player player, String[] args) throws IOException {
+    private void list(EditorCommandAccess player, String[] args) throws IOException {
         requireLength(args, 1);
         List<TypedProgramDocument> programs = store.list(player.getUniqueId());
         if (programs.isEmpty()) { player.sendMessage("没有已保存的个人程序。使用 /genesis program create <namespace:id>。"); return; }
@@ -107,14 +119,14 @@ public final class ProgramController implements Listener {
                 + program.program().instructions().size() + " 条指令 · " + program.hash().substring(0, 12)));
     }
 
-    private void open(Player player, String[] args) throws IOException {
+    private void open(EditorCommandAccess player, String[] args) throws IOException {
         requireLength(args, 2);
         UUID owner = player.getUniqueId();
         ProgramSession session = sessions.open(owner, new DesignId(args[1]));
         player.sendMessage("已打开 " + session.id.value() + "，使用 catalog 查看原语，show 查看指令。");
     }
 
-    private void close(Player player, String[] args) {
+    private void close(EditorCommandAccess player, String[] args) {
         if (args.length > 2 || args.length == 2 && !args[1].equalsIgnoreCase("discard"))
             throw new IllegalArgumentException("用法：/genesis program close [discard]");
         UUID owner = player.getUniqueId();
@@ -122,7 +134,7 @@ public final class ProgramController implements Listener {
         player.sendMessage(dirty ? "未保存的程序修改已丢弃。" : "已关闭程序工作区。");
     }
 
-    private void add(Player player, String[] args) {
+    private void add(EditorCommandAccess player, String[] args) {
         requireLength(args, 5);
         PrimitiveCatalog.Operation operation;
         try { operation = PrimitiveCatalog.Operation.valueOf(args[2].toUpperCase(Locale.ROOT)); }
@@ -132,14 +144,14 @@ public final class ProgramController implements Listener {
         player.sendMessage("已加入 " + args[1] + " · " + operation + "；执行仅读取虚拟上下文。");
     }
 
-    private void remove(Player player, String[] args) {
+    private void remove(EditorCommandAccess player, String[] args) {
         requireLength(args, 2);
         ProgramSession session = requireSession(player.getUniqueId());
         session.remove(args[1]);
         player.sendMessage("已移除指令 " + args[1] + "。");
     }
 
-    private void replace(Player player, String[] args) {
+    private void replace(EditorCommandAccess player, String[] args) {
         requireLength(args, 5);
         PrimitiveCatalog.Operation operation;
         try { operation = PrimitiveCatalog.Operation.valueOf(args[2].toUpperCase(Locale.ROOT)); }
@@ -149,21 +161,21 @@ public final class ProgramController implements Listener {
         player.sendMessage("指令 " + args[1] + " 已替换为 " + operation + "。");
     }
 
-    private void undo(Player player, String[] args) {
+    private void undo(EditorCommandAccess player, String[] args) {
         requireLength(args, 1);
         ProgramSession session = requireSession(player.getUniqueId());
         if (!session.undo()) throw new IllegalArgumentException("没有可撤销的修改");
         player.sendMessage("已撤销一步；剩余 " + session.workspace.undoDepth() + "/" + ProgramWorkspace.MAX_UNDO_STEPS + "。");
     }
 
-    private void save(Player player, String[] args) throws IOException {
+    private void save(EditorCommandAccess player, String[] args) throws IOException {
         requireLength(args, 1);
         UUID owner = player.getUniqueId();
         ProgramSession session = sessions.save(owner);
         player.sendMessage("程序已原子保存 · hash=" + session.baseHash.substring(0, 12));
     }
 
-    private void status(Player player, String[] args) {
+    private void status(EditorCommandAccess player, String[] args) {
         requireLength(args, 1);
         ProgramSession session = requireSession(player.getUniqueId());
         player.sendMessage("程序 " + session.id.value() + " · " + session.workspace.instructions().size()
@@ -177,7 +189,7 @@ public final class ProgramController implements Listener {
                     + " · trace=" + session.execution.trace().size());
     }
 
-    private void show(Player player, String[] args) {
+    private void show(EditorCommandAccess player, String[] args) {
         if (args.length < 1 || args.length > 2) throw new IllegalArgumentException("用法：/genesis program show [页码]");
         List<ProgramIR.Instruction> instructions = requireSession(player.getUniqueId()).workspace.instructions();
         int page = args.length == 2 ? integer(args[1]) : 1;
@@ -192,7 +204,7 @@ public final class ProgramController implements Listener {
         }
     }
 
-    private void catalog(Player player, String[] args) {
+    private void catalog(EditorCommandAccess player, String[] args) {
         if (args.length > 2) throw new IllegalArgumentException("用法：/genesis program catalog [页码]");
         int page = args.length == 2 ? integer(args[1]) : 1;
         List<PrimitiveCatalog.Descriptor> primitives = PrimitiveCatalog.all();
@@ -207,7 +219,7 @@ public final class ProgramController implements Listener {
         }
     }
 
-    private void setSensor(Player player, String[] args) {
+    private void setSensor(EditorCommandAccess player, String[] args) {
         requireLength(args, 4);
         ProgramSession session = requireSession(player.getUniqueId());
         ProgramValue value = switch (args[2].toLowerCase(Locale.ROOT)) {
@@ -221,7 +233,7 @@ public final class ProgramController implements Listener {
         player.sendMessage("虚拟传感器已设置：" + args[1] + "=" + value);
     }
 
-    private void setClockContext(Player player, String[] args) {
+    private void setClockContext(EditorCommandAccess player, String[] args) {
         requireLength(args, 3);
         long seed = Long.parseLong(args[1]);
         long tick = Long.parseLong(args[2]);
@@ -231,7 +243,7 @@ public final class ProgramController implements Listener {
         player.sendMessage("虚拟上下文已设置：seed=" + seed + " tick=" + tick);
     }
 
-    private void setResource(Player player, String[] args) {
+    private void setResource(EditorCommandAccess player, String[] args) {
         requireLength(args, 3);
         long amount = Long.parseLong(args[2]);
         if (amount < 0 || amount > 1_000_000) throw new IllegalArgumentException("资源量范围：0-1000000");
@@ -240,7 +252,7 @@ public final class ProgramController implements Listener {
         player.sendMessage("虚拟资源已设置：" + args[1] + "=" + amount);
     }
 
-    private void setSignal(Player player, String[] args) {
+    private void setSignal(EditorCommandAccess player, String[] args) {
         requireLength(args, 3);
         long value = Long.parseLong(args[2]);
         if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE)
@@ -250,7 +262,7 @@ public final class ProgramController implements Listener {
         player.sendMessage("虚拟信号已设置：" + args[1] + "=" + value);
     }
 
-    private void breakpoint(Player player, String[] args) {
+    private void breakpoint(EditorCommandAccess player, String[] args) {
         requireLength(args, 3);
         ProgramSession session = requireSession(player.getUniqueId());
         boolean enabled = switch (args[2].toLowerCase(Locale.ROOT)) {
@@ -262,13 +274,13 @@ public final class ProgramController implements Listener {
         player.sendMessage("断点 " + args[1] + " " + (enabled ? "已启用" : "已关闭"));
     }
 
-    private void run(Player player, String[] args, int quantum, boolean resume) {
+    private void run(EditorCommandAccess player, String[] args, int quantum, boolean resume) {
         requireLength(args, 1);
         ProgramSession session = requireSession(player.getUniqueId());
         reportExecution(player, session.execute(quantum, resume));
     }
 
-    private void simulate(Player player, String[] args) {
+    private void simulate(EditorCommandAccess player, String[] args) {
         if (args.length < 1 || args.length > 3)
             throw new IllegalArgumentException("用法：/genesis program simulate [seed] [1-20 ticks]");
         ProgramSession session = requireSession(player.getUniqueId());
@@ -290,7 +302,7 @@ public final class ProgramController implements Listener {
         reportExecutions(player, last.executions());
     }
 
-    private void reportExecutions(Player player, Map<AgentId, ProgramInterpreter.Execution> executions) {
+    private void reportExecutions(EditorCommandAccess player, Map<AgentId, ProgramInterpreter.Execution> executions) {
         executions.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             ProgramInterpreter.Execution execution = entry.getValue();
             player.sendMessage("agent=" + entry.getKey().value() + " · " + execution.status()
@@ -298,7 +310,7 @@ public final class ProgramController implements Listener {
         });
     }
 
-    private void reportExecution(Player player, ProgramInterpreter.Execution execution) {
+    private void reportExecution(EditorCommandAccess player, ProgramInterpreter.Execution execution) {
         player.sendMessage("调试器 " + execution.status() + " · 已执行=" + execution.executedInstructions()
                 + " · next=" + execution.nextInstructionId() + " · trace=" + execution.trace().size());
         if (!execution.message().isEmpty()) player.sendMessage("! " + execution.message());
@@ -315,7 +327,7 @@ public final class ProgramController implements Listener {
             player.sendMessage("其余模拟动作 " + (execution.actions().size() - actionCount) + " 项");
     }
 
-    private void help(Player player) {
+    private void help(EditorCommandAccess player) {
         player.sendMessage("/genesis program create <namespace:id> | list | open <id> | close [discard] | save");
         player.sendMessage("/genesis program add <id> <operation> <inputs|-> <key=value,...|-> | replace <id> <operation> <inputs|-> <参数> | remove <id> | undo");
         player.sendMessage("/genesis program catalog [页] | show [页] | status | context <seed> <tick> | breakpoint <id> <on|off>");

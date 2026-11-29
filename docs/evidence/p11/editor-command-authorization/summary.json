@@ -1,0 +1,38 @@
+{
+  "baseCommit": "d8bb0e7cd244ce3f28b027707eeae361323dcf4f",
+  "recordedAt": "2026-11-29T10:33:54.606310+00:00",
+  "newTests": 36,
+  "oldProductionFailures": 20,
+  "relatedTestsPerJdk": 547,
+  "relatedClassesPerJdk": 43,
+  "previousCasesPreserved": 511,
+  "sourceInputs": 414,
+  "originalReports": 88,
+  "changedSources": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/blueprint/BlueprintController.java": "480fd477528c16dc5d07e5cfd75d2fd1d0792544eb5dcd433253ec49cf47b309",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/program/ProgramController.java": "dde753b3b83bf1b4cade754eaf6f40e523a9c3708bd209201a95c38cbae17111",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/blueprint/BlueprintControllerTest.java": "83104324642e3512753014db3fb3fd2f4a45c3904d9bab06a90d08f6a1971b66",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/program/ProgramControllerTest.java": "69c5b25d280fb35c54448177c4d9b57bf7e190a9c3510e71b839e9815fcd48be",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/runtime/EditorCommandPlayer.java": "1e6d2b370a247e5bf36070e69272ee1e74eee5dd8b6e809d1956bc49508f3bac",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/runtime/EditorCommandAccess.java": "e4267420f27b2cde6a1a6d45ac8f25bb9f385777eb85da1138f4868130ea58ec"
+  },
+  "compiledFilesPerJdk": {
+    "21": 786,
+    "25": 786
+  },
+  "dependencyJarsPerJdk": {
+    "21": 68,
+    "25": 68
+  },
+  "limits": [
+    "Original handle and all subsequent command bodies are byte-equivalent during the negative run; only non-null Plugin field and constructor seams changed. Twenty new cases failed, ten per controller: disabled/offline/replaced contexts wrote, wrong-region permission access, permission lookup/unexpected writer/reply failures escaped, revocation did not stop replies, IO paths and unbounded text reached players.",
+    "EditorCommandAccess checks plugin/server/original Player/UUID/online/owning region and service-open state, then base permission. Every response repeats context and permission checks; any observed loss or delivery failure permanently stops this command response. A new command reauthorizes independently.",
+    "All blueprint/program private operation bodies are identical after replacing Player parameters with EditorCommandAccess. Interpreter, simulation, edit sessions, persistent authorization, quotas, locks, codecs, files and hashes are unchanged. No additional worker, scheduling or IO timeout.",
+    "Thirty-six new cases plus all30 existing direct-controller cases use strict entity-region Player/server/plugin proxies and real stores/interpreters/files. Existing flow cases retain identities and behavioral assertions; IO message expectations now use fixed text, and stopped controllers suppress responses.",
+    "Writer seams inject pre-write IOException or unexpected runtime failures. Player IO responses are fixed and details remain in logs; expected state/argument/security errors are sanitized to512 code points. Delivery failure cannot replay or roll back successful storage. Committed writes persist after permission loss or Player replacement.",
+    "JDK21/25 independently compile eight modules from414 identical inputs;547 cases/43classes pass on each,retaining511 prior cases.88 original XML reports include the20-failure negative run and both successful finals. No intermediate failing final run.",
+    "Authorization is an entry/reply snapshot,not an atomic permission/storage lease. Already entered or lock-waiting operations can finish after withdrawal,disconnect or close. Connection identity is the current server Player object; normal quit listener still clears unsaved sessions. No durable receipt; absent reply does not imply absent commit.",
+    "Serial Maven192MiB heap/128MiB metaspace/512KiB stack/2CPU. Three stable admission samples require1000MiB physical/commit,1024MiBdisk,zero otherJava. Guard polls0.25s at384MiBmemory/256MiBdisk/1200s and controls only its child tree. Monitoring is not resource reservation.",
+    "Code/targeted units only. Historical complete1568/134 at405inputs remains historical;current414inputs have not had a complete matrix refresh. No package/candidate/server/provider/human/formal-release acceptance,push,historical cleanup/compression or other process intervention."
+  ]
+}

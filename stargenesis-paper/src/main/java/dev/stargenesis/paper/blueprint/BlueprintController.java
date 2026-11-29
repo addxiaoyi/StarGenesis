@@ -9,8 +9,11 @@ import dev.stargenesis.paper.blueprint.BlueprintSessions.EditSession;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.entity.Player;
+import dev.stargenesis.paper.runtime.EditorCommandAccess;
+import java.util.logging.Level;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.Plugin;
 
 import java.io.IOException;
 import java.util.Comparator;
@@ -20,26 +23,29 @@ import java.util.UUID;
 
 /** In-game command workflow for creating, editing, previewing and saving a private blueprint. */
 public final class BlueprintController implements Listener {
+    private final Plugin plugin;
     private final BlueprintStore store;
     private final BlueprintEvaluator evaluator = BlueprintEvaluator.standard();
     private final BlueprintSessions sessions;
 
     public BlueprintController(JavaPlugin plugin, BlueprintStore store) {
-        this(store);
+        this((Plugin) plugin, store);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    BlueprintController(BlueprintStore store) {
+    BlueprintController(Plugin plugin, BlueprintStore store) {
+        this.plugin = java.util.Objects.requireNonNull(plugin);
         this.store = store;
         sessions = new BlueprintSessions(store);
     }
 
     public boolean handle(Player player, String[] args) {
-        if (!player.hasPermission("stargenesis.blueprint")) {
-            player.sendMessage("StarGenesis: permission denied (stargenesis.blueprint)");
-            return true;
-        }
-        if (sessions.isClosed()) { player.sendMessage("蓝图工作区服务已停止。"); return true; }
+        var access = EditorCommandAccess.begin(plugin, player, "stargenesis.blueprint", () -> !sessions.isClosed());
+        if (access == null) return true;
+        return edit(access, args);
+    }
+
+    private boolean edit(EditorCommandAccess player, String[] args) {
         if (args.length == 0) { help(player); return true; }
         try {
             switch (args[0].toLowerCase(Locale.ROOT)) {
@@ -61,8 +67,14 @@ public final class BlueprintController implements Listener {
                 case "version" -> version(player, args);
                 default -> help(player);
             }
-        } catch (IllegalArgumentException | IOException | SecurityException failure) {
+        } catch (IOException failure) {
+            plugin.getLogger().log(Level.SEVERE, "Blueprint editor persistence failed for " + player.getUniqueId(), failure);
+            player.sendMessage("蓝图操作未完成，存档未能读写；请稍后重试。");
+        } catch (IllegalArgumentException | SecurityException | IllegalStateException failure) {
             player.sendMessage("蓝图操作未完成：" + failure.getMessage());
+        } catch (RuntimeException failure) {
+            plugin.getLogger().log(Level.WARNING, "Blueprint editor operation failed for " + player.getUniqueId(), failure);
+            player.sendMessage("蓝图操作未完成；请联系管理员检查日志。");
         }
         return true;
     }
@@ -73,7 +85,7 @@ public final class BlueprintController implements Listener {
         sessions.disconnected(event.getPlayer().getUniqueId());
     }
 
-    private void create(Player player, String[] args) throws IOException {
+    private void create(EditorCommandAccess player, String[] args) throws IOException {
         requireLength(args, 2);
         UUID owner = player.getUniqueId();
         DesignId id = new DesignId(args[1]);
@@ -81,7 +93,7 @@ public final class BlueprintController implements Listener {
         player.sendMessage("已创建并打开 " + id.value() + "，初始造物核已保存。");
     }
 
-    private void list(Player player, String[] args) throws IOException {
+    private void list(EditorCommandAccess player, String[] args) throws IOException {
         if (args.length > 2) throw new IllegalArgumentException("用法：/genesis blueprint list [author UUID]");
         UUID author = args.length == 2 ? UUID.fromString(args[1]) : player.getUniqueId();
         var designs = store.listFor(player.getUniqueId(), author);
@@ -91,7 +103,7 @@ public final class BlueprintController implements Listener {
                 + " v" + blueprint.metadata().version() + " · " + blueprint.components().size() + " 个组件"));
     }
 
-    private void open(Player player, String[] args) throws IOException {
+    private void open(EditorCommandAccess player, String[] args) throws IOException {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException("用法：/genesis blueprint open <id> [author UUID]");
         DesignId id = new DesignId(args[1]);
@@ -102,7 +114,7 @@ public final class BlueprintController implements Listener {
                 + "。使用 /genesis blueprint preview 查看结构评估。");
     }
 
-    private void cloneBlueprint(Player player, String[] args) throws IOException {
+    private void cloneBlueprint(EditorCommandAccess player, String[] args) throws IOException {
         if (args.length != 4)
             throw new IllegalArgumentException("用法：/genesis blueprint clone <author UUID> <sourceId> <newId>");
         UUID actor = player.getUniqueId();
@@ -113,7 +125,7 @@ public final class BlueprintController implements Listener {
         player.sendMessage("已克隆并打开 " + target.value() + "；副本默认私有并记录原作者、版本与哈希。");
     }
 
-    private void access(Player player, String[] args) {
+    private void access(EditorCommandAccess player, String[] args) {
         requireLength(args, 3);
         EditSession session = requireEditableSession(player);
         if (!player.getUniqueId().equals(session.workspace.current().metadata().author()))
@@ -138,7 +150,7 @@ public final class BlueprintController implements Listener {
         player.sendMessage("蓝图许可已修改；使用 save 后生效，undo 可撤销。");
     }
 
-    private void version(Player player, String[] args) {
+    private void version(EditorCommandAccess player, String[] args) {
         requireLength(args, 2);
         EditSession session = requireEditableSession(player);
         if (!player.getUniqueId().equals(session.workspace.current().metadata().author()))
@@ -155,14 +167,14 @@ public final class BlueprintController implements Listener {
         throw new IllegalArgumentException("许可开关须为 on 或 off");
     }
 
-    private void close(Player player, String[] args) {
+    private void close(EditorCommandAccess player, String[] args) {
         if (args.length > 2 || args.length == 2 && !args[1].equalsIgnoreCase("discard"))
             throw new IllegalArgumentException("用法：/genesis blueprint close [discard]");
         boolean dirty = sessions.closeSession(player.getUniqueId(), args.length == 2);
         player.sendMessage(dirty ? "未保存的蓝图修改已丢弃。" : "已关闭蓝图工作区。");
     }
 
-    private void add(Player player, String[] args) {
+    private void add(EditorCommandAccess player, String[] args) {
         requireLength(args, 7);
         if (!evaluator.hasModule(args[2])) throw new IllegalArgumentException("未知模块；可用模块：" + moduleIds());
         EditSession session = requireEditableSession(player);
@@ -173,7 +185,7 @@ public final class BlueprintController implements Listener {
         player.sendMessage("已加入 " + args[1] + "，连接至 " + args[6] + "。使用 preview 查看代价。");
     }
 
-    private void move(Player player, String[] args) {
+    private void move(EditorCommandAccess player, String[] args) {
         requireLength(args, 5);
         EditSession session = requireEditableSession(player);
         Blueprint before = session.workspace.current();
@@ -182,7 +194,7 @@ public final class BlueprintController implements Listener {
         player.sendMessage("组件位置已更新。");
     }
 
-    private void rotate(Player player, String[] args) {
+    private void rotate(EditorCommandAccess player, String[] args) {
         requireLength(args, 3);
         EditSession session = requireEditableSession(player);
         Blueprint before = session.workspace.current();
@@ -191,7 +203,7 @@ public final class BlueprintController implements Listener {
         player.sendMessage("组件朝向已更新。");
     }
 
-    private void connect(Player player, String[] args, boolean connect) {
+    private void connect(EditorCommandAccess player, String[] args, boolean connect) {
         requireLength(args, 3);
         EditSession session = requireEditableSession(player);
         Blueprint before = session.workspace.current();
@@ -201,7 +213,7 @@ public final class BlueprintController implements Listener {
         player.sendMessage(connect ? "组件连接已更新。" : "组件连接已移除。");
     }
 
-    private void remove(Player player, String[] args) {
+    private void remove(EditorCommandAccess player, String[] args) {
         requireLength(args, 2);
         EditSession session = requireEditableSession(player);
         Blueprint before = session.workspace.current();
@@ -210,7 +222,7 @@ public final class BlueprintController implements Listener {
         player.sendMessage("组件及其连接已移除。");
     }
 
-    private void undo(Player player, String[] args) {
+    private void undo(EditorCommandAccess player, String[] args) {
         requireLength(args, 1);
         EditSession session = requireEditableSession(player);
         if (!session.workspace.undo()) throw new IllegalArgumentException("没有可撤销的修改");
@@ -218,7 +230,7 @@ public final class BlueprintController implements Listener {
         player.sendMessage("已撤销一步；剩余撤销步数 " + session.workspace.undoDepth() + "/" + BlueprintWorkspace.MAX_UNDO_STEPS + "。");
     }
 
-    private void preview(Player player, String[] args) {
+    private void preview(EditorCommandAccess player, String[] args) {
         if (args.length < 1 || args.length > 2) throw new IllegalArgumentException("用法：/genesis blueprint preview [页码]");
         Blueprint blueprint = requireSession(player).workspace.current();
         BlueprintEvaluator.Evaluation result = evaluator.evaluate(blueprint);
@@ -243,13 +255,13 @@ public final class BlueprintController implements Listener {
         if (result.issues().isEmpty()) player.sendMessage("未发现已实现的结构/供能问题。能力仅用于预览，不会生成实体或物品。");
     }
 
-    private void save(Player player, String[] args) throws IOException {
+    private void save(EditorCommandAccess player, String[] args) throws IOException {
         requireLength(args, 1);
         Blueprint saved = sessions.save(player.getUniqueId());
         player.sendMessage("蓝图已原子保存 · hash=" + saved.metadata().hash().substring(0, 12));
     }
 
-    private void help(Player player) {
+    private void help(EditorCommandAccess player) {
         player.sendMessage("/genesis blueprint create <namespace:id> | list [author UUID] | open <id> [author UUID] | close [discard]");
         player.sendMessage("/genesis blueprint clone <author UUID> <sourceId> <newId> | access public|clone on|off | access editor|revoke <UUID> | version <x.y.z>");
         player.sendMessage("/genesis blueprint add <componentId> <module> <x> <y> <z> <anchorId> | move <componentId> <x> <y> <z> | rotate <componentId> <0-3>");
@@ -261,11 +273,11 @@ public final class BlueprintController implements Listener {
         return String.join(", ", evaluator.availableModules().stream().map(BlueprintEvaluator.ComponentModule::id).toList());
     }
 
-    private EditSession requireSession(Player player) {
+    private EditSession requireSession(EditorCommandAccess player) {
         return sessions.require(player.getUniqueId());
     }
 
-    private EditSession requireEditableSession(Player player) {
+    private EditSession requireEditableSession(EditorCommandAccess player) {
         return sessions.requireEditable(player.getUniqueId());
     }
 
