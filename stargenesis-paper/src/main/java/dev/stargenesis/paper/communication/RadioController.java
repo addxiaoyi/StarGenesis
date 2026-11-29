@@ -154,6 +154,10 @@ public final class RadioController implements Listener, AutoCloseable {
     }
     public boolean isStopped() { return runtime.isStopped(); }
 
+    public List<String> protocolIds() {
+        return List.of(definitions.radio().metadata().id().value(), definitions.service().metadata().id().value());
+    }
+
     public List<String> description() {
         return List.of("Virtual radio profile | " + runtime.profile().name(),
                 "Virtual radio protocol pinned | " + definitions.radio().metadata().id().value() + " | hash=" + definitions.radio().metadata().hash(),

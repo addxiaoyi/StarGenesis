@@ -33,6 +33,23 @@ class RadioCommandAuthorizationTest {
     private static final UUID ALICE = new UUID(0, 9001), BOB = new UUID(0, 9002);
     private static final Duration WAIT = Duration.ofSeconds(3);
 
+    @Test void completionProtocolIdsComeFromTheVerifiedCustomProfile() throws Exception {
+        var signed = new SignedRadioFixture(directory);
+        try (var f = new Fixture(signed.open("completion"))) {
+            var ids = f.controller.protocolIds();
+            assertEquals(List.of(signed.radio.metadata().id().value(), signed.service.metadata().id().value()), ids);
+            assertThrows(UnsupportedOperationException.class, () -> ids.add("genesis:radio"));
+            assertFalse(Files.exists(f.stateFile()));
+        }
+    }
+
+    @Test void completionProtocolIdsStillSupportTheBuiltinProfile() throws Exception {
+        try (var f = new Fixture(directory)) {
+            assertEquals(List.of("genesis:radio", "genesis:service"), f.controller.protocolIds());
+            assertFalse(Files.exists(f.stateFile()));
+        }
+    }
+
     @Test void customFieldsCommandRechecksPermissionAndUsesSelectedProtocolOnRetry() throws Exception {
         var signed = new SignedRadioFixture(directory); var profile = signed.open("custom_commands");
         try (var f = new Fixture(profile)) {
