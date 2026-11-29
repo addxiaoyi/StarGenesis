@@ -1,0 +1,446 @@
+{
+  "date": "2026-11-29",
+  "phase": "P3 program graph validation",
+  "baseline": {
+    "commit": "153e5ac600866612838c85a5478b73136b12e0f7",
+    "plugin_sha256": "da9caecf44e5980d553fc181643579c496aaff0efbd5318b0d7aaf23fe2a9270"
+  },
+  "work_directory": ".work/program-graph-20261129",
+  "implementation": {
+    "change": "Build one presized node ID-to-index map; validate edges into bounded integer adjacency and indegree arrays. Reuse indegree for arity checks. An immutable Edge set replaces temporary concatenated endpoint strings.",
+    "complexity": "O(V + E) validation with bounded temporary arrays; no persistent graph cache.",
+    "preserved": [
+      "public API and immutable ordered node/edge lists",
+      "endpoint, duplicate, type, cycle and arity failure priority and messages",
+      "256-node/512-edge/instruction limits",
+      "canonical bytes, hashes, signing, ordered operands and compiler execution order",
+      "permissions, preview, history, saved state and rejected-edit atomicity"
+    ],
+    "classification": "Redundant-work and allocation optimization; no previously demonstrated graph correctness defect claimed."
+  },
+  "validation": {
+    "baseline_and_current_targeted_tests": 34,
+    "new_contract_tests": 6,
+    "small_directed_graphs_without_self_edges": 4165,
+    "node_edge_order_variants": 4,
+    "oracle": "Independent depth-first cycle detection, plus input-count and ordering assertions.",
+    "boundaries": "256 nodes, 508 valid edges, 512-edge cyclic graph, 513 edges, 257 nodes, self-loop, late unknown/duplicate endpoint, mixed failure ordering, equal distinct edges, colliding IDs and maximum-size rejected cyclic edit.",
+    "builds": {
+      "java21": {
+        "command": [
+          "sh",
+          "mvnw",
+          "-o",
+          "-B",
+          "-ntp",
+          "clean",
+          "verify"
+        ],
+        "started_epoch": 1795959544.3311343,
+        "pid": 3132729,
+        "exit_code": 0,
+        "ended_epoch": 1795959683.1706312,
+        "log_sha256": "1ff8c21061bda2bedf49c48286a22254671a673285b9207ab7b12af2e01a29e2",
+        "java_home": "/usr/lib/jvm/java-21-openjdk-amd64",
+        "jar_sha256": "7ab50a6e50411a91cabd6b2dfe49678c6bd091df2d8d7ed50d0bc49736fefacb",
+        "tests": 1621,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 157
+      },
+      "java25": {
+        "command": [
+          "sh",
+          "mvnw",
+          "-o",
+          "-B",
+          "-ntp",
+          "clean",
+          "verify"
+        ],
+        "started_epoch": 1795959379.4293716,
+        "pid": 3117620,
+        "exit_code": 0,
+        "ended_epoch": 1795959537.9981482,
+        "log_sha256": "cc7d32cea1b772927e873ed8cd4b154e36ec4cbd1a744245b78878a4697c5d2f",
+        "java_home": "/opt/java/zulu25",
+        "jar_sha256": "7b7661c083266dccfc363c288070174faa5fddb67e4d2c43acc267456b4cb161",
+        "tests": 1621,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 157
+      }
+    },
+    "design_exchange_interop_per_jdk": 10,
+    "organization_signing_tests_rerun": false,
+    "module_boundaries_passed": true,
+    "compatibility": {
+      "compatibility": {
+        "codec_cases_per_artifact": 142,
+        "canonical_codec_documents": 135,
+        "graph_lifecycles_per_artifact": 16,
+        "graph_outputs_per_artifact": 81,
+        "independent_compiled_and_execution_pairs": 96,
+        "documents": 720,
+        "editors": 144,
+        "envelopes": 0,
+        "shape_hashes": 0
+      },
+      "execution": {
+        "cases_per_artifact": 12,
+        "artifacts": 3,
+        "operations": 25,
+        "modes": 3,
+        "intermediate_views_per_artifact": 1416
+      }
+    },
+    "compatibility_method": "Same probes compiled once against baseline shaded JAR; run on baseline Java21/current Java21/current Java25. Exact bytes and errors compared, independently recomputed graph order and arithmetic, checked canonical hashes and checkpoint history.",
+    "runtime": {
+      "paper": {
+        "checks": 20,
+        "checkpoints": 13,
+        "final_envelopes": 5,
+        "rejected_writes": 5,
+        "nonwriting_views": 43,
+        "passed": true,
+        "lifecycles": [
+          {
+            "pid": 3173276,
+            "ready": true,
+            "exit_code": null,
+            "signal": "SIGKILL"
+          },
+          {
+            "pid": 3175360,
+            "ready": true,
+            "exit_code": 0,
+            "signal": null
+          }
+        ],
+        "started_at": "2026-11-29T13:47:41.807Z",
+        "completed_at": "2026-11-29T13:48:21.634Z",
+        "script_sha256": "722aec2d0f52512bf1f9949b04035d41f685e2a55b7c03843fbec06e31b7ff7f",
+        "plugin_sha256": "7ab50a6e50411a91cabd6b2dfe49678c6bd091df2d8d7ed50d0bc49736fefacb",
+        "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba"
+      },
+      "folia": {
+        "checks": 20,
+        "checkpoints": 13,
+        "final_envelopes": 5,
+        "rejected_writes": 5,
+        "nonwriting_views": 43,
+        "passed": true,
+        "lifecycles": [
+          {
+            "pid": 3203776,
+            "ready": true,
+            "exit_code": null,
+            "signal": "SIGKILL"
+          },
+          {
+            "pid": 3206547,
+            "ready": true,
+            "exit_code": 0,
+            "signal": null
+          }
+        ],
+        "started_at": "2026-11-29T13:53:58.901Z",
+        "completed_at": "2026-11-29T13:54:40.795Z",
+        "script_sha256": "5f04028075b3af0efc0b776978b56822cba1dc369e88305368a65763aadc21be",
+        "plugin_sha256": "7ab50a6e50411a91cabd6b2dfe49678c6bd091df2d8d7ed50d0bc49736fefacb",
+        "server_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39"
+      }
+    },
+    "runtime_independent_audit": {
+      "servers": {
+        "paper": {
+          "checks": 20,
+          "checkpoints": 13,
+          "final_envelopes": 5,
+          "rejected_writes": 5,
+          "nonwriting_views": 43
+        },
+        "folia": {
+          "checks": 20,
+          "checkpoints": 13,
+          "final_envelopes": 5,
+          "rejected_writes": 5,
+          "nonwriting_views": 43
+        }
+      },
+      "corresponding_snapshots_equal": true,
+      "initial_folia_failure_preserved": true,
+      "initial_folia_added_constants": 1,
+      "documents": 108,
+      "editors": 27,
+      "envelopes": 0,
+      "shape_hashes": 0
+    }
+  },
+  "performance": {
+    "method": "Three alternating paired rounds (baseline/current, current/baseline, baseline/current), 4 cases, 24 independent Java21 JVMs, 360 samples. G1, Xms=Xmx=256MiB, 2 active CPUs. Per operation 1000ms and at least 128 warmup iterations; five 500ms samples with at least 64 iterations each. ThreadMXBean current-thread allocation; volatile result. Median of five samples per JVM, then median across three JVMs.",
+    "scope": "Program constructor, fresh DesignCodec load, complete restore/change/preview/checkpoint lifecycle. Full builds and compatibility checks finished before measurement; servers started after measurement.",
+    "results": {
+      "constant-1/construct": {
+        "bytes_per_op": {
+          "baseline_median": 1232.0,
+          "current_median": 160.0,
+          "reduction_percent": 87.01298701298701
+        },
+        "ns_per_op": {
+          "baseline_median": 120.1074771933963,
+          "current_median": 37.435313024679225,
+          "reduction_percent": 68.83182138244305
+        }
+      },
+      "constant-1/freshLoad": {
+        "bytes_per_op": {
+          "baseline_median": 16456.0,
+          "current_median": 15432.0,
+          "reduction_percent": 6.222654350996592
+        },
+        "ns_per_op": {
+          "baseline_median": 4921.602004055358,
+          "current_median": 4985.761083301757,
+          "reduction_percent": -1.303621853078174
+        }
+      },
+      "constant-1/restoreChangePreviewCheckpoint": {
+        "bytes_per_op": {
+          "baseline_median": 370184.0,
+          "current_median": 356061.8836565097,
+          "reduction_percent": 3.814891065926762
+        },
+        "ns_per_op": {
+          "baseline_median": 106362.78749202298,
+          "current_median": 107982.48693586698,
+          "reduction_percent": -1.5228065021946513
+        }
+      },
+      "fanin-64/construct": {
+        "bytes_per_op": {
+          "baseline_median": 37232.0,
+          "current_median": 9824.0,
+          "reduction_percent": 73.6140954018049
+        },
+        "ns_per_op": {
+          "baseline_median": 12710.77321605613,
+          "current_median": 3015.7251836572214,
+          "reduction_percent": 76.27425859626081
+        }
+      },
+      "fanin-64/freshLoad": {
+        "bytes_per_op": {
+          "baseline_median": 378688.565738671,
+          "current_median": 351352.0,
+          "reduction_percent": 7.218746012398924
+        },
+        "ns_per_op": {
+          "baseline_median": 101398.37793998378,
+          "current_median": 93906.93352112676,
+          "reduction_percent": 7.388130432708795
+        }
+      },
+      "fanin-64/restoreChangePreviewCheckpoint": {
+        "bytes_per_op": {
+          "baseline_median": 8674448.0,
+          "current_median": 8292912.0,
+          "reduction_percent": 4.39838938454643
+        },
+        "ns_per_op": {
+          "baseline_median": 2205612.9295154186,
+          "current_median": 2246617.278026906,
+          "reduction_percent": -1.8590908659796401
+        }
+      },
+      "fanin-256/construct": {
+        "bytes_per_op": {
+          "baseline_median": 149808.0,
+          "current_median": 48256.0,
+          "reduction_percent": 67.78810210402648
+        },
+        "ns_per_op": {
+          "baseline_median": 50504.5248964751,
+          "current_median": 14856.188489764389,
+          "reduction_percent": 70.58444066107579
+        }
+      },
+      "fanin-256/freshLoad": {
+        "bytes_per_op": {
+          "baseline_median": 1504451.5018587362,
+          "current_median": 1402901.1011764705,
+          "reduction_percent": 6.7499949687179095
+        },
+        "ns_per_op": {
+          "baseline_median": 469645.4882629108,
+          "current_median": 414335.39602319803,
+          "reduction_percent": 11.776987881708301
+        }
+      },
+      "fanin-256/restoreChangePreviewCheckpoint": {
+        "bytes_per_op": {
+          "baseline_median": 34761064.0,
+          "current_median": 33341144.0,
+          "reduction_percent": 4.084800166070868
+        },
+        "ns_per_op": {
+          "baseline_median": 10181618.5,
+          "current_median": 9627786.3125,
+          "reduction_percent": 5.439529948013666
+        }
+      },
+      "chain-256/construct": {
+        "bytes_per_op": {
+          "baseline_median": 119000.0,
+          "current_median": 34464.0,
+          "reduction_percent": 71.03865546218488
+        },
+        "ns_per_op": {
+          "baseline_median": 33219.48285942068,
+          "current_median": 9665.854511009298,
+          "reduction_percent": 70.9030554391422
+        }
+      },
+      "chain-256/freshLoad": {
+        "bytes_per_op": {
+          "baseline_median": 1234152.0,
+          "current_median": 1149392.2935323382,
+          "reduction_percent": 6.867849865143172
+        },
+        "ns_per_op": {
+          "baseline_median": 318160.14885496185,
+          "current_median": 291397.22144522145,
+          "reduction_percent": 8.411778629743061
+        }
+      },
+      "chain-256/restoreChangePreviewCheckpoint": {
+        "bytes_per_op": {
+          "baseline_median": 28674520.0,
+          "current_median": 27491752.0,
+          "reduction_percent": 4.12480487903546
+        },
+        "ns_per_op": {
+          "baseline_median": 7339886.072463769,
+          "current_median": 6995949.708333333,
+          "reduction_percent": 4.68585425897472
+        }
+      }
+    },
+    "all_negative_paired_results": [
+      {
+        "case": "constant-1/freshLoad",
+        "pair": 2,
+        "metric": "ns_per_op",
+        "baseline": 4786.686387700202,
+        "java21": 4985.761083301757,
+        "reduction_percent": -4.158924973925471
+      },
+      {
+        "case": "constant-1/restoreChangePreviewCheckpoint",
+        "pair": 1,
+        "metric": "ns_per_op",
+        "baseline": 106362.78749202298,
+        "java21": 120739.70014485756,
+        "reduction_percent": -13.516863361551913
+      },
+      {
+        "case": "constant-1/restoreChangePreviewCheckpoint",
+        "pair": 3,
+        "metric": "ns_per_op",
+        "baseline": 95277.35461128049,
+        "java21": 107982.48693586698,
+        "reduction_percent": -13.334891986056729
+      },
+      {
+        "case": "fanin-64/restoreChangePreviewCheckpoint",
+        "pair": 2,
+        "metric": "ns_per_op",
+        "baseline": 2143110.235042735,
+        "java21": 2280310.327272727,
+        "reduction_percent": -6.4019148425772165
+      },
+      {
+        "case": "fanin-64/restoreChangePreviewCheckpoint",
+        "pair": 3,
+        "metric": "ns_per_op",
+        "baseline": 2205612.9295154186,
+        "java21": 2246617.278026906,
+        "reduction_percent": -1.8590908659796401
+      },
+      {
+        "case": "fanin-256/restoreChangePreviewCheckpoint",
+        "pair": 1,
+        "metric": "ns_per_op",
+        "baseline": 9806104.75,
+        "java21": 10097865.890625,
+        "reduction_percent": -2.9753010809414393
+      },
+      {
+        "case": "chain-256/restoreChangePreviewCheckpoint",
+        "pair": 2,
+        "metric": "ns_per_op",
+        "baseline": 6992757.027777778,
+        "java21": 6995949.708333333,
+        "reduction_percent": -0.04565696395388841
+      }
+    ],
+    "limitations": [
+      "Shared host; no whole-server speed, retained memory or peak-heap conclusion.",
+      "Single-node load and lifecycle time medians increased 1.30% and 1.52%; 64-node fanin lifecycle increased 1.86%. Some individual timing pairs regressed up to 13.52%. All samples retained.",
+      "Default 512MiB heap / 480MiB gate not rerun in this batch; prior failures remain open."
+    ]
+  },
+  "artifact_changes": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      "dev/stargenesis/design/Program$Edge.class",
+      "dev/stargenesis/design/Program$Node.class",
+      "dev/stargenesis/design/Program$Operation.class",
+      "dev/stargenesis/design/Program$ValueType.class",
+      "dev/stargenesis/design/Program.class"
+    ],
+    "nested_class_instructions_descriptors_constants_identical": true,
+    "all_other_java21_jar_entries_identical": true
+  },
+  "preserved_initial_failures": [
+    {
+      "path": "baseline-initial",
+      "failure": "New test initially referred to nonexistent updateInputs. Corrected to replaceInputs before baseline/current targeted and full verification. Original source and compiler output retained."
+    },
+    {
+      "path": "folia-initial",
+      "failure": "Script advanced on any inventory packet, then second constant click was missing when its parameter command ran. Independent raw-state review found exactly one added constant and retained node_1=19. Run failed and server exited normally.",
+      "fix": "Program mutations now await a changed state file and matching rendered nodes, parameter index and undo status. Operation switching awaits its displayed operation change. No automatic click replay. Only failed Folia rerun, same plugin JAR; passing Paper retained original script."
+    }
+  ],
+  "evidence": {
+    "directory": "docs/evidence/p3/program-graph-20261129",
+    "raw_archive_sha256": "f16d55d7b1f102c4e6f1877d3c383b41a684c0553cbada4df0c5a3277ff49f83",
+    "raw_archived_files": 1415,
+    "compressed_bytes": 2959950,
+    "recorded_processes_exited": 20,
+    "portable_audit_cwd": "/",
+    "portable_audit_command": "python3 -B docs/evidence/p3/program-graph-20261129/audit_evidence.py docs/evidence/p3/program-graph-20261129",
+    "audit_report": "docs/evidence/p3/program-graph-20261129-audit.json",
+    "includes": [
+      "431 frozen source/resource/POM files and original Program implementation",
+      "original failed fixture and baseline/current targeted reports",
+      "both full JDK build reports and interop logs",
+      "all codec, graph/editor and execution probe outputs",
+      "24 JVM launch records and 360 measurement samples",
+      "original/updated runtime scripts, failed Folia logs/state, successful logs/checkpoints/final records",
+      "independent parsers, changed class bytes, javap comparisons and checksums"
+    ]
+  },
+  "remaining": {
+    "all_phases_complete": false,
+    "real_settlement_enabled": false,
+    "default_heap_gate": "Open. Original 512MiB configuration and 480MiB limit retained; prior 485/483MiB short-run GC peaks failed.",
+    "external_acceptance": "User confirmed no dedicated environment, four real players or organization signer. Human, organization, target hardware, long-run and physical power-loss acceptance remain open.",
+    "production_integration": "P9 released StarCore atomic-transfer API, production adapter, provider fault acceptance and business authorization remain open.",
+    "release": "No deployment, push or stable release in this batch."
+  }
+}

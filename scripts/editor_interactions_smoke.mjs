@@ -173,10 +173,24 @@ async function deniedClick(bot, domain, slot, label, forbiddenSuccess) {
 }
 async function operation(bot, name, record = false) {
   for (let i = 0; i < 26 && !textAt(bot, 45).startsWith(`操作 ${name}\n`); i++) {
+    const before = textAt(bot, 45)
     if (record) await viewAction(bot, 'program', `operation-to-${name}-${i}`, 45)
     else await click(bot, 45)
+    await until(() => textAt(bot, 45) !== before, 'program operation render')
   }
   assert.ok(textAt(bot, 45).startsWith(`操作 ${name}\n`))
+}
+async function committedProgramClick(bot, slot) {
+  const before = recordHash('program'), window = bot.currentWindow
+  await click(bot, slot)
+  await until(() => recordHash('program') !== before, `committed program slot ${slot}`)
+  const state = info('program')
+  // A cancelled click also sends inventory packets. Wait for the persisted edit's entity render.
+  await until(() => bot.currentWindow === window
+    && textAt(bot, 43).includes(`当前节点 ${state.draft.nodes.length}/256`)
+    && state.draft.nodes.every((node, index) => textAt(bot, index).startsWith(`${node.id} · ${node.operation}\n`))
+    && textAt(bot, 48).includes(`当前模板索引 ${state.parameter}`)
+    && textAt(bot, 50).includes(state.history.length ? '撤销最近编辑' : '没有可撤销编辑'), `rendered program slot ${slot}`)
 }
 async function committedClick(bot, domain, slot) {
   const before = recordHash(domain)
@@ -241,16 +255,16 @@ async function programScenario(owner) {
   await operation(owner, 'SUBTRACT', true)
   await viewAction(owner, 'program', 'select-first', 2); await viewAction(owner, 'program', 'select-second', 3)
   await deniedClick(owner, 'program', 47, 'program_failed_append_keeps_ordered_inputs')
-  await click(owner, 47); capture('program-appended', 'program')
+  await committedProgramClick(owner, 47); capture('program-appended', 'program')
   check('program_append_retry_uses_both_inputs_once', info('program').draft.nodes.length === 5 && JSON.stringify(info('program').draft.edges.filter(e => e.to === 'node_3').map(e => e.from)) === JSON.stringify(['node_1', 'node_2']))
   await viewAction(owner, 'program', 'enable-removal', 49)
   await deniedClick(owner, 'program', 4, 'program_failed_delete_keeps_removal_mode')
-  await click(owner, 4); capture('program-deleted', 'program')
+  await committedProgramClick(owner, 4); capture('program-deleted', 'program')
   check('program_delete_retry_removes_only_target', info('program').draft.nodes.length === 4)
-  await click(owner, 50); capture('program-undone', 'program')
+  await committedProgramClick(owner, 50); capture('program-undone', 'program')
   check('program_undo_restores_ordered_graph', info('program').draft.nodes.length === 5)
   await deniedClick(owner, 'program', 48, 'program_failed_template_keeps_selection_and_preview')
-  await click(owner, 48); capture('program-template', 'program')
+  await committedProgramClick(owner, 48); capture('program-template', 'program')
   check('parameter_template_remains_a_persistent_edit', info('program').parameter === 1)
   denyWrites()
   try {
@@ -262,12 +276,12 @@ async function programScenario(owner) {
     await operation(owner, 'NEGATE', true)
   } finally { restoreWrites() }
   check('program_view_controls_work_without_storage_writes', result.view_actions.filter(a => a.domain === 'program').every(a => JSON.stringify(a.before) === JSON.stringify(a.after) && !a.messages.some(m => m.includes('操作未应用'))))
-  await click(owner, 2); capture('program-unary', 'program')
+  await committedProgramClick(owner, 2); capture('program-unary', 'program')
   check('one_input_selection_still_appends_a_node', info('program').draft.nodes.length === 6)
-  await click(owner, 50)
-  await operation(owner, 'SENSE', true); await click(owner, 0); capture('program-zero-input', 'program')
+  await committedProgramClick(owner, 50)
+  await operation(owner, 'SENSE', true); await committedProgramClick(owner, 0); capture('program-zero-input', 'program')
   check('zero_input_node_click_still_appends_a_node', info('program').draft.nodes.length === 6)
-  await click(owner, 50)
+  await committedProgramClick(owner, 50)
   await deniedClick(owner, 'program', 51, 'program_failed_preview_has_no_success_message', '编译成功')
   await click(owner, 51, '编译成功'); capture('program-preview', 'program')
   await deniedClick(owner, 'program', 52, 'program_failed_save_keeps_current_preview', '行为图已编译验证并保存')
@@ -298,7 +312,7 @@ try {
     if (domains.includes('program')) {
       await open(bots[i], 'program', '有限行为图编辑器')
       if (i === 0) {
-        await operation(bots[i], 'CONSTANT'); await click(bots[i], 46); await click(bots[i], 46)
+        await operation(bots[i], 'CONSTANT'); await committedProgramClick(bots[i], 46); await committedProgramClick(bots[i], 46)
         await command(bots[i], 'program params node_1 value=19', '行为图草稿已更新')
         await command(bots[i], 'program params node_2 value=6', '行为图草稿已更新')
       }
