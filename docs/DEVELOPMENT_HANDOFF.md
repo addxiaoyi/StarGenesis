@@ -2,7 +2,25 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的模型校验分配批次
+## 当前已完成的个人存档分配批次
+
+工作目录 `.work/player-state-allocation-20261129`，基线 `70a62cb`。生产仅改 `PlayerStateFileStore`：按现有有限预算预留缓冲，直接对载荷hash，解码保留payload边界、字段数组只分配一次，名称Pattern固定复用。文件v1、原大小限制、异常、刷盘顺序、原子提交及不确定提交暂停均不变。JAR新增私有 `RecordBuffer`，主类改变；嵌套异常类仅行号变化，反汇编指令/常量一致。
+
+新增3项回归、定向17。双JDK clean verify各 **1,483 / 142套**；旧/新21/新25各728合同场景（142接受/586拒绝），字节/字段及异常类型/消息一致。独立Python oracle不用正则验证字符、大小和wire格式；两个JDK各8个syscall、10互操作；Node125、Python32和边界通过。399份模块源码/资源/POM构建前冻结，之后未改。
+
+18个新Java21 JVM，字段256/16384/1048576字节，各含draft+saved；三轮顺序旧新/新旧/旧新。每操作预热4秒且至少500次，五个1秒样本且至少100次；256MiB G1、ActiveProcessorCount=2。累计分配下降42.9%–66.7%，六组耗时中位数下降7.8%–45.3%；最大记录encode第一对慢4.8%，各轮全保留。测量期间本任务无并发构建/服务/测试；共享主机，codec不含I/O/调度/Minecraft，不代表峰值或驻留堆。
+
+正式计时结束后，两个JDK分别六个实际存储线程、四个合成owner、500ms间隔120轮，各2,880写/2,904读，真实fsync/rename。独立解码每端24份持续负载最终记录及8份故障最终记录，共64；跨JDK持续负载字节相同。字段是确定性合成数据，不声称验证各功能的payload或PlayerStorageWorker。
+
+保留失败：首次inline语料生成器漏右括号，Python执行前退出，没有创建输入；`preparation-failure.json`记录。首次`validation-driver`误以为只有主类字节变化，因异常类行号表断言失败；原工具在`validation-initial.tar.gz`，反汇编核对后只修正审计假设，接续为`validation-driver-02`，没有改生产或重复已通过测试。所有其他构建/测试/基准通过。
+
+138份归档载荷首次cwd `/`审计通过，93个归档记录PID及归档/审计PID均退出，所有外层句柄已收取。原始JFR仅本地、权限600；归档包含完整allocation事件导出、投影和hash，不包含环境事件。无新实服运行，不把旧实服或默认堆门结果转授本构件。复核：`python3 -B docs/evidence/p11/player-state-allocation-20261129/audit_evidence.py docs/evidence/p11/player-state-allocation-20261129`。**不要重跑完成驱动或测量。**
+
+Java21 SHA-256 `1b5bc2e7efe326b8d5aefb8fc651d73aaf6e237f9392ec06bed050ba78d985c6`；Java25 `2e6549da9773846a03846f88bc686119c1ca414758c1a7f1162bbbac2ad6c6b2`。target已恢复对应Java21。见[证据](evidence/p11/player-state-allocation-20261129.json)与[审计](evidence/p11/player-state-allocation-20261129-audit.json)。没有部署、推送或发布。
+
+后续针对最新冻结成品补个人worker在服务器内的持续负载，并按原门槛审视默认堆问题；本批先确认并消除了存储codec的实际分配热点，没有启动新的30分钟工厂队列。旧工厂负载不能覆盖个人存储或全部系统。外部资源已确认暂缺，P9发布API/真人/组织/目标硬件仍开放，真实结算关闭，总目标active。
+
+## 前一批已完成的模型校验分配
 
 工作目录 `.work/design-validation-allocation-20261128`，基线 `78421d4`。JFR先确认 `Checks.token`、`DesignMetadata.requireVersion`、`DesignId`及`DesignDependency`的重复Pattern.compile热点，占4,948个分配样本总权重16.5%，包含预热。生产只改这四类的五个固定Pattern；matcher局部创建，原正则文本、null、ID路径、空hash及异常语义保持。三个公开API的javap -public输出一致，JAR只四类变化，无新增/删除类。
 
@@ -682,7 +700,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/shared-ecology-worker-20261128/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/player-state-allocation-20261129/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 

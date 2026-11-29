@@ -1,0 +1,321 @@
+{
+  "completed_utc": "2026-11-29T00:38:30.743940+00:00",
+  "baseline_commit": "70a62cb3ce4d321e304a62925e4d68fe547b15c5",
+  "status": "local codec improvement validated; all phases and external acceptance remain incomplete",
+  "production_changes": [
+    "Preallocate the existing finite SGPS record budget.",
+    "Hash the live payload without copying the whole body.",
+    "Decode only within the payload and allocate field bytes once.",
+    "Reuse the fixed name pattern with per-call matchers."
+  ],
+  "unchanged_contracts": [
+    "SGPS v1 bytes, checksums, sorted fields, limits and rejection results",
+    "Player ownership, file authority, atomic replacement, fsync order, uncertain-commit fencing and restart recovery"
+  ],
+  "artifacts": {
+    "baseline": {
+      "sha256": "552100ce49238f456a4fe5ed2ee6ebcb16306f207ee4ba002fc39e51607760dc",
+      "bytes": 3708191
+    },
+    "java21": {
+      "sha256": "1b5bc2e7efe326b8d5aefb8fc651d73aaf6e237f9392ec06bed050ba78d985c6",
+      "bytes": 3709057
+    },
+    "java25": {
+      "sha256": "2e6549da9773846a03846f88bc686119c1ca414758c1a7f1162bbbac2ad6c6b2",
+      "bytes": 3708786
+    }
+  },
+  "validation": {
+    "junit_per_jdk": 1483,
+    "suites_per_jdk": 142,
+    "new_tests": 3,
+    "focused_tests": 17,
+    "compatibility_artifacts": 3,
+    "compatibility_cases_per_artifact": 728,
+    "accepted": 142,
+    "rejected": 586,
+    "independent_oracle": "Python character/size/wire-format checks without regex; all accepted byte/hash results independently computed, rejection category/messages also compared old/new",
+    "native_cases_per_jdk": 8,
+    "signature_interop_per_jdk": 10,
+    "node_tests": 125,
+    "python_tests": 32,
+    "module_boundaries_passed": true,
+    "endurance_per_jdk": {
+      "threads": 6,
+      "synthetic_owners": 4,
+      "paced_rounds": 120,
+      "interval_ms": 500,
+      "writes": 2880,
+      "loads": 2904,
+      "final_records": 24
+    },
+    "endurance_final_records_identical_between_jdks": true
+  },
+  "performance": {
+    "scope": "Shared-host in-memory SGPS codec microbenchmark; excludes disk, durability barriers, player workers and Minecraft. Cumulative allocation is not resident/peak heap.",
+    "jvms": 18,
+    "pairs": 3,
+    "order": "old/new, new/old, old/new",
+    "warmup_ms_per_operation": 4000,
+    "minimum_warmup_operations": 500,
+    "samples_per_operation": 5,
+    "sample_ms": 1000,
+    "minimum_sample_operations": 100,
+    "field_bytes": [
+      256,
+      16384,
+      1048576
+    ],
+    "operations": [
+      "encode",
+      "decode"
+    ],
+    "summary": [
+      {
+        "field_bytes": 256,
+        "operation": "encode",
+        "ns": {
+          "baseline": 1230.0544605362534,
+          "candidate": 672.5756021904438,
+          "reduction_percent": 45.32147772569124,
+          "baseline_pairs": [
+            1230.0544605362534,
+            1648.9448593368938,
+            1146.9745348731847
+          ],
+          "candidate_pairs": [
+            670.8615281818786,
+            716.955184042878,
+            672.5756021904438
+          ]
+        },
+        "bytes": {
+          "baseline": 7376.0,
+          "candidate": 2624.0,
+          "reduction_percent": 64.42516268980476,
+          "baseline_pairs": [
+            7376.0,
+            7376.0,
+            7376.0
+          ],
+          "candidate_pairs": [
+            2624.0,
+            2624.0,
+            2624.0
+          ]
+        }
+      },
+      {
+        "field_bytes": 256,
+        "operation": "decode",
+        "ns": {
+          "baseline": 990.1519079714084,
+          "candidate": 699.6230503266538,
+          "reduction_percent": 29.341846973761914,
+          "baseline_pairs": [
+            990.1519079714084,
+            1168.902043707569,
+            877.1641892638667
+          ],
+          "candidate_pairs": [
+            699.6230503266538,
+            805.2467757936508,
+            665.1768485259685
+          ]
+        },
+        "bytes": {
+          "baseline": 5048.0,
+          "candidate": 1864.0,
+          "reduction_percent": 63.074484944532486,
+          "baseline_pairs": [
+            5048.0,
+            5048.0,
+            5048.0
+          ],
+          "candidate_pairs": [
+            1864.0,
+            1864.0,
+            1864.0
+          ]
+        }
+      },
+      {
+        "field_bytes": 16384,
+        "operation": "encode",
+        "ns": {
+          "baseline": 22241.784969195523,
+          "candidate": 17950.904914913477,
+          "reduction_percent": 19.291977061305282,
+          "baseline_pairs": [
+            21289.156345134437,
+            23543.437104178927,
+            22241.784969195523
+          ],
+          "candidate_pairs": [
+            17870.986382400773,
+            19629.47974246231,
+            17950.904914913477
+          ]
+        },
+        "bytes": {
+          "baseline": 120296.0,
+          "candidate": 67136.0,
+          "reduction_percent": 44.190995544324004,
+          "baseline_pairs": [
+            120296.0,
+            120296.0,
+            120296.0
+          ],
+          "candidate_pairs": [
+            67136.0,
+            67136.0,
+            67136.0
+          ]
+        }
+      },
+      {
+        "field_bytes": 16384,
+        "operation": "decode",
+        "ns": {
+          "baseline": 17984.238899379554,
+          "candidate": 16573.877104879342,
+          "reduction_percent": 7.842210072892594,
+          "baseline_pairs": [
+            17873.700066131656,
+            18242.06395592769,
+            17984.238899379554
+          ],
+          "candidate_pairs": [
+            14925.755787399812,
+            17344.727985430578,
+            16573.877104879342
+          ]
+        },
+        "bytes": {
+          "baseline": 69560.0,
+          "candidate": 34120.0,
+          "reduction_percent": 50.94882116158712,
+          "baseline_pairs": [
+            69560.0,
+            69560.0,
+            69560.0
+          ],
+          "candidate_pairs": [
+            34120.0,
+            34120.0,
+            34120.0
+          ]
+        }
+      },
+      {
+        "field_bytes": 1048576,
+        "operation": "encode",
+        "ns": {
+          "baseline": 1454360.9244186047,
+          "candidate": 1220603.7414634146,
+          "reduction_percent": 16.072845401057297,
+          "baseline_pairs": [
+            1249799.3258426967,
+            1454360.9244186047,
+            1469713.1116005874
+          ],
+          "candidate_pairs": [
+            1309347.8036649216,
+            1220603.7414634146,
+            1121274.7320627803
+          ]
+        },
+        "bytes": {
+          "baseline": 7345952.0,
+          "candidate": 4196208.0,
+          "reduction_percent": 42.87727444992834,
+          "baseline_pairs": [
+            7345952.0,
+            7345952.0,
+            7345940.640483384
+          ],
+          "candidate_pairs": [
+            4196208.0,
+            4196240.975609756,
+            4196188.774487471
+          ]
+        }
+      },
+      {
+        "field_bytes": 1048576,
+        "operation": "decode",
+        "ns": {
+          "baseline": 1290657.975483871,
+          "candidate": 1027913.1747173689,
+          "reduction_percent": 20.35743053212827,
+          "baseline_pairs": [
+            1261673.0630517025,
+            1427732.7888730385,
+            1290657.975483871
+          ],
+          "candidate_pairs": [
+            1024342.9283520982,
+            1085876.434310532,
+            1027913.1747173689
+          ]
+        },
+        "bytes": {
+          "baseline": 6299560.0,
+          "candidate": 2098504.4902962204,
+          "reduction_percent": 66.68807836902545,
+          "baseline_pairs": [
+            6299548.955665025,
+            6299560.0,
+            6299560.0
+          ],
+          "candidate_pairs": [
+            2098504.4902962204,
+            2098508.761904762,
+            2098504.0
+          ]
+        }
+      }
+    ],
+    "allocation_reduction_percent": [
+      42.87727444992834,
+      66.68807836902545
+    ],
+    "time_reduction_percent": [
+      7.842210072892594,
+      45.32147772569124
+    ],
+    "qualification": "One 1 MiB-field encode pair was 4.8% slower; all six aggregate medians improved. All pairs are retained. No latest-server or default-heap-gate conclusion."
+  },
+  "failures_preserved": [
+    {
+      "stage": "Initial inline corpus generator",
+      "error": "SyntaxError from an unclosed parenthesis; failed before creating inputs",
+      "record": "preparation-failure.json"
+    },
+    {
+      "stage": "First artifact review",
+      "error": "Expected only main class difference; nested exception line-number metadata also changed",
+      "record": "validation-driver.log / validation-initial.tar.gz",
+      "resolution": "Confirmed identical disassembled exception code/constants, corrected artifact assertion, then continued validations. No production or test rerun."
+    }
+  ],
+  "evidence": {
+    "directory": "docs/evidence/p11/player-state-allocation-20261129",
+    "manifest_sha256": "ad3964dd3d030317ce1e3a3b5597fbb68e385ee8327632a325870a39a1b3261d",
+    "payload_files": 138,
+    "audit": "docs/evidence/p11/player-state-allocation-20261129-audit.json",
+    "audit_first_attempt_passed_from_cwd_root": true,
+    "recorded_processes_exited": 93,
+    "archive_and_audit_processes_exited": true,
+    "raw_jfr": "Local only with mode 600; archive includes complete allocation-event export and digest, excluding environment events."
+  },
+  "limitations": [
+    "No new Paper/Folia server run, 30-minute performance gate or worker queue endurance in this batch.",
+    "Synthetic durability-load fields do not exercise feature-level payload validation.",
+    "Shared host, offline checks and injected syscalls do not establish target hardware, human usability or machine power-loss recovery.",
+    "External acceptance resources remain unavailable as the user confirmed; real settlement remains disabled.",
+    "No deployment, push or publication."
+  ],
+  "audit_command": "python3 -B docs/evidence/p11/player-state-allocation-20261129/audit_evidence.py docs/evidence/p11/player-state-allocation-20261129"
+}

@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 
 /** Per-player, per-feature atomic records; independent of the platform's player save cycle. */
 final class PlayerStateFileStore {
@@ -31,6 +32,7 @@ final class PlayerStateFileStore {
     static final int MAX_FIELDS = 8;
     static final int MAX_FIELD_BYTES = 1_048_576;
     static final int MAX_RECORD_BYTES = 4 * MAX_FIELD_BYTES;
+    private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9-]{0,63}");
     private final Path dataDirectory;
     private final AtomicReplacer replacer;
     private final DirectoryForcer directoryForcer;
@@ -173,7 +175,7 @@ final class PlayerStateFileStore {
             size += 70L + bytes.length;
         }
         if (size > MAX_RECORD_BYTES) throw new IllegalArgumentException("Player state record is too large");
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        RecordBuffer bytes = new RecordBuffer((int) size);
         try (DataOutputStream output = new DataOutputStream(bytes)) {
             output.writeInt(MAGIC);
             output.writeInt(VERSION);
@@ -187,8 +189,7 @@ final class PlayerStateFileStore {
                 output.write(field.getValue());
             }
             output.flush();
-            byte[] payload = bytes.toByteArray();
-            output.write(digest(payload));
+            output.write(bytes.checksum());
         }
         return bytes.toByteArray();
     }
@@ -196,10 +197,10 @@ final class PlayerStateFileStore {
     private static Map<String, byte[]> decode(byte[] encoded, UUID owner, String domain) throws IOException {
         if (encoded.length < 60 || encoded.length > MAX_RECORD_BYTES)
             throw new IOException("Invalid player state size");
-        byte[] payload = Arrays.copyOf(encoded, encoded.length - 32);
-        if (!MessageDigest.isEqual(digest(payload), Arrays.copyOfRange(encoded, payload.length, encoded.length)))
+        int payloadLength = encoded.length - 32;
+        if (!MessageDigest.isEqual(digest(encoded, payloadLength), Arrays.copyOfRange(encoded, payloadLength, encoded.length)))
             throw new IOException("Player state checksum mismatch");
-        try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(payload))) {
+        try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(encoded, 0, payloadLength))) {
             if (input.readInt() != MAGIC || input.readInt() != VERSION)
                 throw new IOException("Unsupported player state format");
             UUID actualOwner = new UUID(input.readLong(), input.readLong());
@@ -214,7 +215,9 @@ final class PlayerStateFileStore {
                 int length = input.readInt();
                 if (length < 1 || length > MAX_FIELD_BYTES || length > input.available())
                     throw new IOException("Invalid player state field length");
-                if (fields.put(key, input.readNBytes(length)) != null)
+                byte[] value = new byte[length];
+                input.readFully(value);
+                if (fields.put(key, value) != null)
                     throw new IOException("Duplicate player state field");
             }
             if (input.available() != 0) throw new IOException("Trailing player state data");
@@ -225,13 +228,23 @@ final class PlayerStateFileStore {
     }
 
     private static void requireName(String name) {
-        if (name == null || !name.matches("[a-z][a-z0-9-]{0,63}"))
+        if (name == null || !NAME.matcher(name).matches())
             throw new IllegalArgumentException("Invalid player state name");
     }
 
-    private static byte[] digest(byte[] bytes) {
-        try { return MessageDigest.getInstance("SHA-256").digest(bytes); }
+    private static byte[] digest(byte[] bytes, int length) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            digest.update(bytes, 0, length);
+            return digest.digest();
+        }
         catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+    }
+
+    /** Hash the bounded payload in place; only the finished record is copied out. */
+    private static final class RecordBuffer extends ByteArrayOutputStream {
+        RecordBuffer(int capacity) { super(capacity); }
+        byte[] checksum() { return digest(buf, count); }
     }
 
     @FunctionalInterface interface AtomicReplacer {

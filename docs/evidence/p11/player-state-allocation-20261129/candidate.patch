@@ -1,0 +1,164 @@
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java
+index a67fd83..1740f96 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateFileStore.java
+@@ -23,6 +23,7 @@ import java.util.Optional;
+ import java.util.TreeMap;
+ import java.util.UUID;
+ import java.util.concurrent.atomic.AtomicReference;
++import java.util.regex.Pattern;
+ 
+ /** Per-player, per-feature atomic records; independent of the platform's player save cycle. */
+ final class PlayerStateFileStore {
+@@ -31,6 +32,7 @@ final class PlayerStateFileStore {
+     static final int MAX_FIELDS = 8;
+     static final int MAX_FIELD_BYTES = 1_048_576;
+     static final int MAX_RECORD_BYTES = 4 * MAX_FIELD_BYTES;
++    private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9-]{0,63}");
+     private final Path dataDirectory;
+     private final AtomicReplacer replacer;
+     private final DirectoryForcer directoryForcer;
+@@ -173,7 +175,7 @@ final class PlayerStateFileStore {
+             size += 70L + bytes.length;
+         }
+         if (size > MAX_RECORD_BYTES) throw new IllegalArgumentException("Player state record is too large");
+-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
++        RecordBuffer bytes = new RecordBuffer((int) size);
+         try (DataOutputStream output = new DataOutputStream(bytes)) {
+             output.writeInt(MAGIC);
+             output.writeInt(VERSION);
+@@ -187,8 +189,7 @@ final class PlayerStateFileStore {
+                 output.write(field.getValue());
+             }
+             output.flush();
+-            byte[] payload = bytes.toByteArray();
+-            output.write(digest(payload));
++            output.write(bytes.checksum());
+         }
+         return bytes.toByteArray();
+     }
+@@ -196,10 +197,10 @@ final class PlayerStateFileStore {
+     private static Map<String, byte[]> decode(byte[] encoded, UUID owner, String domain) throws IOException {
+         if (encoded.length < 60 || encoded.length > MAX_RECORD_BYTES)
+             throw new IOException("Invalid player state size");
+-        byte[] payload = Arrays.copyOf(encoded, encoded.length - 32);
+-        if (!MessageDigest.isEqual(digest(payload), Arrays.copyOfRange(encoded, payload.length, encoded.length)))
++        int payloadLength = encoded.length - 32;
++        if (!MessageDigest.isEqual(digest(encoded, payloadLength), Arrays.copyOfRange(encoded, payloadLength, encoded.length)))
+             throw new IOException("Player state checksum mismatch");
+-        try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(payload))) {
++        try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(encoded, 0, payloadLength))) {
+             if (input.readInt() != MAGIC || input.readInt() != VERSION)
+                 throw new IOException("Unsupported player state format");
+             UUID actualOwner = new UUID(input.readLong(), input.readLong());
+@@ -214,7 +215,9 @@ final class PlayerStateFileStore {
+                 int length = input.readInt();
+                 if (length < 1 || length > MAX_FIELD_BYTES || length > input.available())
+                     throw new IOException("Invalid player state field length");
+-                if (fields.put(key, input.readNBytes(length)) != null)
++                byte[] value = new byte[length];
++                input.readFully(value);
++                if (fields.put(key, value) != null)
+                     throw new IOException("Duplicate player state field");
+             }
+             if (input.available() != 0) throw new IOException("Trailing player state data");
+@@ -225,15 +228,25 @@ final class PlayerStateFileStore {
+     }
+ 
+     private static void requireName(String name) {
+-        if (name == null || !name.matches("[a-z][a-z0-9-]{0,63}"))
++        if (name == null || !NAME.matcher(name).matches())
+             throw new IllegalArgumentException("Invalid player state name");
+     }
+ 
+-    private static byte[] digest(byte[] bytes) {
+-        try { return MessageDigest.getInstance("SHA-256").digest(bytes); }
++    private static byte[] digest(byte[] bytes, int length) {
++        try {
++            MessageDigest digest = MessageDigest.getInstance("SHA-256");
++            digest.update(bytes, 0, length);
++            return digest.digest();
++        }
+         catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+     }
+ 
++    /** Hash the bounded payload in place; only the finished record is copied out. */
++    private static final class RecordBuffer extends ByteArrayOutputStream {
++        RecordBuffer(int capacity) { super(capacity); }
++        byte[] checksum() { return digest(buf, count); }
++    }
++
+     @FunctionalInterface interface AtomicReplacer {
+         void replace(Path temporary, Path target) throws IOException;
+     }
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateFileStoreTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateFileStoreTest.java
+index f400111..b768abb 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateFileStoreTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateFileStoreTest.java
+@@ -4,9 +4,14 @@ import org.junit.jupiter.api.Test;
+ import org.junit.jupiter.api.io.TempDir;
+ 
+ import java.io.IOException;
++import java.nio.ByteBuffer;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
++import java.security.MessageDigest;
++import java.util.Arrays;
++import java.util.HexFormat;
+ import java.util.Map;
++import java.util.TreeMap;
+ import java.util.UUID;
+ 
+ import static org.junit.jupiter.api.Assertions.*;
+@@ -15,6 +20,51 @@ class PlayerStateFileStoreTest {
+     @TempDir Path directory;
+     private final UUID owner = new UUID(0, 1);
+ 
++    private static byte[] goldenRecord() {
++        return HexFormat.of().parseHex("534750530000000100000000000000000000000000000001000770726f6772616d"
++                + "00000002000564726166740000000101000573617665640000000102"
++                + "3644f35da28d07693e547b45421db5e6c1bd14165ce337f99e8d68f326b9b5a2");
++    }
++
++    @Test void keepsVersionOneWireBytesForBothFieldOrders() throws IOException {
++        var store = new PlayerStateFileStore(directory);
++        var fields = new java.util.LinkedHashMap<String, byte[]>();
++        fields.put("saved", new byte[] {2}); fields.put("draft", new byte[] {1});
++        store.save(owner, "program", fields);
++        assertArrayEquals(goldenRecord(), Files.readAllBytes(store.path(owner, "program")));
++        store.save(owner, "program", new TreeMap<>(fields));
++        assertArrayEquals(goldenRecord(), Files.readAllBytes(store.path(owner, "program")));
++    }
++
++    @Test void validChecksumCannotMakeTheChecksumTrailerPartOfAField() throws Exception {
++        var store = new PlayerStateFileStore(directory);
++        store.save(owner, "program", Map.of());
++        byte[] encoded = goldenRecord();
++        // The final field claims its one payload byte plus all 32 checksum bytes.
++        ByteBuffer.wrap(encoded).putInt(56, 33);
++        byte[] checksum = MessageDigest.getInstance("SHA-256").digest(Arrays.copyOf(encoded, 61));
++        System.arraycopy(checksum, 0, encoded, 61, checksum.length);
++        Files.write(store.path(owner, "program"), encoded);
++        IOException failure = assertThrows(IOException.class, () -> store.load(owner, "program"));
++        assertEquals("Invalid player state field length", failure.getMessage());
++    }
++
++    @Test void preservesTheConservativeWriterBudgetAtItsBoundary() throws IOException {
++        var store = new PlayerStateFileStore(directory);
++        var fields = new TreeMap<String, byte[]>();
++        int fieldSize = (PlayerStateFileStore.MAX_RECORD_BYTES - 128 - 70 * 8) / 8;
++        for (int i = 0; i < 8; i++) {
++            byte[] value = new byte[fieldSize]; Arrays.fill(value, (byte) (i + 1)); fields.put("k" + i, value);
++        }
++        store.save(owner, "program", fields);
++        byte[] committed = Files.readAllBytes(store.path(owner, "program"));
++        var restored = store.load(owner, "program").orElseThrow();
++        fields.forEach((key, value) -> assertArrayEquals(value, restored.get(key)));
++        fields.put("k0", Arrays.copyOf(fields.get("k0"), fieldSize + 1));
++        assertThrows(IllegalArgumentException.class, () -> store.save(owner, "program", fields));
++        assertArrayEquals(committed, Files.readAllBytes(store.path(owner, "program")));
++    }
++
+     @Test void restoresBothFieldsAfterRecreatingTheStore() throws IOException {
+         var store = new PlayerStateFileStore(directory);
+         assertTrue(store.load(owner, "program").isEmpty());

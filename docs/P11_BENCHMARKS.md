@@ -1,5 +1,18 @@
 # P11 Server Benchmarks
 
+The 2026-11-29 [personal-record allocation evidence](evidence/p11/player-state-allocation-20261129.json) changes only `PlayerStateFileStore` encoding/decoding. Eighteen independent Java 21 JVMs compare two-field records with 256, 16,384 and 1,048,576 bytes per field, using three alternating old/new pairs. Each operation has four seconds of warmup (at least 500 operations), then five one-second samples (at least 100 operations), with 256 MiB G1 and `ActiveProcessorCount=2`. The median of each JVM's sample medians gives these aggregate results:
+
+| Field bytes | Operation | Allocated bytes/op, old → new | Allocation reduction | Time reduction |
+|---:|---|---:|---:|---:|
+| 256 | Encode | 7,376 → 2,624 | 64.4% | 45.3% |
+| 256 | Decode | 5,048 → 1,864 | 63.1% | 29.3% |
+| 16,384 | Encode | 120,296 → 67,136 | 44.2% | 19.3% |
+| 16,384 | Decode | 69,560 → 34,120 | 50.9% | 7.8% |
+| 1,048,576 | Encode | 7,345,952 → 4,196,208 | 42.9% | 16.1% |
+| 1,048,576 | Decode | 6,299,560 → 2,098,504.5 | 66.7% | 20.4% |
+
+One large-record encode pair was 4.8% slower; all raw samples and paired medians are retained. This shared-host microbenchmark excludes I/O, worker scheduling and Minecraft. Allocation is cumulative, not resident or peak heap. Subsequent paced file-store checks used six threads and four synthetic owners on each JDK, completing 2,880 durable writes and 2,904 reads per JDK; these validate file-store consistency with synthetic fields, not feature payloads or server performance. The Java 21 artifact is `1b5bc2e7efe326b8d5aefb8fc651d73aaf6e237f9392ec06bed050ba78d985c6`. No new server benchmark was run, and historical default-heap failures remain open. [Portable review](evidence/p11/player-state-allocation-20261129-audit.json) independently verifies 728 cases per artifact and 64 final records, including syscall fault cases.
+
 The 2026-11-28 [factory query/retry evidence](evidence/p6/factory-query-retry-20261128.json) removes whole-world restoration and hashing from read-only status commands. The subsequent [ledger/retry evidence](evidence/p6/factory-ledger-20261128.json) fixes contribution retries after delivery and reduces mutation validation/copying overhead; its Java 21 plugin SHA-256 is `fd2030c5e9d466da24eac15df53301c9ce7ff9cc03d5e36d6d44c1edaff4456b`. Both use bounded shared-host session microbenchmarks, exclude scheduling, persistence, network and relay transport, and do not rerun or supersede the archived 30-minute server profiles below. Historical server heap failures remain recorded against their original artifacts.
 
 `scripts/server_benchmark.mjs` runs a Paper or Folia server with the current StarGenesis plugin and four offline Mineflayer clients. By default it requires an isolated Java host; explicitly pass `--allow-concurrent-java` to measure on a shared developer host. The clients create a four-member virtual factory, query its persisted status concurrently, and advance the deterministic simulation in bounded batches. The factory has no orders, transfers or station jobs in this workload. It reaches 72,000 ticks around minute 24, then continues status queries through minute 30. The server uses the same view distance, simulation distance, JVM heap, processor count, and workload for either server kind.
