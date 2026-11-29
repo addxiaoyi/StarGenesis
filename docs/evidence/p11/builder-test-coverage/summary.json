@@ -1,0 +1,58 @@
+{
+  "recordedAt": "2026-11-29T08:09:55.119554+00:00",
+  "baseCommit": "31465c528df161b76146baa34518ff21d04d6832",
+  "change": "Bind selected module Surefire reports to source class inventory and actual unique clean testcase outcomes before candidate publication.",
+  "changedSources": {
+    "scripts/build_release_candidate.py": "e1d140ab3462ec8f14cc73583d520c68a6cf1544fdf829f6e4f1bcb06e1e530d",
+    "scripts/test_release_candidate_builder.py": "1169f510b1f4f6800606577bf21929d629957570d70069ae8e70852e0892407d",
+    "scripts/test_refresh_p11_evidence.py": "3289a9c22a56f9c755d5f9e714b4e9425f8d7cf13e5414c4d64747683fcd274c",
+    "scripts/test_release_test_coverage.py": "fd8f58af070be69aa602893fbea153b9963046ad48225ed6853ced795bf1a289",
+    ".github/workflows/verify.yml": "77269f709458c17d497a28b0306271debfe03a82fac4c747ca38aa6d23f3b685"
+  },
+  "addedPythonTests": 12,
+  "allPythonTests": 102,
+  "builderPythonTests": 30,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "negative": {
+    "tests": 12,
+    "failingSubcases": 25,
+    "errors": 1,
+    "skipped": 0,
+    "detail": "Current test fixtures against unchanged old builder. Two positive methods pass. Non-integer count raises ValueError instead of the required RuntimeError; other failures expose invalid reports being accepted."
+  },
+  "intermediateAttempts": [
+    "negative.log/negative-source.zip: initial direct TestCase helper import also discovered 18 existing methods; 28 methods ran, 19 failing subcases and one error. Fixed import to module before final runs.",
+    "negative-final.log/negative-final-source.zip: 12 methods, 24 failing subcases and one error before the final malformed nested-suite subcase and fixture refinements.",
+    "focused.log: 12 passed before the last malformed nested-suite subcase. python-all.log: all 102 passed; final.json/final.log repeats final source with exact unique case identities."
+  ],
+  "archivedReportValidation": {
+    "testsPerJdk": 1568,
+    "classesPerJdk": 134,
+    "jdk": [
+      "21",
+      "25"
+    ],
+    "defaultSubsetTests": 1451,
+    "defaultSubsetClasses": 129,
+    "missingRealClassRejectedOnBoth": true,
+    "priorEvidence": "docs/evidence/p11/unit-refresh-20261129/summary.json",
+    "scope": "Parser checks exact archived reports and unchanged Java test sources; no new Java execution and no separately executed default-only reactor."
+  },
+  "priorBuildInputChanges": {
+    "scripts/build_release_candidate.py": {
+      "before": "612294acff12bff93b811ec07220bb17627240bda69a773756e285782c870b3b",
+      "after": "e1d140ab3462ec8f14cc73583d520c68a6cf1544fdf829f6e4f1bcb06e1e530d"
+    }
+  },
+  "limits": [
+    "Source class coverage only: not static method/parameter inventory, fresh execution attestation, or protection against fabricated consistent reports.",
+    "Inventory follows this repository standard src/test/java and Surefire file names with declared packages. Generated tests, custom names, default-package classes and empty suites need an explicit contract extension.",
+    "Candidate integration tests mock Maven and dependency preparation. No new Maven verify/package, candidate, server/provider/human acceptance or formal signing.",
+    "Previous Java matrix still describes unchanged Java sources/classes. The whole 405-input snapshot differs in the builder script and must not be claimed identical.",
+    "Nested suite XML elements are rejected; nonempty dollar-named nested class reports map to the selected outer source class."
+  ],
+  "acceptance": "deferred",
+  "push": false
+}

@@ -40,9 +40,13 @@ class RefreshEvidenceTest(unittest.TestCase):
                 for module in (*builder.MODULES, 'stargenesis-cookery'):
                     reports = root / module / 'target/surefire-reports'
                     reports.mkdir(parents=True)
+                    source = root / module / 'src/test/java/fixture/FixtureTest.java'
+                    source.parent.mkdir(parents=True)
+                    source.write_text('package fixture; class FixtureTest {}')
                     count = 3 if module in builder.MODULES else 99
                     (reports / 'TEST-fixture.xml').write_text(
-                        f'<testsuite tests="{count}" failures="0" errors="0" skipped="0"/>')
+                        f'<testsuite name="fixture.FixtureTest" tests="{count}" failures="0" errors="0" skipped="0">'
+                        + ''.join(f'<testcase classname="fixture.FixtureTest" name="runs{i}"/>' for i in range(count)) + '</testsuite>')
             elif '--output' in command:
                 result = {'passed': True, 'algorithm': 'Ed25519', 'signatureVerified': True,
                           'tamperRejected': True, 'testKeyEphemeral': True, 'validSignatureVerified': True,

@@ -203,23 +203,79 @@ def copy_build_inputs(root: Path, destination: Path, profiles=()) -> None:
 
 
 def test_totals(root: Path, modules=None) -> dict[str, int]:
+    # This reactor uses Surefire's standard Java filename conventions. Bind clean
+    # reports to that source inventory, so a filtered run cannot omit whole classes.
+    selected = tuple(modules) if modules is not None else tuple(sorted(
+        path.name for path in root.glob("stargenesis-*") if path.is_dir()))
+    expected = {}
+    for module in selected:
+        classes = set()
+        for source in sorted((root / module / "src/test/java").rglob("*.java")):
+            name = source.stem
+            if not (name.startswith("Test") or name.endswith(("Test", "Tests", "TestCase"))):
+                continue
+            package = re.search(r"^\s*package\s+([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*;",
+                                source.read_text(encoding="utf-8"), re.MULTILINE)
+            if package is None:
+                raise RuntimeError(f"Cannot determine test class package: {source}")
+            identity = package.group(1) + "." + name
+            if identity in classes:
+                raise RuntimeError(f"Duplicate test source class: {module}/{identity}")
+            classes.add(identity)
+        if not classes:
+            raise RuntimeError(f"Selected module has no test source classes: {module}")
+        expected[module] = classes
     reports = sorted(root.glob("stargenesis-*/target/surefire-reports/TEST-*.xml"))
-    if modules is not None:
-        reports = [report for report in reports if report.relative_to(root).parts[0] in modules]
+    reports = [report for report in reports if report.relative_to(root).parts[0] in expected]
     if not reports:
         raise RuntimeError("Release candidate build produced no Surefire reports")
-    if modules is not None:
-        for module in modules:
-            own = [report for report in reports if report.relative_to(root).parts[0] == module]
-            if not own or sum(int(ET.parse(p).getroot().attrib.get("tests", 0)) for p in own) == 0:
-                raise RuntimeError(f"Selected module has no executed tests: {module}")
     totals = {key: 0 for key in ("tests", "failures", "errors", "skipped")}
+    seen_suites, seen_cases = set(), set()
+    observed = {module: set() for module in expected}
     for report in reports:
-        attributes = ET.parse(report).getroot().attrib
+        module = report.relative_to(root).parts[0]
+        try:
+            suite = ET.parse(report).getroot()
+        except ET.ParseError as failure:
+            raise RuntimeError(f"Malformed Surefire report: {report}") from failure
+        name = suite.get("name", "")
+        outer_class = name.split("$", 1)[0]
+        if suite.tag != "testsuite" or outer_class not in expected[module] or (module, name) in seen_suites:
+            raise RuntimeError(f"Unexpected or duplicate Surefire suite: {report}")
+        if any(child.tag not in ("properties", "testcase", "system-out", "system-err") for child in suite):
+            raise RuntimeError(f"Unsupported Surefire suite structure: {report}")
+        seen_suites.add((module, name))
+        counts = {}
         for key in totals:
-            totals[key] += int(attributes.get(key, 0))
-    if totals["tests"] == 0 or any(totals[key] for key in ("failures", "errors", "skipped")):
-        raise RuntimeError(f"Release candidate tests did not pass cleanly: {totals}")
+            value = suite.get(key, "")
+            if re.fullmatch(r"0|[1-9][0-9]*", value) is None:
+                raise RuntimeError(f"Invalid Surefire {key} count: {report}")
+            counts[key] = int(value)
+        cases = suite.findall("testcase")
+        if not cases or counts["tests"] != len(cases):
+            raise RuntimeError(f"Surefire executed case count mismatch: {report}")
+        outcomes = {"failures": 0, "errors": 0, "skipped": 0}
+        for case in cases:
+            case_name = case.get("name", "")
+            identity = (module, name, case_name)
+            if case.get("classname") != name or not case_name.strip() or identity in seen_cases:
+                raise RuntimeError(f"Invalid or duplicate Surefire test case: {report}")
+            seen_cases.add(identity)
+            # A retried/flaky failure is not a clean execution, even when its
+            # final attempt passes and the suite-level counters are all zero.
+            if any(child.tag not in ("failure", "error", "skipped", "system-out", "system-err") for child in case):
+                raise RuntimeError(f"Unsupported or retried Surefire result: {report}")
+            for key, tag in (("failures", "failure"), ("errors", "error"), ("skipped", "skipped")):
+                outcomes[key] += len(case.findall(tag))
+        if any(counts[key] != outcomes[key] for key in outcomes) or any(outcomes.values()):
+            raise RuntimeError(f"Surefire outcomes do not show clean execution: {report}")
+        observed[module].add(outer_class)
+        for key in totals:
+            totals[key] += counts[key]
+    for module, classes in expected.items():
+        missing = sorted(classes - observed[module])
+        if missing:
+            raise RuntimeError(f"Selected module has unexecuted test classes: {module}: {', '.join(missing[:8])}")
     return {"reports": len(reports), **totals}
 
 

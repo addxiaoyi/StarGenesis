@@ -27,6 +27,8 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
             target = root / module
             (target / 'src/main/java').mkdir(parents=True)
             (target / 'src/main/java/Fixture.java').write_text('class Fixture {}')
+            (target / 'src/test/java/fixture').mkdir(parents=True)
+            (target / 'src/test/java/fixture/FixtureTest.java').write_text('package fixture; class FixtureTest {}')
             (target / 'pom.xml').write_text('<project><parent><version>4.0.0-SNAPSHOT</version></parent></project>')
         output, evidence = directory / 'candidate', directory / 'evidence.json'
         arguments = ['builder', '--version', '4.0.0-rc.6', '--java', str(Path(sys.executable).resolve()),
@@ -37,7 +39,8 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
         for module in builder.MODULES:
             reports = root / module / 'target/surefire-reports'
             reports.mkdir(parents=True)
-            (reports / 'TEST-fixture.xml').write_text('<testsuite tests="1" failures="0" errors="0" skipped="0"/>')
+            (reports / 'TEST-fixture.xml').write_text('<testsuite name="fixture.FixtureTest" tests="1" failures="0" errors="0" skipped="0">'
+                '<testcase classname="fixture.FixtureTest" name="runs"/></testsuite>')
         (root / 'target').mkdir()
         (root / 'target/sbom.json').write_text(json.dumps({
             'bomFormat': 'CycloneDX', 'specVersion': '1.6', 'version': 1,
@@ -210,7 +213,12 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
     def test_optional_module_with_missing_reports_cannot_hide_behind_base_tests(self):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary);reports=root/'stargenesis-paper/target/surefire-reports';reports.mkdir(parents=True)
-            (reports/'TEST-base.xml').write_text('<testsuite tests="3" failures="0" errors="0" skipped="0"/>')
+            for module in ('stargenesis-paper', 'stargenesis-cookery'):
+                source = root / module / 'src/test/java/fixture/FixtureTest.java'
+                source.parent.mkdir(parents=True)
+                source.write_text('package fixture; class FixtureTest {}')
+            (reports/'TEST-base.xml').write_text('<testsuite name="fixture.FixtureTest" tests="3" failures="0" errors="0" skipped="0">'
+                + ''.join(f'<testcase classname="fixture.FixtureTest" name="runs{i}"/>' for i in range(3)) + '</testsuite>')
             with self.assertRaises(RuntimeError):builder.test_totals(root,('stargenesis-paper','stargenesis-cookery'))
 
     def test_posix_build_uses_shell_for_nonexecutable_wrapper_and_records_profile(self):
@@ -228,15 +236,21 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
             root = Path(temporary)
             reports = root / 'stargenesis-paper/target/surefire-reports'
             reports.mkdir(parents=True)
+            source = root / 'stargenesis-paper/src/test/java/fixture/FixtureTest.java'
+            source.parent.mkdir(parents=True)
+            source.write_text('package fixture; class FixtureTest {}')
             with self.assertRaises(RuntimeError):
                 builder.test_totals(root)
             for counts in ((0, 0, 0, 0), (1, 1, 0, 0), (1, 0, 1, 0), (1, 0, 0, 1)):
                 tests, failures, errors, skipped = counts
+                outcome = '<failure/>' if failures else '<error/>' if errors else '<skipped/>' if skipped else ''
+                cases = f'<testcase classname="fixture.FixtureTest" name="runs">{outcome}</testcase>' if tests else ''
                 (reports / 'TEST-fixture.xml').write_text(
-                    f'<testsuite tests="{tests}" failures="{failures}" errors="{errors}" skipped="{skipped}"/>')
+                    f'<testsuite name="fixture.FixtureTest" tests="{tests}" failures="{failures}" errors="{errors}" skipped="{skipped}">{cases}</testsuite>')
                 with self.assertRaises(RuntimeError):
                     builder.test_totals(root)
-            (reports / 'TEST-fixture.xml').write_text('<testsuite tests="3" failures="0" errors="0" skipped="0"/>')
+            (reports / 'TEST-fixture.xml').write_text('<testsuite name="fixture.FixtureTest" tests="3" failures="0" errors="0" skipped="0">'
+                + ''.join(f'<testcase classname="fixture.FixtureTest" name="runs{i}"/>' for i in range(3)) + '</testsuite>')
             self.assertEqual({'reports': 1, 'tests': 3, 'failures': 0, 'errors': 0, 'skipped': 0}, builder.test_totals(root))
 
     def test_isolated_inputs_exclude_prior_artifacts_and_version_edits_leave_source_untouched(self):
