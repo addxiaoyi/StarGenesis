@@ -8,6 +8,8 @@ Clone preparation verifies current source trust and read/clone permissions befor
 
 Canonical object keys follow Java string order (UTF-16 code units), and editor sets use sorted UUID strings. Other arrays, including dependencies and graph nodes, retain their order. The content hash omits only the root document's `metadata.hash`; nested dependency hashes remain covered. The codec writes these canonical fields directly without copying the JSON tree. Existing canonical bytes, content hashes and signed packages retain the same format.
 
+`DesignCodec.writeEdited` checks edit permission before encoding. It clears only the root hash in a newly encoded private JSON tree, then runs the complete sealing path, including UTF-8 size, Unicode, schema and model validation. This avoids constructing a second immutable model just to clear its hash. The input document stays unchanged, including its original hash and dependency hashes. Ordinary `write` continues to reject stale hashes.
+
 `SignedDesignArtifact.decode` rejects unknown formats, malformed UTF-8, truncated fields, trailing bytes and artifacts larger than the design byte budget plus 512 bytes. Public keys and signatures use defensive copies. Verification requires the package author to match `DesignMetadata.author` and the exact public-key bytes returned by the server-owned `DesignSigningTrust` for that author UUID. A public key carried only in the package is not trusted.
 
 Paper persists up to 256 author keys under `plugins/StarGenesis/design-trust/`. Each `.key` record binds the author UUID, Ed25519 key bytes and a checksum, and replaces keys atomically. OP commands manage the trust pins:

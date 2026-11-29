@@ -1,0 +1,351 @@
+{
+  "date": "2026-11-29",
+  "change": "Avoid reconstructing immutable design models solely to clear the content hash during authorized editing",
+  "baseline": {
+    "commit": "a6d45542197f5f57a7154c68ee13b0d8d267cc6d",
+    "plugin_sha256": "bdea937e391dea4fddf9ff038deff3597560093958c1ef5ba5a480a21b9cd85d"
+  },
+  "production": {
+    "files": [
+      "stargenesis-design/src/main/java/dev/stargenesis/design/DesignCodec.java"
+    ],
+    "behavior": "Check authorization and registered type, encode a new private tree, clear only its root metadata.hash, then run unchanged full seal validation.",
+    "preserves": [
+      "Original immutable model and metadata",
+      "Dependency hashes and field ordering",
+      "UTF-8 input/output budgets and Unicode checks",
+      "Schema/model validation",
+      "Canonical bytes and content hashes",
+      "Permission-check order",
+      "Ordinary write rejects stale hashes"
+    ],
+    "scope": "Redundant-work allocation optimization, not a demonstrated preexisting correctness defect; no new cache, API, wire format or signing capability."
+  },
+  "verification": {
+    "baseline_targeted_tests": 73,
+    "current_targeted_tests": 80,
+    "new_executed_cases": 13,
+    "builds": {
+      "java25": {
+        "command": [
+          "sh",
+          "mvnw",
+          "-o",
+          "-B",
+          "-ntp",
+          "clean",
+          "verify"
+        ],
+        "java_home": "/opt/java/zulu25",
+        "exit_code": 0,
+        "started_epoch": 1795957368.5652955,
+        "ended_epoch": 1795957507.8573563,
+        "suites": 156,
+        "tests": 1615,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "jar_sha256": "de9623cb1f8d7aca6cbf9d96027c7b71bc6aefe13b62e8df8dee88176d79510b"
+      },
+      "java21": {
+        "command": [
+          "sh",
+          "mvnw",
+          "-o",
+          "-B",
+          "-ntp",
+          "clean",
+          "verify"
+        ],
+        "java_home": "/usr/lib/jvm/java-21-openjdk-amd64",
+        "exit_code": 0,
+        "started_epoch": 1795957666.9563012,
+        "ended_epoch": 1795957803.9612212,
+        "suites": 156,
+        "tests": 1615,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "jar_sha256": "da9caecf44e5980d553fc181643579c496aaff0efbd5318b0d7aaf23fe2a9270"
+      }
+    },
+    "signature_tests_per_jdk": {
+      "interop": 10,
+      "organization": 75
+    },
+    "boundaries": "passed",
+    "frozen_source_files": 430,
+    "compatibility": {
+      "cases_per_artifact": 142,
+      "accepted": 45,
+      "rejected": 97,
+      "artifacts": 3,
+      "canonical_documents": 135,
+      "exact_bytes_and_errors_equal": true,
+      "editor_outputs_per_artifact": 23,
+      "editor_checks": {
+        "documents": 1212,
+        "editors": 54,
+        "envelopes": 0,
+        "shape_hashes": 6
+      },
+      "at_limit_bytes": 262144
+    },
+    "runtime": {
+      "paper": {
+        "seconds": 120.001,
+        "transactions": 236,
+        "checkpoints": 198,
+        "final_records": 24,
+        "document_transitions": 118,
+        "periodic_gate": true,
+        "gc_gate": false,
+        "heap_sample_max_mib": 444.33984375,
+        "gc_max_mib": 485
+      },
+      "folia": {
+        "seconds": 120.001,
+        "transactions": 224,
+        "checkpoints": 190,
+        "final_records": 24,
+        "document_transitions": 112,
+        "periodic_gate": true,
+        "gc_gate": false,
+        "heap_sample_max_mib": 464.4814453125,
+        "gc_max_mib": 483
+      }
+    },
+    "common_server_transactions_identical": 224,
+    "process_scope": "29 recorded probe, measurement and runtime processes all exited; build/signing commands separately record successful completion.",
+    "initial_failures": "No production test, packaged probe or functional runtime failure. Both runtime exit codes are 1 because the original GC heap gate failed."
+  },
+  "performance": {
+    "plan": {
+      "order": [
+        [
+          "baseline",
+          "java21"
+        ],
+        [
+          "java21",
+          "baseline"
+        ],
+        [
+          "baseline",
+          "java21"
+        ]
+      ],
+      "inputs": [
+        "program",
+        "program-64",
+        "at-limit"
+      ],
+      "warmup_ms": 1500,
+      "sample_ms": 500,
+      "samples": 5,
+      "jvm": [
+        "-Xms256m",
+        "-Xmx256m",
+        "-XX:+UseG1GC",
+        "-XX:ActiveProcessorCount=2"
+      ],
+      "artifacts": {
+        "baseline": "bdea937e391dea4fddf9ff038deff3597560093958c1ef5ba5a480a21b9cd85d",
+        "java21": "da9caecf44e5980d553fc181643579c496aaff0efbd5318b0d7aaf23fe2a9270"
+      },
+      "input_sha256": {
+        "program": "04ff9963aefc5510435a6cb509db8cb59451559b2d2258cde9ae4efb2169b00e",
+        "program-64": "1ce736e8b7c6df5479fd71fba83b55b928b1260b2f9805754384c8e01250be91",
+        "at-limit": "8bfc283d8143f9527ebbd23e1bb3c015d9bc4081c29a2b54c32a0e3d9ee8996e"
+      },
+      "probe_sha256": "c1a91d5821857f6d2588243395bbee93f98ca8f59590acadb66c6279116e4aff",
+      "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+      "scope": "Current-thread cumulative allocation and elapsed operation time; shared host, 3 alternating paired rounds. Builds and signing finish first, runtime starts afterwards. Not retained memory or whole-server speed."
+    },
+    "jvms": 18,
+    "samples": 300,
+    "groups": {
+      "program/freshLoad": {
+        "bytes_per_op": {
+          "baseline_median": 13464.0,
+          "current_median": 13440.0,
+          "reduction_percent": 0.17825311942959443
+        },
+        "ns_per_op": {
+          "baseline_median": 5481.636360646392,
+          "current_median": 5323.17189396359,
+          "reduction_percent": 2.8908241309191007
+        }
+      },
+      "program/freshWriteEdited": {
+        "bytes_per_op": {
+          "baseline_median": 21696.0,
+          "current_median": 19856.0,
+          "reduction_percent": 8.480825958702065
+        },
+        "ns_per_op": {
+          "baseline_median": 10009.613636818609,
+          "current_median": 8050.252519723072,
+          "reduction_percent": 19.574792676196516
+        }
+      },
+      "program/reusedWriteEdited": {
+        "bytes_per_op": {
+          "baseline_median": 21680.0,
+          "current_median": 19840.0,
+          "reduction_percent": 8.487084870848705
+        },
+        "ns_per_op": {
+          "baseline_median": 9699.154565381856,
+          "current_median": 8461.984142296236,
+          "reduction_percent": 12.755446000430993
+        }
+      },
+      "program-64/editorResumeChangePreviewCheckpoint": {
+        "bytes_per_op": {
+          "baseline_median": 7369424.0,
+          "current_median": 7256800.0,
+          "reduction_percent": 1.5282605533349702
+        },
+        "ns_per_op": {
+          "baseline_median": 2763964.26519337,
+          "current_median": 2662344.3670212766,
+          "reduction_percent": 3.6765995657684125
+        }
+      },
+      "program-64/freshLoad": {
+        "bytes_per_op": {
+          "baseline_median": 313704.2073089701,
+          "current_median": 313672.0,
+          "reduction_percent": 0.010266776224132634
+        },
+        "ns_per_op": {
+          "baseline_median": 121011.39375605034,
+          "current_median": 123443.15206121946,
+          "reduction_percent": -2.0095283838076794
+        }
+      },
+      "program-64/freshWriteEdited": {
+        "bytes_per_op": {
+          "baseline_median": 513816.0,
+          "current_median": 502592.0,
+          "reduction_percent": 2.184439565914642
+        },
+        "ns_per_op": {
+          "baseline_median": 177629.44689165187,
+          "current_median": 185264.14962962962,
+          "reduction_percent": -4.29810646352724
+        }
+      },
+      "program-64/reusedWriteEdited": {
+        "bytes_per_op": {
+          "baseline_median": 513800.0,
+          "current_median": 502576.0,
+          "reduction_percent": 2.1845075905021383
+        },
+        "ns_per_op": {
+          "baseline_median": 173862.99652294855,
+          "current_median": 188974.15835222977,
+          "reduction_percent": -8.691419181474114
+        }
+      },
+      "at-limit/freshLoad": {
+        "bytes_per_op": {
+          "baseline_median": 4182784.0,
+          "current_median": 4182783.703703704,
+          "reduction_percent": 7.083710185096237e-06
+        },
+        "ns_per_op": {
+          "baseline_median": 1623595.7727272727,
+          "current_median": 1557735.5900621118,
+          "reduction_percent": 4.05643964904705
+        }
+      },
+      "at-limit/freshWriteEdited": {
+        "bytes_per_op": {
+          "baseline_median": 7920426.193548387,
+          "current_median": 7792272.0,
+          "reduction_percent": 1.6180214349169164
+        },
+        "ns_per_op": {
+          "baseline_median": 2794390.217877095,
+          "current_median": 2682423.2352941176,
+          "reduction_percent": 4.006848501926086
+        }
+      },
+      "at-limit/reusedWriteEdited": {
+        "bytes_per_op": {
+          "baseline_median": 7920384.0,
+          "current_median": 7792232.0,
+          "reduction_percent": 1.618002359481563
+        },
+        "ns_per_op": {
+          "baseline_median": 2475393.173267327,
+          "current_median": 2742951.781420765,
+          "reduction_percent": -10.808731762004564
+        }
+      }
+    },
+    "caveats": [
+      "Shared host; all samples and paired medians retained. Median of five samples per JVM, then median of three JVMs per artifact.",
+      "64-node freshWriteEdited and reusedWriteEdited time medians regressed 4.30% and 8.69%; at-limit reusedWriteEdited regressed 10.81%. The 64-node load control regressed 2.01%.",
+      "No whole-server latency, retained-memory, peak-heap or long-run improvement claim.",
+      "Builds and signing finished before measurement, actual-server runs started after all measurement JVMs completed.",
+      "Default G1/512MiB and original 480MiB gate unchanged; measured GC peaks 485MiB Paper and 483MiB Folia both failed."
+    ]
+  },
+  "artifact_changes": {
+    "java21": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dev/stargenesis/design/DesignCodec$1.class",
+        "dev/stargenesis/design/DesignCodec$LegacyArena.class",
+        "dev/stargenesis/design/DesignCodec$MigrationResult.class",
+        "dev/stargenesis/design/DesignCodec.class"
+      ]
+    },
+    "nested_classes": {
+      "$1": {
+        "instructions_descriptors_and_constants_equal": true,
+        "sha256": "f4f2d3bfaab97d7188adf4b5808ae0865234bc7d63da6323d682687fbfae6f48"
+      },
+      "$LegacyArena": {
+        "instructions_descriptors_and_constants_equal": true,
+        "sha256": "d79f6c9e8aafa642c8b5069ff22372c3781081538c040afd2266725ee559466d"
+      },
+      "$MigrationResult": {
+        "instructions_descriptors_and_constants_equal": true,
+        "sha256": "3ce22898aabac772fc547677ff413d8560ddc5321872df40435a8cf7995729d0"
+      }
+    },
+    "target": {
+      "path": "/home/add/stargenesis/stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar",
+      "sha256": "da9caecf44e5980d553fc181643579c496aaff0efbd5318b0d7aaf23fe2a9270"
+    }
+  },
+  "evidence": {
+    "directory": "docs/evidence/p11/design-edited-copy-20261129",
+    "raw_archive_sha256": "483654ae3183120fa330de0b3a8585dea5fd57a641e27a35c287c1ae95becc8e",
+    "compressed_bytes": 3127670,
+    "archived_files": 1623,
+    "audit_report": "docs/evidence/p11/design-edited-copy-20261129-audit.json",
+    "portable_audit_command": "python3 -B docs/evidence/p11/design-edited-copy-20261129/audit_evidence.py docs/evidence/p11/design-edited-copy-20261129",
+    "privacy": "Unrelated host Java command descriptions are omitted from the portable result; their hashes and PID inventory are retained. Original result and duplicate runner JSON log remain local. Server logs, raw player records and workload measurements are archived.",
+    "includes": [
+      "Frozen source and baseline implementation",
+      "Both complete test reports and signing logs/scripts",
+      "Identical packaged compatibility and editor outputs",
+      "All raw measurement samples and commands",
+      "Actual server logs, raw checkpoints, final records, command and transaction journals",
+      "Independent wire/hash, runtime-metric and archive audits"
+    ]
+  },
+  "remaining": {
+    "all_phases_complete": false,
+    "default_heap_gate": "Still fails 480MiB under default 512MiB heap",
+    "external_acceptance": "User confirmed no dedicated environment, four human players or organization signer; no repeat request.",
+    "production_integration": "P9 released StarCore atomic-transfer API, production adapter and business authorization remain open; real settlement disabled.",
+    "release": "No stable release, push or deployment in this batch."
+  }
+}

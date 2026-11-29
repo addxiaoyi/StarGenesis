@@ -68,9 +68,7 @@ public final class DesignCodec {
 
     public String write(DesignDocument document) {
         Objects.requireNonNull(document, "document");
-        if (!(document instanceof Blueprint || document instanceof Program || document instanceof Protocol
-                || document instanceof Contract || document instanceof ArenaRuleset))
-            throw new DesignValidationException("Unregistered design class");
+        requireRegistered(document);
         ObjectNode root = encode(document);
         String encoded = canonicalJson(root, false);
         load(encoded); // Never silently re-sign an object with a stale hash.
@@ -85,24 +83,18 @@ public final class DesignCodec {
         if (!metadata.permissions().mayEdit(actor, metadata.author())) {
             throw new SecurityException("Actor is not authorized to edit this design");
         }
-        DesignMetadata unsignedMetadata = new DesignMetadata(metadata.id(), metadata.schemaVersion(), metadata.version(),
-                metadata.author(), metadata.source(), metadata.dependencies(), "", metadata.permissions());
-        DesignDocument unsigned = withMetadata(document, unsignedMetadata);
-        return seal(json(encode(unsigned)));
+        requireRegistered(document);
+        // Encoding creates a private tree. Clear only its root hash, without rebuilding the immutable model.
+        // seal still performs the complete byte-budget, Unicode, schema and model validation.
+        ObjectNode root = encode(document);
+        metadata(root).put("hash", "");
+        return seal(json(root));
     }
 
-    private DesignDocument withMetadata(DesignDocument document, DesignMetadata metadata) {
-        if (document instanceof Blueprint blueprint)
-            return new Blueprint(metadata, blueprint.components(), blueprint.connections());
-        if (document instanceof Program program)
-            return new Program(metadata, program.nodes(), program.edges(), program.maxInstructionsPerStep());
-        if (document instanceof Protocol protocol)
-            return new Protocol(metadata, protocol.fields(), protocol.maxPayloadBytes());
-        if (document instanceof Contract contract)
-            return new Contract(metadata, contract.protocol(), contract.timeoutSteps(), contract.maxUnits());
-        if (document instanceof ArenaRuleset ruleset)
-            return ruleset.withMetadata(metadata);
-        throw new DesignValidationException("Unregistered design class");
+    private static void requireRegistered(DesignDocument document) {
+        if (!(document instanceof Blueprint || document instanceof Program || document instanceof Protocol
+                || document instanceof Contract || document instanceof ArenaRuleset))
+            throw new DesignValidationException("Unregistered design class");
     }
 
     /** Explicit legacy migration: v0 metadata.revision is renamed to metadata.version. */
