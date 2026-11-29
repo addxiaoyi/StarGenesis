@@ -1,5 +1,6 @@
 package dev.stargenesis.paper;
 
+import dev.stargenesis.api.design.ProtocolIds;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.ByteArrayInputStream;
@@ -56,7 +57,7 @@ final class ProtocolRelayPacketCodec {
                 writeUuid(output, packet.senderId());
                 writeText(output, packet.senderName(), 16);
                 writeUuid(output, packet.recipientId());
-                writeText(output, packet.protocolId(), 127);
+                writeText(output, packet.protocolId(), ProtocolIds.MAX_BYTES);
                 writeText(output, packet.payload(), ProtocolRelayPacket.MAX_PAYLOAD_BYTES);
                 output.writeLong(packet.createdAtMillis());
                 output.writeLong(packet.expiresAtMillis());
@@ -87,7 +88,7 @@ final class ProtocolRelayPacketCodec {
                 throw new IllegalArgumentException("Unsupported protocol relay packet format");
             ProtocolRelayPacket packet = new ProtocolRelayPacket(readText(input, 32), readText(input, 32),
                     readUuid(input), readUuid(input), readText(input, 16), readUuid(input),
-                    readText(input, 127), readText(input, ProtocolRelayPacket.MAX_PAYLOAD_BYTES),
+                    readText(input, ProtocolIds.MAX_BYTES), readText(input, ProtocolRelayPacket.MAX_PAYLOAD_BYTES),
                     input.readLong(), input.readLong());
             if (input.available() != 0) throw new IllegalArgumentException("Trailing protocol relay packet data");
             if (!packet.targetServer().equals(expectedTarget) || !trustedSources.contains(packet.sourceServer()))

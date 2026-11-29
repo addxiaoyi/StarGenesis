@@ -1,5 +1,6 @@
 package dev.stargenesis.paper;
 
+import dev.stargenesis.api.design.ProtocolIds;
 import dev.stargenesis.api.sim.AgentId;
 import dev.stargenesis.sim.ProtocolMailboxHub;
 import dev.stargenesis.sim.ProtocolMessage;
@@ -40,7 +41,7 @@ final class ProtocolInboxCheckpointCodec {
                     output.writeLong(message.expiresAt());
                     writeAgent(output, message.sender());
                     writeAgent(output, message.recipient());
-                    writeText(output, message.protocolId(), 127);
+                    writeText(output, message.protocolId(), ProtocolIds.MAX_BYTES);
                     writeText(output, message.payload(), ProtocolMailboxHub.MAX_MESSAGE_BYTES);
                     writeText(output, entry.senderName(), 16);
                     writeUuid(output, entry.sessionId());
@@ -85,7 +86,7 @@ final class ProtocolInboxCheckpointCodec {
                 long expiresAt = input.readLong();
                 AgentId sender = readAgent(input);
                 AgentId recipient = readAgent(input);
-                String protocolId = readText(input, 127);
+                String protocolId = readText(input, ProtocolIds.MAX_BYTES);
                 String payload = readText(input, ProtocolMailboxHub.MAX_MESSAGE_BYTES);
                 String senderName = readText(input, 16);
                 entries.add(new ProtocolInboxEntry(new ProtocolMessage(sequence, sentAt, expiresAt,

@@ -15,6 +15,20 @@ class ProtocolMailboxCheckpointCodecTest {
     private static final AgentId B = id(2);
     private static final AgentId C = id(3);
 
+    @Test void maximumIdentifiersAndLegacyPathSyntaxSurviveRecoveryAndContinuedDelivery() {
+        for (String id : List.of("a".repeat(31) + ":" + "b".repeat(95),
+                "a".repeat(32) + ":" + "b".repeat(94), "a:b../")) {
+            var original = new ProtocolMailboxHub(Set.of(A, B), Map.of(A, Set.of(id), B, Set.of(id)));
+            original.send(A, B, id, "first", 10);
+            byte[] encoded = ProtocolMailboxCheckpointCodec.encode(original.checkpoint());
+            var restored = ProtocolMailboxHub.restore(ProtocolMailboxCheckpointCodec.decode(encoded));
+            assertEquals(original.checkpoint(), restored.checkpoint());
+            assertArrayEquals(encoded, ProtocolMailboxCheckpointCodec.encode(restored.checkpoint()));
+            assertEquals(original.send(A, B, id, "next", 10), restored.send(A, B, id, "next", 10));
+            assertEquals(original.drain(B), restored.drain(B));
+        }
+    }
+
     @Test void unicodePayloadsSurviveCheckpointAndContinuedDeliveryExactly() {
         for (String payload : List.of("é界🚀\n\t?\ufffd", "🚀".repeat(1024), "界".repeat(1365) + "x")) {
             ProtocolMailboxHub original = hub(Set.of(A, B));

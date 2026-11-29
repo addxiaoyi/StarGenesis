@@ -18,6 +18,54 @@ class DesignCodecTest {
     private final DesignCodec codec = new DesignCodec();
     private final ObjectMapper json = new ObjectMapper();
 
+    @Test void protocolDefinitionAndSchemaRejectIdsThatCannotBePersistedOrSent() throws IOException {
+        String boundary = "a".repeat(32) + ":" + "b".repeat(94);
+        JsonSchema schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+                .getSchema(json.readTree(resource("/schemas/protocol.schema.json")));
+        ObjectNode example = (ObjectNode) json.readTree(fixture(DesignKind.PROTOCOL));
+        ((ObjectNode) example.path("metadata").path("id")).put("value", boundary);
+        assertTrue(schema.validate(example).isEmpty());
+        ((ObjectNode) example.path("metadata")).put("hash", "");
+        String sealed = codec.seal(example.toString());
+        Protocol protocol = (Protocol) codec.load(sealed);
+        assertEquals(boundary, protocol.metadata().id().value());
+        assertEquals(sealed, codec.write(protocol));
+        ((ObjectNode) example.path("metadata").path("id")).put("value", boundary + "b");
+        ((ObjectNode) example.path("metadata")).put("hash", "0".repeat(64));
+        assertFalse(schema.validate(example).isEmpty());
+        ((ObjectNode) example.path("metadata")).put("hash", "");
+        assertThrows(DesignValidationException.class, () -> codec.seal(example.toString()));
+        DesignMetadata meta = protocol.metadata();
+        assertThrows(IllegalArgumentException.class, () -> new Protocol(new DesignMetadata(new DesignId(boundary + "b"),
+                meta.schemaVersion(), meta.version(), meta.author(), meta.source(), meta.dependencies(), meta.hash(),
+                meta.permissions()), protocol.fields(), protocol.maxPayloadBytes()));
+    }
+
+    @Test void contractProtocolReferenceSharesTheLimitWhileOtherDesignIdsAndDependenciesKeep128() throws IOException {
+        String longest = "a".repeat(32) + ":" + "b".repeat(95);
+        for (DesignKind kind : DesignKind.values()) {
+            ObjectNode root = unsigned(kind);
+            ((ObjectNode) root.path("metadata").path("id")).put("value", longest);
+            if (kind == DesignKind.PROTOCOL) assertThrows(DesignValidationException.class, () -> codec.seal(root.toString()));
+            else assertEquals(longest, codec.load(codec.seal(root.toString())).metadata().id().value());
+        }
+        ObjectNode root = unsigned(DesignKind.PROTOCOL);
+        ((ArrayNode) root.path("metadata").path("dependencies")).addObject()
+                .put("version", "1.0.0").put("hash", "0".repeat(64)).putObject("id").put("value", longest);
+        assertEquals(longest, codec.load(codec.seal(root.toString())).metadata().dependencies().getLast().id().value());
+        ObjectNode contract = unsigned(DesignKind.CONTRACT);
+        ((ObjectNode) contract.path("protocol")).put("value", longest);
+        ((ArrayNode) contract.path("metadata").path("dependencies")).addObject()
+                .put("version", "1.0.0").put("hash", "0".repeat(64)).putObject("id").put("value", longest);
+        assertThrows(DesignValidationException.class, () -> codec.seal(contract.toString()));
+        ((ObjectNode) contract.path("metadata")).put("hash", "0".repeat(64));
+        JsonSchema schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+                .getSchema(json.readTree(resource("/schemas/contract.schema.json")));
+        assertFalse(schema.validate(contract).isEmpty());
+        ((ObjectNode) contract.path("protocol")).put("value", longest.substring(0, 127));
+        assertTrue(schema.validate(contract).isEmpty());
+    }
+
     private String resource(String name) throws IOException {
         try (InputStream input = getClass().getResourceAsStream(name)) {
             assertNotNull(input, name); return new String(input.readAllBytes(), StandardCharsets.UTF_8);

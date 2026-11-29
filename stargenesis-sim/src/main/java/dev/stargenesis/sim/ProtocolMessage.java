@@ -1,5 +1,6 @@
 package dev.stargenesis.sim;
 
+import dev.stargenesis.api.design.ProtocolIds;
 import dev.stargenesis.api.sim.AgentId;
 import java.util.Objects;
 
@@ -12,7 +13,7 @@ public record ProtocolMessage(long sequence, long sentAt, long expiresAt, AgentI
         Objects.requireNonNull(sender, "sender");
         Objects.requireNonNull(recipient, "recipient");
         if (sender.equals(recipient)) throw new IllegalArgumentException("Cannot message yourself");
-        if (protocolId == null || !protocolId.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}"))
+        if (!ProtocolIds.isValid(protocolId))
             throw new IllegalArgumentException("Invalid protocol identifier");
         if (!isValidPayload(payload))
             throw new IllegalArgumentException("Invalid protocol payload");

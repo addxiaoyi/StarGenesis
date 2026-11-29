@@ -1,5 +1,6 @@
 package dev.stargenesis.sim;
 
+import dev.stargenesis.api.design.ProtocolIds;
 import dev.stargenesis.api.sim.AgentId;
 
 import java.io.ByteArrayInputStream;
@@ -96,7 +97,7 @@ public final class ProtocolMailboxCheckpointCodec {
             writeAgent(output, entry.getKey());
             List<String> protocols = entry.getValue().stream().sorted().toList();
             output.writeInt(protocols.size());
-            for (String protocol : protocols) writeText(output, protocol, 127);
+            for (String protocol : protocols) writeText(output, protocol, ProtocolIds.MAX_BYTES);
         }
     }
 
@@ -109,7 +110,7 @@ public final class ProtocolMailboxCheckpointCodec {
             int count = readCount(input, 0, 64, "protocol permission");
             Set<String> protocols = new TreeSet<>();
             for (int protocol = 0; protocol < count; protocol++) {
-                if (!protocols.add(readText(input, 127))) throw new IllegalArgumentException("Duplicate protocol permission");
+                if (!protocols.add(readText(input, ProtocolIds.MAX_BYTES))) throw new IllegalArgumentException("Duplicate protocol permission");
             }
             if (permissions.putIfAbsent(agent, protocols) != null)
                 throw new IllegalArgumentException("Duplicate permission participant");
@@ -149,7 +150,7 @@ public final class ProtocolMailboxCheckpointCodec {
             output.writeLong(message.expiresAt());
             writeAgent(output, message.sender());
             writeAgent(output, message.recipient());
-            writeText(output, message.protocolId(), 127);
+            writeText(output, message.protocolId(), ProtocolIds.MAX_BYTES);
             writeText(output, message.payload(), ProtocolMailboxHub.MAX_MESSAGE_BYTES);
         }
     }
@@ -163,7 +164,7 @@ public final class ProtocolMailboxCheckpointCodec {
             long expiresAt = input.readLong();
             AgentId sender = readAgent(input);
             AgentId recipient = readAgent(input);
-            String protocol = readText(input, 127);
+            String protocol = readText(input, ProtocolIds.MAX_BYTES);
             String payload = readText(input, ProtocolMailboxHub.MAX_MESSAGE_BYTES);
             messages.add(new ProtocolMessage(sequence, sentAt, expiresAt, sender, recipient, protocol, payload));
         }

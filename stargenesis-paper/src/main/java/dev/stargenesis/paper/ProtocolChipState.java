@@ -1,11 +1,11 @@
 package dev.stargenesis.paper;
 
+import dev.stargenesis.api.design.ProtocolIds;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 record ProtocolChipState(UUID ownerId, Set<String> unlockedProtocolIds, String equippedProtocolId) {
-    private static final String PROTOCOL_ID = "[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}";
     static final String STARTER_PROTOCOL_ID = "genesis:protocol";
     static final int MAX_UNLOCKED_PROTOCOLS = 64;
 
@@ -13,11 +13,11 @@ record ProtocolChipState(UUID ownerId, Set<String> unlockedProtocolIds, String e
         Objects.requireNonNull(ownerId, "ownerId");
         Objects.requireNonNull(unlockedProtocolIds, "unlockedProtocolIds");
         if (unlockedProtocolIds.size() > MAX_UNLOCKED_PROTOCOLS
-                || unlockedProtocolIds.stream().anyMatch(id -> id == null || !id.matches(PROTOCOL_ID)))
+                || unlockedProtocolIds.stream().anyMatch(id -> !ProtocolIds.isValid(id)))
             throw new IllegalArgumentException("Invalid unlocked protocol chips");
         unlockedProtocolIds = Set.copyOf(unlockedProtocolIds);
         Objects.requireNonNull(equippedProtocolId, "equippedProtocolId");
-        if (!equippedProtocolId.isEmpty() && (!equippedProtocolId.matches(PROTOCOL_ID)
+        if (!equippedProtocolId.isEmpty() && (!ProtocolIds.isValid(equippedProtocolId)
                 || !unlockedProtocolIds.contains(equippedProtocolId)))
             throw new IllegalArgumentException("Equipped protocol chip is not unlocked");
     }
@@ -31,7 +31,7 @@ record ProtocolChipState(UUID ownerId, Set<String> unlockedProtocolIds, String e
     }
 
     ProtocolChipState unlock(String protocolId) {
-        if (protocolId == null || !protocolId.matches(PROTOCOL_ID))
+        if (!ProtocolIds.isValid(protocolId))
             throw new IllegalArgumentException("Invalid protocol chip identifier");
         if (unlockedProtocolIds.contains(protocolId)) return this;
         if (unlockedProtocolIds.size() >= MAX_UNLOCKED_PROTOCOLS)

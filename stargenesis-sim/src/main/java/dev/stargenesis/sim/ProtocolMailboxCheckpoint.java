@@ -1,5 +1,6 @@
 package dev.stargenesis.sim;
 
+import dev.stargenesis.api.design.ProtocolIds;
 import dev.stargenesis.api.sim.AgentId;
 
 import java.util.ArrayList;
@@ -17,7 +18,6 @@ public record ProtocolMailboxCheckpoint(long tick, Set<AgentId> participants,
                                         List<ProtocolMessage> pendingMessages,
                                         Map<AgentId, Integer> nextSequenceBySender,
                                         int sendsThisStep) {
-    private static final String PROTOCOL_ID = "[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}";
     private static final Comparator<ProtocolMessage> MESSAGE_ORDER = Comparator
             .comparing(ProtocolMessage::recipient)
             .thenComparing(ProtocolMessage::sender)
@@ -38,7 +38,7 @@ public record ProtocolMailboxCheckpoint(long tick, Set<AgentId> participants,
         Map<AgentId, Set<String>> copiedPermissions = new HashMap<>();
         protocolPermissions.forEach((agent, protocols) -> {
             if (protocols == null || protocols.size() > 64
-                    || protocols.stream().anyMatch(id -> id == null || !id.matches(PROTOCOL_ID)))
+                    || protocols.stream().anyMatch(id -> !ProtocolIds.isValid(id)))
                 throw new IllegalArgumentException("Invalid protocol checkpoint permissions");
             copiedPermissions.put(agent, Set.copyOf(protocols));
         });

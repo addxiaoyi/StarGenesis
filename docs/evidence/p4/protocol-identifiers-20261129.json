@@ -1,0 +1,145 @@
+{
+  "date": "2026-11-29",
+  "scope": "P4 protocol identifier persistence closure and shared relay identifier allocation reduction",
+  "baseline": {
+    "commit": "c826175e4bf35ab112f84eb888e8a5947fdb1231",
+    "jar_sha256": "010d8a321cfcf028249dafe81502852ee5fed16b545c9d9419744f365cf996f4"
+  },
+  "builds": {
+    "java21": {
+      "junit": {
+        "tests": 1586,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 154
+      },
+      "jar_sha256": "c6a0afa7ec91992f809203867a118904911723a6737db9282bb91572a90cf9ec"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1586,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 154
+      },
+      "jar_sha256": "3dc84f95c78b4758918fe431b28c1910409e23c3eb4670907e5423fcbde6eeed"
+    }
+  },
+  "source_files": 427,
+  "added_tests": 13,
+  "implementation": [
+    "Shared 127-byte ASCII ProtocolIds validation for definition, contract reference, chip, permissions, message and relay",
+    "Existing four codecs use the shared constant; decoded format and canonical bytes unchanged",
+    "Allocation-free server ID and sender name character validation with original lexical behavior"
+  ],
+  "compatibility": {
+    "passed": true,
+    "cases_per_build": 31,
+    "boundary_rows": 90,
+    "files": 741,
+    "states": 372,
+    "authenticated_packets": 186,
+    "documents": 90,
+    "preserved": [
+      "127-byte IDs",
+      "legacy envelope dot/slash syntax",
+      "canonical state and signed bytes",
+      "receipt request digests"
+    ],
+    "intentional_change": "128-byte protocol IDs rejected at construction/registration, before mutation or encoding"
+  },
+  "runtime": {
+    "runtime": {
+      "paper-protocol": {
+        "checks": 70,
+        "wire_acknowledgements": 25,
+        "seconds": 188.7
+      },
+      "folia-protocol": {
+        "checks": 70,
+        "wire_acknowledgements": 25,
+        "seconds": 201.9
+      }
+    },
+    "wire_acknowledgements": 50,
+    "runtime_records_decoded": 84,
+    "passed": true
+  },
+  "performance": {
+    "jvms": 12,
+    "samples": 840,
+    "groups": [
+      {
+        "peers": 1,
+        "rejected": false,
+        "allocation_reduction_percent": [
+          62.51993620414673,
+          77.46741154562383
+        ],
+        "elapsed_reduction_percent": [
+          29.363542078995874,
+          50.83279377466911
+        ]
+      },
+      {
+        "peers": 1,
+        "rejected": true,
+        "allocation_reduction_percent": [
+          0.0,
+          61.50306748466258
+        ],
+        "elapsed_reduction_percent": [
+          -8.401300755016461,
+          27.07186066993248
+        ]
+      },
+      {
+        "peers": 8,
+        "rejected": false,
+        "allocation_reduction_percent": [
+          61.34585289514867,
+          76.65006226650061
+        ],
+        "elapsed_reduction_percent": [
+          41.447463337449065,
+          52.18254771786479
+        ]
+      },
+      {
+        "peers": 8,
+        "rejected": true,
+        "allocation_reduction_percent": [
+          0.0,
+          59.125188536953246
+        ],
+        "elapsed_reduction_percent": [
+          -1.516348070514395,
+          33.32273063569618
+        ]
+      }
+    ],
+    "method": "Three alternating baseline/candidate rounds, 1/8 peers, seven complete authentication operations, valid/bad-HMAC input; 400ms warmup + five 200ms samples; G1 256MiB, two active processors; ThreadMXBean current-thread allocated bytes",
+    "limitations": {
+      "shared_host": true,
+      "scope": "Current-thread allocations and elapsed time for complete authenticated decode; no disk, worker or Minecraft server.",
+      "concurrent_task_work": "Independent compatibility parsing (under 0.1s) and six pairs of javap inspection (2.76s) ran during the measurement sequence. Timing is diagnostic only; no uncontended latency or server speed claim.",
+      "noted_at": "2026-11-29T11:46:07.220878+00:00"
+    }
+  },
+  "known_limitations": [
+    "Historical 128-character protocol definitions and contract references now reject; author must shorten ID, update references and re-hash/re-sign",
+    "Live regression uses bundled starter protocol; identifier boundary cases use artifact probes and contract tests",
+    "No new whole-server heap, 30-minute endurance, real-player, organization, target-hardware or physical power-loss acceptance",
+    "P9 published upstream atomic API, production adapter/business authorization and formal release remain open; real settlement disabled"
+  ],
+  "retained_failures": [
+    "Initial test fixture used 17-character sender name; corrected to legal 16-character boundary without changing production",
+    "Candidate probe and first benchmark driver started prematurely during build; classpath failure and interrupted measurement preserved; all final 840 samples are from the later completed sequence"
+  ],
+  "goal_complete": false,
+  "pushed": false,
+  "deployed": false,
+  "published": false
+}

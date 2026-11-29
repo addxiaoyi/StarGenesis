@@ -1,5 +1,6 @@
 package dev.stargenesis.paper;
 
+import dev.stargenesis.api.design.ProtocolIds;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -67,14 +68,14 @@ final class ProtocolChipStateCodec {
 
     private static void writeText(DataOutputStream output, String value) throws IOException {
         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length > 127) throw new IllegalArgumentException("Protocol chip identifier exceeds size limit");
+        if (bytes.length > ProtocolIds.MAX_BYTES) throw new IllegalArgumentException("Protocol chip identifier exceeds size limit");
         output.writeInt(bytes.length);
         output.write(bytes);
     }
 
     private static String readText(DataInputStream input) throws IOException {
         int length = input.readInt();
-        if (length < 0 || length > 127 || length > input.available())
+        if (length < 0 || length > ProtocolIds.MAX_BYTES || length > input.available())
             throw new IllegalArgumentException("Invalid protocol chip text length");
         return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT)

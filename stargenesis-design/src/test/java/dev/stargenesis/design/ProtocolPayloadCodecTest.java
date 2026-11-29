@@ -15,6 +15,12 @@ class ProtocolPayloadCodecTest {
     private static final UUID AUTHOR = new UUID(0, 1);
     private final ProtocolPayloadCodec codec = new ProtocolPayloadCodec();
 
+    @Test void resourceValuesKeepTheirExisting128CharacterBudget() {
+        String resource = "a".repeat(32) + ":" + "b".repeat(95);
+        var values = Map.of("units", "7", "asset", resource);
+        assertEquals(values, codec.decode(protocol(256), codec.encode(protocol(256), values)));
+    }
+
     @Test void canonicalPayloadUsesSortedFieldsAndValidatesTypedValues() {
         Protocol protocol = protocol(256);
         String payload = codec.encode(protocol, Map.of(

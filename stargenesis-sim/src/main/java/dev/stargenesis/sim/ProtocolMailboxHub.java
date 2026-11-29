@@ -1,5 +1,6 @@
 package dev.stargenesis.sim;
 
+import dev.stargenesis.api.design.ProtocolIds;
 import dev.stargenesis.api.sim.AgentId;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -52,8 +53,7 @@ public final class ProtocolMailboxHub {
         Map<AgentId, Set<String>> copiedPermissions = new HashMap<>();
         protocolPermissions.forEach((agent, protocols) -> {
             if (protocols == null || protocols.size() > 64
-                    || protocols.stream().anyMatch(id -> id == null
-                    || !id.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}")))
+                    || protocols.stream().anyMatch(id -> !ProtocolIds.isValid(id)))
                 throw new IllegalArgumentException("Invalid participant protocol permissions");
             copiedPermissions.put(agent, Set.copyOf(protocols));
         });
@@ -64,8 +64,7 @@ public final class ProtocolMailboxHub {
         owner.check();
         Objects.requireNonNull(participant, "participant");
         Objects.requireNonNull(protocols, "protocols");
-        if (protocols.size() > 64 || protocols.stream().anyMatch(id -> id == null
-                || !id.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}")))
+        if (protocols.size() > 64 || protocols.stream().anyMatch(id -> !ProtocolIds.isValid(id)))
             throw new IllegalArgumentException("Invalid participant protocol permissions");
         if (!participants.contains(participant) && participants.size() >= 256)
             throw new IllegalStateException("Protocol participant budget exhausted");

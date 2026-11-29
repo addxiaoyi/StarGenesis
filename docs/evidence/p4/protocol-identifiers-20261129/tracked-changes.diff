@@ -1,0 +1,533 @@
+diff --git a/docs/PRODUCT_CONTRACT.md b/docs/PRODUCT_CONTRACT.md
+index 12beee8c..8537b8a8 100644
+--- a/docs/PRODUCT_CONTRACT.md
++++ b/docs/PRODUCT_CONTRACT.md
+@@ -2,6 +2,8 @@
+ 
+ 产品口号：**玩家发明规则，世界检验发明。** 本契约冻结 P0 的共同边界；不是 P1–P11 已完成声明。
+ 
++协议 ID 及契约的协议引用总长最多 127 ASCII 字节，与既有芯片、队列、收件箱和跨服格式一致；模型提前拒绝原先可构造但无法编码的 128 字符边界。其他设计 ID、通用依赖和资源载荷的 128 字符上限保持。历史边界定义的处理见 [协议标识符](PROTOCOL_ENGINE.md#协议标识符)。
++
+ ## 玩法目标与当前范围
+ 
+ 以结构、有限行为图、协议、契约、组织和实验规则的组合产生玩法。5 分钟修改公共设计并观察反馈，15–20 分钟完成竞技，长期复用发明与跨玩家协作。不得用宠物升级、抽卡、固定任务或数值膨胀替代开放组合。
+diff --git a/docs/PROTOCOL_ENGINE.md b/docs/PROTOCOL_ENGINE.md
+index 122f5ce5..589a810f 100644
+--- a/docs/PROTOCOL_ENGINE.md
++++ b/docs/PROTOCOL_ENGINE.md
+@@ -1,5 +1,11 @@
+ # P4 有界协议载荷与私信队列
+ 
++## 协议标识符
++
++协议 ID 使用 ASCII `namespace:path`，命名空间最多 32 字符、路径最多 95 字符，**总长最多 127 字节**。协议定义、契约中的协议引用、芯片解锁、参与者许可、消息和跨服包共用 `ProtocolIds` 限制，四种存储/传输编码器引用同一上限。非法 ID 在登记或发送状态变更前拒绝，不占发送序号与本步额度。
++
++这是对模型与已有编码器不一致的修复：旧模型接受 32 字符命名空间与 95 字符路径组成的 128 字符 ID，但芯片、队列、收件箱和跨服编码器均无法保存它。已有可编码的存档及 wire 字节保持兼容。旧版曾导入的这类 128 字符协议定义或契约引用现在会被拒绝；须由作者缩短 ID、更新引用并重新生成内容哈希/签名，不会静默截断或改写。其他设计 ID、通用依赖和载荷中的资源 ID 保留原 128 字符限制。消息信封原有的连续点、尾斜杠语法保持；设计定义仍使用更严格的 `DesignId` 规则。
++
+ ## 载荷
+ 
+ 纯 Java 设计模块中的 `ProtocolPayloadCodec` 接受已校验 Protocol 和字段值。它拒绝未知字段、缺少必填字段、类型不符的数值、越界位置、不合法资源 ID，以及超过协议自身 `maxPayloadBytes` 的 UTF-8 载荷。字段按名称排序后编码为 `长度:名称=长度:值` 片段，避免分隔符歧义。协议字段总数、名称、类型和最大载荷由现有设计模型约束。
+diff --git a/stargenesis-design/src/main/java/dev/stargenesis/design/Contract.java b/stargenesis-design/src/main/java/dev/stargenesis/design/Contract.java
+index 72023e72..c08711d0 100644
+--- a/stargenesis-design/src/main/java/dev/stargenesis/design/Contract.java
++++ b/stargenesis-design/src/main/java/dev/stargenesis/design/Contract.java
+@@ -8,6 +8,8 @@ public record Contract(DesignMetadata metadata, DesignId protocol, long timeoutS
+                        long maxUnits) implements DesignDocument {
+     public Contract {
+         Checks.metadata(metadata); Objects.requireNonNull(protocol);
++        if (!ProtocolIds.isValid(protocol.value()))
++            throw new IllegalArgumentException("Invalid contract protocol identifier");
+         Checks.range(timeoutSteps, 1, 72_000, "timeoutSteps"); Checks.range(maxUnits, 1, 1_000_000, "maxUnits");
+         if (metadata.dependencies().stream().noneMatch(d -> d.id().equals(protocol)))
+             Checks.fail("Contract protocol must be pinned in dependencies");
+diff --git a/stargenesis-design/src/main/java/dev/stargenesis/design/Protocol.java b/stargenesis-design/src/main/java/dev/stargenesis/design/Protocol.java
+index d3bb2bd2..3e51cc42 100644
+--- a/stargenesis-design/src/main/java/dev/stargenesis/design/Protocol.java
++++ b/stargenesis-design/src/main/java/dev/stargenesis/design/Protocol.java
+@@ -5,7 +5,10 @@ import java.util.*;
+ 
+ public record Protocol(DesignMetadata metadata, List<Field> fields, int maxPayloadBytes) implements DesignDocument {
+     public Protocol {
+-        Checks.metadata(metadata); fields = List.copyOf(fields);
++        Checks.metadata(metadata);
++        if (!ProtocolIds.isValid(metadata.id().value()))
++            throw new IllegalArgumentException("Invalid protocol identifier");
++        fields = List.copyOf(fields);
+         Checks.range(fields.size(), 1, 32, "fields"); Checks.unique(fields, Field::name, "field name");
+         Checks.range(maxPayloadBytes, 16, 4096, "maxPayloadBytes");
+     }
+diff --git a/stargenesis-design/src/main/resources/schemas/contract.schema.json b/stargenesis-design/src/main/resources/schemas/contract.schema.json
+index 5d50490d..970116fc 100644
+--- a/stargenesis-design/src/main/resources/schemas/contract.schema.json
++++ b/stargenesis-design/src/main/resources/schemas/contract.schema.json
+@@ -134,7 +134,7 @@
+       "properties": {
+         "value": {
+           "type": "string",
+-          "maxLength": 128,
++          "maxLength": 127,
+           "pattern": "^[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}$",
+           "not": {
+             "pattern": "\\.\\.|/$"
+diff --git a/stargenesis-design/src/main/resources/schemas/protocol.schema.json b/stargenesis-design/src/main/resources/schemas/protocol.schema.json
+index 224b8858..918b73c9 100644
+--- a/stargenesis-design/src/main/resources/schemas/protocol.schema.json
++++ b/stargenesis-design/src/main/resources/schemas/protocol.schema.json
+@@ -15,7 +15,7 @@
+           "properties": {
+             "value": {
+               "type": "string",
+-              "maxLength": 128,
++              "maxLength": 127,
+               "pattern": "^[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}$",
+               "not": {
+                 "pattern": "\\.\\.|/$"
+diff --git a/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java b/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java
+index 084a3ef3..11b99a84 100644
+--- a/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java
++++ b/stargenesis-design/src/test/java/dev/stargenesis/design/DesignCodecTest.java
+@@ -18,6 +18,54 @@ class DesignCodecTest {
+     private final DesignCodec codec = new DesignCodec();
+     private final ObjectMapper json = new ObjectMapper();
+ 
++    @Test void protocolDefinitionAndSchemaRejectIdsThatCannotBePersistedOrSent() throws IOException {
++        String boundary = "a".repeat(32) + ":" + "b".repeat(94);
++        JsonSchema schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
++                .getSchema(json.readTree(resource("/schemas/protocol.schema.json")));
++        ObjectNode example = (ObjectNode) json.readTree(fixture(DesignKind.PROTOCOL));
++        ((ObjectNode) example.path("metadata").path("id")).put("value", boundary);
++        assertTrue(schema.validate(example).isEmpty());
++        ((ObjectNode) example.path("metadata")).put("hash", "");
++        String sealed = codec.seal(example.toString());
++        Protocol protocol = (Protocol) codec.load(sealed);
++        assertEquals(boundary, protocol.metadata().id().value());
++        assertEquals(sealed, codec.write(protocol));
++        ((ObjectNode) example.path("metadata").path("id")).put("value", boundary + "b");
++        ((ObjectNode) example.path("metadata")).put("hash", "0".repeat(64));
++        assertFalse(schema.validate(example).isEmpty());
++        ((ObjectNode) example.path("metadata")).put("hash", "");
++        assertThrows(DesignValidationException.class, () -> codec.seal(example.toString()));
++        DesignMetadata meta = protocol.metadata();
++        assertThrows(IllegalArgumentException.class, () -> new Protocol(new DesignMetadata(new DesignId(boundary + "b"),
++                meta.schemaVersion(), meta.version(), meta.author(), meta.source(), meta.dependencies(), meta.hash(),
++                meta.permissions()), protocol.fields(), protocol.maxPayloadBytes()));
++    }
++
++    @Test void contractProtocolReferenceSharesTheLimitWhileOtherDesignIdsAndDependenciesKeep128() throws IOException {
++        String longest = "a".repeat(32) + ":" + "b".repeat(95);
++        for (DesignKind kind : DesignKind.values()) {
++            ObjectNode root = unsigned(kind);
++            ((ObjectNode) root.path("metadata").path("id")).put("value", longest);
++            if (kind == DesignKind.PROTOCOL) assertThrows(DesignValidationException.class, () -> codec.seal(root.toString()));
++            else assertEquals(longest, codec.load(codec.seal(root.toString())).metadata().id().value());
++        }
++        ObjectNode root = unsigned(DesignKind.PROTOCOL);
++        ((ArrayNode) root.path("metadata").path("dependencies")).addObject()
++                .put("version", "1.0.0").put("hash", "0".repeat(64)).putObject("id").put("value", longest);
++        assertEquals(longest, codec.load(codec.seal(root.toString())).metadata().dependencies().getLast().id().value());
++        ObjectNode contract = unsigned(DesignKind.CONTRACT);
++        ((ObjectNode) contract.path("protocol")).put("value", longest);
++        ((ArrayNode) contract.path("metadata").path("dependencies")).addObject()
++                .put("version", "1.0.0").put("hash", "0".repeat(64)).putObject("id").put("value", longest);
++        assertThrows(DesignValidationException.class, () -> codec.seal(contract.toString()));
++        ((ObjectNode) contract.path("metadata")).put("hash", "0".repeat(64));
++        JsonSchema schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
++                .getSchema(json.readTree(resource("/schemas/contract.schema.json")));
++        assertFalse(schema.validate(contract).isEmpty());
++        ((ObjectNode) contract.path("protocol")).put("value", longest.substring(0, 127));
++        assertTrue(schema.validate(contract).isEmpty());
++    }
++
+     private String resource(String name) throws IOException {
+         try (InputStream input = getClass().getResourceAsStream(name)) {
+             assertNotNull(input, name); return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+diff --git a/stargenesis-design/src/test/java/dev/stargenesis/design/ProtocolPayloadCodecTest.java b/stargenesis-design/src/test/java/dev/stargenesis/design/ProtocolPayloadCodecTest.java
+index 2785cec7..42ef8683 100644
+--- a/stargenesis-design/src/test/java/dev/stargenesis/design/ProtocolPayloadCodecTest.java
++++ b/stargenesis-design/src/test/java/dev/stargenesis/design/ProtocolPayloadCodecTest.java
+@@ -15,6 +15,12 @@ class ProtocolPayloadCodecTest {
+     private static final UUID AUTHOR = new UUID(0, 1);
+     private final ProtocolPayloadCodec codec = new ProtocolPayloadCodec();
+ 
++    @Test void resourceValuesKeepTheirExisting128CharacterBudget() {
++        String resource = "a".repeat(32) + ":" + "b".repeat(95);
++        var values = Map.of("units", "7", "asset", resource);
++        assertEquals(values, codec.decode(protocol(256), codec.encode(protocol(256), values)));
++    }
++
+     @Test void canonicalPayloadUsesSortedFieldsAndValidatesTypedValues() {
+         Protocol protocol = protocol(256);
+         String payload = codec.encode(protocol, Map.of(
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipState.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipState.java
+index 776c4399..5ef62ff0 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipState.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipState.java
+@@ -1,11 +1,11 @@
+ package dev.stargenesis.paper;
+ 
++import dev.stargenesis.api.design.ProtocolIds;
+ import java.util.Objects;
+ import java.util.Set;
+ import java.util.UUID;
+ 
+ record ProtocolChipState(UUID ownerId, Set<String> unlockedProtocolIds, String equippedProtocolId) {
+-    private static final String PROTOCOL_ID = "[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}";
+     static final String STARTER_PROTOCOL_ID = "genesis:protocol";
+     static final int MAX_UNLOCKED_PROTOCOLS = 64;
+ 
+@@ -13,11 +13,11 @@ record ProtocolChipState(UUID ownerId, Set<String> unlockedProtocolIds, String e
+         Objects.requireNonNull(ownerId, "ownerId");
+         Objects.requireNonNull(unlockedProtocolIds, "unlockedProtocolIds");
+         if (unlockedProtocolIds.size() > MAX_UNLOCKED_PROTOCOLS
+-                || unlockedProtocolIds.stream().anyMatch(id -> id == null || !id.matches(PROTOCOL_ID)))
++                || unlockedProtocolIds.stream().anyMatch(id -> !ProtocolIds.isValid(id)))
+             throw new IllegalArgumentException("Invalid unlocked protocol chips");
+         unlockedProtocolIds = Set.copyOf(unlockedProtocolIds);
+         Objects.requireNonNull(equippedProtocolId, "equippedProtocolId");
+-        if (!equippedProtocolId.isEmpty() && (!equippedProtocolId.matches(PROTOCOL_ID)
++        if (!equippedProtocolId.isEmpty() && (!ProtocolIds.isValid(equippedProtocolId)
+                 || !unlockedProtocolIds.contains(equippedProtocolId)))
+             throw new IllegalArgumentException("Equipped protocol chip is not unlocked");
+     }
+@@ -31,7 +31,7 @@ record ProtocolChipState(UUID ownerId, Set<String> unlockedProtocolIds, String e
+     }
+ 
+     ProtocolChipState unlock(String protocolId) {
+-        if (protocolId == null || !protocolId.matches(PROTOCOL_ID))
++        if (!ProtocolIds.isValid(protocolId))
+             throw new IllegalArgumentException("Invalid protocol chip identifier");
+         if (unlockedProtocolIds.contains(protocolId)) return this;
+         if (unlockedProtocolIds.size() >= MAX_UNLOCKED_PROTOCOLS)
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipStateCodec.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipStateCodec.java
+index 0305998b..4a1f7a6d 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipStateCodec.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolChipStateCodec.java
+@@ -1,5 +1,6 @@
+ package dev.stargenesis.paper;
+ 
++import dev.stargenesis.api.design.ProtocolIds;
+ import java.io.ByteArrayInputStream;
+ import java.io.ByteArrayOutputStream;
+ import java.io.DataInputStream;
+@@ -67,14 +68,14 @@ final class ProtocolChipStateCodec {
+ 
+     private static void writeText(DataOutputStream output, String value) throws IOException {
+         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+-        if (bytes.length > 127) throw new IllegalArgumentException("Protocol chip identifier exceeds size limit");
++        if (bytes.length > ProtocolIds.MAX_BYTES) throw new IllegalArgumentException("Protocol chip identifier exceeds size limit");
+         output.writeInt(bytes.length);
+         output.write(bytes);
+     }
+ 
+     private static String readText(DataInputStream input) throws IOException {
+         int length = input.readInt();
+-        if (length < 0 || length > 127 || length > input.available())
++        if (length < 0 || length > ProtocolIds.MAX_BYTES || length > input.available())
+             throw new IllegalArgumentException("Invalid protocol chip text length");
+         return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                 .onUnmappableCharacter(CodingErrorAction.REPORT)
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpointCodec.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpointCodec.java
+index 22109b89..2f721f5e 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpointCodec.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpointCodec.java
+@@ -1,5 +1,6 @@
+ package dev.stargenesis.paper;
+ 
++import dev.stargenesis.api.design.ProtocolIds;
+ import dev.stargenesis.api.sim.AgentId;
+ import dev.stargenesis.sim.ProtocolMailboxHub;
+ import dev.stargenesis.sim.ProtocolMessage;
+@@ -40,7 +41,7 @@ final class ProtocolInboxCheckpointCodec {
+                     output.writeLong(message.expiresAt());
+                     writeAgent(output, message.sender());
+                     writeAgent(output, message.recipient());
+-                    writeText(output, message.protocolId(), 127);
++                    writeText(output, message.protocolId(), ProtocolIds.MAX_BYTES);
+                     writeText(output, message.payload(), ProtocolMailboxHub.MAX_MESSAGE_BYTES);
+                     writeText(output, entry.senderName(), 16);
+                     writeUuid(output, entry.sessionId());
+@@ -85,7 +86,7 @@ final class ProtocolInboxCheckpointCodec {
+                 long expiresAt = input.readLong();
+                 AgentId sender = readAgent(input);
+                 AgentId recipient = readAgent(input);
+-                String protocolId = readText(input, 127);
++                String protocolId = readText(input, ProtocolIds.MAX_BYTES);
+                 String payload = readText(input, ProtocolMailboxHub.MAX_MESSAGE_BYTES);
+                 String senderName = readText(input, 16);
+                 entries.add(new ProtocolInboxEntry(new ProtocolMessage(sequence, sentAt, expiresAt,
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxEntry.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxEntry.java
+index aa5db957..61c20341 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxEntry.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxEntry.java
+@@ -8,7 +8,7 @@ import java.util.UUID;
+ record ProtocolInboxEntry(ProtocolMessage message, String senderName, UUID sessionId) {
+     ProtocolInboxEntry {
+         Objects.requireNonNull(message, "message");
+-        if (senderName == null || !senderName.matches("[A-Za-z0-9_]{1,16}"))
++        if (!ProtocolRelayPacket.validSenderName(senderName))
+             throw new IllegalArgumentException("Invalid protocol sender name");
+         Objects.requireNonNull(sessionId, "sessionId");
+     }
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacket.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacket.java
+index 97fb5cda..af691cbf 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacket.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacket.java
+@@ -1,5 +1,6 @@
+ package dev.stargenesis.paper;
+ 
++import dev.stargenesis.api.design.ProtocolIds;
+ import dev.stargenesis.sim.ProtocolMailboxHub;
+ import dev.stargenesis.sim.ProtocolMessage;
+ import java.util.Objects;
+@@ -18,9 +19,9 @@ record ProtocolRelayPacket(String sourceServer, String targetServer, UUID messag
+         Objects.requireNonNull(senderId, "senderId");
+         Objects.requireNonNull(recipientId, "recipientId");
+         if (senderId.equals(recipientId)) throw new IllegalArgumentException("Cannot relay a message to its sender");
+-        if (senderName == null || !senderName.matches("[A-Za-z0-9_]{1,16}"))
++        if (!validSenderName(senderName))
+             throw new IllegalArgumentException("Invalid protocol relay sender name");
+-        if (protocolId == null || !protocolId.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}"))
++        if (!ProtocolIds.isValid(protocolId))
+             throw new IllegalArgumentException("Invalid protocol relay identifier");
+         if (!ProtocolMessage.isValidPayload(payload))
+             throw new IllegalArgumentException("Invalid protocol relay payload");
+@@ -30,6 +31,25 @@ record ProtocolRelayPacket(String sourceServer, String targetServer, UUID messag
+     }
+ 
+     static boolean validServerId(String value) {
+-        return value != null && value.matches("[a-z0-9][a-z0-9_-]{0,31}");
++        if (value == null || value.isEmpty() || value.length() > 32 || !lowercaseAlphanumeric(value.charAt(0)))
++            return false;
++        for (int index = 1; index < value.length(); index++) {
++            char current = value.charAt(index);
++            if (!lowercaseAlphanumeric(current) && current != '_' && current != '-') return false;
++        }
++        return true;
++    }
++
++    static boolean validSenderName(String value) {
++        if (value == null || value.isEmpty() || value.length() > 16) return false;
++        for (int index = 0; index < value.length(); index++) {
++            char current = value.charAt(index);
++            if (!lowercaseAlphanumeric(current) && !(current >= 'A' && current <= 'Z') && current != '_') return false;
++        }
++        return true;
++    }
++
++    private static boolean lowercaseAlphanumeric(char value) {
++        return value >= 'a' && value <= 'z' || value >= '0' && value <= '9';
+     }
+ }
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacketCodec.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacketCodec.java
+index 29ee4f77..339e4c9c 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacketCodec.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacketCodec.java
+@@ -1,5 +1,6 @@
+ package dev.stargenesis.paper;
+ 
++import dev.stargenesis.api.design.ProtocolIds;
+ import javax.crypto.Mac;
+ import javax.crypto.spec.SecretKeySpec;
+ import java.io.ByteArrayInputStream;
+@@ -56,7 +57,7 @@ final class ProtocolRelayPacketCodec {
+                 writeUuid(output, packet.senderId());
+                 writeText(output, packet.senderName(), 16);
+                 writeUuid(output, packet.recipientId());
+-                writeText(output, packet.protocolId(), 127);
++                writeText(output, packet.protocolId(), ProtocolIds.MAX_BYTES);
+                 writeText(output, packet.payload(), ProtocolRelayPacket.MAX_PAYLOAD_BYTES);
+                 output.writeLong(packet.createdAtMillis());
+                 output.writeLong(packet.expiresAtMillis());
+@@ -87,7 +88,7 @@ final class ProtocolRelayPacketCodec {
+                 throw new IllegalArgumentException("Unsupported protocol relay packet format");
+             ProtocolRelayPacket packet = new ProtocolRelayPacket(readText(input, 32), readText(input, 32),
+                     readUuid(input), readUuid(input), readText(input, 16), readUuid(input),
+-                    readText(input, 127), readText(input, ProtocolRelayPacket.MAX_PAYLOAD_BYTES),
++                    readText(input, ProtocolIds.MAX_BYTES), readText(input, ProtocolRelayPacket.MAX_PAYLOAD_BYTES),
+                     input.readLong(), input.readLong());
+             if (input.available() != 0) throw new IllegalArgumentException("Trailing protocol relay packet data");
+             if (!packet.targetServer().equals(expectedTarget) || !trustedSources.contains(packet.sourceServer()))
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxCheckpoint.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxCheckpoint.java
+index 67e33c61..df3827b5 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxCheckpoint.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxCheckpoint.java
+@@ -1,5 +1,6 @@
+ package dev.stargenesis.sim;
+ 
++import dev.stargenesis.api.design.ProtocolIds;
+ import dev.stargenesis.api.sim.AgentId;
+ 
+ import java.util.ArrayList;
+@@ -17,7 +18,6 @@ public record ProtocolMailboxCheckpoint(long tick, Set<AgentId> participants,
+                                         List<ProtocolMessage> pendingMessages,
+                                         Map<AgentId, Integer> nextSequenceBySender,
+                                         int sendsThisStep) {
+-    private static final String PROTOCOL_ID = "[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}";
+     private static final Comparator<ProtocolMessage> MESSAGE_ORDER = Comparator
+             .comparing(ProtocolMessage::recipient)
+             .thenComparing(ProtocolMessage::sender)
+@@ -38,7 +38,7 @@ public record ProtocolMailboxCheckpoint(long tick, Set<AgentId> participants,
+         Map<AgentId, Set<String>> copiedPermissions = new HashMap<>();
+         protocolPermissions.forEach((agent, protocols) -> {
+             if (protocols == null || protocols.size() > 64
+-                    || protocols.stream().anyMatch(id -> id == null || !id.matches(PROTOCOL_ID)))
++                    || protocols.stream().anyMatch(id -> !ProtocolIds.isValid(id)))
+                 throw new IllegalArgumentException("Invalid protocol checkpoint permissions");
+             copiedPermissions.put(agent, Set.copyOf(protocols));
+         });
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodec.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodec.java
+index 30124162..d13e3ea3 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodec.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodec.java
+@@ -1,5 +1,6 @@
+ package dev.stargenesis.sim;
+ 
++import dev.stargenesis.api.design.ProtocolIds;
+ import dev.stargenesis.api.sim.AgentId;
+ 
+ import java.io.ByteArrayInputStream;
+@@ -96,7 +97,7 @@ public final class ProtocolMailboxCheckpointCodec {
+             writeAgent(output, entry.getKey());
+             List<String> protocols = entry.getValue().stream().sorted().toList();
+             output.writeInt(protocols.size());
+-            for (String protocol : protocols) writeText(output, protocol, 127);
++            for (String protocol : protocols) writeText(output, protocol, ProtocolIds.MAX_BYTES);
+         }
+     }
+ 
+@@ -109,7 +110,7 @@ public final class ProtocolMailboxCheckpointCodec {
+             int count = readCount(input, 0, 64, "protocol permission");
+             Set<String> protocols = new TreeSet<>();
+             for (int protocol = 0; protocol < count; protocol++) {
+-                if (!protocols.add(readText(input, 127))) throw new IllegalArgumentException("Duplicate protocol permission");
++                if (!protocols.add(readText(input, ProtocolIds.MAX_BYTES))) throw new IllegalArgumentException("Duplicate protocol permission");
+             }
+             if (permissions.putIfAbsent(agent, protocols) != null)
+                 throw new IllegalArgumentException("Duplicate permission participant");
+@@ -149,7 +150,7 @@ public final class ProtocolMailboxCheckpointCodec {
+             output.writeLong(message.expiresAt());
+             writeAgent(output, message.sender());
+             writeAgent(output, message.recipient());
+-            writeText(output, message.protocolId(), 127);
++            writeText(output, message.protocolId(), ProtocolIds.MAX_BYTES);
+             writeText(output, message.payload(), ProtocolMailboxHub.MAX_MESSAGE_BYTES);
+         }
+     }
+@@ -163,7 +164,7 @@ public final class ProtocolMailboxCheckpointCodec {
+             long expiresAt = input.readLong();
+             AgentId sender = readAgent(input);
+             AgentId recipient = readAgent(input);
+-            String protocol = readText(input, 127);
++            String protocol = readText(input, ProtocolIds.MAX_BYTES);
+             String payload = readText(input, ProtocolMailboxHub.MAX_MESSAGE_BYTES);
+             messages.add(new ProtocolMessage(sequence, sentAt, expiresAt, sender, recipient, protocol, payload));
+         }
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxHub.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxHub.java
+index 19b5c402..44b1aab2 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxHub.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMailboxHub.java
+@@ -1,5 +1,6 @@
+ package dev.stargenesis.sim;
+ 
++import dev.stargenesis.api.design.ProtocolIds;
+ import dev.stargenesis.api.sim.AgentId;
+ import java.util.ArrayDeque;
+ import java.util.ArrayList;
+@@ -52,8 +53,7 @@ public final class ProtocolMailboxHub {
+         Map<AgentId, Set<String>> copiedPermissions = new HashMap<>();
+         protocolPermissions.forEach((agent, protocols) -> {
+             if (protocols == null || protocols.size() > 64
+-                    || protocols.stream().anyMatch(id -> id == null
+-                    || !id.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}")))
++                    || protocols.stream().anyMatch(id -> !ProtocolIds.isValid(id)))
+                 throw new IllegalArgumentException("Invalid participant protocol permissions");
+             copiedPermissions.put(agent, Set.copyOf(protocols));
+         });
+@@ -64,8 +64,7 @@ public final class ProtocolMailboxHub {
+         owner.check();
+         Objects.requireNonNull(participant, "participant");
+         Objects.requireNonNull(protocols, "protocols");
+-        if (protocols.size() > 64 || protocols.stream().anyMatch(id -> id == null
+-                || !id.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}")))
++        if (protocols.size() > 64 || protocols.stream().anyMatch(id -> !ProtocolIds.isValid(id)))
+             throw new IllegalArgumentException("Invalid participant protocol permissions");
+         if (!participants.contains(participant) && participants.size() >= 256)
+             throw new IllegalStateException("Protocol participant budget exhausted");
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMessage.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMessage.java
+index c6286778..ae15a1b4 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMessage.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMessage.java
+@@ -1,5 +1,6 @@
+ package dev.stargenesis.sim;
+ 
++import dev.stargenesis.api.design.ProtocolIds;
+ import dev.stargenesis.api.sim.AgentId;
+ import java.util.Objects;
+ 
+@@ -12,7 +13,7 @@ public record ProtocolMessage(long sequence, long sentAt, long expiresAt, AgentI
+         Objects.requireNonNull(sender, "sender");
+         Objects.requireNonNull(recipient, "recipient");
+         if (sender.equals(recipient)) throw new IllegalArgumentException("Cannot message yourself");
+-        if (protocolId == null || !protocolId.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}"))
++        if (!ProtocolIds.isValid(protocolId))
+             throw new IllegalArgumentException("Invalid protocol identifier");
+         if (!isValidPayload(payload))
+             throw new IllegalArgumentException("Invalid protocol payload");
+diff --git a/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodecTest.java b/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodecTest.java
+index c627fc1c..d07a1d86 100644
+--- a/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodecTest.java
++++ b/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodecTest.java
+@@ -15,6 +15,20 @@ class ProtocolMailboxCheckpointCodecTest {
+     private static final AgentId B = id(2);
+     private static final AgentId C = id(3);
+ 
++    @Test void maximumIdentifiersAndLegacyPathSyntaxSurviveRecoveryAndContinuedDelivery() {
++        for (String id : List.of("a".repeat(31) + ":" + "b".repeat(95),
++                "a".repeat(32) + ":" + "b".repeat(94), "a:b../")) {
++            var original = new ProtocolMailboxHub(Set.of(A, B), Map.of(A, Set.of(id), B, Set.of(id)));
++            original.send(A, B, id, "first", 10);
++            byte[] encoded = ProtocolMailboxCheckpointCodec.encode(original.checkpoint());
++            var restored = ProtocolMailboxHub.restore(ProtocolMailboxCheckpointCodec.decode(encoded));
++            assertEquals(original.checkpoint(), restored.checkpoint());
++            assertArrayEquals(encoded, ProtocolMailboxCheckpointCodec.encode(restored.checkpoint()));
++            assertEquals(original.send(A, B, id, "next", 10), restored.send(A, B, id, "next", 10));
++            assertEquals(original.drain(B), restored.drain(B));
++        }
++    }
++
+     @Test void unicodePayloadsSurviveCheckpointAndContinuedDeliveryExactly() {
+         for (String payload : List.of("é界🚀\n\t?\ufffd", "🚀".repeat(1024), "界".repeat(1365) + "x")) {
+             ProtocolMailboxHub original = hub(Set.of(A, B));
+diff --git a/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMessageTest.java b/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMessageTest.java
+index a9f64511..e18269f5 100644
+--- a/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMessageTest.java
++++ b/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMessageTest.java
+@@ -19,6 +19,28 @@ class ProtocolMessageTest {
+     private static final AgentId RECIPIENT = new AgentId(new UUID(0, 2));
+     private static final String PROTOCOL = "genesis:protocol";
+ 
++    @Test void invalidIdentifiersCannotChangeRegistrationQueueOrSendBudgets() {
++        String tooLong = "a".repeat(32) + ":" + "b".repeat(95);
++        var permissions = Map.of(SENDER, Set.of(PROTOCOL), RECIPIENT, Set.of(PROTOCOL));
++        var hub = new ProtocolMailboxHub(Set.of(SENDER, RECIPIENT), permissions);
++        hub.send(SENDER, RECIPIENT, PROTOCOL, "first", 10);
++        var before = hub.checkpoint();
++        byte[] encoded = ProtocolMailboxCheckpointCodec.encode(before);
++        for (String id : List.of(tooLong, "a:" + "b".repeat(96), "A:b", "a:b\ud800")) {
++            for (AgentId agent : List.of(SENDER, new AgentId(new UUID(0, 3))))
++                assertThrows(IllegalArgumentException.class, () -> hub.register(agent, Set.of(PROTOCOL, id)));
++            assertThrows(IllegalArgumentException.class, () -> hub.send(SENDER, RECIPIENT, id, "payload", 10));
++            assertThrows(IllegalArgumentException.class, () -> new ProtocolMailboxHub(Set.of(SENDER), Map.of(SENDER, Set.of(id))));
++            assertThrows(IllegalArgumentException.class, () -> new ProtocolMailboxCheckpoint(0, Set.of(SENDER),
++                    Map.of(SENDER, Set.of(id)), List.of(), Map.of(), 0));
++            assertEquals(before, hub.checkpoint());
++            assertArrayEquals(encoded, ProtocolMailboxCheckpointCodec.encode(hub.checkpoint()));
++        }
++        for (int sequence = 1; sequence < ProtocolMailboxHub.MAX_MESSAGES_PER_STEP; sequence++)
++            assertEquals(sequence, hub.send(SENDER, RECIPIENT, PROTOCOL, "valid", 10).message().sequence());
++        assertThrows(IllegalStateException.class, () -> hub.send(SENDER, RECIPIENT, PROTOCOL, "full", 10));
++    }
++
+     @Test void allUtf16UnitsAgreeWithStrictJdkEncodingAndTheControlCharacterContract() {
+         var encoder = StandardCharsets.UTF_8.newEncoder().onMalformedInput(CodingErrorAction.REPORT)
+                 .onUnmappableCharacter(CodingErrorAction.REPORT);

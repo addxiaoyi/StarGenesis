@@ -1,5 +1,6 @@
 package dev.stargenesis.paper;
 
+import dev.stargenesis.api.design.ProtocolIds;
 import dev.stargenesis.sim.ProtocolMailboxHub;
 import dev.stargenesis.sim.ProtocolMessage;
 import java.util.Objects;
@@ -18,9 +19,9 @@ record ProtocolRelayPacket(String sourceServer, String targetServer, UUID messag
         Objects.requireNonNull(senderId, "senderId");
         Objects.requireNonNull(recipientId, "recipientId");
         if (senderId.equals(recipientId)) throw new IllegalArgumentException("Cannot relay a message to its sender");
-        if (senderName == null || !senderName.matches("[A-Za-z0-9_]{1,16}"))
+        if (!validSenderName(senderName))
             throw new IllegalArgumentException("Invalid protocol relay sender name");
-        if (protocolId == null || !protocolId.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}"))
+        if (!ProtocolIds.isValid(protocolId))
             throw new IllegalArgumentException("Invalid protocol relay identifier");
         if (!ProtocolMessage.isValidPayload(payload))
             throw new IllegalArgumentException("Invalid protocol relay payload");
@@ -30,6 +31,25 @@ record ProtocolRelayPacket(String sourceServer, String targetServer, UUID messag
     }
 
     static boolean validServerId(String value) {
-        return value != null && value.matches("[a-z0-9][a-z0-9_-]{0,31}");
+        if (value == null || value.isEmpty() || value.length() > 32 || !lowercaseAlphanumeric(value.charAt(0)))
+            return false;
+        for (int index = 1; index < value.length(); index++) {
+            char current = value.charAt(index);
+            if (!lowercaseAlphanumeric(current) && current != '_' && current != '-') return false;
+        }
+        return true;
+    }
+
+    static boolean validSenderName(String value) {
+        if (value == null || value.isEmpty() || value.length() > 16) return false;
+        for (int index = 0; index < value.length(); index++) {
+            char current = value.charAt(index);
+            if (!lowercaseAlphanumeric(current) && !(current >= 'A' && current <= 'Z') && current != '_') return false;
+        }
+        return true;
+    }
+
+    private static boolean lowercaseAlphanumeric(char value) {
+        return value >= 'a' && value <= 'z' || value >= '0' && value <= '9';
     }
 }

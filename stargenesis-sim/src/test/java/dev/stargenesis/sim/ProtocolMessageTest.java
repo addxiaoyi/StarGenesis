@@ -19,6 +19,28 @@ class ProtocolMessageTest {
     private static final AgentId RECIPIENT = new AgentId(new UUID(0, 2));
     private static final String PROTOCOL = "genesis:protocol";
 
+    @Test void invalidIdentifiersCannotChangeRegistrationQueueOrSendBudgets() {
+        String tooLong = "a".repeat(32) + ":" + "b".repeat(95);
+        var permissions = Map.of(SENDER, Set.of(PROTOCOL), RECIPIENT, Set.of(PROTOCOL));
+        var hub = new ProtocolMailboxHub(Set.of(SENDER, RECIPIENT), permissions);
+        hub.send(SENDER, RECIPIENT, PROTOCOL, "first", 10);
+        var before = hub.checkpoint();
+        byte[] encoded = ProtocolMailboxCheckpointCodec.encode(before);
+        for (String id : List.of(tooLong, "a:" + "b".repeat(96), "A:b", "a:b\ud800")) {
+            for (AgentId agent : List.of(SENDER, new AgentId(new UUID(0, 3))))
+                assertThrows(IllegalArgumentException.class, () -> hub.register(agent, Set.of(PROTOCOL, id)));
+            assertThrows(IllegalArgumentException.class, () -> hub.send(SENDER, RECIPIENT, id, "payload", 10));
+            assertThrows(IllegalArgumentException.class, () -> new ProtocolMailboxHub(Set.of(SENDER), Map.of(SENDER, Set.of(id))));
+            assertThrows(IllegalArgumentException.class, () -> new ProtocolMailboxCheckpoint(0, Set.of(SENDER),
+                    Map.of(SENDER, Set.of(id)), List.of(), Map.of(), 0));
+            assertEquals(before, hub.checkpoint());
+            assertArrayEquals(encoded, ProtocolMailboxCheckpointCodec.encode(hub.checkpoint()));
+        }
+        for (int sequence = 1; sequence < ProtocolMailboxHub.MAX_MESSAGES_PER_STEP; sequence++)
+            assertEquals(sequence, hub.send(SENDER, RECIPIENT, PROTOCOL, "valid", 10).message().sequence());
+        assertThrows(IllegalStateException.class, () -> hub.send(SENDER, RECIPIENT, PROTOCOL, "full", 10));
+    }
+
     @Test void allUtf16UnitsAgreeWithStrictJdkEncodingAndTheControlCharacterContract() {
         var encoder = StandardCharsets.UTF_8.newEncoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT);
