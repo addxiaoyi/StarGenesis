@@ -184,12 +184,17 @@ final class ArenaRelayOutboxService {
     }
 
     void receiveResponse(ArenaRelayPacket response, Transport transport) {
+        if (response.kind() != ArenaRelayPacket.Kind.RESPONSE) return;
         receiveResult(response.requestId(), response.actorId(), request ->
                 response.kind() == ArenaRelayPacket.Kind.RESPONSE && response.targetServer().equals(settings.serverId())
                 && (request.clustered() ? policy.member(response.sourceServer()) : request.targetServer().equals(response.sourceServer()))
                 && request.clustered() == response.clustered() && request.actorId().equals(response.actorId())
                 && request.createdAtMillis() == response.createdAtMillis() && request.expiresAtMillis() == response.expiresAtMillis()
-                && request.authorityServer().equals(response.authorityServer()), response.response(), transport);
+                && request.authorityServer().equals(response.authorityServer())
+                // The durable cluster request retains its first destination; the wire request follows the owner.
+                && response.requestDigest() != null
+                && response.requestDigest().equals(ArenaRelayPacketCodec.requestDigest(request.clustered()
+                        ? request.retarget(response.sourceServer()) : request)), response.response(), transport);
     }
 
     private void receiveResult(UUID id, UUID actor, java.util.function.Predicate<ArenaRelayPacket> matches,

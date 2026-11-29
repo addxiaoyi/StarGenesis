@@ -23,6 +23,7 @@ final class FactoryRelayPacketCodec {
     static final int MAX_PACKET_BYTES = 8192;
     private static final int MAGIC = 0x53474643;
     private static final int VERSION = 1;
+    private static final int BOUND_RESPONSE_VERSION = 2;
     private static final int MAC_BYTES = 32;
 
     private FactoryRelayPacketCodec() { }
@@ -62,12 +63,17 @@ final class FactoryRelayPacketCodec {
         if (!MessageDigest.isEqual(sign(body, secret), signature))
             throw new IllegalArgumentException("Factory relay authentication failed");
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(body))) {
-            if (input.readInt() != MAGIC || input.readInt() != VERSION)
+            if (input.readInt() != MAGIC)
+                throw new IllegalArgumentException("Unsupported factory relay packet format");
+            int version = input.readInt();
+            if (version != VERSION && version != BOUND_RESPONSE_VERSION)
                 throw new IllegalArgumentException("Unsupported factory relay packet format");
             int kindValue = input.readUnsignedByte();
             if (kindValue >= FactoryRelayPacket.Kind.values().length)
                 throw new IllegalArgumentException("Unknown factory relay packet kind");
             FactoryRelayPacket.Kind kind = FactoryRelayPacket.Kind.values()[kindValue];
+            if (version == BOUND_RESPONSE_VERSION && kind != FactoryRelayPacket.Kind.RESPONSE)
+                throw new IllegalArgumentException("Factory request must use its original wire format");
             String source = readText(input, 32);
             String target = readText(input, 32);
             UUID requestId = readUuid(input);
@@ -82,8 +88,10 @@ final class FactoryRelayPacketCodec {
                     arguments.add(readText(input, FactoryRelayPacket.MAX_ARGUMENT_BYTES));
                 packet = FactoryRelayPacket.request(source, target, requestId, actorId, arguments);
             } else {
-                packet = FactoryRelayPacket.response(source, target, requestId, actorId,
-                        readText(input, FactoryRelayPacket.MAX_RESPONSE_BYTES));
+                ProtocolRelayRequestDigest digest = version == BOUND_RESPONSE_VERSION
+                        ? ProtocolRelayRequestDigest.read(input) : null;
+                packet = new FactoryRelayPacket(kind, source, target, requestId, actorId, java.util.List.of(),
+                        readText(input, FactoryRelayPacket.MAX_RESPONSE_BYTES), digest);
             }
             if (input.available() != 0) throw new IllegalArgumentException("Trailing factory relay packet data");
             if (!packet.targetServer().equals(expectedTarget) || !trustedSources.contains(packet.sourceServer()))
@@ -104,11 +112,18 @@ final class FactoryRelayPacketCodec {
         }
     }
 
+    static ProtocolRelayRequestDigest requestDigest(FactoryRelayPacket request) {
+        if (request.kind() != FactoryRelayPacket.Kind.REQUEST)
+            throw new IllegalArgumentException("Expected a factory relay request");
+        try { return ProtocolRelayRequestDigest.of(body(request)); }
+        catch (IOException impossible) { throw new IllegalStateException("Cannot digest factory relay request", impossible); }
+    }
+
     private static byte[] body(FactoryRelayPacket packet) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(bytes)) {
             output.writeInt(MAGIC);
-            output.writeInt(VERSION);
+            output.writeInt(packet.requestDigest() == null ? VERSION : BOUND_RESPONSE_VERSION);
             output.writeByte(packet.kind().ordinal());
             writeText(output, packet.sourceServer(), 32);
             writeText(output, packet.targetServer(), 32);
@@ -119,6 +134,7 @@ final class FactoryRelayPacketCodec {
                 for (String argument : packet.arguments())
                     writeText(output, argument, FactoryRelayPacket.MAX_ARGUMENT_BYTES);
             } else {
+                if (packet.requestDigest() != null) packet.requestDigest().write(output);
                 writeText(output, packet.response(), FactoryRelayPacket.MAX_RESPONSE_BYTES);
             }
         }

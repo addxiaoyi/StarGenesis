@@ -114,8 +114,7 @@ final class FactoryCommandRelayService {
 
     private void sendResponse(String peer, FactoryRelayPacket request, String message) {
         if (closing || transport == null) return;
-        FactoryRelayPacket response = FactoryRelayPacket.response(settings.serverId(), peer,
-                request.requestId(), request.actorId(), boundResponse(message));
+        FactoryRelayPacket response = FactoryRelayPacket.response(request, boundResponse(message));
         transport.forwardTrustedServer(peer,
                 FactoryRelayPacketCodec.encode(response, settings.secretFor(peer)));
     }

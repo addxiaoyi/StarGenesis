@@ -28,10 +28,10 @@ class ArenaRelayTest {
         assertFalse(request.expired(30_999));
         assertTrue(request.expired(31_000));
         assertTrue(request.expired(-4_001));
-        ArenaRelayPacket response = ArenaRelayPacket.response("hub_b", "hub_a", request.requestId(),
-                request.actorId(), "已提交动作", request.createdAtMillis(), request.expiresAtMillis());
+        ArenaRelayPacket response = ArenaRelayPacket.response(request, "已提交动作");
         assertEquals(response, ArenaRelayPacketCodec.decode(ArenaRelayPacketCodec.encode(response, SECRET),
                 SECRET, "hub_a", Set.of("hub_b")));
+        assertEquals(ArenaRelayPacketCodec.requestDigest(request), response.requestDigest());
     }
 
     @Test

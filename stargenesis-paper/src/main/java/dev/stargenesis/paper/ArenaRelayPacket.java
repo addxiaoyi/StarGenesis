@@ -7,7 +7,8 @@ import java.util.UUID;
 
 record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUID requestId,
                           UUID actorId, List<String> arguments, String response, long createdAtMillis,
-                          long expiresAtMillis, String authorityServer, boolean clustered) {
+                          long expiresAtMillis, String authorityServer, boolean clustered,
+                          ProtocolRelayRequestDigest requestDigest) {
     static final long MAX_LIFETIME_MILLIS = 30_000;
     static final int MAX_ARGUMENTS = 8;
     static final int MAX_ARGUMENT_BYTES = 512;
@@ -15,6 +16,8 @@ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUI
 
     ArenaRelayPacket {
         Objects.requireNonNull(kind, "kind");
+        if (kind != Kind.RESPONSE && requestDigest != null)
+            throw new IllegalArgumentException("Only arena responses may carry request proof");
         Objects.requireNonNull(authorityServer, "authorityServer");
         if (!authorityServer.isEmpty() && (!ProtocolRelayPacket.validServerId(authorityServer)
                 || (!clustered && !authorityServer.equals(kind == Kind.REQUEST ? targetServer : sourceServer))))
@@ -48,23 +51,23 @@ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUI
 
     ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUID requestId, UUID actorId,
                      List<String> arguments, String response, long createdAtMillis, long expiresAtMillis) {
-        this(kind, sourceServer, targetServer, requestId, actorId, arguments, response, createdAtMillis, expiresAtMillis, "", false);
+        this(kind, sourceServer, targetServer, requestId, actorId, arguments, response, createdAtMillis, expiresAtMillis, "", false, null);
     }
 
     ArenaRelayPacket coordinatedBy(String authority) {
         return new ArenaRelayPacket(kind, sourceServer, targetServer, requestId, actorId,
-                arguments, response, createdAtMillis, expiresAtMillis, authority, false);
+                arguments, response, createdAtMillis, expiresAtMillis, authority, false, requestDigest);
     }
 
     ArenaRelayPacket inCluster(String network) {
         return new ArenaRelayPacket(kind, sourceServer, targetServer, requestId, actorId,
-                arguments, response, createdAtMillis, expiresAtMillis, network, true);
+                arguments, response, createdAtMillis, expiresAtMillis, network, true, requestDigest);
     }
 
     ArenaRelayPacket retarget(String target) {
         if (!clustered || kind != Kind.REQUEST) throw new IllegalArgumentException("Only cluster requests can change owner");
         return new ArenaRelayPacket(kind, sourceServer, target, requestId, actorId,
-                arguments, response, createdAtMillis, expiresAtMillis, authorityServer, true);
+                arguments, response, createdAtMillis, expiresAtMillis, authorityServer, true, requestDigest);
     }
 
     static ArenaRelayPacket request(String sourceServer, String targetServer, UUID requestId,
@@ -73,16 +76,25 @@ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUI
                 actorId, arguments, "", createdAtMillis, expiresAtMillis);
     }
 
+    /** Legacy responses have no request proof and cannot acknowledge an outbox record. */
     static ArenaRelayPacket response(String sourceServer, String targetServer, UUID requestId,
                                        UUID actorId, String response, long createdAtMillis, long expiresAtMillis) {
         return new ArenaRelayPacket(Kind.RESPONSE, sourceServer, targetServer, requestId,
                 actorId, List.of(), response, createdAtMillis, expiresAtMillis);
     }
 
+    static ArenaRelayPacket response(ArenaRelayPacket request, String response) {
+        return new ArenaRelayPacket(Kind.RESPONSE, request.targetServer(), request.sourceServer(), request.requestId(),
+                request.actorId(), List.of(), response, request.createdAtMillis(), request.expiresAtMillis(),
+                request.authorityServer(), request.clustered(), ArenaRelayPacketCodec.requestDigest(request));
+    }
+
     boolean expired(long now) { return now >= expiresAtMillis || createdAtMillis > now + 5_000; }
 
     private static int textBytes(String value, int maximumBytes) {
         if (value == null || value.isEmpty()) throw new IllegalArgumentException("Arena relay text is empty");
+        if (value.length() > maximumBytes || !StandardCharsets.UTF_8.newEncoder().canEncode(value))
+            throw new IllegalArgumentException("Arena relay text is outside the allowed bounds");
         int bytes = value.getBytes(StandardCharsets.UTF_8).length;
         if (bytes > maximumBytes || value.chars().anyMatch(character ->
                 character < 32 && character != '\n' && character != '\t'))

@@ -1,0 +1,1029 @@
+diff --git a/scripts/arena_proxy_smoke_scenario.mjs b/scripts/arena_proxy_smoke_scenario.mjs
+index 7a6baed6..6262c90a 100644
+--- a/scripts/arena_proxy_smoke_scenario.mjs
++++ b/scripts/arena_proxy_smoke_scenario.mjs
+@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
+ import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch, writeFileSync } from 'node:fs'
+ import { join } from 'node:path'
+ import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
++import { testPeerResponseBinding } from './peer_response_binding_scenario.mjs'
+ 
+ /** Called by the existing proxy harness so lifecycle cleanup and process ownership stay centralized. */
+ export async function testArenaRelay(context) {
+@@ -82,6 +83,8 @@ export async function testArenaRelay(context) {
+     assert.equal(payload.readInt32BE(), 2)
+     return { sha256: hash(checkpoint), revision: Number(payload.readBigInt64BE(payload.length - 8)) }
+   }
++  if (options.peerResponseBinding) await testPeerResponseBinding({ options, result, children, source,
++    relaySecret: context.relaySecret, domain: 'arena', checkpoint, waitFor, waitForMessage })
+   const rosterViews = [], rosterCheckpoints = {};
+   async function compareRoster(name, expected, page = null, roomId = room, localBot = target) {
+     const path = join(matches, `${roomId}.match`), before = hash(path)
+diff --git a/scripts/fixtures/arena-input/ArenaInputFixture.java b/scripts/fixtures/arena-input/ArenaInputFixture.java
+index c8006c07..815b889b 100644
+--- a/scripts/fixtures/arena-input/ArenaInputFixture.java
++++ b/scripts/fixtures/arena-input/ArenaInputFixture.java
+@@ -24,17 +24,21 @@ public final class ArenaInputFixture extends JavaPlugin {
+     private final Map<UUID, List<AutoCloseable>> ecologyHeld = new HashMap<>();
+     private final Map<String, List<AutoCloseable>> protocolHeld = new HashMap<>();
+     private volatile boolean observeAcknowledgements;
++    private volatile boolean observePeerResponses;
+ 
+     @Override public void onEnable() {
+         getServer().getMessenger().registerIncomingPluginChannel(this, "BungeeCord", (channel, player, frame) -> {
+-            if (!observeAcknowledgements) return;
++            if (!observeAcknowledgements && !observePeerResponses) return;
+             try (var input = new java.io.DataInputStream(new java.io.ByteArrayInputStream(frame))) {
+                 if (!input.readUTF().equals("sg:relay")) return;
+                 int length = input.readUnsignedShort();
+-                if (length < 4 || length > 256 || length != input.available()) return;
++                if (length < 4 || length > 8192 || length != input.available()) return;
+                 byte[] payload = input.readNBytes(length);
+-                if (java.nio.ByteBuffer.wrap(payload).getInt() == 0x53475241)
++                int magic = java.nio.ByteBuffer.wrap(payload).getInt();
++                if (observeAcknowledgements && magic == 0x53475241 && length <= 256)
+                     getLogger().info("SGPROTOCOL ACK " + java.util.Base64.getEncoder().encodeToString(payload));
++                if (observePeerResponses && (magic == 0x53474643 || magic == 0x53474143))
++                    getLogger().info("SGPEER PACKET " + java.util.Base64.getEncoder().encodeToString(payload));
+             } catch (java.io.IOException ignored) { }
+         });
+     }
+@@ -45,6 +49,10 @@ public final class ArenaInputFixture extends JavaPlugin {
+             observeAcknowledgements = true;
+             sender.sendMessage("SGPROTOCOL observing acknowledgements"); return true;
+         }
++        if (command.getName().equals("peerresponseobserve")) {
++            observePeerResponses = true;
++            sender.sendMessage("SGPEER observing packets"); return true;
++        }
+         if (command.getName().equals("arenaqueryfixtures")) return queryFixtures(sender, args);
+         if (command.getName().equals("arenainputquota")) return quota(sender, args);
+         if (command.getName().equals("relayingress")) return ingress(sender, args);
+diff --git a/scripts/fixtures/arena-input/plugin.yml b/scripts/fixtures/arena-input/plugin.yml
+index 7169f84c..20609945 100644
+--- a/scripts/fixtures/arena-input/plugin.yml
++++ b/scripts/fixtures/arena-input/plugin.yml
+@@ -5,6 +5,8 @@ api-version: '1.21.11'
+ folia-supported: true
+ depend: [StarGenesis]
+ commands:
++  peerresponseobserve:
++    description: Console-only capture factory and arena packets on isolated test servers
+   protocolackobserve:
+     description: Console-only capture incoming protocol acknowledgements on isolated test servers
+   arenaqueryfixtures:
+diff --git a/scripts/protocol_proxy_smoke.mjs b/scripts/protocol_proxy_smoke.mjs
+index 0d2f357d..c3432e10 100644
+--- a/scripts/protocol_proxy_smoke.mjs
++++ b/scripts/protocol_proxy_smoke.mjs
+@@ -12,6 +12,7 @@ import { testProtocolCheckpointFaults } from './protocol_checkpoint_faults_scena
+ import { testProtocolClockSkew } from './protocol_clock_skew_scenario.mjs'
+ import { testProtocolReceiptState } from './protocol_receipt_state_scenario.mjs'
+ import { testProtocolRequestBinding } from './protocol_request_binding_scenario.mjs'
++import { testPeerResponseBinding } from './peer_response_binding_scenario.mjs'
+ import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
+ import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
+ import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
+@@ -31,7 +32,7 @@ const { createBot } = require('mineflayer')
+ 
+ function parseArguments(arguments_) {
+   const values = new Map()
+-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-clock-skew', 'protocol-receipt-state', 'protocol-request-binding', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
++  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-clock-skew', 'protocol-receipt-state', 'protocol-request-binding', 'peer-response-binding', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+   for (let index = 0; index < arguments_.length; index++) {
+     const name = arguments_[index]
+     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
+@@ -72,6 +73,7 @@ function parseArguments(arguments_) {
+     serverAPort: port + 1,
+     serverBPort: port + 2,
+     detach: values.has('detach'),
++    peerResponseBinding: values.has('peer-response-binding'),
+     factoryOnly: values.has('factory-only'),
+     factoryAdmission: values.has('factory-admission'),
+     factoryPathChecks: values.has('factory-path-checks'),
+@@ -247,7 +249,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
+     copyFileSync(result.factory_outbox_fixture.path, join(plugins, 'SgFactoryOutboxFixture.jar'))
+   if (options.factoryWorker && serverId === 'hub_b')
+     copyFileSync(result.factory_worker_fixture.path, join(plugins, 'SgFactoryWorkerFixture.jar'))
+-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding)
++  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding)
+     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
+   mkdirSync(pluginData, { recursive: true })
+   const defaultPluginConfig = readFileSync('stargenesis-paper/src/main/resources/config.yml', 'utf8')
+@@ -762,7 +764,7 @@ async function testProtocolTasks(source, target, sourceDirectory, targetDirector
+   local.quit('protocol task diagnostics complete')
+ }
+ 
+-async function testFactoryRelay(source, target) {
++async function testFactoryRelay(source, target, relaySecret) {
+   const memberOne = await connectBot('SgFactoryOne', 'localhost')
+   const memberTwo = await connectBot('SgFactoryTwo', 'localhost')
+   const outsider = await connectBot('SgFactoryGuest', 'localhost')
+@@ -803,6 +805,8 @@ async function testFactoryRelay(source, target) {
+     'StarGenesis', 'factory-relay', 'transaction-v1.checkpoint'))
+   result.checks.remote_backend_has_no_factory_ledger = !existsSync(join(options.directory, 'hub_a',
+     'plugins', 'StarGenesis', 'factory-v1.checkpoint'))
++  if (options.peerResponseBinding) await testPeerResponseBinding({ options, result, children, source, relaySecret,
++    domain: 'factory', checkpoint, waitFor, waitForMessage })
+   if (options.factoryWorker) await testFactoryWorkerReplay(source, target, collection, checkpoint)
+   if (options.factoryStateFaults) await testFactoryStateFaults(source, target, memberOne, outbox, checkpoint)
+   if (options.factoryOutboxWorker) await testFactoryOutboxWorker({ options, result, children, source,
+@@ -1320,6 +1324,8 @@ async function main() {
+   if (options.protocolTasks && (options.factoryOnly || options.arenaOnly)) throw new Error('--protocol-tasks requires a protocol test')
+   if (options.relayPathChecks && (options.arenaCluster || process.platform === 'win32' || process.getuid?.() === 0))
+     throw new Error('--relay-path-checks requires a non-root POSIX run without --arena-cluster')
++  if (options.peerResponseBinding && ((!options.factoryOnly && !options.arenaOnly) || options.arenaCluster || options.arenaOutboxOnly))
++    throw new Error('--peer-response-binding requires a factory or local/static arena scenario')
+   if (options.factoryAdmission && !options.factoryOnly) throw new Error('--factory-admission requires --factory-only')
+   if (options.factoryOutboxBaseline && !options.factoryOutboxWorker) throw new Error('--factory-outbox-baseline requires --factory-outbox-worker')
+   if (options.factoryOutboxWorker && (!options.factoryOnly || options.reuseDirectory))
+@@ -1396,7 +1402,7 @@ async function main() {
+   }
+   if (options.protocolPlayerWorker || options.protocolReceiptState || options.protocolRequestBinding) result.protocol_player_fixture = buildProtocolPlayerFixture({
+     java: options.java, pluginJar: options.pluginJar, runtime: options.runtimeDirectory, directory: options.directory })
+-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding) {
++  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding) {
+     const sources = resolve('scripts/fixtures/arena-input')
+     const classes = join(options.directory, 'arena-input-fixture-classes')
+     mkdirSync(classes)
+@@ -1508,7 +1514,7 @@ async function main() {
+     && result.servers.hub_a.output.includes(`${sourceName} joined the game`)
+     && result.servers.hub_b.output.includes(`${targetName} joined the game`)
+   if (options.factoryOnly) {
+-    await testFactoryRelay(source, target)
++    await testFactoryRelay(source, target, relaySecret)
+     return
+   }
+   if (options.arenaOnly) {
+@@ -1523,7 +1529,7 @@ async function main() {
+         commandReply, waitFor, waitForChildText, launchProcess, stopProcess }))
+       if (options.arenaOutboxOnly) return
+     }
+-    await testArenaRelay({ options, result, source, target, children, connectBot, commandReply,
++    await testArenaRelay({ options, result, source, target, children, connectBot, commandReply, relaySecret,
+       waitFor, waitForMessage, waitForChildText, launchProcess, stopProcess, crashOwnedTarget, recordTargetExit })
+     return
+   }
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaCommandRelayService.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaCommandRelayService.java
+index 1a8b3069..da167229 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaCommandRelayService.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaCommandRelayService.java
+@@ -134,10 +134,8 @@ final class ArenaCommandRelayService {
+     }
+ 
+     private void respond(ArenaRelayPacket request, String response) {
+-        ArenaRelayPacket packet = ArenaRelayPacket.response(settings.serverId(), request.sourceServer(),
+-                request.requestId(), request.actorId(), PeerRelayResponse.bound(response, ArenaRelayPacket.MAX_RESPONSE_BYTES, "远程竞技操作未返回结果。"),
+-                request.createdAtMillis(), request.expiresAtMillis());
+-        packet = request.clustered() ? packet.inCluster(request.authorityServer()) : packet.coordinatedBy(request.authorityServer());
++        ArenaRelayPacket packet = ArenaRelayPacket.response(request,
++                PeerRelayResponse.bound(response, ArenaRelayPacket.MAX_RESPONSE_BYTES, "远程竞技操作未返回结果。"));
+         transport.forwardTrustedServer(request.sourceServer(),
+                 ArenaRelayPacketCodec.encode(packet, settings.secretFor(request.sourceServer())));
+     }
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayOutboxService.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayOutboxService.java
+index f65fc2ba..4ced9d0a 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayOutboxService.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayOutboxService.java
+@@ -184,12 +184,17 @@ final class ArenaRelayOutboxService {
+     }
+ 
+     void receiveResponse(ArenaRelayPacket response, Transport transport) {
++        if (response.kind() != ArenaRelayPacket.Kind.RESPONSE) return;
+         receiveResult(response.requestId(), response.actorId(), request ->
+                 response.kind() == ArenaRelayPacket.Kind.RESPONSE && response.targetServer().equals(settings.serverId())
+                 && (request.clustered() ? policy.member(response.sourceServer()) : request.targetServer().equals(response.sourceServer()))
+                 && request.clustered() == response.clustered() && request.actorId().equals(response.actorId())
+                 && request.createdAtMillis() == response.createdAtMillis() && request.expiresAtMillis() == response.expiresAtMillis()
+-                && request.authorityServer().equals(response.authorityServer()), response.response(), transport);
++                && request.authorityServer().equals(response.authorityServer())
++                // The durable cluster request retains its first destination; the wire request follows the owner.
++                && response.requestDigest() != null
++                && response.requestDigest().equals(ArenaRelayPacketCodec.requestDigest(request.clustered()
++                        ? request.retarget(response.sourceServer()) : request)), response.response(), transport);
+     }
+ 
+     private void receiveResult(UUID id, UUID actor, java.util.function.Predicate<ArenaRelayPacket> matches,
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayPacket.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayPacket.java
+index aaa58ed8..d925571f 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayPacket.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayPacket.java
+@@ -7,7 +7,8 @@ import java.util.UUID;
+ 
+ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUID requestId,
+                           UUID actorId, List<String> arguments, String response, long createdAtMillis,
+-                          long expiresAtMillis, String authorityServer, boolean clustered) {
++                          long expiresAtMillis, String authorityServer, boolean clustered,
++                          ProtocolRelayRequestDigest requestDigest) {
+     static final long MAX_LIFETIME_MILLIS = 30_000;
+     static final int MAX_ARGUMENTS = 8;
+     static final int MAX_ARGUMENT_BYTES = 512;
+@@ -15,6 +16,8 @@ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUI
+ 
+     ArenaRelayPacket {
+         Objects.requireNonNull(kind, "kind");
++        if (kind != Kind.RESPONSE && requestDigest != null)
++            throw new IllegalArgumentException("Only arena responses may carry request proof");
+         Objects.requireNonNull(authorityServer, "authorityServer");
+         if (!authorityServer.isEmpty() && (!ProtocolRelayPacket.validServerId(authorityServer)
+                 || (!clustered && !authorityServer.equals(kind == Kind.REQUEST ? targetServer : sourceServer))))
+@@ -48,23 +51,23 @@ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUI
+ 
+     ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUID requestId, UUID actorId,
+                      List<String> arguments, String response, long createdAtMillis, long expiresAtMillis) {
+-        this(kind, sourceServer, targetServer, requestId, actorId, arguments, response, createdAtMillis, expiresAtMillis, "", false);
++        this(kind, sourceServer, targetServer, requestId, actorId, arguments, response, createdAtMillis, expiresAtMillis, "", false, null);
+     }
+ 
+     ArenaRelayPacket coordinatedBy(String authority) {
+         return new ArenaRelayPacket(kind, sourceServer, targetServer, requestId, actorId,
+-                arguments, response, createdAtMillis, expiresAtMillis, authority, false);
++                arguments, response, createdAtMillis, expiresAtMillis, authority, false, requestDigest);
+     }
+ 
+     ArenaRelayPacket inCluster(String network) {
+         return new ArenaRelayPacket(kind, sourceServer, targetServer, requestId, actorId,
+-                arguments, response, createdAtMillis, expiresAtMillis, network, true);
++                arguments, response, createdAtMillis, expiresAtMillis, network, true, requestDigest);
+     }
+ 
+     ArenaRelayPacket retarget(String target) {
+         if (!clustered || kind != Kind.REQUEST) throw new IllegalArgumentException("Only cluster requests can change owner");
+         return new ArenaRelayPacket(kind, sourceServer, target, requestId, actorId,
+-                arguments, response, createdAtMillis, expiresAtMillis, authorityServer, true);
++                arguments, response, createdAtMillis, expiresAtMillis, authorityServer, true, requestDigest);
+     }
+ 
+     static ArenaRelayPacket request(String sourceServer, String targetServer, UUID requestId,
+@@ -73,16 +76,25 @@ record ArenaRelayPacket(Kind kind, String sourceServer, String targetServer, UUI
+                 actorId, arguments, "", createdAtMillis, expiresAtMillis);
+     }
+ 
++    /** Legacy responses have no request proof and cannot acknowledge an outbox record. */
+     static ArenaRelayPacket response(String sourceServer, String targetServer, UUID requestId,
+                                        UUID actorId, String response, long createdAtMillis, long expiresAtMillis) {
+         return new ArenaRelayPacket(Kind.RESPONSE, sourceServer, targetServer, requestId,
+                 actorId, List.of(), response, createdAtMillis, expiresAtMillis);
+     }
+ 
++    static ArenaRelayPacket response(ArenaRelayPacket request, String response) {
++        return new ArenaRelayPacket(Kind.RESPONSE, request.targetServer(), request.sourceServer(), request.requestId(),
++                request.actorId(), List.of(), response, request.createdAtMillis(), request.expiresAtMillis(),
++                request.authorityServer(), request.clustered(), ArenaRelayPacketCodec.requestDigest(request));
++    }
++
+     boolean expired(long now) { return now >= expiresAtMillis || createdAtMillis > now + 5_000; }
+ 
+     private static int textBytes(String value, int maximumBytes) {
+         if (value == null || value.isEmpty()) throw new IllegalArgumentException("Arena relay text is empty");
++        if (value.length() > maximumBytes || !StandardCharsets.UTF_8.newEncoder().canEncode(value))
++            throw new IllegalArgumentException("Arena relay text is outside the allowed bounds");
+         int bytes = value.getBytes(StandardCharsets.UTF_8).length;
+         if (bytes > maximumBytes || value.chars().anyMatch(character ->
+                 character < 32 && character != '\n' && character != '\t'))
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayPacketCodec.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayPacketCodec.java
+index 69fbd92c..62b7ba41 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayPacketCodec.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayPacketCodec.java
+@@ -23,6 +23,7 @@ final class ArenaRelayPacketCodec {
+     static final int MAX_PACKET_BYTES = 8192;
+     private static final int MAGIC = 0x53474143;
+     private static final int VERSION = 2;
++    private static final int BOUND_RESPONSE_VERSION = 4;
+     private static final int MAC_BYTES = 32;
+ 
+     private ArenaRelayPacketCodec() { }
+@@ -65,15 +66,20 @@ final class ArenaRelayPacketCodec {
+             if (input.readInt() != MAGIC)
+                 throw new IllegalArgumentException("Unsupported arena relay packet format");
+             int version = input.readInt();
+-            if (version != 1 && version != VERSION && version != 3)
++            if (version != 1 && version != VERSION && version != 3 && version != BOUND_RESPONSE_VERSION)
+                 throw new IllegalArgumentException("Unsupported arena relay packet version");
+             int kindValue = input.readUnsignedByte();
+             if (kindValue >= ArenaRelayPacket.Kind.values().length)
+                 throw new IllegalArgumentException("Unknown arena relay packet kind");
+             ArenaRelayPacket.Kind kind = ArenaRelayPacket.Kind.values()[kindValue];
++            if (version == BOUND_RESPONSE_VERSION && kind != ArenaRelayPacket.Kind.RESPONSE)
++                throw new IllegalArgumentException("Only arena responses use the bound response format");
++            int routingVersion = version == BOUND_RESPONSE_VERSION ? input.readUnsignedByte() : version;
++            if (routingVersion < 1 || routingVersion > 3)
++                throw new IllegalArgumentException("Unknown arena relay routing mode");
+             String source = readText(input, 32);
+             String target = readText(input, 32);
+-            String authority = version == 1 ? "" : readText(input, 32);
++            String authority = routingVersion == 1 ? "" : readText(input, 32);
+             UUID requestId = readUuid(input);
+             UUID actorId = readUuid(input);
+             long createdAtMillis = input.readLong();
+@@ -88,10 +94,13 @@ final class ArenaRelayPacketCodec {
+                     arguments.add(readText(input, ArenaRelayPacket.MAX_ARGUMENT_BYTES));
+                 packet = ArenaRelayPacket.request(source, target, requestId, actorId, arguments, createdAtMillis, expiresAtMillis);
+             } else {
++                ProtocolRelayRequestDigest digest = version == BOUND_RESPONSE_VERSION
++                        ? ProtocolRelayRequestDigest.read(input) : null;
+                 packet = new ArenaRelayPacket(kind, source, target, requestId, actorId, java.util.List.of(),
+-                        readText(input, ArenaRelayPacket.MAX_RESPONSE_BYTES), createdAtMillis, expiresAtMillis);
++                        readText(input, ArenaRelayPacket.MAX_RESPONSE_BYTES), createdAtMillis, expiresAtMillis,
++                        authority, routingVersion == 3, digest);
+             }
+-            packet = version == 3 ? packet.inCluster(authority) : packet.coordinatedBy(authority);
++            packet = routingVersion == 3 ? packet.inCluster(authority) : packet.coordinatedBy(authority);
+             if (input.available() != 0) throw new IllegalArgumentException("Trailing arena relay packet data");
+             if (!packet.targetServer().equals(expectedTarget) || !trustedSources.contains(packet.sourceServer()))
+                 throw new IllegalArgumentException("Arena relay server is not trusted for this destination");
+@@ -111,12 +120,21 @@ final class ArenaRelayPacketCodec {
+         }
+     }
+ 
++    static ProtocolRelayRequestDigest requestDigest(ArenaRelayPacket request) {
++        if (request.kind() != ArenaRelayPacket.Kind.REQUEST)
++            throw new IllegalArgumentException("Expected an arena relay request");
++        try { return ProtocolRelayRequestDigest.of(body(request)); }
++        catch (IOException impossible) { throw new IllegalStateException("Cannot digest arena relay request", impossible); }
++    }
++
+     private static byte[] body(ArenaRelayPacket packet) throws IOException {
+         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+         try (DataOutputStream output = new DataOutputStream(bytes)) {
+             output.writeInt(MAGIC);
+-            output.writeInt(packet.clustered() ? 3 : packet.authorityServer().isEmpty() ? 1 : VERSION);
++            int routingVersion = packet.clustered() ? 3 : packet.authorityServer().isEmpty() ? 1 : VERSION;
++            output.writeInt(packet.requestDigest() == null ? routingVersion : BOUND_RESPONSE_VERSION);
+             output.writeByte(packet.kind().ordinal());
++            if (packet.requestDigest() != null) output.writeByte(routingVersion);
+             writeText(output, packet.sourceServer(), 32);
+             writeText(output, packet.targetServer(), 32);
+             if (!packet.authorityServer().isEmpty()) writeText(output, packet.authorityServer(), 32);
+@@ -129,6 +147,7 @@ final class ArenaRelayPacketCodec {
+                 for (String argument : packet.arguments())
+                     writeText(output, argument, ArenaRelayPacket.MAX_ARGUMENT_BYTES);
+             } else {
++                if (packet.requestDigest() != null) packet.requestDigest().write(output);
+                 writeText(output, packet.response(), ArenaRelayPacket.MAX_RESPONSE_BYTES);
+             }
+         }
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryCommandRelayService.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryCommandRelayService.java
+index 24de442e..d0d5aef3 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryCommandRelayService.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryCommandRelayService.java
+@@ -114,8 +114,7 @@ final class FactoryCommandRelayService {
+ 
+     private void sendResponse(String peer, FactoryRelayPacket request, String message) {
+         if (closing || transport == null) return;
+-        FactoryRelayPacket response = FactoryRelayPacket.response(settings.serverId(), peer,
+-                request.requestId(), request.actorId(), boundResponse(message));
++        FactoryRelayPacket response = FactoryRelayPacket.response(request, boundResponse(message));
+         transport.forwardTrustedServer(peer,
+                 FactoryRelayPacketCodec.encode(response, settings.secretFor(peer)));
+     }
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayOutboxService.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayOutboxService.java
+index 35420f16..62398f1a 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayOutboxService.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayOutboxService.java
+@@ -119,7 +119,8 @@ final class FactoryRelayOutboxService {
+ 
+     /** Authenticated responses still have to match the durable source packet before any deletion. */
+     void receiveResponse(FactoryRelayPacket response, String peer, Transport transport) {
+-        if (closing || failed || outbox.isPaused() || !transport.online(response.actorId())
++        if (response.kind() != FactoryRelayPacket.Kind.RESPONSE
++                || closing || failed || outbox.isPaused() || !transport.online(response.actorId())
+                 || !responding.add(response.requestId())) return;
+         AtomicInteger phases = new AtomicInteger(1);
+         Runnable settled = () -> { if (phases.decrementAndGet() == 0) responding.remove(response.requestId()); };
+@@ -131,7 +132,9 @@ final class FactoryRelayOutboxService {
+                 FactoryRelayPacket request = decodePending(stored);
+                 if (!request.targetServer().equals(peer) || !response.sourceServer().equals(peer)
+                         || !response.targetServer().equals(settings.serverId())
+-                        || !response.actorId().equals(request.actorId())) return () -> { };
++                        || !response.actorId().equals(request.actorId())
++                        || response.requestDigest() == null
++                        || !response.requestDigest().equals(FactoryRelayPacketCodec.requestDigest(request))) return () -> { };
+             } catch (IOException | IllegalArgumentException failure) {
+                 warning.accept("Could not process a factory relay response: " + failure.getMessage(), failure);
+                 return () -> { };
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayPacket.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayPacket.java
+index b1e7784e..c25a3d95 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayPacket.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayPacket.java
+@@ -6,7 +6,8 @@ import java.util.Objects;
+ import java.util.UUID;
+ 
+ record FactoryRelayPacket(Kind kind, String sourceServer, String targetServer, UUID requestId,
+-                          UUID actorId, List<String> arguments, String response) {
++                          UUID actorId, List<String> arguments, String response,
++                          ProtocolRelayRequestDigest requestDigest) {
+     static final int MAX_ARGUMENTS = 8;
+     static final int MAX_ARGUMENT_BYTES = 512;
+     static final int MAX_RESPONSE_BYTES = 4096;
+@@ -21,7 +22,7 @@ record FactoryRelayPacket(Kind kind, String sourceServer, String targetServer, U
+         arguments = List.copyOf(arguments);
+         Objects.requireNonNull(response, "response");
+         if (kind == Kind.REQUEST) {
+-            if (arguments.isEmpty() || arguments.size() > MAX_ARGUMENTS || !response.isEmpty())
++            if (arguments.isEmpty() || arguments.size() > MAX_ARGUMENTS || !response.isEmpty() || requestDigest != null)
+                 throw new IllegalArgumentException("Invalid factory relay request fields");
+             int totalBytes = 0;
+             for (String argument : arguments) {
+@@ -39,17 +40,25 @@ record FactoryRelayPacket(Kind kind, String sourceServer, String targetServer, U
+     static FactoryRelayPacket request(String sourceServer, String targetServer, UUID requestId,
+                                       UUID actorId, List<String> arguments) {
+         return new FactoryRelayPacket(Kind.REQUEST, sourceServer, targetServer, requestId,
+-                actorId, arguments, "");
++                actorId, arguments, "", null);
+     }
+ 
++    /** Legacy responses have no request proof and cannot acknowledge an outbox record. */
+     static FactoryRelayPacket response(String sourceServer, String targetServer, UUID requestId,
+                                        UUID actorId, String response) {
+         return new FactoryRelayPacket(Kind.RESPONSE, sourceServer, targetServer, requestId,
+-                actorId, List.of(), response);
++                actorId, List.of(), response, null);
++    }
++
++    static FactoryRelayPacket response(FactoryRelayPacket request, String response) {
++        return new FactoryRelayPacket(Kind.RESPONSE, request.targetServer(), request.sourceServer(), request.requestId(),
++                request.actorId(), List.of(), response, FactoryRelayPacketCodec.requestDigest(request));
+     }
+ 
+     private static int textBytes(String value, int maximumBytes) {
+         if (value == null || value.isEmpty()) throw new IllegalArgumentException("Factory relay text is empty");
++        if (value.length() > maximumBytes || !StandardCharsets.UTF_8.newEncoder().canEncode(value))
++            throw new IllegalArgumentException("Factory relay text is outside the allowed bounds");
+         int bytes = value.getBytes(StandardCharsets.UTF_8).length;
+         if (bytes > maximumBytes || value.chars().anyMatch(character ->
+                 character < 32 && character != '\n' && character != '\t'))
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayPacketCodec.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayPacketCodec.java
+index ab882ea5..0923759f 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayPacketCodec.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayPacketCodec.java
+@@ -23,6 +23,7 @@ final class FactoryRelayPacketCodec {
+     static final int MAX_PACKET_BYTES = 8192;
+     private static final int MAGIC = 0x53474643;
+     private static final int VERSION = 1;
++    private static final int BOUND_RESPONSE_VERSION = 2;
+     private static final int MAC_BYTES = 32;
+ 
+     private FactoryRelayPacketCodec() { }
+@@ -62,12 +63,17 @@ final class FactoryRelayPacketCodec {
+         if (!MessageDigest.isEqual(sign(body, secret), signature))
+             throw new IllegalArgumentException("Factory relay authentication failed");
+         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(body))) {
+-            if (input.readInt() != MAGIC || input.readInt() != VERSION)
++            if (input.readInt() != MAGIC)
++                throw new IllegalArgumentException("Unsupported factory relay packet format");
++            int version = input.readInt();
++            if (version != VERSION && version != BOUND_RESPONSE_VERSION)
+                 throw new IllegalArgumentException("Unsupported factory relay packet format");
+             int kindValue = input.readUnsignedByte();
+             if (kindValue >= FactoryRelayPacket.Kind.values().length)
+                 throw new IllegalArgumentException("Unknown factory relay packet kind");
+             FactoryRelayPacket.Kind kind = FactoryRelayPacket.Kind.values()[kindValue];
++            if (version == BOUND_RESPONSE_VERSION && kind != FactoryRelayPacket.Kind.RESPONSE)
++                throw new IllegalArgumentException("Factory request must use its original wire format");
+             String source = readText(input, 32);
+             String target = readText(input, 32);
+             UUID requestId = readUuid(input);
+@@ -82,8 +88,10 @@ final class FactoryRelayPacketCodec {
+                     arguments.add(readText(input, FactoryRelayPacket.MAX_ARGUMENT_BYTES));
+                 packet = FactoryRelayPacket.request(source, target, requestId, actorId, arguments);
+             } else {
+-                packet = FactoryRelayPacket.response(source, target, requestId, actorId,
+-                        readText(input, FactoryRelayPacket.MAX_RESPONSE_BYTES));
++                ProtocolRelayRequestDigest digest = version == BOUND_RESPONSE_VERSION
++                        ? ProtocolRelayRequestDigest.read(input) : null;
++                packet = new FactoryRelayPacket(kind, source, target, requestId, actorId, java.util.List.of(),
++                        readText(input, FactoryRelayPacket.MAX_RESPONSE_BYTES), digest);
+             }
+             if (input.available() != 0) throw new IllegalArgumentException("Trailing factory relay packet data");
+             if (!packet.targetServer().equals(expectedTarget) || !trustedSources.contains(packet.sourceServer()))
+@@ -104,11 +112,18 @@ final class FactoryRelayPacketCodec {
+         }
+     }
+ 
++    static ProtocolRelayRequestDigest requestDigest(FactoryRelayPacket request) {
++        if (request.kind() != FactoryRelayPacket.Kind.REQUEST)
++            throw new IllegalArgumentException("Expected a factory relay request");
++        try { return ProtocolRelayRequestDigest.of(body(request)); }
++        catch (IOException impossible) { throw new IllegalStateException("Cannot digest factory relay request", impossible); }
++    }
++
+     private static byte[] body(FactoryRelayPacket packet) throws IOException {
+         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+         try (DataOutputStream output = new DataOutputStream(bytes)) {
+             output.writeInt(MAGIC);
+-            output.writeInt(VERSION);
++            output.writeInt(packet.requestDigest() == null ? VERSION : BOUND_RESPONSE_VERSION);
+             output.writeByte(packet.kind().ordinal());
+             writeText(output, packet.sourceServer(), 32);
+             writeText(output, packet.targetServer(), 32);
+@@ -119,6 +134,7 @@ final class FactoryRelayPacketCodec {
+                 for (String argument : packet.arguments())
+                     writeText(output, argument, FactoryRelayPacket.MAX_ARGUMENT_BYTES);
+             } else {
++                if (packet.requestDigest() != null) packet.requestDigest().write(output);
+                 writeText(output, packet.response(), FactoryRelayPacket.MAX_RESPONSE_BYTES);
+             }
+         }
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayRequestDigest.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayRequestDigest.java
+index 8b82e04a..87ae8597 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayRequestDigest.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayRequestDigest.java
+@@ -7,7 +7,7 @@ import java.nio.ByteBuffer;
+ import java.security.MessageDigest;
+ import java.security.NoSuchAlgorithmException;
+ 
+-/** Immutable SHA-256 of the canonical v1 packet body, excluding its HMAC. */
++/** Immutable SHA-256 of a canonical relay request body, excluding its HMAC. */
+ record ProtocolRelayRequestDigest(long first, long second, long third, long fourth) {
+     static ProtocolRelayRequestDigest of(byte[] body) {
+         try {
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRelayOutboxWorkerTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRelayOutboxWorkerTest.java
+index d049d123..a998510a 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRelayOutboxWorkerTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRelayOutboxWorkerTest.java
+@@ -122,9 +122,9 @@ class ArenaRelayOutboxWorkerTest {
+             ArenaRelayPacket request = f.seed(1); f.holdCallbacks.set(true);
+             var original = response(request, "hub_b");
+             for (ArenaRelayPacket bad : List.of(response(request, "hub_c"),
+-                    ArenaRelayPacket.response("hub_b", "hub_a", id(1), id(99), "ok", NOW, NOW + 30_000),
+-                    ArenaRelayPacket.response("hub_b", "hub_a", id(1), ACTOR, "ok", NOW + 1, NOW + 30_000),
+-                    ArenaRelayPacket.response("hub_b", "hub_a", id(1), ACTOR, "ok", NOW, NOW + 29_999),
++                    ArenaRelayPacket.response(ArenaRelayPacket.request("hub_a", "hub_b", id(1), id(99), request.arguments(), NOW, NOW + 30_000), "ok"),
++                    ArenaRelayPacket.response(ArenaRelayPacket.request("hub_a", "hub_b", id(1), ACTOR, request.arguments(), NOW + 1, NOW + 30_000), "ok"),
++                    ArenaRelayPacket.response(ArenaRelayPacket.request("hub_a", "hub_b", id(1), ACTOR, request.arguments(), NOW, NOW + 29_999), "ok"),
+                     original.inCluster("wrong_network"))) {
+                 f.receive(bad); f.run(f.held()); assertTrue(Files.exists(path(id(1)))); assertTrue(f.feedback.isEmpty());
+             }
+@@ -133,6 +133,41 @@ class ArenaRelayOutboxWorkerTest {
+         }
+     }
+ 
++    @Test
++    void legacyResponsesCannotAcknowledgeIndependentOrClusterRequests() throws Exception {
++        for (boolean clustered : List.of(false, true)) {
++            try (Fixture f = new Fixture(clustered)) {
++                var request = f.seed(clustered ? 2 : 1); f.holdCallbacks.set(true);
++                var legacy = ArenaRelayPacket.response("hub_b", "hub_a", request.requestId(), ACTOR, "legacy", NOW, NOW + 30_000);
++                if (clustered) legacy = legacy.inCluster(request.authorityServer());
++                var decoded = ArenaRelayPacketCodec.decode(ArenaRelayPacketCodec.encode(legacy, SECRET), SECRET, "hub_a", Set.of("hub_b"));
++                f.receive(decoded); f.run(f.held());
++                assertArrayEquals(encode(request), Files.readAllBytes(path(request.requestId()))); assertTrue(f.feedback.isEmpty());
++                f.receive(response(request, "hub_b")); f.run(f.held()); f.run(f.held());
++                assertFalse(Files.exists(path(request.requestId()))); assertEquals("远程竞技结果 | ok", f.message());
++            }
++        }
++    }
++
++    @Test
++    void responseForAnotherCommandCannotRemovePendingRequestWithSameIdentity() throws Exception {
++        try (Fixture f = new Fixture(false)) {
++            ArenaRelayPacket pending = f.seed(1);
++            ArenaRelayPacket different = ArenaRelayPacket.request(pending.sourceServer(), pending.targetServer(),
++                    pending.requestId(), pending.actorId(), List.of("rooms", "2"),
++                    pending.createdAtMillis(), pending.expiresAtMillis());
++            f.holdCallbacks.set(true);
++            f.receive(response(different, "hub_b")); f.run(f.held());
++            f.dispatch(); // Queued after any deletion; an old response must not consume this request.
++            f.run(f.held());
++            assertArrayEquals(encode(pending), Files.readAllBytes(path(pending.requestId())));
++            assertTrue(f.feedback.isEmpty());
++            f.receive(response(pending, "hub_b")); f.run(f.held()); f.run(f.held());
++            assertFalse(Files.exists(path(pending.requestId())));
++            assertEquals("远程竞技结果 | ok", f.message());
++        }
++    }
++
+     @Test
+     void duplicateResponsesWaitForOneDurableDeleteAndOneReply() throws Exception {
+         try (Fixture f = new Fixture(false)) {
+@@ -197,6 +232,15 @@ class ArenaRelayOutboxWorkerTest {
+             f.policy.updateCluster("hub_c", false); f.run(callback);
+             ArenaRelayPacket routed = f.forward(); assertEquals(original.retarget("hub_c"), routed);
+             assertArrayEquals(encode(original), Files.readAllBytes(path(id(1))));
++            var wrongCommand = ArenaRelayPacket.request("hub_a", "hub_c", original.requestId(), ACTOR,
++                    List.of("rooms", "2"), NOW, NOW + 30_000).inCluster(original.authorityServer());
++            f.receive(ArenaRelayPacket.response(wrongCommand, "wrong command")); f.run(f.held());
++            // A responder cannot attach the digest of the old destination to its new identity.
++            var oldDestination = ArenaRelayPacket.response(original, "wrong route");
++            f.receive(new ArenaRelayPacket(oldDestination.kind(), "hub_c", "hub_a", original.requestId(), ACTOR,
++                    List.of(), "wrong route", NOW, NOW + 30_000, original.authorityServer(), true, oldDestination.requestDigest()));
++            f.run(f.held());
++            assertArrayEquals(encode(original), Files.readAllBytes(path(id(1)))); assertTrue(f.feedback.isEmpty());
+             f.receive(response(original, "hub_c")); f.run(f.held()); f.run(f.held());
+             assertEquals("远程竞技结果 | ok", f.message()); assertFalse(Files.exists(path(id(1))));
+         }
+@@ -301,8 +345,11 @@ class ArenaRelayOutboxWorkerTest {
+     private Path path(UUID id) { return directory.resolve("arena-relay/outbox/" + id + ".bin"); }
+     private static byte[] encode(ArenaRelayPacket packet) { return ArenaRelayPacketCodec.encode(packet, SETTINGS.secretFor(packet.targetServer())); }
+     private static ArenaRelayPacket response(ArenaRelayPacket request, String source) {
+-        var result = ArenaRelayPacket.response(source, "hub_a", request.requestId(), request.actorId(), "ok", request.createdAtMillis(), request.expiresAtMillis());
+-        return request.clustered() ? result.inCluster(request.authorityServer()) : result;
++        if (request.clustered()) return ArenaRelayPacket.response(request.retarget(source), "ok");
++        var result = ArenaRelayPacket.response(request, "ok");
++        return new ArenaRelayPacket(result.kind(), source, result.targetServer(), result.requestId(), result.actorId(),
++                result.arguments(), result.response(), result.createdAtMillis(), result.expiresAtMillis(),
++                result.authorityServer(), result.clustered(), result.requestDigest());
+     }
+     private record Local(long deadline, Consumer<String> reply) { }
+ 
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRelayTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRelayTest.java
+index 3a899708..30ef6b03 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRelayTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/ArenaRelayTest.java
+@@ -28,10 +28,10 @@ class ArenaRelayTest {
+         assertFalse(request.expired(30_999));
+         assertTrue(request.expired(31_000));
+         assertTrue(request.expired(-4_001));
+-        ArenaRelayPacket response = ArenaRelayPacket.response("hub_b", "hub_a", request.requestId(),
+-                request.actorId(), "已提交动作", request.createdAtMillis(), request.expiresAtMillis());
++        ArenaRelayPacket response = ArenaRelayPacket.response(request, "已提交动作");
+         assertEquals(response, ArenaRelayPacketCodec.decode(ArenaRelayPacketCodec.encode(response, SECRET),
+                 SECRET, "hub_a", Set.of("hub_b")));
++        assertEquals(ArenaRelayPacketCodec.requestDigest(request), response.requestDigest());
+     }
+ 
+     @Test
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryRelayOutboxWorkerTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryRelayOutboxWorkerTest.java
+index a31659c2..b3f6db35 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryRelayOutboxWorkerTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryRelayOutboxWorkerTest.java
+@@ -172,7 +172,8 @@ class FactoryRelayOutboxWorkerTest {
+         try (Fixture fixture = new Fixture()) {
+             fixture.store.save(request(1).requestId(), encoded(request(1)));
+             fixture.holdCallbacks.set(true);
+-            fixture.receive(FactoryRelayPacket.response("hub_b", "hub_a", request(1).requestId(), new UUID(0, 99), "wrong"));
++            fixture.receive(response(FactoryRelayPacket.request("hub_a", "hub_b", request(1).requestId(),
++                    new UUID(0, 99), request(1).arguments())));
+             fixture.runGlobal(fixture.awaitHeld()); assertTrue(Files.exists(path(request(1))));
+             fixture.runGlobal(() -> fixture.service.receiveResponse(response(1), "hub_c", fixture.transport));
+             fixture.runGlobal(fixture.awaitHeld()); assertTrue(Files.exists(path(request(1))));
+@@ -185,6 +186,41 @@ class FactoryRelayOutboxWorkerTest {
+         }
+     }
+ 
++    @Test
++    void legacyResponseCannotAcknowledgeAnUnchangedRequest() throws Exception {
++        try (Fixture fixture = new Fixture()) {
++            var request = request(1);
++            fixture.store.save(request.requestId(), encoded(request)); fixture.holdCallbacks.set(true);
++            var legacy = FactoryRelayPacket.response("hub_b", "hub_a", request.requestId(), ACTOR, "legacy");
++            fixture.receive(FactoryRelayPacketCodec.decode(encoded(legacy), SECRET, "hub_a", java.util.Set.of("hub_b")));
++            fixture.runGlobal(fixture.awaitHeld());
++            assertArrayEquals(encoded(request), Files.readAllBytes(path(request))); assertTrue(fixture.feedback.isEmpty());
++            fixture.receive(response(request)); fixture.runGlobal(fixture.awaitHeld()); fixture.runGlobal(fixture.awaitHeld());
++            assertFalse(Files.exists(path(request))); assertEquals("completed", fixture.feedback.poll(5, TimeUnit.SECONDS));
++        }
++    }
++
++    @Test
++    void responseForAnotherCommandCannotRemovePendingRequestWithSameIdentity() throws Exception {
++        try (Fixture fixture = new Fixture()) {
++            FactoryRelayPacket pending = request(1);
++            FactoryRelayPacket different = FactoryRelayPacket.request(pending.sourceServer(), pending.targetServer(),
++                    pending.requestId(), pending.actorId(), List.of("orders"));
++            fixture.store.save(pending.requestId(), encoded(pending));
++            fixture.holdCallbacks.set(true);
++            fixture.receive(response(different));
++            fixture.runGlobal(fixture.awaitHeld());
++            fixture.dispatch(); // A scan queued after any deletion makes the file assertion deterministic.
++            fixture.runGlobal(fixture.awaitHeld());
++            assertArrayEquals(encoded(pending), Files.readAllBytes(path(pending)));
++            assertTrue(fixture.feedback.isEmpty());
++            fixture.receive(response(pending));
++            fixture.runGlobal(fixture.awaitHeld()); fixture.runGlobal(fixture.awaitHeld());
++            assertFalse(Files.exists(path(pending)));
++            assertEquals(List.of("completed"), List.copyOf(fixture.feedback));
++        }
++    }
++
+     @Test
+     void replacedPacketBetweenResponseReadAndDeletionIsNotRemoved() throws Exception {
+         try (Fixture fixture = new Fixture()) {
+@@ -286,7 +322,10 @@ class FactoryRelayOutboxWorkerTest {
+     }
+ 
+     private static FactoryRelayPacket request(int id) { return FactoryRelayPacket.request("hub_a", "hub_b", new UUID(0, id), ACTOR, List.of("status")); }
+-    private static FactoryRelayPacket response(int id) { return FactoryRelayPacket.response("hub_b", "hub_a", new UUID(0, id), ACTOR, "completed"); }
++    private static FactoryRelayPacket response(int id) { return response(request(id)); }
++    private static FactoryRelayPacket response(FactoryRelayPacket request) {
++        return FactoryRelayPacket.response(request, "completed");
++    }
+     private static byte[] encoded(FactoryRelayPacket packet) { return FactoryRelayPacketCodec.encode(packet, SECRET); }
+     private Path path(FactoryRelayPacket packet) { return directory.resolve("factory-relay/outbox/" + packet.requestId() + ".bin"); }
+ 
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryRelayPacketCodecTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryRelayPacketCodecTest.java
+index b46bd5ae..9621bd94 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryRelayPacketCodecTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/FactoryRelayPacketCodecTest.java
+@@ -28,10 +28,13 @@ class FactoryRelayPacketCodecTest {
+         assertThrows(IllegalArgumentException.class,
+                 () -> FactoryRelayPacketCodec.decode(encodedRequest, SECRET, "hub_c", Set.of("hub_a")));
+ 
+-        FactoryRelayPacket response = FactoryRelayPacket.response("hub_b", "hub_a", request.requestId(),
+-                request.actorId(), "竞价已记录 factory:frame，当前竞标数 2/4，状态 OPEN.");
++        FactoryRelayPacket response = FactoryRelayPacket.response(request,
++                "竞价已记录 factory:frame，当前竞标数 2/4，状态 OPEN.");
+         assertEquals(response, FactoryRelayPacketCodec.decode(FactoryRelayPacketCodec.encode(response, SECRET),
+                 SECRET, "hub_a", Set.of("hub_b")));
++        assertEquals(FactoryRelayPacketCodec.requestDigest(request), response.requestDigest());
++        assertEquals(1, java.nio.ByteBuffer.wrap(encodedRequest).getInt(4));
++        assertEquals(2, java.nio.ByteBuffer.wrap(FactoryRelayPacketCodec.encode(response, SECRET)).getInt(4));
+     }
+ 
+     @Test
+diff --git a/scripts/fixtures/PeerResponseBindingProbe.java b/scripts/fixtures/PeerResponseBindingProbe.java
+new file mode 100644
+index 00000000..593b46dc
+--- /dev/null
++++ b/scripts/fixtures/PeerResponseBindingProbe.java
+@@ -0,0 +1,68 @@
++package dev.stargenesis.paper;
++
++import java.lang.reflect.Method;
++import java.util.Base64;
++import java.util.List;
++import java.util.Set;
++import java.util.UUID;
++
++/** Standalone wire compatibility probe; compiled against the previous artifact as well as the candidate. */
++public final class PeerResponseBindingProbe {
++    private static final UUID ID = new UUID(0, 1), ACTOR = new UUID(0, 2);
++    private static final byte[] SECRET = new byte[32];
++
++    public static void main(String[] arguments) throws Exception {
++        List<List<String>> cases = List.of(List.of("status"), List.of("orders", "2"),
++                List.of("中文😀", "a\nb\tc"), List.of("x".repeat(512)), List.of("😀".repeat(128)),
++                List.of("x".repeat(512), "y".repeat(512), "z".repeat(512), "a".repeat(512)),
++                List.of("a", "b", "c", "d", "e", "f", "g", "h"), List.of("x".repeat(513)),
++                List.of("x".repeat(512), "y".repeat(512), "z".repeat(512), "a".repeat(512), "x"),
++                List.of("a", "b", "c", "d", "e", "f", "g", "h", "i"), List.of("\u0001"),
++                List.of("x\ud800y"), List.of("x\udc00y"), List.of("x?y"));
++        for (int mode = 0; mode < 4; mode++) {
++            for (int index = 0; index < cases.size(); index++) {
++                String label = mode + "-" + index;
++                try {
++                    Object request;
++                    if (mode == 0) request = FactoryRelayPacket.request("hub_a", "hub_b", ID, ACTOR, cases.get(index));
++                    else {
++                        var packet = ArenaRelayPacket.request("hub_a", "hub_b", ID, ACTOR, cases.get(index), 1000, 31000);
++                        request = mode == 2 ? packet.coordinatedBy("hub_b") : mode == 3 ? packet.inCluster("network") : packet;
++                    }
++                    byte[] encoded = encode(request);
++                    Object decoded = mode == 0 ? FactoryRelayPacketCodec.decode(encoded, SECRET, "hub_b", Set.of("hub_a"))
++                            : ArenaRelayPacketCodec.decode(encoded, SECRET, "hub_b", Set.of("hub_a"));
++                    System.out.println(label + "\trequest\t" + Base64.getEncoder().encodeToString(encoded) + "\t" + request.equals(decoded));
++                    for (String responseText : List.of("ok", "😀".repeat(1024))) {
++                        Object response = response(request, responseText);
++                        byte[] reply = encode(response);
++                        Object restored = mode == 0 ? FactoryRelayPacketCodec.decode(reply, SECRET, "hub_a", Set.of("hub_b"))
++                                : ArenaRelayPacketCodec.decode(reply, SECRET, "hub_a", Set.of("hub_b"));
++                        System.out.println(label + "\tresponse\t" + Base64.getEncoder().encodeToString(reply) + "\t" + response.equals(restored));
++                    }
++                } catch (IllegalArgumentException invalid) {
++                    System.out.println(label + "\trejected\t" + invalid.getClass().getSimpleName());
++                }
++            }
++        }
++    }
++
++    private static Object response(Object request, String text) throws Exception {
++        try {
++            Method method = request.getClass().getDeclaredMethod("response", request.getClass(), String.class);
++            method.setAccessible(true); return method.invoke(null, request, text);
++        } catch (NoSuchMethodException legacy) {
++            if (request instanceof FactoryRelayPacket f)
++                return FactoryRelayPacket.response(f.targetServer(), f.sourceServer(), f.requestId(), f.actorId(), text);
++            ArenaRelayPacket a = (ArenaRelayPacket) request;
++            var result = ArenaRelayPacket.response(a.targetServer(), a.sourceServer(), a.requestId(), a.actorId(), text,
++                    a.createdAtMillis(), a.expiresAtMillis());
++            return a.clustered() ? result.inCluster(a.authorityServer()) : result.coordinatedBy(a.authorityServer());
++        }
++    }
++
++    private static byte[] encode(Object packet) {
++        return packet instanceof FactoryRelayPacket f ? FactoryRelayPacketCodec.encode(f, SECRET)
++                : ArenaRelayPacketCodec.encode((ArenaRelayPacket) packet, SECRET);
++    }
++}
+diff --git a/scripts/peer_response_binding_scenario.mjs b/scripts/peer_response_binding_scenario.mjs
+new file mode 100644
+index 00000000..1830a8cf
+--- /dev/null
++++ b/scripts/peer_response_binding_scenario.mjs
+@@ -0,0 +1,101 @@
++/** Exact request acknowledgements through the production carrier and disposable proxy. */
++import assert from 'node:assert/strict'
++import { createHash, createHmac, randomUUID } from 'node:crypto'
++import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
++
++const hash = bytes => createHash('sha256').update(bytes).digest('hex')
++const int = n => { const b = Buffer.alloc(4); b.writeInt32BE(n); return b }
++const long = n => { const b = Buffer.alloc(8); b.writeBigInt64BE(BigInt(n)); return b }
++const uuid = id => Buffer.from(id.replaceAll('-', ''), 'hex')
++const text = value => { const b = Buffer.from(value), n = Buffer.alloc(2); n.writeUInt16BE(b.length); return Buffer.concat([n, b]) }
++const signed = (body, secret) => Buffer.concat([body, createHmac('sha256', Buffer.from(secret, 'base64')).update(body).digest()])
++
++export async function testPeerResponseBinding({ options, result, children, source, relaySecret, domain,
++  checkpoint, waitFor, waitForMessage }) {
++  const factory = domain === 'factory', actor = offlinePlayerUuid(source.username), id = randomUUID()
++  const magic = factory ? 0x53474643 : 0x53474143, now = Date.now()
++  const authority = !factory && options.arenaAuthority ? 'hub_b' : ''
++  const routingVersion = authority ? 2 : 1
++  const outbox = join(options.directory, 'hub_a/plugins/StarGenesis', `${domain}-relay/outbox`)
++  mkdirSync(outbox, { recursive: true })
++  const path = join(outbox, `${id}.bin`)
++  const requestBody = args => Buffer.concat([int(magic), int(factory ? 1 : routingVersion), Buffer.from([0]),
++    text('hub_a'), text('hub_b'), ...(authority ? [text(authority)] : []), uuid(id), uuid(actor),
++    ...(factory ? [] : [long(now), long(now + 30_000)]), Buffer.from([args.length]), ...args.map(text)])
++  const body = requestBody(factory ? ['status'] : ['rooms']), packet = signed(body, relaySecret)
++  const evidence = { domain, id, actor, created_at: now, authority, request_base64: packet.toString('base64'),
++    request_digest: hash(body), fixture_hmac_key_base64: relaySecret, cases: [], wire_responses: [], before_checkpoint: hash(readFileSync(checkpoint)) }
++  result.peer_response_binding = evidence
++  const captureDirectory = join(options.directory, 'peer-binding-snapshots'); mkdirSync(captureDirectory)
++  const check = (name, value) => { result.checks[`peer_response_binding_${name}`] = Boolean(value) }
++  const capture = label => {
++    const bytes = readFileSync(checkpoint), name = `${label}.checkpoint`
++    writeFileSync(join(captureDirectory, name), bytes)
++    return { file: `peer-binding-snapshots/${name}`, sha256: hash(bytes) }
++  }
++  evidence.before = capture('before')
++  const publish = () => { assert.ok(!existsSync(path)); writeFileSync(`${path}.fixture`, packet, { flag: 'wx' }); renameSync(`${path}.fixture`, path) }
++  const consoleCommand = async (server, command, expected) => {
++    const start = result.servers[server].output.length
++    children.get(server).stdin.write(`${command}\n`)
++    await waitFor(() => result.servers[server].output.slice(start).includes(expected), 5000, expected)
++  }
++  const quotaCommand = factory ? 'factoryinputquota' : 'arenainputquota'
++  const quota = async verb => consoleCommand('hub_b', `${quotaCommand} ${verb} ${actor}`,
++    `${factory ? 'SGFACTORY' : 'SGINPUT'} QUOTA ${actor} | ${verb === 'hold' ? 'HOLD 4' : 'RELEASE 4'}`)
++  const forward = bytes => consoleCommand('hub_b', `protocoloutboxsend hub_a ${bytes.toString('base64')}`,
++    'SGPROTOCOL outbox retransmit | scheduled true')
++  const response = (digest, message, legacy = false) => signed(Buffer.concat([
++    int(magic), int(legacy ? factory ? 1 : routingVersion : factory ? 2 : 4), Buffer.from([1]),
++    ...(!factory && !legacy ? [Buffer.from([routingVersion])] : []), text('hub_b'), text('hub_a'),
++    ...(authority ? [text(authority)] : []), uuid(id), uuid(actor),
++    ...(factory ? [] : [long(now), long(now + 30_000)]), ...(legacy ? [] : [Buffer.from(digest, 'hex')]), text(message)
++  ]), relaySecret)
++  await consoleCommand('hub_a', 'peerresponseobserve', 'SGPEER observing packets')
++  const messages = [], listener = value => messages.push(String(value))
++  source.on('messagestr', listener)
++  let released = false
++  await quota('hold')
++  try {
++    const wrongDigest = hash(requestBody(factory ? ['orders'] : ['rooms', '2']))
++    for (const [label, legacy, message] of [
++      ['wrong-success', false, 'binding-test-success'], ['wrong-rejection', false, 'binding-test-rejected'],
++      ['legacy-success', true, 'binding-test-legacy-success'], ['legacy-rejection', true, 'binding-test-legacy-rejected']
++    ]) {
++      if (!existsSync(path)) publish()
++      messages.length = 0
++      const bytes = response(wrongDigest, message, legacy), start = result.servers.hub_a.output.length
++      await forward(bytes)
++      await waitFor(() => result.servers.hub_a.output.slice(start).includes(`SGPEER PACKET ${bytes.toString('base64')}`),
++        5000, `${label} reached source`)
++      await new Promise(resolve => setTimeout(resolve, 700))
++      const retained = existsSync(path) && readFileSync(path).equals(packet)
++      evidence.cases.push({ label, response_base64: bytes.toString('base64'), retained, messages: [...messages] })
++      check(label, retained && messages.length === 0)
++    }
++    check('target_unchanged_during_wrong_responses', hash(readFileSync(checkpoint)) === evidence.before_checkpoint)
++    // Release the actual target. Its generated response, sent by Velocity, must finish the original request.
++    const expected = factory ? '虚拟工厂 factory-main' : '远程竞技结果 | '
++    const acknowledged = waitForMessage(source, value => value.includes(expected), 'original request acknowledgement')
++    if (!existsSync(path)) publish()
++    await quota('release'); released = true
++    evidence.final_message = await acknowledged
++    await waitFor(() => !existsSync(path), 5000, 'matched response removes original request')
++    check('valid_response_finishes_original', !existsSync(path))
++    evidence.after = capture('after')
++    check('queries_preserve_state', evidence.after.sha256 === evidence.before.sha256)
++    for (const match of result.servers.hub_a.output.matchAll(/SGPEER PACKET ([A-Za-z0-9+/=]+)/g)) {
++      const bytes = Buffer.from(match[1], 'base64')
++      if (bytes.includes(uuid(id))) evidence.wire_responses.push(match[1])
++    }
++    check('actual_bound_response_observed', evidence.wire_responses.some(value => {
++      const bytes = Buffer.from(value, 'base64')
++      return bytes.readInt32BE(4) === (factory ? 2 : 4) && bytes.includes(Buffer.from(evidence.request_digest, 'hex'))
++    }))
++  } finally {
++    source.removeListener('messagestr', listener)
++    if (!released) await quota('release')
++  }
++}
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/PeerResponseBindingTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/PeerResponseBindingTest.java
+new file mode 100644
+index 00000000..5569328d
+--- /dev/null
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/PeerResponseBindingTest.java
+@@ -0,0 +1,108 @@
++package dev.stargenesis.paper;
++
++import org.junit.jupiter.api.Test;
++
++import javax.crypto.Mac;
++import javax.crypto.spec.SecretKeySpec;
++import java.nio.ByteBuffer;
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++import java.util.Arrays;
++import java.util.List;
++import java.util.Set;
++import java.util.UUID;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++class PeerResponseBindingTest {
++    private static final byte[] SECRET = new byte[32];
++    private static final UUID ID = new UUID(0, 1), ACTOR = new UUID(0, 2);
++
++    @Test
++    void responseDigestEqualsIndependentSha256OfOriginalWireRequestInEveryRoutingMode() throws Exception {
++        var factory = FactoryRelayPacket.request("a", "b", ID, ACTOR, List.of("status", "中文😀"));
++        var response = FactoryRelayPacket.response(factory, "结果😀");
++        assertDigest(FactoryRelayPacketCodec.encode(factory, SECRET), response.requestDigest());
++        assertEquals(response, FactoryRelayPacketCodec.decode(FactoryRelayPacketCodec.encode(response, SECRET), SECRET, "a", Set.of("b")));
++        var arena = ArenaRelayPacket.request("a", "b", ID, ACTOR, List.of("rooms"), 1000, 31000);
++        for (var request : List.of(arena, arena.coordinatedBy("b"), arena.inCluster("network"))) {
++            var reply = ArenaRelayPacket.response(request, "结果😀");
++            byte[] encoded = ArenaRelayPacketCodec.encode(reply, SECRET);
++            assertEquals(4, ByteBuffer.wrap(encoded).getInt(4));
++            assertDigest(ArenaRelayPacketCodec.encode(request, SECRET), reply.requestDigest());
++            assertEquals(reply, ArenaRelayPacketCodec.decode(encoded, SECRET, "a", Set.of("b")));
++        }
++    }
++
++    @Test
++    void authenticatedMalformedResponseVersionsModesAndDigestLengthsAreRejected() throws Exception {
++        var factory = FactoryRelayPacket.request("a", "b", ID, ACTOR, List.of("status"));
++        byte[] f = FactoryRelayPacketCodec.encode(FactoryRelayPacket.response(factory, "ok"), SECRET);
++        byte[] a = ArenaRelayPacketCodec.encode(ArenaRelayPacket.response(
++                ArenaRelayPacket.request("a", "b", ID, ACTOR, List.of("rooms"), 1000, 31000), "ok"), SECRET);
++        byte[] bad = f.clone(); bad[8] = 0;
++        byte[] badFactory = resign(bad);
++        assertThrows(IllegalArgumentException.class, () -> FactoryRelayPacketCodec.decode(badFactory, SECRET, "a", Set.of("b")));
++        for (int mode : new int[] {0, 4, 255}) {
++            bad = a.clone(); bad[9] = (byte) mode;
++            byte[] malformed = resign(bad);
++            assertThrows(IllegalArgumentException.class, () -> ArenaRelayPacketCodec.decode(malformed, SECRET, "a", Set.of("b")));
++        }
++        // Digest bytes follow the bounded header; truncated authenticated bodies cannot borrow bytes from the MAC.
++        for (int retained : new int[] {16, 31}) {
++            byte[] shortFactory = resign(Arrays.copyOf(f, 47 + retained + 32));
++            byte[] shortArena = resign(Arrays.copyOf(a, 64 + retained + 32));
++            assertThrows(IllegalArgumentException.class, () -> FactoryRelayPacketCodec.decode(shortFactory, SECRET, "a", Set.of("b")));
++            assertThrows(IllegalArgumentException.class, () -> ArenaRelayPacketCodec.decode(shortArena, SECRET, "a", Set.of("b")));
++        }
++    }
++
++    @Test
++    void everyUtf16CodeUnitIsEitherLosslessOrRejectedBeforeSigning() {
++        var encoder = StandardCharsets.UTF_8.newEncoder();
++        for (int value = 0; value <= Character.MAX_VALUE; value++) {
++            String text = "x" + (char) value + "y";
++            boolean valid = encoder.canEncode(text) && !(value < 32 && value != '\n' && value != '\t');
++            if (!valid) {
++                assertThrows(IllegalArgumentException.class, () -> FactoryRelayPacket.request("a", "b", ID, ACTOR, List.of(text)));
++                assertThrows(IllegalArgumentException.class, () -> ArenaRelayPacket.request("a", "b", ID, ACTOR, List.of(text), 1, 30001));
++            } else {
++                var factory = FactoryRelayPacket.request("a", "b", ID, ACTOR, List.of(text));
++                var arena = ArenaRelayPacket.request("a", "b", ID, ACTOR, List.of(text), 1, 30001);
++                assertEquals(factory, FactoryRelayPacketCodec.decode(FactoryRelayPacketCodec.encode(factory, SECRET), SECRET, "b", Set.of("a")));
++                assertEquals(arena, ArenaRelayPacketCodec.decode(ArenaRelayPacketCodec.encode(arena, SECRET), SECRET, "b", Set.of("a")));
++            }
++        }
++        for (String invalid : List.of("x\ud800", "\udc00x", "\ud800\ud800", "\udc00\ud800")) {
++            assertThrows(IllegalArgumentException.class, () -> FactoryRelayPacket.response("a", "b", ID, ACTOR, invalid));
++            assertThrows(IllegalArgumentException.class, () -> ArenaRelayPacket.response("a", "b", ID, ACTOR, invalid, 1, 30001));
++        }
++    }
++
++    @Test
++    void maximumResponseAndSupplementaryCharactersKeepTheirBudgets() {
++        String text = "😀".repeat(1024);
++        var factory = FactoryRelayPacket.request("a", "b", ID, ACTOR, List.of("status"));
++        var arena = ArenaRelayPacket.request("a", "b", ID, ACTOR, List.of("rooms"), 1, 30001);
++        var f = FactoryRelayPacket.response(factory, text);
++        var a = ArenaRelayPacket.response(arena, text);
++        assertEquals(f, FactoryRelayPacketCodec.decode(FactoryRelayPacketCodec.encode(f, SECRET), SECRET, "a", Set.of("b")));
++        assertEquals(a, ArenaRelayPacketCodec.decode(ArenaRelayPacketCodec.encode(a, SECRET), SECRET, "a", Set.of("b")));
++        assertThrows(IllegalArgumentException.class, () -> FactoryRelayPacket.response(factory, text + "x"));
++        assertThrows(IllegalArgumentException.class, () -> ArenaRelayPacket.response(arena, text + "x"));
++    }
++
++    private static void assertDigest(byte[] request, ProtocolRelayRequestDigest actual) throws Exception {
++        byte[] hash = MessageDigest.getInstance("SHA-256").digest(Arrays.copyOf(request, request.length - 32));
++        var buffer = ByteBuffer.allocate(32).putLong(actual.first()).putLong(actual.second()).putLong(actual.third()).putLong(actual.fourth());
++        assertArrayEquals(hash, buffer.array());
++    }
++
++    private static byte[] resign(byte[] encoded) throws Exception {
++        byte[] body = Arrays.copyOf(encoded, encoded.length - 32);
++        Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(SECRET, "HmacSHA256"));
++        byte[] result = Arrays.copyOf(body, body.length + 32);
++        System.arraycopy(mac.doFinal(body), 0, result, body.length, 32);
++        return result;
++    }
++}

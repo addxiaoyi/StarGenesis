@@ -134,10 +134,8 @@ final class ArenaCommandRelayService {
     }
 
     private void respond(ArenaRelayPacket request, String response) {
-        ArenaRelayPacket packet = ArenaRelayPacket.response(settings.serverId(), request.sourceServer(),
-                request.requestId(), request.actorId(), PeerRelayResponse.bound(response, ArenaRelayPacket.MAX_RESPONSE_BYTES, "远程竞技操作未返回结果。"),
-                request.createdAtMillis(), request.expiresAtMillis());
-        packet = request.clustered() ? packet.inCluster(request.authorityServer()) : packet.coordinatedBy(request.authorityServer());
+        ArenaRelayPacket packet = ArenaRelayPacket.response(request,
+                PeerRelayResponse.bound(response, ArenaRelayPacket.MAX_RESPONSE_BYTES, "远程竞技操作未返回结果。"));
         transport.forwardTrustedServer(request.sourceServer(),
                 ArenaRelayPacketCodec.encode(packet, settings.secretFor(request.sourceServer())));
     }

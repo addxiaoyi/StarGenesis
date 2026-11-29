@@ -12,6 +12,7 @@ import { testProtocolCheckpointFaults } from './protocol_checkpoint_faults_scena
 import { testProtocolClockSkew } from './protocol_clock_skew_scenario.mjs'
 import { testProtocolReceiptState } from './protocol_receipt_state_scenario.mjs'
 import { testProtocolRequestBinding } from './protocol_request_binding_scenario.mjs'
+import { testPeerResponseBinding } from './peer_response_binding_scenario.mjs'
 import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
 import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
 import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
@@ -31,7 +32,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-clock-skew', 'protocol-receipt-state', 'protocol-request-binding', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-clock-skew', 'protocol-receipt-state', 'protocol-request-binding', 'peer-response-binding', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -72,6 +73,7 @@ function parseArguments(arguments_) {
     serverAPort: port + 1,
     serverBPort: port + 2,
     detach: values.has('detach'),
+    peerResponseBinding: values.has('peer-response-binding'),
     factoryOnly: values.has('factory-only'),
     factoryAdmission: values.has('factory-admission'),
     factoryPathChecks: values.has('factory-path-checks'),
@@ -247,7 +249,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
     copyFileSync(result.factory_outbox_fixture.path, join(plugins, 'SgFactoryOutboxFixture.jar'))
   if (options.factoryWorker && serverId === 'hub_b')
     copyFileSync(result.factory_worker_fixture.path, join(plugins, 'SgFactoryWorkerFixture.jar'))
-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding)
+  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding)
     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
   mkdirSync(pluginData, { recursive: true })
   const defaultPluginConfig = readFileSync('stargenesis-paper/src/main/resources/config.yml', 'utf8')
@@ -762,7 +764,7 @@ async function testProtocolTasks(source, target, sourceDirectory, targetDirector
   local.quit('protocol task diagnostics complete')
 }
 
-async function testFactoryRelay(source, target) {
+async function testFactoryRelay(source, target, relaySecret) {
   const memberOne = await connectBot('SgFactoryOne', 'localhost')
   const memberTwo = await connectBot('SgFactoryTwo', 'localhost')
   const outsider = await connectBot('SgFactoryGuest', 'localhost')
@@ -803,6 +805,8 @@ async function testFactoryRelay(source, target) {
     'StarGenesis', 'factory-relay', 'transaction-v1.checkpoint'))
   result.checks.remote_backend_has_no_factory_ledger = !existsSync(join(options.directory, 'hub_a',
     'plugins', 'StarGenesis', 'factory-v1.checkpoint'))
+  if (options.peerResponseBinding) await testPeerResponseBinding({ options, result, children, source, relaySecret,
+    domain: 'factory', checkpoint, waitFor, waitForMessage })
   if (options.factoryWorker) await testFactoryWorkerReplay(source, target, collection, checkpoint)
   if (options.factoryStateFaults) await testFactoryStateFaults(source, target, memberOne, outbox, checkpoint)
   if (options.factoryOutboxWorker) await testFactoryOutboxWorker({ options, result, children, source,
@@ -1320,6 +1324,8 @@ async function main() {
   if (options.protocolTasks && (options.factoryOnly || options.arenaOnly)) throw new Error('--protocol-tasks requires a protocol test')
   if (options.relayPathChecks && (options.arenaCluster || process.platform === 'win32' || process.getuid?.() === 0))
     throw new Error('--relay-path-checks requires a non-root POSIX run without --arena-cluster')
+  if (options.peerResponseBinding && ((!options.factoryOnly && !options.arenaOnly) || options.arenaCluster || options.arenaOutboxOnly))
+    throw new Error('--peer-response-binding requires a factory or local/static arena scenario')
   if (options.factoryAdmission && !options.factoryOnly) throw new Error('--factory-admission requires --factory-only')
   if (options.factoryOutboxBaseline && !options.factoryOutboxWorker) throw new Error('--factory-outbox-baseline requires --factory-outbox-worker')
   if (options.factoryOutboxWorker && (!options.factoryOnly || options.reuseDirectory))
@@ -1396,7 +1402,7 @@ async function main() {
   }
   if (options.protocolPlayerWorker || options.protocolReceiptState || options.protocolRequestBinding) result.protocol_player_fixture = buildProtocolPlayerFixture({
     java: options.java, pluginJar: options.pluginJar, runtime: options.runtimeDirectory, directory: options.directory })
-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding) {
+  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding) {
     const sources = resolve('scripts/fixtures/arena-input')
     const classes = join(options.directory, 'arena-input-fixture-classes')
     mkdirSync(classes)
@@ -1508,7 +1514,7 @@ async function main() {
     && result.servers.hub_a.output.includes(`${sourceName} joined the game`)
     && result.servers.hub_b.output.includes(`${targetName} joined the game`)
   if (options.factoryOnly) {
-    await testFactoryRelay(source, target)
+    await testFactoryRelay(source, target, relaySecret)
     return
   }
   if (options.arenaOnly) {
@@ -1523,7 +1529,7 @@ async function main() {
         commandReply, waitFor, waitForChildText, launchProcess, stopProcess }))
       if (options.arenaOutboxOnly) return
     }
-    await testArenaRelay({ options, result, source, target, children, connectBot, commandReply,
+    await testArenaRelay({ options, result, source, target, children, connectBot, commandReply, relaySecret,
       waitFor, waitForMessage, waitForChildText, launchProcess, stopProcess, crashOwnedTarget, recordTargetExit })
     return
   }

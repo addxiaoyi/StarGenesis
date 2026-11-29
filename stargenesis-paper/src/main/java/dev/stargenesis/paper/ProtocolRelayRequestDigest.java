@@ -7,7 +7,7 @@ import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
-/** Immutable SHA-256 of the canonical v1 packet body, excluding its HMAC. */
+/** Immutable SHA-256 of a canonical relay request body, excluding its HMAC. */
 record ProtocolRelayRequestDigest(long first, long second, long third, long fourth) {
     static ProtocolRelayRequestDigest of(byte[] body) {
         try {

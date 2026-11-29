@@ -1,0 +1,5 @@
+{
+  "failure": "Audit incorrectly assumed a trailing whole-file SHA-256 on factory SGFC snapshots. Factory v2 stores a semantic state hash instead; arena checkpoints use a trailing checksum.",
+  "correction": "Use the existing independent SGFC decoder and recompute factory state hash plus conservation; arena decoding retains checksum verification. Preserve exact before/after bytes and baseline/current comparison.",
+  "production_and_runtime_unchanged": true
+}

@@ -172,7 +172,8 @@ class FactoryRelayOutboxWorkerTest {
         try (Fixture fixture = new Fixture()) {
             fixture.store.save(request(1).requestId(), encoded(request(1)));
             fixture.holdCallbacks.set(true);
-            fixture.receive(FactoryRelayPacket.response("hub_b", "hub_a", request(1).requestId(), new UUID(0, 99), "wrong"));
+            fixture.receive(response(FactoryRelayPacket.request("hub_a", "hub_b", request(1).requestId(),
+                    new UUID(0, 99), request(1).arguments())));
             fixture.runGlobal(fixture.awaitHeld()); assertTrue(Files.exists(path(request(1))));
             fixture.runGlobal(() -> fixture.service.receiveResponse(response(1), "hub_c", fixture.transport));
             fixture.runGlobal(fixture.awaitHeld()); assertTrue(Files.exists(path(request(1))));
@@ -181,6 +182,41 @@ class FactoryRelayOutboxWorkerTest {
             fixture.runGlobal(fixture.awaitHeld()); fixture.runGlobal(fixture.awaitHeld());
             assertFalse(Files.exists(path(request(1)))); assertEquals(List.of("completed"), List.copyOf(fixture.feedback));
             fixture.receive(response(1)); fixture.runGlobal(fixture.awaitHeld());
+            assertEquals(List.of("completed"), List.copyOf(fixture.feedback));
+        }
+    }
+
+    @Test
+    void legacyResponseCannotAcknowledgeAnUnchangedRequest() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            var request = request(1);
+            fixture.store.save(request.requestId(), encoded(request)); fixture.holdCallbacks.set(true);
+            var legacy = FactoryRelayPacket.response("hub_b", "hub_a", request.requestId(), ACTOR, "legacy");
+            fixture.receive(FactoryRelayPacketCodec.decode(encoded(legacy), SECRET, "hub_a", java.util.Set.of("hub_b")));
+            fixture.runGlobal(fixture.awaitHeld());
+            assertArrayEquals(encoded(request), Files.readAllBytes(path(request))); assertTrue(fixture.feedback.isEmpty());
+            fixture.receive(response(request)); fixture.runGlobal(fixture.awaitHeld()); fixture.runGlobal(fixture.awaitHeld());
+            assertFalse(Files.exists(path(request))); assertEquals("completed", fixture.feedback.poll(5, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    void responseForAnotherCommandCannotRemovePendingRequestWithSameIdentity() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            FactoryRelayPacket pending = request(1);
+            FactoryRelayPacket different = FactoryRelayPacket.request(pending.sourceServer(), pending.targetServer(),
+                    pending.requestId(), pending.actorId(), List.of("orders"));
+            fixture.store.save(pending.requestId(), encoded(pending));
+            fixture.holdCallbacks.set(true);
+            fixture.receive(response(different));
+            fixture.runGlobal(fixture.awaitHeld());
+            fixture.dispatch(); // A scan queued after any deletion makes the file assertion deterministic.
+            fixture.runGlobal(fixture.awaitHeld());
+            assertArrayEquals(encoded(pending), Files.readAllBytes(path(pending)));
+            assertTrue(fixture.feedback.isEmpty());
+            fixture.receive(response(pending));
+            fixture.runGlobal(fixture.awaitHeld()); fixture.runGlobal(fixture.awaitHeld());
+            assertFalse(Files.exists(path(pending)));
             assertEquals(List.of("completed"), List.copyOf(fixture.feedback));
         }
     }
@@ -286,7 +322,10 @@ class FactoryRelayOutboxWorkerTest {
     }
 
     private static FactoryRelayPacket request(int id) { return FactoryRelayPacket.request("hub_a", "hub_b", new UUID(0, id), ACTOR, List.of("status")); }
-    private static FactoryRelayPacket response(int id) { return FactoryRelayPacket.response("hub_b", "hub_a", new UUID(0, id), ACTOR, "completed"); }
+    private static FactoryRelayPacket response(int id) { return response(request(id)); }
+    private static FactoryRelayPacket response(FactoryRelayPacket request) {
+        return FactoryRelayPacket.response(request, "completed");
+    }
     private static byte[] encoded(FactoryRelayPacket packet) { return FactoryRelayPacketCodec.encode(packet, SECRET); }
     private Path path(FactoryRelayPacket packet) { return directory.resolve("factory-relay/outbox/" + packet.requestId() + ".bin"); }
 

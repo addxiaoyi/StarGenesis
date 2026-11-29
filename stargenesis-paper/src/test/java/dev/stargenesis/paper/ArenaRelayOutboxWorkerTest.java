@@ -122,14 +122,49 @@ class ArenaRelayOutboxWorkerTest {
             ArenaRelayPacket request = f.seed(1); f.holdCallbacks.set(true);
             var original = response(request, "hub_b");
             for (ArenaRelayPacket bad : List.of(response(request, "hub_c"),
-                    ArenaRelayPacket.response("hub_b", "hub_a", id(1), id(99), "ok", NOW, NOW + 30_000),
-                    ArenaRelayPacket.response("hub_b", "hub_a", id(1), ACTOR, "ok", NOW + 1, NOW + 30_000),
-                    ArenaRelayPacket.response("hub_b", "hub_a", id(1), ACTOR, "ok", NOW, NOW + 29_999),
+                    ArenaRelayPacket.response(ArenaRelayPacket.request("hub_a", "hub_b", id(1), id(99), request.arguments(), NOW, NOW + 30_000), "ok"),
+                    ArenaRelayPacket.response(ArenaRelayPacket.request("hub_a", "hub_b", id(1), ACTOR, request.arguments(), NOW + 1, NOW + 30_000), "ok"),
+                    ArenaRelayPacket.response(ArenaRelayPacket.request("hub_a", "hub_b", id(1), ACTOR, request.arguments(), NOW, NOW + 29_999), "ok"),
                     original.inCluster("wrong_network"))) {
                 f.receive(bad); f.run(f.held()); assertTrue(Files.exists(path(id(1)))); assertTrue(f.feedback.isEmpty());
             }
             f.receive(original); f.run(f.held()); f.run(f.held());
             assertFalse(Files.exists(path(id(1)))); assertEquals("远程竞技结果 | ok", f.message());
+        }
+    }
+
+    @Test
+    void legacyResponsesCannotAcknowledgeIndependentOrClusterRequests() throws Exception {
+        for (boolean clustered : List.of(false, true)) {
+            try (Fixture f = new Fixture(clustered)) {
+                var request = f.seed(clustered ? 2 : 1); f.holdCallbacks.set(true);
+                var legacy = ArenaRelayPacket.response("hub_b", "hub_a", request.requestId(), ACTOR, "legacy", NOW, NOW + 30_000);
+                if (clustered) legacy = legacy.inCluster(request.authorityServer());
+                var decoded = ArenaRelayPacketCodec.decode(ArenaRelayPacketCodec.encode(legacy, SECRET), SECRET, "hub_a", Set.of("hub_b"));
+                f.receive(decoded); f.run(f.held());
+                assertArrayEquals(encode(request), Files.readAllBytes(path(request.requestId()))); assertTrue(f.feedback.isEmpty());
+                f.receive(response(request, "hub_b")); f.run(f.held()); f.run(f.held());
+                assertFalse(Files.exists(path(request.requestId()))); assertEquals("远程竞技结果 | ok", f.message());
+            }
+        }
+    }
+
+    @Test
+    void responseForAnotherCommandCannotRemovePendingRequestWithSameIdentity() throws Exception {
+        try (Fixture f = new Fixture(false)) {
+            ArenaRelayPacket pending = f.seed(1);
+            ArenaRelayPacket different = ArenaRelayPacket.request(pending.sourceServer(), pending.targetServer(),
+                    pending.requestId(), pending.actorId(), List.of("rooms", "2"),
+                    pending.createdAtMillis(), pending.expiresAtMillis());
+            f.holdCallbacks.set(true);
+            f.receive(response(different, "hub_b")); f.run(f.held());
+            f.dispatch(); // Queued after any deletion; an old response must not consume this request.
+            f.run(f.held());
+            assertArrayEquals(encode(pending), Files.readAllBytes(path(pending.requestId())));
+            assertTrue(f.feedback.isEmpty());
+            f.receive(response(pending, "hub_b")); f.run(f.held()); f.run(f.held());
+            assertFalse(Files.exists(path(pending.requestId())));
+            assertEquals("远程竞技结果 | ok", f.message());
         }
     }
 
@@ -197,6 +232,15 @@ class ArenaRelayOutboxWorkerTest {
             f.policy.updateCluster("hub_c", false); f.run(callback);
             ArenaRelayPacket routed = f.forward(); assertEquals(original.retarget("hub_c"), routed);
             assertArrayEquals(encode(original), Files.readAllBytes(path(id(1))));
+            var wrongCommand = ArenaRelayPacket.request("hub_a", "hub_c", original.requestId(), ACTOR,
+                    List.of("rooms", "2"), NOW, NOW + 30_000).inCluster(original.authorityServer());
+            f.receive(ArenaRelayPacket.response(wrongCommand, "wrong command")); f.run(f.held());
+            // A responder cannot attach the digest of the old destination to its new identity.
+            var oldDestination = ArenaRelayPacket.response(original, "wrong route");
+            f.receive(new ArenaRelayPacket(oldDestination.kind(), "hub_c", "hub_a", original.requestId(), ACTOR,
+                    List.of(), "wrong route", NOW, NOW + 30_000, original.authorityServer(), true, oldDestination.requestDigest()));
+            f.run(f.held());
+            assertArrayEquals(encode(original), Files.readAllBytes(path(id(1)))); assertTrue(f.feedback.isEmpty());
             f.receive(response(original, "hub_c")); f.run(f.held()); f.run(f.held());
             assertEquals("远程竞技结果 | ok", f.message()); assertFalse(Files.exists(path(id(1))));
         }
@@ -301,8 +345,11 @@ class ArenaRelayOutboxWorkerTest {
     private Path path(UUID id) { return directory.resolve("arena-relay/outbox/" + id + ".bin"); }
     private static byte[] encode(ArenaRelayPacket packet) { return ArenaRelayPacketCodec.encode(packet, SETTINGS.secretFor(packet.targetServer())); }
     private static ArenaRelayPacket response(ArenaRelayPacket request, String source) {
-        var result = ArenaRelayPacket.response(source, "hub_a", request.requestId(), request.actorId(), "ok", request.createdAtMillis(), request.expiresAtMillis());
-        return request.clustered() ? result.inCluster(request.authorityServer()) : result;
+        if (request.clustered()) return ArenaRelayPacket.response(request.retarget(source), "ok");
+        var result = ArenaRelayPacket.response(request, "ok");
+        return new ArenaRelayPacket(result.kind(), source, result.targetServer(), result.requestId(), result.actorId(),
+                result.arguments(), result.response(), result.createdAtMillis(), result.expiresAtMillis(),
+                result.authorityServer(), result.clustered(), result.requestDigest());
     }
     private record Local(long deadline, Consumer<String> reply) { }
 

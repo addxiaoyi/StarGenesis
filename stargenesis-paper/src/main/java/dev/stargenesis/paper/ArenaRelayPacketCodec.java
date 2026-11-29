@@ -23,6 +23,7 @@ final class ArenaRelayPacketCodec {
     static final int MAX_PACKET_BYTES = 8192;
     private static final int MAGIC = 0x53474143;
     private static final int VERSION = 2;
+    private static final int BOUND_RESPONSE_VERSION = 4;
     private static final int MAC_BYTES = 32;
 
     private ArenaRelayPacketCodec() { }
@@ -65,15 +66,20 @@ final class ArenaRelayPacketCodec {
             if (input.readInt() != MAGIC)
                 throw new IllegalArgumentException("Unsupported arena relay packet format");
             int version = input.readInt();
-            if (version != 1 && version != VERSION && version != 3)
+            if (version != 1 && version != VERSION && version != 3 && version != BOUND_RESPONSE_VERSION)
                 throw new IllegalArgumentException("Unsupported arena relay packet version");
             int kindValue = input.readUnsignedByte();
             if (kindValue >= ArenaRelayPacket.Kind.values().length)
                 throw new IllegalArgumentException("Unknown arena relay packet kind");
             ArenaRelayPacket.Kind kind = ArenaRelayPacket.Kind.values()[kindValue];
+            if (version == BOUND_RESPONSE_VERSION && kind != ArenaRelayPacket.Kind.RESPONSE)
+                throw new IllegalArgumentException("Only arena responses use the bound response format");
+            int routingVersion = version == BOUND_RESPONSE_VERSION ? input.readUnsignedByte() : version;
+            if (routingVersion < 1 || routingVersion > 3)
+                throw new IllegalArgumentException("Unknown arena relay routing mode");
             String source = readText(input, 32);
             String target = readText(input, 32);
-            String authority = version == 1 ? "" : readText(input, 32);
+            String authority = routingVersion == 1 ? "" : readText(input, 32);
             UUID requestId = readUuid(input);
             UUID actorId = readUuid(input);
             long createdAtMillis = input.readLong();
@@ -88,10 +94,13 @@ final class ArenaRelayPacketCodec {
                     arguments.add(readText(input, ArenaRelayPacket.MAX_ARGUMENT_BYTES));
                 packet = ArenaRelayPacket.request(source, target, requestId, actorId, arguments, createdAtMillis, expiresAtMillis);
             } else {
+                ProtocolRelayRequestDigest digest = version == BOUND_RESPONSE_VERSION
+                        ? ProtocolRelayRequestDigest.read(input) : null;
                 packet = new ArenaRelayPacket(kind, source, target, requestId, actorId, java.util.List.of(),
-                        readText(input, ArenaRelayPacket.MAX_RESPONSE_BYTES), createdAtMillis, expiresAtMillis);
+                        readText(input, ArenaRelayPacket.MAX_RESPONSE_BYTES), createdAtMillis, expiresAtMillis,
+                        authority, routingVersion == 3, digest);
             }
-            packet = version == 3 ? packet.inCluster(authority) : packet.coordinatedBy(authority);
+            packet = routingVersion == 3 ? packet.inCluster(authority) : packet.coordinatedBy(authority);
             if (input.available() != 0) throw new IllegalArgumentException("Trailing arena relay packet data");
             if (!packet.targetServer().equals(expectedTarget) || !trustedSources.contains(packet.sourceServer()))
                 throw new IllegalArgumentException("Arena relay server is not trusted for this destination");
@@ -111,12 +120,21 @@ final class ArenaRelayPacketCodec {
         }
     }
 
+    static ProtocolRelayRequestDigest requestDigest(ArenaRelayPacket request) {
+        if (request.kind() != ArenaRelayPacket.Kind.REQUEST)
+            throw new IllegalArgumentException("Expected an arena relay request");
+        try { return ProtocolRelayRequestDigest.of(body(request)); }
+        catch (IOException impossible) { throw new IllegalStateException("Cannot digest arena relay request", impossible); }
+    }
+
     private static byte[] body(ArenaRelayPacket packet) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(bytes)) {
             output.writeInt(MAGIC);
-            output.writeInt(packet.clustered() ? 3 : packet.authorityServer().isEmpty() ? 1 : VERSION);
+            int routingVersion = packet.clustered() ? 3 : packet.authorityServer().isEmpty() ? 1 : VERSION;
+            output.writeInt(packet.requestDigest() == null ? routingVersion : BOUND_RESPONSE_VERSION);
             output.writeByte(packet.kind().ordinal());
+            if (packet.requestDigest() != null) output.writeByte(routingVersion);
             writeText(output, packet.sourceServer(), 32);
             writeText(output, packet.targetServer(), 32);
             if (!packet.authorityServer().isEmpty()) writeText(output, packet.authorityServer(), 32);
@@ -129,6 +147,7 @@ final class ArenaRelayPacketCodec {
                 for (String argument : packet.arguments())
                     writeText(output, argument, ArenaRelayPacket.MAX_ARGUMENT_BYTES);
             } else {
+                if (packet.requestDigest() != null) packet.requestDigest().write(output);
                 writeText(output, packet.response(), ArenaRelayPacket.MAX_RESPONSE_BYTES);
             }
         }

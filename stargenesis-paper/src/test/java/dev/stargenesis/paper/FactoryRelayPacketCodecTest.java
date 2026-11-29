@@ -28,10 +28,13 @@ class FactoryRelayPacketCodecTest {
         assertThrows(IllegalArgumentException.class,
                 () -> FactoryRelayPacketCodec.decode(encodedRequest, SECRET, "hub_c", Set.of("hub_a")));
 
-        FactoryRelayPacket response = FactoryRelayPacket.response("hub_b", "hub_a", request.requestId(),
-                request.actorId(), "竞价已记录 factory:frame，当前竞标数 2/4，状态 OPEN.");
+        FactoryRelayPacket response = FactoryRelayPacket.response(request,
+                "竞价已记录 factory:frame，当前竞标数 2/4，状态 OPEN.");
         assertEquals(response, FactoryRelayPacketCodec.decode(FactoryRelayPacketCodec.encode(response, SECRET),
                 SECRET, "hub_a", Set.of("hub_b")));
+        assertEquals(FactoryRelayPacketCodec.requestDigest(request), response.requestDigest());
+        assertEquals(1, java.nio.ByteBuffer.wrap(encodedRequest).getInt(4));
+        assertEquals(2, java.nio.ByteBuffer.wrap(FactoryRelayPacketCodec.encode(response, SECRET)).getInt(4));
     }
 
     @Test

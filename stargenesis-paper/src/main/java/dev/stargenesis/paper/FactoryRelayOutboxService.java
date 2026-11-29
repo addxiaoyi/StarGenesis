@@ -119,7 +119,8 @@ final class FactoryRelayOutboxService {
 
     /** Authenticated responses still have to match the durable source packet before any deletion. */
     void receiveResponse(FactoryRelayPacket response, String peer, Transport transport) {
-        if (closing || failed || outbox.isPaused() || !transport.online(response.actorId())
+        if (response.kind() != FactoryRelayPacket.Kind.RESPONSE
+                || closing || failed || outbox.isPaused() || !transport.online(response.actorId())
                 || !responding.add(response.requestId())) return;
         AtomicInteger phases = new AtomicInteger(1);
         Runnable settled = () -> { if (phases.decrementAndGet() == 0) responding.remove(response.requestId()); };
@@ -131,7 +132,9 @@ final class FactoryRelayOutboxService {
                 FactoryRelayPacket request = decodePending(stored);
                 if (!request.targetServer().equals(peer) || !response.sourceServer().equals(peer)
                         || !response.targetServer().equals(settings.serverId())
-                        || !response.actorId().equals(request.actorId())) return () -> { };
+                        || !response.actorId().equals(request.actorId())
+                        || response.requestDigest() == null
+                        || !response.requestDigest().equals(FactoryRelayPacketCodec.requestDigest(request))) return () -> { };
             } catch (IOException | IllegalArgumentException failure) {
                 warning.accept("Could not process a factory relay response: " + failure.getMessage(), failure);
                 return () -> { };

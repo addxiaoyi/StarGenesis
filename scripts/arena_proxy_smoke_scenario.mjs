@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
+import { testPeerResponseBinding } from './peer_response_binding_scenario.mjs'
 
 /** Called by the existing proxy harness so lifecycle cleanup and process ownership stay centralized. */
 export async function testArenaRelay(context) {
@@ -82,6 +83,8 @@ export async function testArenaRelay(context) {
     assert.equal(payload.readInt32BE(), 2)
     return { sha256: hash(checkpoint), revision: Number(payload.readBigInt64BE(payload.length - 8)) }
   }
+  if (options.peerResponseBinding) await testPeerResponseBinding({ options, result, children, source,
+    relaySecret: context.relaySecret, domain: 'arena', checkpoint, waitFor, waitForMessage })
   const rosterViews = [], rosterCheckpoints = {};
   async function compareRoster(name, expected, page = null, roomId = room, localBot = target) {
     const path = join(matches, `${roomId}.match`), before = hash(path)

@@ -6,7 +6,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 record FactoryRelayPacket(Kind kind, String sourceServer, String targetServer, UUID requestId,
-                          UUID actorId, List<String> arguments, String response) {
+                          UUID actorId, List<String> arguments, String response,
+                          ProtocolRelayRequestDigest requestDigest) {
     static final int MAX_ARGUMENTS = 8;
     static final int MAX_ARGUMENT_BYTES = 512;
     static final int MAX_RESPONSE_BYTES = 4096;
@@ -21,7 +22,7 @@ record FactoryRelayPacket(Kind kind, String sourceServer, String targetServer, U
         arguments = List.copyOf(arguments);
         Objects.requireNonNull(response, "response");
         if (kind == Kind.REQUEST) {
-            if (arguments.isEmpty() || arguments.size() > MAX_ARGUMENTS || !response.isEmpty())
+            if (arguments.isEmpty() || arguments.size() > MAX_ARGUMENTS || !response.isEmpty() || requestDigest != null)
                 throw new IllegalArgumentException("Invalid factory relay request fields");
             int totalBytes = 0;
             for (String argument : arguments) {
@@ -39,17 +40,25 @@ record FactoryRelayPacket(Kind kind, String sourceServer, String targetServer, U
     static FactoryRelayPacket request(String sourceServer, String targetServer, UUID requestId,
                                       UUID actorId, List<String> arguments) {
         return new FactoryRelayPacket(Kind.REQUEST, sourceServer, targetServer, requestId,
-                actorId, arguments, "");
+                actorId, arguments, "", null);
     }
 
+    /** Legacy responses have no request proof and cannot acknowledge an outbox record. */
     static FactoryRelayPacket response(String sourceServer, String targetServer, UUID requestId,
                                        UUID actorId, String response) {
         return new FactoryRelayPacket(Kind.RESPONSE, sourceServer, targetServer, requestId,
-                actorId, List.of(), response);
+                actorId, List.of(), response, null);
+    }
+
+    static FactoryRelayPacket response(FactoryRelayPacket request, String response) {
+        return new FactoryRelayPacket(Kind.RESPONSE, request.targetServer(), request.sourceServer(), request.requestId(),
+                request.actorId(), List.of(), response, FactoryRelayPacketCodec.requestDigest(request));
     }
 
     private static int textBytes(String value, int maximumBytes) {
         if (value == null || value.isEmpty()) throw new IllegalArgumentException("Factory relay text is empty");
+        if (value.length() > maximumBytes || !StandardCharsets.UTF_8.newEncoder().canEncode(value))
+            throw new IllegalArgumentException("Factory relay text is outside the allowed bounds");
         int bytes = value.getBytes(StandardCharsets.UTF_8).length;
         if (bytes > maximumBytes || value.chars().anyMatch(character ->
                 character < 32 && character != '\n' && character != '\t'))
