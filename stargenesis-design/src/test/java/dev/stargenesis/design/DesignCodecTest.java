@@ -79,6 +79,46 @@ class DesignCodecTest {
         assertEquals(first, codec.seal(source.toString()));
     }
 
+    @ParameterizedTest @ValueSource(strings={"/canonical-blueprint.json", "/canonical-blueprint-unicode.json"})
+    void canonicalWireBytesMatchPreviouslySignedDocuments(String path) throws IOException {
+        // Golden documents were produced by the original tree-copying codec. They include
+        // control characters, Unicode, ordered dependencies and an unordered editor set.
+        String expected = resource(path);
+        DesignDocument document = codec.load(expected);
+        assertEquals(expected, codec.write(document));
+        assertEquals(expected, codec.writeEdited(document, document.metadata().author()));
+        ObjectNode root = (ObjectNode) json.readTree(expected);
+        ((ObjectNode) root.path("metadata")).put("hash", "");
+        ArrayNode editors = (ArrayNode) root.path("metadata").path("permissions").path("editors");
+        List<JsonNode> reversed = new ArrayList<>();
+        editors.forEach(reversed::add); Collections.reverse(reversed);
+        editors.removeAll(); reversed.forEach(editors::add);
+        assertEquals(expected, codec.seal(root.toPrettyString()));
+        assertEquals(expected, codec.write(document));
+    }
+
+    @Test void canonicalHashCoversNestedHashesAndDependencyOrder() throws IOException {
+        String original = resource("/canonical-blueprint.json");
+        ObjectNode root = (ObjectNode) json.readTree(original);
+        ArrayNode dependencies = (ArrayNode) root.path("metadata").path("dependencies");
+        ((ObjectNode) dependencies.get(0)).put("hash", "f".repeat(64));
+        ObjectNode tampered = root;
+        assertEquals("Design hash mismatch", assertThrows(DesignValidationException.class,
+                () -> codec.load(tampered.toString())).getMessage());
+
+        root = (ObjectNode) json.readTree(original);
+        dependencies = (ArrayNode) root.path("metadata").path("dependencies");
+        JsonNode first = dependencies.remove(0); dependencies.add(first);
+        ObjectNode reordered = root;
+        assertEquals("Design hash mismatch", assertThrows(DesignValidationException.class,
+                () -> codec.load(reordered.toString())).getMessage());
+        ((ObjectNode) root.path("metadata")).put("hash", "");
+        DesignDocument sealed = codec.load(codec.seal(root.toString()));
+        assertNotEquals(codec.load(original).metadata().hash(), sealed.metadata().hash());
+        assertEquals("probe:dep-1", sealed.metadata().dependencies().getFirst().id().value());
+        assertEquals("probe:dep-2", sealed.metadata().dependencies().getLast().id().value());
+    }
+
     @Test void malformedOverdeepOversizedAndDuplicateJsonAreRejected() {
         for (String bad : List.of("", "[]", "null", "{}{}", "{\"kind\":\"BLUEPRINT\",\"kind\":\"PROGRAM\"}",
                 "[".repeat(40)+"0"+"]".repeat(40), " ".repeat(DesignCodec.MAX_DOCUMENT_BYTES+1))) {

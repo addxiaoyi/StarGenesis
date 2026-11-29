@@ -7,6 +7,8 @@ import com.fasterxml.jackson.databind.cfg.CoercionAction;
 import com.fasterxml.jackson.databind.cfg.CoercionInputShape;
 import com.fasterxml.jackson.databind.type.LogicalType;
 import dev.stargenesis.api.design.*;
+import java.io.IOException;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.util.*;
@@ -59,7 +61,7 @@ public final class DesignCodec {
             throw new DesignValidationException("New document hash must be empty; existing documents must be verified");
         decode(root);
         metadata(root).put("hash", hash(root));
-        String encoded = json(canonical(root));
+        String encoded = canonicalJson(root, false);
         requireDocumentBudget(encoded);
         return encoded;
     }
@@ -70,7 +72,7 @@ public final class DesignCodec {
                 || document instanceof Contract || document instanceof ArenaRuleset))
             throw new DesignValidationException("Unregistered design class");
         ObjectNode root = encode(document);
-        String encoded = json(canonical(root));
+        String encoded = canonicalJson(root, false);
         load(encoded); // Never silently re-sign an object with a stale hash.
         return encoded;
     }
@@ -277,31 +279,52 @@ public final class DesignCodec {
     }
 
     private String hash(ObjectNode root) {
-        // Canonicalization already creates independent containers, including metadata.
-        ObjectNode copy = (ObjectNode) canonical(root); metadata(copy).remove("hash");
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(json(copy).getBytes(StandardCharsets.UTF_8)));
+                    .digest(canonicalJson(root, true).getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException ex) { throw new IllegalStateException("SHA-256 unavailable", ex); }
     }
 
-    private JsonNode canonical(JsonNode node) {
+    private String canonicalJson(ObjectNode root, boolean omitHash) {
+        ObjectNode unsignedMetadata = omitHash ? metadata(root) : null;
+        // Keep the character generator used by writeValueAsString, including its escaping and
+        // subsequent UTF-8 replacement behavior. Only the root metadata hash is omitted.
+        StringWriter output = new StringWriter();
+        try (JsonGenerator generator = MAPPER.createGenerator(output)) {
+            writeCanonical(root, generator, MAPPER.getSerializerProviderInstance(), unsignedMetadata);
+        } catch (IOException ex) { throw new DesignValidationException("Cannot encode document", ex); }
+        return output.toString();
+    }
+
+    private void writeCanonical(JsonNode node, JsonGenerator generator, SerializerProvider provider,
+                                ObjectNode unsignedMetadata) throws IOException {
         if (node instanceof ObjectNode object) {
-            ObjectNode result = MAPPER.createObjectNode(); List<String> names = new ArrayList<>();
-            object.fieldNames().forEachRemaining(names::add); Collections.sort(names);
-            for (String name : names) result.set(name, canonical(object.get(name)));
-            // Editors are a set. This field is always an array of canonical UUID strings.
-            if (result.path("editors").isArray()) {
-                List<String> editors = new ArrayList<>(); result.path("editors").forEach(e -> editors.add(e.asText()));
-                Collections.sort(editors); ArrayNode sorted = MAPPER.createArrayNode(); editors.forEach(sorted::add);
-                result.set("editors", sorted);
+            String[] names = new String[object.size()];
+            Iterator<String> fields = object.fieldNames();
+            for (int index = 0; fields.hasNext(); index++) names[index] = fields.next();
+            Arrays.sort(names);
+            generator.writeStartObject();
+            for (String name : names) {
+                if (object == unsignedMetadata && name.equals("hash")) continue;
+                generator.writeFieldName(name);
+                JsonNode value = object.get(name);
+                if (name.equals("editors") && value instanceof ArrayNode editors) {
+                    // Preserve the wire rule at every object: editor arrays sort as text, even
+                    // when hash verification precedes rejection of a malformed document.
+                    String[] sorted = new String[editors.size()];
+                    for (int index = 0; index < sorted.length; index++) sorted[index] = editors.get(index).asText();
+                    Arrays.sort(sorted);
+                    generator.writeStartArray();
+                    for (String editor : sorted) generator.writeString(editor);
+                    generator.writeEndArray();
+                } else writeCanonical(value, generator, provider, unsignedMetadata);
             }
-            return result;
-        }
-        if (node instanceof ArrayNode array) {
-            ArrayNode result = MAPPER.createArrayNode(); array.forEach(item -> result.add(canonical(item))); return result;
-        }
-        return node;
+            generator.writeEndObject();
+        } else if (node instanceof ArrayNode array) {
+            generator.writeStartArray();
+            for (JsonNode item : array) writeCanonical(item, generator, provider, unsignedMetadata);
+            generator.writeEndArray();
+        } else node.serialize(generator, provider);
     }
 
     private String json(JsonNode value) {

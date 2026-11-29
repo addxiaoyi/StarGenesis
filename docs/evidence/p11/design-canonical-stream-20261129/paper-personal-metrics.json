@@ -1,0 +1,310 @@
+{
+  "evidence_consistent": true,
+  "issues": [],
+  "recorded_run_passed": false,
+  "plugin_sha256": "79580519e1ae9998876e6dd296b466167b10657b598762bcffff3de8854b3aa2",
+  "kind": "paper",
+  "workload_kind": "personal-storage",
+  "measurement_mode": "shared-host",
+  "statistics": {
+    "tps": {
+      "count": 12,
+      "min": 20.0,
+      "mean": 20.0,
+      "p50": 20.0,
+      "p95": 20.0,
+      "max": 20.0
+    },
+    "tick_duration_mean_ms": {
+      "count": 12,
+      "min": 0.3,
+      "mean": 0.8083333333333332,
+      "p50": 0.7,
+      "p95": 1.2,
+      "max": 1.2
+    },
+    "tick_duration_median_ms": {
+      "count": 12,
+      "min": 0.6,
+      "mean": 0.7416666666666667,
+      "p50": 0.7,
+      "p95": 1.0,
+      "max": 1.0
+    },
+    "tick_duration_p95_ms": {
+      "count": 12,
+      "min": 0.9,
+      "mean": 1.2,
+      "p50": 1.1,
+      "p95": 1.7,
+      "max": 1.7
+    },
+    "tick_duration_max_ms": {
+      "count": 12,
+      "min": 1.2,
+      "mean": 3.108333333333333,
+      "p50": 1.7,
+      "p95": 8.9,
+      "max": 8.9
+    },
+    "cpu_percent_of_one_core": {
+      "count": 11,
+      "min": 0.0,
+      "mean": 6.703683200880016,
+      "p50": 6.4316953949060975,
+      "p95": 13.957708144322702,
+      "max": 13.957708144322702
+    },
+    "available_memory_mib": {
+      "count": 12,
+      "min": 25204.82421875,
+      "mean": 26473.849283854168,
+      "p50": 27026.97265625,
+      "p95": 27259.984375,
+      "max": 27259.984375
+    },
+    "rss_mib": {
+      "count": 12,
+      "min": 1019.63671875,
+      "mean": 1046.4544270833333,
+      "p50": 1039.75,
+      "p95": 1062.73828125,
+      "max": 1062.73828125
+    },
+    "private_mib": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "heap_used_mib": {
+      "count": 12,
+      "min": 294.482421875,
+      "mean": 396.5380859375,
+      "p50": 395.4345703125,
+      "p95": 483.0322265625,
+      "max": 483.0322265625
+    }
+  },
+  "performance_gate": {
+    "passed": false,
+    "limits": {
+      "minimumTpsP50": 19,
+      "maximumTickDurationP95Milliseconds": 50,
+      "minimumAvailableMemoryMebibytes": 1024,
+      "maximumRssMebibytes": 1536,
+      "maximumHeapUsedMebibytes": 480,
+      "minimumMetricSampleCoverage": 0.8,
+      "minimumHeapSampleCoverage": 0.8
+    },
+    "checks": {
+      "metric_sample_coverage": {
+        "passed": true,
+        "actual": {
+          "tps": 12,
+          "tickDuration": 12,
+          "availableMemory": 12,
+          "rss": 12
+        },
+        "minimum": 10
+      },
+      "heap_sample_coverage": {
+        "passed": true,
+        "actual": 12,
+        "minimum": 10
+      },
+      "median_tps": {
+        "passed": true,
+        "actual": 20.0,
+        "minimum": 19
+      },
+      "tick_duration_p95_ms": {
+        "passed": true,
+        "actual": 1.7,
+        "maximum": 50,
+        "source": "server p95"
+      },
+      "available_memory_mib": {
+        "passed": true,
+        "actual_minimum": 25204.82421875,
+        "minimum": 1024
+      },
+      "rss_mib": {
+        "passed": true,
+        "actual_maximum": 1062.73828125,
+        "maximum": 1536
+      },
+      "heap_used_mib": {
+        "passed": false,
+        "actual_maximum": 483.0322265625,
+        "maximum": 480
+      }
+    }
+  },
+  "full_workload_checks": {
+    "duration_1800_seconds": false,
+    "four_clients_complete": true,
+    "personal_rounds_at_least_360": false,
+    "personal_initial_records": true,
+    "personal_six_domains": true,
+    "heap_limit_512_mib": true,
+    "normal_exit": true,
+    "no_failure": true,
+    "periodic_sample_gate": false
+  },
+  "full_workload_sample_gate_passed": false,
+  "all_observed_heap_at_most_480_mib": false,
+  "gc": {
+    "collection_summaries": 14,
+    "full_collections": 0,
+    "maximum_before_mib_rounded": 484,
+    "pause_ms": {
+      "count": 14,
+      "min": 0.139,
+      "mean": 3.9735714285714283,
+      "p50": 2.68,
+      "p95": 11.264,
+      "max": 11.264
+    },
+    "events": [
+      {
+        "gc_id": 97,
+        "elapsed_seconds": 5.798,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 477,
+        "after_mib_rounded": 356,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 6.332
+      },
+      {
+        "gc_id": 98,
+        "elapsed_seconds": 5.941,
+        "type": "Pause Remark",
+        "before_mib_rounded": 357,
+        "after_mib_rounded": 348,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 7.361
+      },
+      {
+        "gc_id": 98,
+        "elapsed_seconds": 6.017,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 349,
+        "after_mib_rounded": 349,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.167
+      },
+      {
+        "gc_id": 99,
+        "elapsed_seconds": 22.759,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 472,
+        "after_mib_rounded": 347,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.994
+      },
+      {
+        "gc_id": 100,
+        "elapsed_seconds": 42.643,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 483,
+        "after_mib_rounded": 296,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.363
+      },
+      {
+        "gc_id": 101,
+        "elapsed_seconds": 67.444,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 484,
+        "after_mib_rounded": 282,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.74
+      },
+      {
+        "gc_id": 102,
+        "elapsed_seconds": 95.409,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 484,
+        "after_mib_rounded": 282,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.422
+      },
+      {
+        "gc_id": 103,
+        "elapsed_seconds": 95.56,
+        "type": "Pause Remark",
+        "before_mib_rounded": 284,
+        "after_mib_rounded": 284,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 10.12
+      },
+      {
+        "gc_id": 103,
+        "elapsed_seconds": 95.72,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 285,
+        "after_mib_rounded": 285,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.143
+      },
+      {
+        "gc_id": 104,
+        "elapsed_seconds": 122.68,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 483,
+        "after_mib_rounded": 282,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.031
+      },
+      {
+        "gc_id": 105,
+        "elapsed_seconds": 150.495,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 483,
+        "after_mib_rounded": 277,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 3.874
+      },
+      {
+        "gc_id": 106,
+        "elapsed_seconds": 178.443,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 484,
+        "after_mib_rounded": 277,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.68
+      },
+      {
+        "gc_id": 107,
+        "elapsed_seconds": 178.595,
+        "type": "Pause Remark",
+        "before_mib_rounded": 278,
+        "after_mib_rounded": 278,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 11.264
+      },
+      {
+        "gc_id": 107,
+        "elapsed_seconds": 178.665,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 279,
+        "after_mib_rounded": 279,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.139
+      }
+    ],
+    "scope": "Measured workload only; HotSpot MiB values are rounded. GC observations supplement periodic heap samples."
+  },
+  "gc_heap_gate": {
+    "passed": false,
+    "maximum_heap_mib": 480,
+    "collection_summaries": 14,
+    "full_collections": 0,
+    "maximum_before_mib_rounded": 484,
+    "scope": "Measured workload only; rounded HotSpot MiB values supplement periodic samples."
+  },
+  "scope": "Independent offline metric/counter recomputation only; personal record journals require a separate audit. No server starts, process termination, hardware certification or human acceptance."
+}

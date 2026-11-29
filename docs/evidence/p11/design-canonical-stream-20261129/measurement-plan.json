@@ -1,0 +1,48 @@
+{
+  "order": [
+    [
+      "baseline",
+      "java21"
+    ],
+    [
+      "java21",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "java21"
+    ]
+  ],
+  "inputs": [
+    "program",
+    "program-64",
+    "at-limit"
+  ],
+  "java": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+  "jvm": [
+    "-Xms256m",
+    "-Xmx256m",
+    "-XX:+UseG1GC",
+    "-XX:ActiveProcessorCount=2"
+  ],
+  "mode": "measure-lifecycle",
+  "warmup_ms": 4000,
+  "sample_ms": 1000,
+  "rounds": 5,
+  "shared_host": true,
+  "no_concurrent_task_build_or_service": true,
+  "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+  "probe_sha256": "c1a91d5821857f6d2588243395bbee93f98ca8f59590acadb66c6279116e4aff",
+  "class_hashes": {
+    "DesignCodecAllocationProbe.class": "2b5b9dd20cd7d29e81aa4700665a292522151bfadaf4bdd1c8a92aa12cd70545"
+  },
+  "input_hashes": {
+    "program": "04ff9963aefc5510435a6cb509db8cb59451559b2d2258cde9ae4efb2169b00e",
+    "program-64": "1ce736e8b7c6df5479fd71fba83b55b928b1260b2f9805754384c8e01250be91",
+    "at-limit": "8bfc283d8143f9527ebbd23e1bb3c015d9bc4081c29a2b54c32a0e3d9ee8996e"
+  },
+  "artifacts": {
+    "baseline": "3ba7b24d9eb721c93ac135d0d4f43ffda86b54bbb1d668bb7eb5dfc504057675",
+    "java21": "79580519e1ae9998876e6dd296b466167b10657b598762bcffff3de8854b3aa2"
+  }
+}
