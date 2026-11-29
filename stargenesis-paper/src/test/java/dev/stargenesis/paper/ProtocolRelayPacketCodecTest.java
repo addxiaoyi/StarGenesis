@@ -12,6 +12,25 @@ class ProtocolRelayPacketCodecTest {
     private static final byte[] SECRET = new byte[32];
     private static final long NOW = 1_800_000_000_000L;
 
+    @Test void malformedUnicodeCannotBecomeADifferentAuthenticatedPayload() {
+        for (String payload : java.util.List.of("a\ud800b", "a\udc00b", "\udc00\ud800", "\ud800\ud800\udc00"))
+            assertEquals("Invalid protocol relay payload", assertThrows(IllegalArgumentException.class,
+                    () -> packet(payload)).getMessage());
+    }
+
+    @Test void unicodePayloadsKeepExactBytesThroughAuthenticatedRetries() {
+        for (String payload : java.util.List.of("é界🚀\n\t?\ufffd", "a".repeat(4096), "é".repeat(2048),
+                "界".repeat(1365) + "x", "🚀".repeat(1024))) {
+            var original = packet(payload);
+            byte[] encoded = ProtocolRelayPacketCodec.encode(original, SECRET);
+            var decoded = ProtocolRelayPacketCodec.decode(encoded, SECRET, "hub_b", Set.of("hub_a"), NOW + 30_001);
+            assertEquals(original, decoded);
+            assertArrayEquals(encoded, ProtocolRelayPacketCodec.encode(decoded, SECRET));
+            if (payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length == 4096)
+                assertThrows(IllegalArgumentException.class, () -> packet(payload + "x"));
+        }
+    }
+
     @Test
     void authenticatedPacketRoundTripsOnlyForItsConfiguredPeerAndTarget() {
         ProtocolRelayPacket packet = packet();
@@ -75,9 +94,13 @@ class ProtocolRelayPacketCodecTest {
     }
 
     private static ProtocolRelayPacket packet() {
+        return packet("8:sequence=1:7");
+    }
+
+    private static ProtocolRelayPacket packet(String payload) {
         return new ProtocolRelayPacket("hub_a", "hub_b", UUID.fromString("00000000-0000-0000-0000-000000000001"),
                 UUID.fromString("00000000-0000-0000-0000-000000000002"), "sender",
                 UUID.fromString("00000000-0000-0000-0000-000000000003"), "genesis:protocol",
-                "8:sequence=1:7", NOW, NOW + 60_000);
+                payload, NOW, NOW + 60_000);
     }
 }

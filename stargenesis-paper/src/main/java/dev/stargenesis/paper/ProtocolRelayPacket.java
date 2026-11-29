@@ -1,6 +1,7 @@
 package dev.stargenesis.paper;
 
-import java.nio.charset.StandardCharsets;
+import dev.stargenesis.sim.ProtocolMailboxHub;
+import dev.stargenesis.sim.ProtocolMessage;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -8,7 +9,7 @@ record ProtocolRelayPacket(String sourceServer, String targetServer, UUID messag
                            UUID senderId, String senderName, UUID recipientId,
                            String protocolId, String payload, long createdAtMillis,
                            long expiresAtMillis) {
-    static final int MAX_PAYLOAD_BYTES = 4096;
+    static final int MAX_PAYLOAD_BYTES = ProtocolMailboxHub.MAX_MESSAGE_BYTES;
 
     ProtocolRelayPacket {
         if (!validServerId(sourceServer) || !validServerId(targetServer) || sourceServer.equals(targetServer))
@@ -21,9 +22,7 @@ record ProtocolRelayPacket(String sourceServer, String targetServer, UUID messag
             throw new IllegalArgumentException("Invalid protocol relay sender name");
         if (protocolId == null || !protocolId.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}"))
             throw new IllegalArgumentException("Invalid protocol relay identifier");
-        if (payload == null || payload.isBlank()
-                || payload.getBytes(StandardCharsets.UTF_8).length > MAX_PAYLOAD_BYTES
-                || payload.chars().anyMatch(character -> character < 32 && character != '\n' && character != '\t'))
+        if (!ProtocolMessage.isValidPayload(payload))
             throw new IllegalArgumentException("Invalid protocol relay payload");
         if (createdAtMillis < 0 || expiresAtMillis <= createdAtMillis
                 || expiresAtMillis - createdAtMillis > ProtocolRelayPacketCodec.MAX_LIFETIME_MILLIS)

@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-29",
+  "phase": "P4",
+  "baseline_commit": "51908dac6a3ba2f72042a32967c242aa05d1d4eb",
+  "problem": "Unpaired UTF-16 surrogates were accepted in message and relay envelopes but replaced with question marks by UTF-8 checkpoint and HMAC packet encoding.",
+  "changes": [
+    "Share strict nonblank/Unicode/control-character/4096-byte payload validation between local messages and relay packets.",
+    "Count UTF-8 bytes without allocating a transient byte array; reject overlength input before scanning.",
+    "Reject malformed payloads before queue mutation, sequence consumption or relay signing. Preserve existing legal wire formats."
+  ],
+  "artifacts": {
+    "java21": "63a7d4282fb52eb2ab7377a877fc6f2c5c0daab885c6555c543758c7a5fd941d",
+    "java25": "b28abaf0f252983fac8af6561a35fe455d47428c7d1dcb9491bd9e49ff11ab02"
+  },
+  "validation": {
+    "new_tests": 8,
+    "focused_tests": 31,
+    "tests_per_jdk": 1495,
+    "suites_per_jdk": 143,
+    "utf16_units": 65536,
+    "corpus_cases": 95,
+    "valid_compatible_cases": 51,
+    "unchanged_rejections": 31,
+    "lossy_inputs_now_rejected": 13,
+    "runtime": {
+      "paper": {
+        "checks": 12,
+        "records": 3,
+        "seconds": 79.8
+      },
+      "folia": {
+        "checks": 12,
+        "records": 3,
+        "seconds": 79.7
+      }
+    },
+    "final_records_independently_decoded": 6,
+    "module_boundaries": true
+  },
+  "archive": "protocol-unicode-20261129/",
+  "audit": "protocol-unicode-20261129-audit.json",
+  "archive_files": 72,
+  "processes_exited": 15,
+  "audit_command": "python3 -B docs/evidence/p4/protocol-unicode-20261129/audit_evidence.py docs/evidence/p4/protocol-unicode-20261129",
+  "retained_corrections": [
+    "First summary generation asserted 32 focused tests; retained focused log shows 31 (sim 17, paper 14). Only summary count corrected, no production/test/runtime rerun."
+  ],
+  "limitations": [
+    "Old files containing replacement question marks cannot recover the original malformed UTF-16 input.",
+    "Unicode cases use exact packaged Java code and a strict JDK encoder oracle; real proxy scenarios use the existing integer protocol.",
+    "Java25 build overlaps Paper functional checks; no performance comparison or heap acceptance is claimed.",
+    "External acceptance and P9 production integration remain open; real settlement stays disabled."
+  ]
+}

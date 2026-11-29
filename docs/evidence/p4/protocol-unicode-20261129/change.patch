@@ -1,0 +1,159 @@
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacket.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacket.java
+index 4290c4b..97fb5cd 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacket.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayPacket.java
+@@ -1,6 +1,7 @@
+ package dev.stargenesis.paper;
+ 
+-import java.nio.charset.StandardCharsets;
++import dev.stargenesis.sim.ProtocolMailboxHub;
++import dev.stargenesis.sim.ProtocolMessage;
+ import java.util.Objects;
+ import java.util.UUID;
+ 
+@@ -8,7 +9,7 @@ record ProtocolRelayPacket(String sourceServer, String targetServer, UUID messag
+                            UUID senderId, String senderName, UUID recipientId,
+                            String protocolId, String payload, long createdAtMillis,
+                            long expiresAtMillis) {
+-    static final int MAX_PAYLOAD_BYTES = 4096;
++    static final int MAX_PAYLOAD_BYTES = ProtocolMailboxHub.MAX_MESSAGE_BYTES;
+ 
+     ProtocolRelayPacket {
+         if (!validServerId(sourceServer) || !validServerId(targetServer) || sourceServer.equals(targetServer))
+@@ -21,9 +22,7 @@ record ProtocolRelayPacket(String sourceServer, String targetServer, UUID messag
+             throw new IllegalArgumentException("Invalid protocol relay sender name");
+         if (protocolId == null || !protocolId.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}"))
+             throw new IllegalArgumentException("Invalid protocol relay identifier");
+-        if (payload == null || payload.isBlank()
+-                || payload.getBytes(StandardCharsets.UTF_8).length > MAX_PAYLOAD_BYTES
+-                || payload.chars().anyMatch(character -> character < 32 && character != '\n' && character != '\t'))
++        if (!ProtocolMessage.isValidPayload(payload))
+             throw new IllegalArgumentException("Invalid protocol relay payload");
+         if (createdAtMillis < 0 || expiresAtMillis <= createdAtMillis
+                 || expiresAtMillis - createdAtMillis > ProtocolRelayPacketCodec.MAX_LIFETIME_MILLIS)
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/ProtocolInboxCheckpointCodecTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/ProtocolInboxCheckpointCodecTest.java
+index 0ae34e3..229c3d0 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/ProtocolInboxCheckpointCodecTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/ProtocolInboxCheckpointCodecTest.java
+@@ -16,6 +16,17 @@ class ProtocolInboxCheckpointCodecTest {
+     private static final UUID OWNER = new UUID(0, 2);
+     private static final UUID SENDER = new UUID(0, 1);
+ 
++    @Test void unicodePayloadsAndRelayReceiptsSurviveInboxRecoveryExactly() {
++        for (String payload : List.of("é界🚀\n\t?\ufffd", "🚀".repeat(1024), "界".repeat(1365) + "x")) {
++            var checkpoint = ProtocolInboxCheckpoint.empty(OWNER).appendRelay(entry(0, payload), new UUID(0, 20), 20_000, 10_000);
++            byte[] encoded = ProtocolInboxCheckpointCodec.encode(checkpoint);
++            var decoded = ProtocolInboxCheckpointCodec.decode(encoded, OWNER);
++            assertEquals(checkpoint, decoded);
++            assertArrayEquals(encoded, ProtocolInboxCheckpointCodec.encode(decoded));
++            assertEquals(payload, decoded.entries().getFirst().message().payload());
++        }
++    }
++
+     @Test void inboxRoundTripIsBoundToItsOwnerAndPreservesReceivedMessages() {
+         ProtocolInboxCheckpoint checkpoint = ProtocolInboxCheckpoint.empty(OWNER)
+                 .append(List.of(entry(0, "one"), entry(1, "two")));
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/ProtocolRelayPacketCodecTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/ProtocolRelayPacketCodecTest.java
+index d0143e8..7efbc84 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/ProtocolRelayPacketCodecTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/ProtocolRelayPacketCodecTest.java
+@@ -12,6 +12,25 @@ class ProtocolRelayPacketCodecTest {
+     private static final byte[] SECRET = new byte[32];
+     private static final long NOW = 1_800_000_000_000L;
+ 
++    @Test void malformedUnicodeCannotBecomeADifferentAuthenticatedPayload() {
++        for (String payload : java.util.List.of("a\ud800b", "a\udc00b", "\udc00\ud800", "\ud800\ud800\udc00"))
++            assertEquals("Invalid protocol relay payload", assertThrows(IllegalArgumentException.class,
++                    () -> packet(payload)).getMessage());
++    }
++
++    @Test void unicodePayloadsKeepExactBytesThroughAuthenticatedRetries() {
++        for (String payload : java.util.List.of("é界🚀\n\t?\ufffd", "a".repeat(4096), "é".repeat(2048),
++                "界".repeat(1365) + "x", "🚀".repeat(1024))) {
++            var original = packet(payload);
++            byte[] encoded = ProtocolRelayPacketCodec.encode(original, SECRET);
++            var decoded = ProtocolRelayPacketCodec.decode(encoded, SECRET, "hub_b", Set.of("hub_a"), NOW + 30_001);
++            assertEquals(original, decoded);
++            assertArrayEquals(encoded, ProtocolRelayPacketCodec.encode(decoded, SECRET));
++            if (payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length == 4096)
++                assertThrows(IllegalArgumentException.class, () -> packet(payload + "x"));
++        }
++    }
++
+     @Test
+     void authenticatedPacketRoundTripsOnlyForItsConfiguredPeerAndTarget() {
+         ProtocolRelayPacket packet = packet();
+@@ -75,9 +94,13 @@ class ProtocolRelayPacketCodecTest {
+     }
+ 
+     private static ProtocolRelayPacket packet() {
++        return packet("8:sequence=1:7");
++    }
++
++    private static ProtocolRelayPacket packet(String payload) {
+         return new ProtocolRelayPacket("hub_a", "hub_b", UUID.fromString("00000000-0000-0000-0000-000000000001"),
+                 UUID.fromString("00000000-0000-0000-0000-000000000002"), "sender",
+                 UUID.fromString("00000000-0000-0000-0000-000000000003"), "genesis:protocol",
+-                "8:sequence=1:7", NOW, NOW + 60_000);
++                payload, NOW, NOW + 60_000);
+     }
+ }
+diff --git a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMessage.java b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMessage.java
+index e1249a3..c628677 100644
+--- a/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMessage.java
++++ b/stargenesis-sim/src/main/java/dev/stargenesis/sim/ProtocolMessage.java
+@@ -14,9 +14,28 @@ public record ProtocolMessage(long sequence, long sentAt, long expiresAt, AgentI
+         if (sender.equals(recipient)) throw new IllegalArgumentException("Cannot message yourself");
+         if (protocolId == null || !protocolId.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}"))
+             throw new IllegalArgumentException("Invalid protocol identifier");
+-        if (payload == null || payload.isBlank()
+-                || payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > ProtocolMailboxHub.MAX_MESSAGE_BYTES
+-                || payload.chars().anyMatch(character -> character < 32 && character != '\n' && character != '\t'))
++        if (!isValidPayload(payload))
+             throw new IllegalArgumentException("Invalid protocol payload");
+     }
++
++    /** Shared local/relay contract: nonblank, lossless UTF-8 within the message budget; only tab/newline C0 controls. */
++    public static boolean isValidPayload(String payload) {
++        // Every UTF-16 code unit needs at least one UTF-8 byte. Bound work before scanning or encoding.
++        if (payload == null || payload.length() > ProtocolMailboxHub.MAX_MESSAGE_BYTES || payload.isBlank()) return false;
++        int bytes = 0;
++        for (int index = 0; index < payload.length(); index++) {
++            char unit = payload.charAt(index);
++            if (unit < 0x80) {
++                if (unit < 32 && unit != '\n' && unit != '\t') return false;
++                bytes++;
++            } else if (unit < 0x800) bytes += 2;
++            else if (Character.isHighSurrogate(unit)) {
++                if (++index >= payload.length() || !Character.isLowSurrogate(payload.charAt(index))) return false;
++                bytes += 4;
++            } else if (Character.isLowSurrogate(unit)) return false;
++            else bytes += 3;
++            if (bytes > ProtocolMailboxHub.MAX_MESSAGE_BYTES) return false;
++        }
++        return true;
++    }
+ }
+diff --git a/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodecTest.java b/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodecTest.java
+index caf602b..c627fc1 100644
+--- a/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodecTest.java
++++ b/stargenesis-sim/src/test/java/dev/stargenesis/sim/ProtocolMailboxCheckpointCodecTest.java
+@@ -15,6 +15,18 @@ class ProtocolMailboxCheckpointCodecTest {
+     private static final AgentId B = id(2);
+     private static final AgentId C = id(3);
+ 
++    @Test void unicodePayloadsSurviveCheckpointAndContinuedDeliveryExactly() {
++        for (String payload : List.of("é界🚀\n\t?\ufffd", "🚀".repeat(1024), "界".repeat(1365) + "x")) {
++            ProtocolMailboxHub original = hub(Set.of(A, B));
++            original.send(A, B, "genesis:trade", payload, 10);
++            byte[] encoded = ProtocolMailboxCheckpointCodec.encode(original.checkpoint());
++            var decoded = ProtocolMailboxCheckpointCodec.decode(encoded);
++            assertEquals(original.checkpoint(), decoded);
++            assertArrayEquals(encoded, ProtocolMailboxCheckpointCodec.encode(decoded));
++            assertEquals(original.drain(B), ProtocolMailboxHub.restore(decoded).drain(B));
++        }
++    }
++
+     @Test void restoredHubContinuesWithTheSameSequencesDeliveriesAndExpirations() {
+         ProtocolMailboxHub original = hub(Set.of(A, B, C));
+         original.send(A, B, "genesis:trade", "first", 3);

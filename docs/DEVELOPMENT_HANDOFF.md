@@ -2,7 +2,19 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的UTF-8预算分配优化
+## 当前已完成的通信 Unicode 载荷修复
+
+工作目录 `.work/protocol-unicode-20261129`，基线 `51908da`。生产仅修改 `ProtocolMessage` 和 `ProtocolRelayPacket`：同服/跨服共用 `ProtocolMessage.isValidPayload`，拒绝孤立代理项，直接计算UTF-8字节数并保留4096字节/非空白/C0控制字符规则。旧模型接受非法字符串，三种现有wire格式编码为`?`后恢复内容不同；旧构件复现保存在`baseline-reproduction.log`。原格式不变，已落盘的替换字符无法还原。
+
+新增8项回归，定向31项通过；新增公共纯函数由严格JDK编码器枚举65536码元、合法代理对、4096边界、空白/控制字符和无状态变更测试覆盖。400份源码/资源/POM在正式构建前冻结，双JDK clean verify各1495项/143套。95案例跨旧21/新21/新25：51合法的两种存档和HMAC包字节一致，31原拒绝不变，13原有损输入改为拒绝。两新版完整输出相同，JDK21成品仅两预期生产类变化。
+
+Java21 `63a7d4282fb52eb2ab7377a877fc6f2c5c0daab885c6555c543758c7a5fd941d`；Java25 `b28abaf0f252983fac8af6561a35fe455d47428c7d1dcb9491bd9e49ff11ab02`。target已恢复Java21。模块边界通过。实服使用保存的JDK21构件，不依赖构建中的target目录；Java25构建与Paper功能回归有并行，不作性能结论。
+
+Paper/Folia + Velocity各12项流程通过，共24项；两非OP离线客户端覆盖跨服确认、断线40秒以上原包重试及清空后去重。独立解码6份最终个人记录，检查两份收件箱为空但各保留2回执。实服使用现有整数协议，没有声称向Minecraft客户端发送孤立代理项。6个服务JVM正常退出、15个归档记录进程退出；构建会话89356、实服52867均已收取，定向72577已收取。**没有遗留运行，不重跑已完成build/runtime。**
+
+归档72份载荷及清单，首次cwd `/`便携审计通过；[证据](evidence/p4/protocol-unicode-20261129.json)、[审计](evidence/p4/protocol-unicode-20261129-audit.json)。复核：`python3 -B docs/evidence/p4/protocol-unicode-20261129/audit_evidence.py docs/evidence/p4/protocol-unicode-20261129`。本批无服务器性能结论或新长测，不转授上一构件默认/调优堆结果；默认堆门仍开放。P9发布API/生产adapter、真实授权、真人/组织/目标硬件及正式发布仍缺条件。用户已确认外部资源暂缺，不重复索要；真实结算关闭，总目标active。
+
+## 前一批已完成的UTF-8预算分配优化
 
 工作目录 `.work/utf8-budget-20261129`，基线 `bc2506f`。生产仅 `DesignCodec.requireDocumentBudget`；小文档安全上界、大文档无分配UTF-8计数，孤立代理项按JDK编码器一字节替换计预算，解析仍拒绝非法Unicode。原262144字节上限、hash/ACL/格式保持。现有JFR归属该方法的6531568字节估算权重是诊断抽样，未宣称精确分配或CPU比例。
 

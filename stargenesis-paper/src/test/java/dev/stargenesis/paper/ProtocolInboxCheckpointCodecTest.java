@@ -16,6 +16,17 @@ class ProtocolInboxCheckpointCodecTest {
     private static final UUID OWNER = new UUID(0, 2);
     private static final UUID SENDER = new UUID(0, 1);
 
+    @Test void unicodePayloadsAndRelayReceiptsSurviveInboxRecoveryExactly() {
+        for (String payload : List.of("é界🚀\n\t?\ufffd", "🚀".repeat(1024), "界".repeat(1365) + "x")) {
+            var checkpoint = ProtocolInboxCheckpoint.empty(OWNER).appendRelay(entry(0, payload), new UUID(0, 20), 20_000, 10_000);
+            byte[] encoded = ProtocolInboxCheckpointCodec.encode(checkpoint);
+            var decoded = ProtocolInboxCheckpointCodec.decode(encoded, OWNER);
+            assertEquals(checkpoint, decoded);
+            assertArrayEquals(encoded, ProtocolInboxCheckpointCodec.encode(decoded));
+            assertEquals(payload, decoded.entries().getFirst().message().payload());
+        }
+    }
+
     @Test void inboxRoundTripIsBoundToItsOwnerAndPreservesReceivedMessages() {
         ProtocolInboxCheckpoint checkpoint = ProtocolInboxCheckpoint.empty(OWNER)
                 .append(List.of(entry(0, "one"), entry(1, "two")));
