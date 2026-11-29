@@ -1,0 +1,9 @@
+{
+  "label": "baseline-utf8",
+  "stage": "synthetic input preparation",
+  "cause": "Repeating a low-surrogate/high-surrogate pair joins adjacent high/low units across repetitions; UTF-8 length is not repetitions times the individual string length.",
+  "production_changed": false,
+  "baseline_assertion": "Payload is too large: dense-16",
+  "preserved": "first-utf8-probe/",
+  "correction": "Bound the generated repeated fixture using its actual JDK-encoded size before adding exact-boundary padding."
+}

@@ -168,9 +168,26 @@ public final class DesignCodec {
     }
 
     private static void requireDocumentBudget(String value) {
-        if (value == null || value.length() > MAX_DOCUMENT_BYTES
-                || value.getBytes(StandardCharsets.UTF_8).length > MAX_DOCUMENT_BYTES)
+        if (value == null || value.length() > MAX_DOCUMENT_BYTES)
             throw new DesignValidationException("Document exceeds UTF-8 byte budget");
+        // Each UTF-16 code unit needs at most three UTF-8 bytes; common documents need no scan.
+        if (value.length() <= MAX_DOCUMENT_BYTES / 3) return;
+        int bytes = value.length();
+        for (int index = 0; index < value.length(); index++) {
+            char unit = value.charAt(index);
+            if (unit < 0x80) continue;
+            if (unit < 0x800) bytes++;
+            else if (!Character.isSurrogate(unit)) bytes += 2;
+            else if (Character.isHighSurrogate(unit) && index + 1 < value.length()
+                    && Character.isLowSurrogate(value.charAt(index + 1))) {
+                bytes += 2; // Four UTF-8 bytes for the two code units already counted.
+                index++;
+            }
+            // String.getBytes(UTF_8) replaces an unpaired surrogate with one byte.
+            // Preserve that budget decision; parsing still rejects invalid Unicode.
+            if (bytes > MAX_DOCUMENT_BYTES)
+                throw new DesignValidationException("Document exceeds UTF-8 byte budget");
+        }
     }
 
     private void validateUnicode(JsonNode node) {

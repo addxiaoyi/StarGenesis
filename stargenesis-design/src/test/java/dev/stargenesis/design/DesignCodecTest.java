@@ -92,6 +92,56 @@ class DesignCodecTest {
         assertThrows(DesignValidationException.class, () -> codec.load(oversized));
     }
 
+    @Test void exactUtf8BoundaryPreservesSealingAndLoading() throws IOException {
+        for (String source : List.of("ascii", "é".repeat(200), "界".repeat(200), "🚀".repeat(200))) {
+            ObjectNode root = unsigned(DesignKind.BLUEPRINT);
+            ((ObjectNode) root.path("metadata")).put("source", source);
+            String document = root.toString();
+            String atLimit = document + " ".repeat(DesignCodec.MAX_DOCUMENT_BYTES
+                    - document.getBytes(StandardCharsets.UTF_8).length);
+            assertEquals(DesignCodec.MAX_DOCUMENT_BYTES, atLimit.getBytes(StandardCharsets.UTF_8).length);
+            String sealed = codec.seal(document);
+            assertEquals(sealed, codec.seal(atLimit));
+            String signedAtLimit = sealed + " ".repeat(DesignCodec.MAX_DOCUMENT_BYTES
+                    - sealed.getBytes(StandardCharsets.UTF_8).length);
+            assertEquals(codec.load(sealed), codec.load(signedAtLimit));
+            assertEquals("Document exceeds UTF-8 byte budget",
+                    assertThrows(DesignValidationException.class, () -> codec.seal(atLimit + " ")).getMessage());
+            assertEquals("Document exceeds UTF-8 byte budget",
+                    assertThrows(DesignValidationException.class, () -> codec.load(signedAtLimit + " ")).getMessage());
+        }
+    }
+
+    @Test void malformedSurrogatesKeepBudgetAndUnicodeRejectionOrder() throws IOException {
+        ObjectNode root = unsigned(DesignKind.BLUEPRINT);
+        ((ObjectNode) root.path("metadata")).put("source", "UNICODE_MARKER");
+        String template = root.toString();
+        for (String invalid : List.of("\ud800", "\udc00", "\ud800\ud800", "\udc00\ud800", "\ud800A\udc00",
+                "é\ud800界", "\ud800\ud800\udc00")) {
+            String document = template.replace("UNICODE_MARKER", invalid);
+            String atLimit = document + " ".repeat(DesignCodec.MAX_DOCUMENT_BYTES
+                    - document.getBytes(StandardCharsets.UTF_8).length);
+            assertEquals("Unpaired Unicode surrogate",
+                    assertThrows(DesignValidationException.class, () -> codec.seal(atLimit)).getMessage());
+            assertEquals("Document exceeds UTF-8 byte budget",
+                    assertThrows(DesignValidationException.class, () -> codec.seal(atLimit + " ")).getMessage());
+        }
+    }
+
+    @Test void denseMultibyteInputKeepsTheExactByteBoundary() {
+        for (String symbol : List.of("é", "界", "🚀")) {
+            int width = symbol.getBytes(StandardCharsets.UTF_8).length;
+            String text = "\"" + symbol.repeat((DesignCodec.MAX_DOCUMENT_BYTES - 2) / width) + "\"";
+            String atLimit = text + " ".repeat(DesignCodec.MAX_DOCUMENT_BYTES
+                    - text.getBytes(StandardCharsets.UTF_8).length);
+            // Under the byte limit, the independent JSON string limit still rejects this input.
+            assertNotEquals("Document exceeds UTF-8 byte budget",
+                    assertThrows(DesignValidationException.class, () -> codec.load(atLimit)).getMessage());
+            assertEquals("Document exceeds UTF-8 byte budget",
+                    assertThrows(DesignValidationException.class, () -> codec.load(atLimit + " ")).getMessage());
+        }
+    }
+
     @ParameterizedTest @ValueSource(strings={"../escape", "genesis:../escape", "genesis:trailing/", "A:bad"})
     void pathLikeOrUnboundedIdsAreRejected(String id) throws IOException {
         rejects(DesignKind.BLUEPRINT, root -> ((ObjectNode) root.path("metadata").path("id")).put("value", id));

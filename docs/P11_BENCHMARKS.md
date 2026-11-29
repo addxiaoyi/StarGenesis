@@ -1,5 +1,28 @@
 # P11 Server Benchmarks
 
+## UTF-8 document budget allocation: 2026-11-29
+
+`DesignCodec` now checks the existing 262,144-byte UTF-8 budget without encoding a temporary byte array. Inputs whose UTF-16 length is at most one third of the byte limit use a safe upper bound; larger inputs count UTF-8 bytes directly. The JDK's one-byte replacement size for isolated surrogates is retained for budget ordering; parsing still rejects invalid Unicode. No format, hash or permission rule changes.
+
+Both JDKs pass 1,487 tests. A separate JDK-encoder oracle exercises 515 boundary cases, including every UTF-16 code unit, malformed sequences, paired surrogates and the exact limit. Baseline/new21/new25 outcomes agree, as do 142 complete document cases; independent review recomputes 135 canonical documents and hashes. The initial probe fixture incorrectly assumed repeated malformed-surrogate sizes were additive; its failure and partial output are retained.
+
+Eighteen fresh Java21 JVMs alternate old/new, new/old, old/new using 477, 9,891 and 262,144-byte inputs. Each operation warms up for at least four seconds and 500 operations, then collects five samples of at least one second and 100 operations. Values compare medians of three JVM medians. Negative time reductions mean slower execution; all pairs remain available. The shared-host measurement uses 256 MiB G1 and two active processors, with no task-owned concurrent build/test/server.
+
+| Input | Operation | Old bytes/op | New bytes/op | Allocation reduction | Time reduction |
+|---|---|---:|---:|---:|---:|
+| at-limit | freshLoad | 5988464 | 5003681 | 16.4% | 2.5% |
+| at-limit | freshWriteEdited | 11210960 | 9177232 | 18.1% | -6.0% |
+| at-limit | reusedWriteEdited | 11210944 | 9176912 | 18.1% | 6.5% |
+| program | freshLoad | 16448 | 15984 | 2.8% | 11.3% |
+| program | freshWriteEdited | 27608 | 26712 | 3.2% | 4.5% |
+| program | reusedWriteEdited | 27592 | 26696 | 3.2% | 13.4% |
+| program-64 | editorResumeChangePreviewCheckpoint | 8789184 | 7880152 | 10.3% | 18.4% |
+| program-64 | freshLoad | 382488 | 342880 | 10.4% | 14.1% |
+| program-64 | freshWriteEdited | 624528 | 545584 | 12.6% | 11.1% |
+| program-64 | reusedWriteEdited | 624512 | 545568 | 12.6% | 15.4% |
+
+These are cumulative allocations, not retained/peak heap or general server speed. The exact new Java21 artifact `75fc9dfb952c01584d325ee50efbcc2a637166651bd0e4d8b9b7b4e29c3f8aca` subsequently completes Paper/Folia 180-second explicit-reserve20 checks (360/332 transactions), independent record/field/replay/conservation audits and all 48 normal-restart record/menu checks. Those short runs do not inherit the preceding artifact's 30-minute acceptance. Default heap failures and external acceptance remain open. [Evidence](evidence/p11/utf8-budget-20261129.json), [portable audit](evidence/p11/utf8-budget-20261129-audit.json).
+
 ## Format-2 GC gate and latest personal reserve20 profiles: 2026-11-29
 
 The final benchmark outcome now includes GC observations when logging is requested. A 120-second default Folia reproduction completed 228 transactions and passed periodic sampling, but its 489 MiB pre-GC observation correctly produced `passed:false` and exit 1. A 120-second explicit reserve20 pilot completed 232 transactions with a 439 MiB pre-GC peak. Neither short check is long-run acceptance.

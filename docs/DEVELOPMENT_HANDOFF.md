@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的GC门与个人reserve20长测
+## 当前已完成的UTF-8预算分配优化
+
+工作目录 `.work/utf8-budget-20261129`，基线 `bc2506f`。生产仅 `DesignCodec.requireDocumentBudget`；小文档安全上界、大文档无分配UTF-8计数，孤立代理项按JDK编码器一字节替换计预算，解析仍拒绝非法Unicode。原262144字节上限、hash/ACL/格式保持。现有JFR归属该方法的6531568字节估算权重是诊断抽样，未宣称精确分配或CPU比例。
+
+新增三项边界回归，双JDK clean verify各1487项/142套。旧21/新21/新25各515边界案例（359预算内/156拒绝）、142文档案例（45接受/97拒绝）一致；135文档独立核验canonical/hash。两个JDK互操作各10项、组织签名75项和边界通过。399份源码/资源/POM构建前冻结；Java21 JAR仅codec及其内部类条目变化，内部类方法及公开API一致。
+
+首次UTF-8独立探针dense-16夹具把重复低/高代理项当成可按单段长度相加，跨段配对导致生成内容超限而断言失败。原源码、命令、日志及部分结果在`first-utf8-probe/`，原因在`probe-preparation-failure.json`。仅修正夹具，随后全部515案例通过；没有丢弃生产失败或调整预算。
+
+18个新JVM，三种输入、三对旧新/新旧/旧新，4秒预热至少500次，五个1秒样本至少100次，256MiB G1/ActiveProcessorCount2。分配中位数降低2.8%–18.1%；64节点真实编辑周期降低10.3%。上限文档freshWriteEdited耗时中位数慢6.0%，其他组中位数更快；逐对结果有正负波动。所有逐对耗时和分配保留；共享主机，计时期间本任务无构建/测试/服务。本批只确认分配收益，不推断常驻/峰值堆或全路径稳定提速。
+
+计时后新构件Paper/Folia各180秒reserve20，共692事务。独立记录/文档字段/实验室重放/生态hash和守恒均通过；共同332事务字节一致；两端正常重启共48记录/菜单不改存档。周期/GC门通过，但短测不计新30分钟性能验收、不转授上一构件长测，也不覆盖机器断电/目标硬件/真人。默认堆门问题仍开放。
+
+归档179份载荷及清单、runtime tar 609载荷，cwd `/`便携审计通过。53个归档PID均退出；外层会话已收取，归档/审计/finalizer退出另见完成记录。**不要重启已完成build/validation/measurement/finalize或重跑测量**。只读复核：`python3 -B docs/evidence/p11/utf8-budget-20261129/audit_evidence.py docs/evidence/p11/utf8-budget-20261129`。见[证据](evidence/p11/utf8-budget-20261129.json)、[审计](evidence/p11/utf8-budget-20261129-audit.json)。
+
+Java21 `75fc9dfb952c01584d325ee50efbcc2a637166651bd0e4d8b9b7b4e29c3f8aca`；Java25 `e853277cd435ffa0c5eaf574d1c0719e3861286a77ee2abe4bbeb8626565d2b6`，target已恢复Java21。外部资源暂缺已经确认，P9已发布API/生产adapter及真实授权、真人/组织/目标硬件和正式发布仍未完成。真实结算关闭，总目标active；无推送、部署或发布。
+
+## 前一批已完成的GC门与个人reserve20长测
 
 工作目录 `.work/personal-heap-gate-20261129`，基线 `548902e`，生产未改。最新Java21 JAR `d8cd595b7211240d69d425f49713e569db4cd0af6c93cc5b24529052512caa65` 固定；生产399份源码和上一轮1,484项/142套构建报告重新按hash绑定，没有重复构建。只改benchmark和独立auditor及对应测试/文档。
 
