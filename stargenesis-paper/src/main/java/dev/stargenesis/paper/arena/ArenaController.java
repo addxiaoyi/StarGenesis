@@ -96,12 +96,19 @@ public final class ArenaController implements Listener, AutoCloseable {
 
     public boolean handle(Player player, String[] args) {
         if (args.length > 0 && args[0].equalsIgnoreCase("match")) return match(player, args);
-        if (!player.hasPermission("stargenesis.arena")) {
-            player.sendMessage("StarGenesis: permission denied (stargenesis.arena)");
-            return true;
-        }
+        Connection connection;
+        try {
+            if (closed.get() || !plugin.isEnabled() || !plugin.getServer().isOwnedByCurrentRegion(player)) return true;
+            connection = commands.connection(player.getUniqueId());
+        } catch (RuntimeException | LinkageError unavailable) { return true; }
+        var access = capture(player, connection, false);
+        if (access == null) return true;
+        if (!access.authorized()) { access.denied(); return true; }
+        return draft(new DraftCommand(connection.player(), access), args);
+    }
+
+    private boolean draft(DraftCommand player, String[] args) {
         if (args.length == 0) { help(player); return true; }
-        if (closed.get()) { player.sendMessage("Arena 服务已停止。"); return true; }
         try {
             switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "create" -> create(player, args);
@@ -120,10 +127,33 @@ public final class ArenaController implements Listener, AutoCloseable {
                 case "review" -> review(player, args);
                 default -> help(player);
             }
-        } catch (IOException | IllegalArgumentException | SecurityException | IllegalStateException failure) {
+        } catch (IOException failure) {
+            plugin.getLogger().log(Level.SEVERE, "Arena draft persistence failed for " + player.getUniqueId(), failure);
+            player.sendMessage("Arena 操作未完成，存档未能读写；请稍后重试。");
+        } catch (IllegalArgumentException | SecurityException | IllegalStateException failure) {
             player.sendMessage("Arena 操作未完成：" + failure.getMessage());
+        } catch (RuntimeException failure) {
+            plugin.getLogger().log(Level.WARNING, "Arena draft operation failed for " + player.getUniqueId(), failure);
+            player.sendMessage("Arena 操作未完成；请联系管理员检查日志。");
         }
         return true;
+    }
+
+    /** Synchronous command context. Replies never extend an operation's permission or connection lifetime. */
+    private static final class DraftCommand {
+        private static final String REVIEW = "stargenesis.arena.review";
+        private final UUID owner;
+        private final PlayerCommandAccess access;
+        private boolean reviewRequired;
+
+        private DraftCommand(UUID owner, PlayerCommandAccess access) { this.owner = owner; this.access = access; }
+        UUID getUniqueId() { return owner; }
+        boolean requireReview() { reviewRequired = true; return access.authorized(REVIEW); }
+        void deniedReview() { access.send(List.of("StarGenesis: permission denied (" + REVIEW + ")")); }
+        void sendMessage(String line) {
+            if (reviewRequired && !access.authorized(REVIEW)) return;
+            access.send(List.of(CommandText.plainLine(line)));
+        }
     }
 
     public void close() {
@@ -467,7 +497,7 @@ public final class ArenaController implements Listener, AutoCloseable {
         } catch (RuntimeException | LinkageError unavailable) { retired.set(true); }
     }
 
-    private void create(Player player, String[] args) throws IOException {
+    private void create(DraftCommand player, String[] args) throws IOException {
         requireLength(args, 2);
         UUID owner = player.getUniqueId();
         ArenaRuleset draft = drafts.create(owner, new DesignId(args[1]));
@@ -475,7 +505,7 @@ public final class ArenaController implements Listener, AutoCloseable {
                 + draft.metadata().hash().substring(0, 12));
     }
 
-    private void clone(Player player, String[] args) throws IOException {
+    private void clone(DraftCommand player, String[] args) throws IOException {
         requireLength(args, 3);
         UUID owner = player.getUniqueId();
         ArenaRuleset draft = drafts.clonePublished(owner, new DesignId(args[1]), new DesignId(args[2]));
@@ -483,7 +513,7 @@ public final class ArenaController implements Listener, AutoCloseable {
                 + draft.metadata().hash().substring(0, 12));
     }
 
-    private void list(Player player, String[] args) throws IOException {
+    private void list(DraftCommand player, String[] args) throws IOException {
         requireLength(args, 1);
         List<ArenaRuleset> drafts = store.listDrafts(player.getUniqueId());
         if (drafts.isEmpty()) { player.sendMessage("没有个人 ArenaRuleset 草稿。使用 /genesis arena create <namespace:id>。"); return; }
@@ -492,7 +522,7 @@ public final class ArenaController implements Listener, AutoCloseable {
                 + " · " + draft.width() + "x" + draft.height() + " · hash=" + draft.metadata().hash().substring(0, 12)));
     }
 
-    private void catalog(Player player, String[] args) throws IOException {
+    private void catalog(DraftCommand player, String[] args) throws IOException {
         requireLength(args, 1);
         List<ArenaRuleset> entries = store.catalog();
         player.sendMessage("公开规则库 " + entries.size() + "/" + (ArenaRulesetStore.MAX_PUBLISHED_ARENAS + 1) + ":");
@@ -501,7 +531,7 @@ public final class ArenaController implements Listener, AutoCloseable {
                 + entry.metadata().permissions().allowClone() + " · hash=" + entry.metadata().hash().substring(0, 12)));
     }
 
-    private void open(Player player, String[] args) throws IOException {
+    private void open(DraftCommand player, String[] args) throws IOException {
         requireLength(args, 2);
         UUID owner = player.getUniqueId();
         ArenaRuleset draft = drafts.open(owner, new DesignId(args[1]));
@@ -509,7 +539,7 @@ public final class ArenaController implements Listener, AutoCloseable {
                 + " · hash=" + draft.metadata().hash().substring(0, 12));
     }
 
-    private void close(Player player, String[] args) {
+    private void close(DraftCommand player, String[] args) {
         if (args.length > 2 || args.length == 2 && !args[1].equalsIgnoreCase("discard"))
             throw new IllegalArgumentException("用法：/genesis arena close [discard]");
         UUID owner = player.getUniqueId();
@@ -517,7 +547,7 @@ public final class ArenaController implements Listener, AutoCloseable {
         player.sendMessage(dirty ? "未保存的 arena 修改已丢弃。" : "已关闭 ArenaRuleset 草稿。");
     }
 
-    private void set(Player player, String[] args) {
+    private void set(DraftCommand player, String[] args) {
         requireLength(args, 3);
         Session session = requireSession(player.getUniqueId());
         switch (args[1].toLowerCase(Locale.ROOT)) {
@@ -534,7 +564,7 @@ public final class ArenaController implements Listener, AutoCloseable {
         player.sendMessage("已修改 " + args[1] + "，保存后新 hash 才会发布。");
     }
 
-    private void access(Player player, String[] args) {
+    private void access(DraftCommand player, String[] args) {
         requireLength(args, 3);
         Session session = requireSession(player.getUniqueId());
         requireAuthor(player, session);
@@ -550,12 +580,12 @@ public final class ArenaController implements Listener, AutoCloseable {
         else player.sendMessage("已更新 " + args[1] + " 许可。");
     }
 
-    private void requireAuthor(Player player, Session session) {
+    private void requireAuthor(DraftCommand player, Session session) {
         if (!player.getUniqueId().equals(session.workspace.current().metadata().author()))
             throw new SecurityException("Only the Arena author may change permissions, version or provenance");
     }
 
-    private void dependency(Player player, String[] args) {
+    private void dependency(DraftCommand player, String[] args) {
         if (args.length < 3) throw new IllegalArgumentException("用法：/genesis arena dep add <id> <version> <sha256> | dep remove <id>");
         Session session = requireSession(player.getUniqueId());
         requireAuthor(player, session);
@@ -570,14 +600,14 @@ public final class ArenaController implements Listener, AutoCloseable {
         } else throw new IllegalArgumentException("用法：/genesis arena dep add|remove ...");
     }
 
-    private void undo(Player player, String[] args) {
+    private void undo(DraftCommand player, String[] args) {
         requireLength(args, 1);
         Session session = requireSession(player.getUniqueId());
         if (!session.workspace.undo()) throw new IllegalArgumentException("没有可撤销的 arena 修改");
         player.sendMessage("已撤销一步；剩余 " + session.workspace.undoDepth() + "/" + ArenaRulesetWorkspace.MAX_UNDO_STEPS);
     }
 
-    private void preview(Player player, String[] args) {
+    private void preview(DraftCommand player, String[] args) {
         requireLength(args, 1);
         ArenaRuleset ruleset = requireSession(player.getUniqueId()).workspace.current();
         player.sendMessage("ArenaRuleset " + ruleset.metadata().id().value() + " v" + ruleset.metadata().version());
@@ -588,26 +618,26 @@ public final class ArenaController implements Listener, AutoCloseable {
                 + ruleset.metadata().permissions().allowClone());
     }
 
-    private void save(Player player, String[] args) throws IOException {
+    private void save(DraftCommand player, String[] args) throws IOException {
         requireLength(args, 1);
         UUID owner = player.getUniqueId();
         ArenaRuleset saved = drafts.save(owner);
         player.sendMessage("ArenaRuleset 草稿已原子保存 · hash=" + saved.metadata().hash().substring(0, 12));
     }
 
-    private void publish(Player player, String[] args) throws IOException {
+    private void publish(DraftCommand player, String[] args) throws IOException {
         requireLength(args, 1);
         ArenaRulesetStore.ReviewRecord submission = drafts.submit(player.getUniqueId());
         player.sendMessage("ArenaRuleset 已提交审核 " + submission.id().value() + " v" + submission.version()
                 + " · hash=" + submission.contentHash());
     }
 
-    private void review(Player player, String[] args) throws IOException {
+    private void review(DraftCommand player, String[] args) throws IOException {
         if (args.length == 4 && args[1].equalsIgnoreCase("status")) {
             ArenaRulesetStore.ReviewRecord record = store.reviewRecord(new DesignId(args[2]), args[3])
                     .orElseThrow(() -> new IllegalArgumentException("Arena review record does not exist"));
-            if (!record.author().equals(player.getUniqueId()) && !player.hasPermission("stargenesis.arena.review")) {
-                player.sendMessage("StarGenesis: permission denied (arena review status belongs to its author)");
+            if (!record.author().equals(player.getUniqueId()) && !player.requireReview()) {
+                player.deniedReview();
                 return;
             }
             player.sendMessage("Arena review " + record.id().value() + " v" + record.version()
@@ -615,8 +645,8 @@ public final class ArenaController implements Listener, AutoCloseable {
             if (!record.reason().isEmpty()) player.sendMessage("review reason=" + record.reason());
             return;
         }
-        if (!player.hasPermission("stargenesis.arena.review")) {
-            player.sendMessage("StarGenesis: permission denied (stargenesis.arena.review)");
+        if (!player.requireReview()) {
+            player.deniedReview();
             return;
         }
         if (args.length == 2 && args[1].equalsIgnoreCase("pending")) {
@@ -657,7 +687,7 @@ public final class ArenaController implements Listener, AutoCloseable {
         return drafts.require(owner);
     }
 
-    private void help(Player player) {
+    private void help(DraftCommand player) {
         player.sendMessage("/genesis arena create <id> | clone <publishedId> <newId> | list | catalog");
         player.sendMessage("/genesis arena open <id> | set <width|height|duration|units|version> <value> | dep add|remove ...");
         player.sendMessage("/genesis arena access <public|clone> <on|off> | access <editor|revoke> <UUID> | undo | preview | save | publish | close [discard]");

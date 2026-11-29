@@ -1,0 +1,35 @@
+{
+  "baseCommit": "962399bca117920e86e5c13365bdcb7af69d0206",
+  "recordedAt": "2026-11-29T10:20:12.848464+00:00",
+  "newTests": 36,
+  "oldProductionFailures": 12,
+  "relatedTestsPerJdk": 295,
+  "relatedClassesPerJdk": 22,
+  "previousCasesPreserved": 259,
+  "sourceInputs": 413,
+  "originalReports": 45,
+  "changedSources": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/arena/ArenaController.java": "8f357766a992bafc5788768d9c4f1db31537d9ef7205ab93b1119a40a3decaf0",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/arena/ArenaDraftCommandTest.java": "e2c3292d2c86c2c4d0403f91272b0e7a7be0ea27bd99c69545782f1b35315ade"
+  },
+  "compiledFilesPerJdk": {
+    "21": 782,
+    "25": 782
+  },
+  "dependencyJarsPerJdk": {
+    "21": 68,
+    "25": 68
+  },
+  "limits": [
+    "Twelve new tests failed on unchanged production: disabled/offline/replaced contexts still wrote drafts; wrong region accessed Player permissions; revoked base/review permissions did not stop multi-line replies; IO paths and unsafe/unbounded text reached players; reply, unexpected writer and permission lookup failures escaped.",
+    "P7 synchronous draft commands now check original plugin/server/player/connection/online/region and base permission at entry. Shared PlayerCommandAccess checks every reply; review responses also require reviewer permission except author-owned status. Review rejection denial only reveals required permission.",
+    "Player responses are plain text bounded to 512 code points. IO and unexpected runtime failures are logged and use fixed player messages. Expected validation errors are sanitized. Persisted review reasons and hashes are unchanged; only display is sanitized.",
+    "Thirty-six direct controller tests use strict owning-region Player proxies and real sessions/stores/files. Cover author editing/publication/cloning, editor scope/revocation/conflicts, dirty close/undo, independent reviews, rejected versions, pinned dependencies, create/clone/save/submit/decision/publication IO retries, quit/restart and post-write revocation.",
+    "Existing EntryWriter seam injects IO errors before atomic writes. This is command/storage unit evidence, not OS disk failure or server acceptance. Approved review and publication remain separate atomic files; only the original approving reviewer may resume publication.",
+    "Each JDK independently compiles eight modules from identical 413 inputs and passes 295 cases/22 classes with zero failures/errors/skips, preserving all 259 prior related cases. Negative run and both finals are retained: 45 original XML reports.",
+    "P8 match methods, constructor/listener/close/quit logic, storage formats, workspace logic, quotas, hash/CAS and directory locks are unchanged. Only ArenaController and the new ArenaDraftCommandTest differ between production snapshots.",
+    "Authorization is a synchronous entry/reply snapshot, not an atomic permission/storage lease. Waiting/entered writes may complete after revocation, disconnect or close. Local revoked-editor unsaved work remains readable/discardable; storage still rechecks persisted authorization and hash. No durable command receipt, asynchronous P7 worker or new timeout.",
+    "Serial Maven: 192 MiB heap,128 MiB metaspace,512 KiB stack,2 CPU. Admission: three stable samples with 1000 MiB physical/commit and1024 MiB disk,zero other Java. Guard polls every0.25s,384 MiB memory,256 MiB disk,1200s,own process tree only. Monitoring is not resource reservation.",
+    "Code and targeted units only. Historical 1568/134 full matrix at405inputs is not current proof. No full verify/package,candidate,server,provider,human/formal-release acceptance,push,deletion/compression or other-process changes."
+  ]
+}
