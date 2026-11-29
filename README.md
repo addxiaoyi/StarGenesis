@@ -17,7 +17,9 @@ python scripts/check_boundaries.py
 
 Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar` 与 reactor aggregate CycloneDX 1.6 SBOM `target/sbom.json`；安装此 shaded JAR，不要安装 `original-*` 或 api/sim 等独立库 JAR。Paper API 固定 `1.21.11-R0.1-20260511.115010-91`；未把 Bukkit/Paper 或第三方插件打入发布物。
 
-2026-11-29 最新工程验证：插件根命令、补全、玩家名称缓存及关闭/启动回滚新增85项回归；JDK21/25从相同423份输入各独立编译并通过701项相关测试/35类，失败、错误、跳过均0。旧逻辑17项失败已复现，见[入口合同](docs/PLUGIN_ENTRYPOINT_LIFECYCLE.md)和[验证证据](docs/evidence/p11/plugin-entrypoint/summary.json)。实际验收继续暂缓。
+2026-11-29 最新工程验证：插件真实初始化与配置校验新增40项，修复小数/溢出配置接受、损坏YAML重载和禁用异常后的启用状态；JDK21/25从相同427份输入各独立编译并通过741项相关测试/37类，失败、错误、跳过均0。见[启动合同](docs/PLUGIN_BOOTSTRAP_CONFIGURATION.md)及[验证证据](docs/evidence/p11/plugin-bootstrap/summary.json)。实际验收继续暂缓。
+
+2026-11-29 前一批入口验证：插件根命令、补全、玩家名称缓存及关闭/启动回滚新增85项回归；JDK21/25从相同423份输入各独立编译并通过701项相关测试/35类，失败、错误、跳过均0。旧逻辑17项失败已复现，见[入口合同](docs/PLUGIN_ENTRYPOINT_LIFECYCLE.md)和[验证证据](docs/evidence/p11/plugin-entrypoint/summary.json)。实际验收继续暂缓。
 
 2026-11-29 较早批次工程验证：P2/P3蓝图与程序同步命令补齐原玩家/服务器/区域授权、逐行回复和异常处理；新增36项回归（各18项），JDK21/25各独立编译并通过547项相关测试/43类，见[编辑器授权证据](docs/evidence/p11/editor-command-authorization/summary.json)。此前P7草稿/审核命令补齐连接、区域、逐行授权与安全回复，新增36项直接命令用例，JDK21/25各独立编译并通过295项相关测试/22类，见[草稿命令证据](docs/evidence/p7/draft-command-flows/summary.json)。P8新增36项、双JDK各259项见[竞技场授权证据](docs/evidence/p8/command-authorization/summary.json)，P6新增30项、双JDK各147项见[工厂授权证据](docs/evidence/p6/command-authorization/summary.json)，P5新增23项、双JDK各252项见[生态授权证据](docs/evidence/p5/command-authorization/summary.json)，P2/P3直接命令流程见[编辑器证据](docs/evidence/p11/editor-command-flows/summary.json)。提交dba512d的完整单元矩阵各通过1,568项/134类（默认子集1,451项、可选桥接117项），该[历史完整结果](docs/evidence/p11/unit-refresh-20261129/summary.json)尚未在当前414份输入上全量重跑。112项正式Python、32项本地辅助回归及双JDK临时签名检查见[签名自检证据](docs/evidence/p11/probe-result-safety/summary.json)。实际验收继续暂缓，下面各批记录保留当时范围。
 
@@ -86,7 +88,7 @@ Java 21/25 CI同时运行模块边界、Java完整测试、候选构建脚本的
 
 能力报告分别显示插件安装/启用、审计版本、API验证、Paper证据及逐项能力。安装插件不会自动激活未验证桥接；debug每次检查当前服务，失败清理未完成时不报告投影可用。StarCore、helsteraMobs 与 SenLuo/CraftEngine 的具体限制见 [docs/INTEGRATION_AUDIT.md](docs/INTEGRATION_AUDIT.md)。
 
-2026-11-29 上一版完整单元验证对应提交1ff1f3f的416份输入：JDK 21、25 各通过1,809项/141类，另有112项Python、10项Node与模块边界检查通过。当前423份输入已通过上述定向回归，预计1,894项/144类尚未全量重跑。源码、用例与阶段映射见[工程覆盖](docs/ENGINEERING_COVERAGE.md)；这些结果不代替实际验收或当前候选构建。
+2026-11-29 上一版完整单元验证对应提交1ff1f3f的416份输入：JDK 21、25 各通过1,809项/141类，另有112项Python、10项Node与模块边界检查通过。当前427份输入已通过上述定向回归，预计1,934项/146类尚未全量重跑。源码、用例与阶段映射见[工程覆盖](docs/ENGINEERING_COVERAGE.md)；这些结果不代替实际验收或当前候选构建。
 
 P1 实验室还提供 `/genesis lab stop`、`replay`、`resume` 和 `status`。Paper 菜单只显示虚拟模拟状态，不会更改真实世界或发放物品；关闭菜单会停止本局。Folia 使用相同的模拟、检查点和回放，通过命令查看状态并控制实验，不打开玩家背包。P1 尚未通过真人客户端验收。命令执行前授权、菜单清理失败重试与关闭边界见[实验室生命周期](docs/LAB_COMMAND_LIFECYCLE.md)。
 

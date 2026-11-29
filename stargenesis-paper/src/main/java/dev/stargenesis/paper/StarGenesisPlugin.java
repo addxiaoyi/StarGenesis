@@ -16,11 +16,7 @@ import dev.stargenesis.paper.arena.ArenaController;
 import dev.stargenesis.paper.arena.ArenaRulesetStore;
 import dev.stargenesis.paper.design.DesignImportController;
 import dev.stargenesis.paper.design.PublisherTrustController;
-import dev.stargenesis.paper.settlement.SettlementDiagnosticsController;
-import dev.stargenesis.paper.settlement.SettlementReviewController;
 import dev.stargenesis.paper.settlement.SettlementController;
-import dev.stargenesis.paper.settlement.SettlementExecutionController;
-import dev.stargenesis.paper.settlement.SettlementMigrationController;
 import dev.stargenesis.integrations.CapabilityRegistry;
 import dev.stargenesis.integrations.ModelCatalog;
 import dev.stargenesis.integrations.EntityProjection;
@@ -36,6 +32,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.entity.Player;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.InvalidConfigurationException;
 
 import java.util.Arrays;
 import java.util.List;
@@ -68,19 +66,26 @@ public final class StarGenesisPlugin extends JavaPlugin {
     private SettlementController settlements;
     private GenesisPlayerNames playerNames;
     private GenesisCommands commands;
+    private volatile FileConfiguration configuration;
+
+    @Override public FileConfiguration getConfig() {
+        if (configuration == null) reloadConfig();
+        return configuration;
+    }
+
+    @Override public void reloadConfig() {
+        try { configuration = GenesisConfiguration.load(getDataFolder().toPath().resolve("config.yml"), getResource("config.yml")); }
+        catch (IOException | InvalidConfigurationException | IllegalArgumentException failure) {
+            throw new IllegalStateException("Invalid StarGenesis configuration; previous configuration retained", failure);
+        }
+    }
 
     @Override public void onEnable() {
         try {
             saveDefaultConfig();
-            if (getConfig().getInt("config-version", -1) != 1) throw new IllegalArgumentException("Unsupported config-version; migrate explicitly");
-            var executionSettings = SettlementExecutionController.Settings.from(getConfig());
-            var migrationSettings = SettlementMigrationController.Settings.from(getConfig());
-            var reviewSettings = SettlementReviewController.Settings.from(getConfig());
-            budget = new SimulationBudget(getConfig().getInt("simulation.nodes-per-agent-step"), getConfig().getInt("simulation.max-agents"),
-                    getConfig().getInt("simulation.path-requests-per-step"), getConfig().getLong("simulation.max-steps"),
-                    getConfig().getInt("simulation.sensor-radius"), getConfig().getInt("simulation.messages-per-step"));
-            stepDuration = getConfig().getLong("simulation.step-duration-millis");
-            if (stepDuration < 50 || stepDuration > 1000) throw new IllegalArgumentException("step-duration-millis must be 50..1000");
+            reloadConfig();
+            var settings = GenesisConfiguration.from(getConfig());
+            budget = settings.budget(); stepDuration = settings.stepDuration();
             verifyBundledDesigns();
             statuses = inspectCapabilities();
             modelCatalog = new ModelCatalogController(this, this::currentModelCatalog);
@@ -99,7 +104,7 @@ public final class StarGenesisPlugin extends JavaPlugin {
                     getDataFolder().toPath().resolve("arena-matches"));
             designImports = DesignImportController.open(this, getDataFolder().toPath());
             publisherTrust = PublisherTrustController.open(this, getDataFolder().toPath());
-            settlements = SettlementController.open(this, getDataFolder().toPath().resolve("settlements"), reviewSettings, executionSettings, migrationSettings);
+            settlements = SettlementController.open(this, getDataFolder().toPath().resolve("settlements"), settings.review(), settings.execution(), settings.migration());
             radio = new RadioController(this, budget.messagesPerStep());
             radio.description().forEach(getLogger()::info);
             playerNames = new GenesisPlayerNames(this);
@@ -151,7 +156,10 @@ public final class StarGenesisPlugin extends JavaPlugin {
             statuses.forEach(s -> getLogger().info(s.toString()));
         } catch (RuntimeException | IOException | LinkageError failure) {
             GenesisShutdown.rejectStartup(getLogger(), failure, this::shutdown,
-                    () -> getServer().getPluginManager().disablePlugin(this));
+                    () -> {
+                        try { getServer().getPluginManager().disablePlugin(this); }
+                        finally { if (isEnabled()) setEnabled(false); }
+                    });
         }
     }
 

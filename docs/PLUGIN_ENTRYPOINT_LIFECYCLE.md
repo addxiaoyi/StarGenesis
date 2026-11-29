@@ -33,3 +33,5 @@
 最终同一批 423 份输入在 JDK 21 和 25 各独立编译八模块，通过 701 项相关测试、35 类，保留此前 616 项；失败、错误、跳过均为 0。资源限制、全部失败尝试、81 份原始 XML、源码/编译快照及校验器见 [验证证据](evidence/p11/plugin-entrypoint/summary.json)。复核命令为 `python docs/evidence/p11/plugin-entrypoint/verify.py`，暂存区复核另加 `--staged`。
 
 玩家、调度器和 provider 使用严格替身；真实监听器分发、JavaPlugin 加载/禁用次序、实服跨区域并发和客户端体验没有在本批执行。上一批 1,809 项完整矩阵对应旧的 416 份输入；当前预计 1,894 项、144 类尚未全量重跑。实际验收继续暂缓，也未构建或推送发行候选。
+
+后续[插件初始化与配置校验](PLUGIN_BOOTSTRAP_CONFIGURATION.md)已增加受控类加载器下的实际JavaPlugin启动/关闭覆盖，并修复五项配置与禁用状态问题。该后续批次仍不代表真实服务器验收。

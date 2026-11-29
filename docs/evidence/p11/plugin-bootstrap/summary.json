@@ -1,0 +1,57 @@
+{
+  "baseCommit": "8fefc5dab26d873941e9456c0ca52987f7db9040",
+  "recordedAt": "2026-11-29T12:57:00.574678+00:00",
+  "newTests": 40,
+  "oldProductionFailures": 5,
+  "relatedTestsPerJdk": 741,
+  "relatedClassesPerJdk": 37,
+  "previousCasesPreserved": 701,
+  "sourceInputs": 427,
+  "originalReports": 80,
+  "changedSources": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/GenesisConfiguration.java": "f3d397378009e060c2e4a87246eb6b899f7a5fc55d1c56eea0522ddc456fc8be",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java": "520acf2adbf5c8d477840fbef889236d56e103aaac2e8e6986045a0d9dc77244",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/GenesisConfigurationTest.java": "301cbf3a78b2966054cf0876556edf78d5fecc8db3f6bfbb4776cc499f8cccaf",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/StarGenesisPluginLifecycleTest.java": "2d865122511db7b4c1621145679039a46d290010a4aca0cc550c4f81cde18b87",
+    "stargenesis-paper/src/test/resources/META-INF/services/org.bukkit.plugin.PluginLoader": "724bf3a05fcc8d90650c892cc4135de76d7bfb57a97bc25eeadaae4d87450290"
+  },
+  "compiledFilesPerJdk": {
+    "21": 824,
+    "25": 824
+  },
+  "dependencyJarsPerJdk": {
+    "21": 64,
+    "25": 64
+  },
+  "finalResults": {
+    "21": {
+      "tests": 741,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "25": {
+      "tests": 741,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "fullMatrixRerun": false,
+  "expectedAllProfileTests": 1934,
+  "expectedAllProfileClasses": 146,
+  "acceptance": "deferred",
+  "push": false,
+  "limits": [
+    "Tests instantiate the unmodified final StarGenesisPlugin class via a controlled URLClassLoader implementing Paper ConfiguredPluginClassLoader,then use actual JavaPlugin constructor/init/setEnabled and actual PluginCommandYamlParser,PluginCommand,SimpleServicesManager,YamlConfiguration,production controllers/workers/stores and temporary disk. No injected controller factory or private plugin-field mutation.",
+    "Paper API JavaPlugin.init requires a PluginLoader ServiceLoader entry normally supplied by server. A strict no-op LoaderService and META-INF/services descriptor exist only in src/test and target/test-classes. Initial attempt4errors is preserved;constructor failed before plugin startup because this fixture service was missing. Bukkit.server is installed/restored only by the fixture under a ResourceLock;network,worlds,players and native server are absent.",
+    "With only fixture changes and byte-identical production sources,normal startup passes while fractionalconfigversion1.5,fractionalstep100.5,andmaxagents4294967312 each wronglyenable. Expanded negative7 has5failures including malformedYAMLreload and platformdisablethrow. MalformedYAMLfirststartup already rejected and is retained as a passing regression.",
+    "GenesisConfiguration accepts exact integral budget/version types before narrowing;SimulationBudgethardlimits and50..1000stepduration unchanged. Strict YAML/UTF8loading fails on parse/read errors;oldconfig published only after complete replacement validation. Bundled defaults apply to missingoptional/budgetfields but explicitversion1 is required. Malformed section types and radio/settlement settings reject before workerconstruction.",
+    "Startup reloads disk before constructing controllers;reload failure preserves prior configobject. No online reloadcommand or livecontrollerreconfiguration was added. Failure rollback retains all prior shutdown behavior;platform disable is attempted,then actual setEnabled(false) ensures internalstate cannot remainenabled if disablethrows or fails to change it. Platform-owned cleanup still requires the platform;this fallback does not simulate platform event/scheduler cleanup.",
+    "23directplugin tests cover normalboot,commandwiring,Paper/Folialabselection,eightlistenerregistration failurepoints,servicepublicationfailure,missingcommand,schedulerfailure,LinkageError,lookup/unregister/cancelretry,rootclosure,correctedconfigreenable,reopeningallsavedworkerlocks and externalsettlementmodesoff.17configurationtests cover every numericfield,overflow/types/limits,legacydefaults,invalidsections/encoding/YAML,andinputstreamclosure.",
+    "Platform manager/scheduler/inventory/world/thread services are strictproxies. Realcontrollerconstructors,Labperiodicworker,allacquiredworkerleases and cleanup run. Radio globaltick is captured but not scheduled;provider APIs and playerinteraction not used. No actual Paper/Foliaserver,classloadershading,pluginpackaging orclientacceptanceclaim.",
+    "JDK21/25 independentlycompile8modulesfrom427identicalinputs andeachpass741cases/37classes,retaining701previousidentities andadding40. Lastcomplete1809/141matrixbelongs416inputs;current1934/146isexpectationonly. FormalPython/Nodecodeandtestsunchanged,theirhistorical112/10werenotrerun.",
+    "Maven192MiBheap/128MiBmetaspace/512KiBstack/2CPU/SerialGC.3stable1000MiBphysical+commit/1024MiBdisk/nootherJavaadmission;ownedruntimeguard384MiBmemory/256MiBdisk/1200seconds.Noresourceguardaborted. Boundedjavap64MiBAPIinspectionrunserialoutsidebuilds.",
+    "No actual acceptance,fullMavenverify/package,candidate refresh,provider/player/production/formalsigning,push or deletionofoldartifacts. Goal remainsactive;allstagecompletionunproven."
+  ]
+}
