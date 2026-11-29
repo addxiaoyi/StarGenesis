@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的设计映射器复用
+## 当前已完成的GC门与个人reserve20长测
+
+工作目录 `.work/personal-heap-gate-20261129`，基线 `548902e`，生产未改。最新Java21 JAR `d8cd595b7211240d69d425f49713e569db4cd0af6c93cc5b24529052512caa65` 固定；生产399份源码和上一轮1,484项/142套构建报告重新按hash绑定，没有重复构建。只改benchmark和独立auditor及对应测试/文档。
+
+新 `benchmark_format_version:2`：启用GC日志则最终passed同时依赖周期与GC原480MiB门。`performance_gate`保留周期结论，`gc_heap_gate`给出有效摘要数/Full GC数/以整数MiB记录的峰值。缺失、损坏、重复、超64MiB日志拒绝放行。未启用日志明确null，只计周期范围。Python独立核验格式/参数/摘要和最终结果；无格式历史维持原语义。历史三份上一轮结果在内存转换为格式2并与Node计算对照，原文件未改。相关Node36、Python13及模块边界通过。
+
+已完成默认Folia短测120秒/228事务：周期通过但GC489MiB，因此exit1。reserve20试跑120秒/232事务GC439MiB通过。后续Paper/Folia各30分钟显式reserve20合计6992事务，周期/GC/完整负载全部通过，无Full GC。Paper周期/GC峰值433.52/433MiB，Folia432.34/437MiB。TPS P50均20，tick定义不同见证据。没有任务自身并发构建/服务/测试，其他共享主机活动仍记录。
+
+独立审计核对全部四次运行，两个长测共同3424事务字节相同、四次共同228事务相同；真实记录/文档hash/字段/实验室重放/生态守恒均复核。两端正常重启各24记录/菜单字节不变。短测、长期、重启不替代机器断电/最大载荷/真人或目标硬件。默认配置失败仍开放，调优结果不转授默认或工厂/共享生态/对局全系统。
+
+归档87份载荷及清单、runtime tar 5268载荷，便携审计cwd `/`通过；25个归档进程及归档/审计均退出，工具会话全部收取。无待观察任务，**不要重启已完成sequence/finalize或重跑测量**。只读复核：`python3 -B docs/evidence/p11/personal-heap-gate-20261129/audit_evidence.py docs/evidence/p11/personal-heap-gate-20261129`。见[证据](evidence/p11/personal-heap-gate-20261129.json)、[审计](evidence/p11/personal-heap-gate-20261129-audit.json)及[完成记录](evidence/p11/personal-heap-gate-20261129-completion.json)。
+
+本轮StarCore GitHub main仍 `f769e62799e769a18fe51305b545869a17f80cd1`、releases空、tags仅latest，见[p9复核](evidence/p9/upstream-release-recheck-20261129.json)。用户已确认外部资源暂缺，不重复索要；生产adapter、业务授权、真实审核身份/真人/目标硬件及正式发布仍开放，真实结算关闭。没有推送、部署或发布，整体goal active。
+
+## 前一批已完成的设计映射器复用
 
 工作目录 `.work/personal-allocation-profile-20261129`，基线 `c1bfccd`，生产仅修改 `DesignCodec`：私有 static mapper 在类初始化时完成全部配置，随后只读配置并复用类型缓存。文档树仍每次独立创建；权限、输入预算、hash校验、格式和持久化均不变。固定模型解码、受限编码，无用户类解析。Jackson缓存边界及相关字节码保留在 `scope.json` 与 `jackson-cache-contract.log`。
 

@@ -1,5 +1,20 @@
 # P11 Server Benchmarks
 
+## Format-2 GC gate and latest personal reserve20 profiles: 2026-11-29
+
+The final benchmark outcome now includes GC observations when logging is requested. A 120-second default Folia reproduction completed 228 transactions and passed periodic sampling, but its 489 MiB pre-GC observation correctly produced `passed:false` and exit 1. A 120-second explicit reserve20 pilot completed 232 transactions with a 439 MiB pre-GC peak. Neither short check is long-run acceptance.
+
+The unchanged codec-sharing Java21 artifact `d8cd595b7211240d69d425f49713e569db4cd0af6c93cc5b24529052512caa65` then completed two sequential 30-minute personal-storage profiles with `-XX:G1ReservePercent=20`. The original 512 MiB maximum heap, 480 MiB threshold, four offline clients, two-second work interval and 15-second metric/heap sampling remain fixed. These are shared-host runs; task-owned builds/services/tests did not overlap them.
+
+| Configuration | Seconds | Transactions | TPS P50 | RSS peak MiB | Periodic heap peak MiB | GC peak MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Paper reserve20 | 1801 | 3568 | 20.0 | 1080.21 | 433.52 | 433 |
+| Folia reserve20 | 1802 | 3424 | 20.0 | 1024.07 | 432.34 | 437 |
+
+Both full-workload, periodic and GC gates pass; neither measured workload has a full GC. Independent review validates all records, transaction chains, document changes, laboratory replay and ecology hashes/conservation. The 3424 common long-run transactions match byte-for-byte; all 48 normal-restart record/menu reopenings preserve saved bytes. Paper and Folia tick metrics keep their different definitions.
+
+Default failures remain failures. These profiles cover six personal domains on this shared host, not maximum records, factories, shared groups, inbox delivery, matches, all systems together, target hardware or humans. No Java production code changed or was rebuilt; the exact prior tested artifact/source/report binding is archived. Node36, Python13 and module-boundary checks pass. The [evidence](evidence/p11/personal-heap-gate-20261129.json), [portable audit](evidence/p11/personal-heap-gate-20261129-audit.json) and [heap plot](evidence/p11/personal-heap-gate-20261129/heap-observations.png) preserve failures and all observations.
+
 ## Design codec cache reuse: 2026-11-29
 
 The private mapper now completes configuration once and shares type bindings across codec instances. Per-operation document trees, input validation and authorization remain independent. Java21/25 each pass 1,484 tests; all 142 compatibility cases match the baseline, including bytes and exception outcomes. The measured Java21 candidate is `d8cd595b7211240d69d425f49713e569db4cd0af6c93cc5b24529052512caa65`.

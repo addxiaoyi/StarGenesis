@@ -1,0 +1,162 @@
+{
+  "date": "2026-11-29",
+  "phase": "P11",
+  "artifact": "d8cd595b7211240d69d425f49713e569db4cd0af6c93cc5b24529052512caa65",
+  "production_source": "548902ec76731df0258ed4e6f08166c81fe81b8c",
+  "change": "Benchmark format 2 includes the optional GC heap gate in the final outcome; fixed 480 MiB threshold.",
+  "status": "Latest plugin passes the recorded explicit reserve20 personal workload on a shared host; default failure retained.",
+  "runtime": {
+    "folia-default-check": {
+      "duration_seconds": 120,
+      "transactions": 228,
+      "rounds": 57,
+      "checkpoints": 193,
+      "document_transitions": 113,
+      "final_records": 24,
+      "periodic_pass": true,
+      "gc_pass": false,
+      "passed": false,
+      "full_workload_pass": false,
+      "periodic_heap_peak_mib": 467.7412109375,
+      "gc_peak_mib": 489,
+      "gc_full_collections": 0,
+      "gc_pause_ms": {
+        "count": 8,
+        "min": 0.166,
+        "mean": 4.054,
+        "p50": 2.068,
+        "p95": 19.416,
+        "max": 19.416
+      },
+      "tps_p50": 20.0,
+      "tick_p95": {
+        "passed": true,
+        "actual": 1.34,
+        "maximum": 50,
+        "source": "sampled MSPT mean"
+      },
+      "rss_peak_mib": 1020.53125,
+      "metric_samples": 7,
+      "heap_samples": 7
+    },
+    "folia-reserve20-pilot": {
+      "duration_seconds": 120,
+      "transactions": 232,
+      "rounds": 58,
+      "checkpoints": 196,
+      "document_transitions": 115,
+      "final_records": 24,
+      "periodic_pass": true,
+      "gc_pass": true,
+      "passed": true,
+      "full_workload_pass": false,
+      "periodic_heap_peak_mib": 394.5009765625,
+      "gc_peak_mib": 439,
+      "gc_full_collections": 0,
+      "gc_pause_ms": {
+        "count": 10,
+        "min": 0.14,
+        "mean": 3.8929,
+        "p50": 1.93,
+        "p95": 11.828,
+        "max": 11.828
+      },
+      "tps_p50": 20.0,
+      "tick_p95": {
+        "passed": true,
+        "actual": 1.8,
+        "maximum": 50,
+        "source": "sampled MSPT mean"
+      },
+      "rss_peak_mib": 1005.89453125,
+      "metric_samples": 7,
+      "heap_samples": 7
+    },
+    "paper-reserve20": {
+      "duration_seconds": 1801,
+      "transactions": 3568,
+      "rounds": 892,
+      "checkpoints": 2420,
+      "document_transitions": 1783,
+      "final_records": 24,
+      "periodic_pass": true,
+      "gc_pass": true,
+      "passed": true,
+      "full_workload_pass": true,
+      "periodic_heap_peak_mib": 433.51953125,
+      "gc_peak_mib": 433,
+      "gc_full_collections": 0,
+      "gc_pause_ms": {
+        "count": 151,
+        "min": 0.076,
+        "mean": 2.3033311258278144,
+        "p50": 1.777,
+        "p95": 6.628,
+        "max": 15.254
+      },
+      "tps_p50": 20.0,
+      "tick_p95": {
+        "passed": true,
+        "actual": 1.3,
+        "maximum": 50,
+        "source": "server p95"
+      },
+      "rss_peak_mib": 1080.21484375,
+      "metric_samples": 120,
+      "heap_samples": 120
+    },
+    "folia-reserve20": {
+      "duration_seconds": 1802,
+      "transactions": 3424,
+      "rounds": 856,
+      "checkpoints": 2324,
+      "document_transitions": 1711,
+      "final_records": 24,
+      "periodic_pass": true,
+      "gc_pass": true,
+      "passed": true,
+      "full_workload_pass": true,
+      "periodic_heap_peak_mib": 432.3427734375,
+      "gc_peak_mib": 437,
+      "gc_full_collections": 0,
+      "gc_pause_ms": {
+        "count": 148,
+        "min": 0.094,
+        "mean": 2.4514932432432435,
+        "p50": 1.961,
+        "p95": 8.571,
+        "max": 15.498
+      },
+      "tps_p50": 20.0,
+      "tick_p95": {
+        "passed": true,
+        "actual": 0.98,
+        "maximum": 50,
+        "source": "sampled MSPT mean"
+      },
+      "rss_peak_mib": 1024.07421875,
+      "metric_samples": 120,
+      "heap_samples": 120
+    }
+  },
+  "common_transactions_identical": 228,
+  "common_long_transactions_identical": 3424,
+  "restart_records_verified": 48,
+  "validation": {
+    "node_tests": 36,
+    "python_audit_tests": 13,
+    "existing_java_tests": 1484,
+    "java_build_reused": true,
+    "new_java_build": false,
+    "module_boundaries": true
+  },
+  "archive": "personal-heap-gate-20261129/",
+  "audit": "personal-heap-gate-20261129-audit.json",
+  "audit_command": "python3 -B docs/evidence/p11/personal-heap-gate-20261129/audit_evidence.py docs/evidence/p11/personal-heap-gate-20261129",
+  "limitations": [
+    "Shared host, four offline clients, six personal storage domains; no target hardware or human acceptance.",
+    "Default G1 still exceeds 480 MiB; explicit reserve20 results do not replace default results.",
+    "No shared-factory, inbox, match, maximum-payload or all-systems-concurrent workload in these profiles.",
+    "No real settlement, deployment, push or publication. P9 released API and external identities remain unavailable."
+  ]
+}
