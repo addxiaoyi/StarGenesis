@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的跨服时钟偏差修复
+## 当前已完成的持久回执优先修复
+
+工作目录 `.work/protocol-receipt-precedence-20261129`，基线 `33db6a7`。生产仅 `ProtocolPlayerStore`：先验证原包期限/准入并读取持久回执，再检查新消息资格。原回执成功不被后续芯片重置、权限撤销、消息清空或无关芯片损坏改成失败。收件箱不可读/损坏仍返回不确定；新消息继续权限/协议/当前芯片/载荷校验。首次读取含旧PDC迁移，撤权后旧回执也须迁移提交后才能确认；原expiry/排队期限不变。
+
+新增6测试，基线14项4失败（两项旧同步拒绝先于测试预期worker回调，因此另用构件和实服确定实际ACK）。首轮定向30通过后补2项过期/迁移回归，再冻结401份源码/资源/POM。双JDK clean verify各1505项/144套；Node helper4、语法、模块边界通过。旧21/新21/新25各9个独立文件场景，新JDK输出一致，全部最终存档字节跨旧新一致；48合法记录解码、6损坏记录原样保留。已成功装备状态重试从2次成功文件恢复读取降到1次、零写入；这是操作计数证据，没有性能计时/堆收益结论。
+
+旧Paper全部20检查18通过、reset/revoke两次原包返回负ACK；新Paper/Folia各20通过，资格不足的新消息仍拒绝，恢复后仅收到新94。真实玩家命令reset/新发送，权限由console-only夹具在实体线程设置，原包走真实outbox/Velocity/目标/ACK。独立解码9最终记录/42快照及本地测试密钥HMAC3包，密钥未归档。九个服务JVM正常退出；40归档记录进程退出，archive-final退出另记completion。
+
+Java21 `dd359e4846c21953249029ea6b46eb678e9e906f6032cede85374f31dae9a205`；Java25 `7738180943bb098179a52cb3d914af78869d0dfa3e3859655d7facb3cf356a2f`；target恢复Java21。Java21成品仅主类及四内部类变化，四内部类方法反汇编相同（调试行号变化），codec条目未变。生产与脚本冻结后未变，构建与部分功能运行重叠；默认堆门结果不转授。
+
+首次baseline运行遇端口25870被占用，在创建任何测试服务器前退出；原脚本/命令/日志/结果在`first-runtime-port/`，实际改用检查空闲的26910/26920/26930，各实际服务运行一次。没有停止别人的进程。全部会话已收取：baseline8454、focused57785、port81735、baseline-runtime60746、build14111、probe43604、Paper25328、javap90081、Folia98254。**无遗留运行，不重跑已完成build/runtime。**
+
+212份载荷，首次cwd `/`便携审计通过。[证据](evidence/p4/protocol-receipt-precedence-20261129.json)、[审计](evidence/p4/protocol-receipt-precedence-20261129-audit.json)、[完成记录](evidence/p4/protocol-receipt-precedence-20261129-completion.json)。复核：`python3 -B docs/evidence/p4/protocol-receipt-precedence-20261129/audit_evidence.py docs/evidence/p4/protocol-receipt-precedence-20261129`。
+
+用户已确认外部资源暂缺，不重复索要；根据实际profile和可复现问题继续推进。默认堆门、P9已发布原子API/生产adapter与真实授权、真人/组织/目标硬件和正式发布仍开放。真实结算关闭，总目标active；无推送/部署/发布。
+
+## 前一批已完成的跨服时钟偏差修复
 
 工作目录 `.work/protocol-clock-skew-20261129`，基线 `bcf52be`。旧包验签允许创建时间领先30秒，但收件回执只允许距本地时间剩余120秒，合法满生命周期包会得到负ACK。生产仅 `ProtocolInboxCheckpoint.appendRelay`：剩余窗口上限使用原120秒生命周期加30秒偏差，保留原始expiry、格式及其他校验；负目标时间在减法前拒绝。没有扩大包自身生命周期或续期。
 

@@ -1,0 +1,63 @@
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolPlayerStore.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolPlayerStore.java
+index afb3048..db6bbc4 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolPlayerStore.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolPlayerStore.java
+@@ -152,30 +152,42 @@ final class ProtocolPlayerStore {
+     }
+ 
+     void receiveRelay(Player player, ProtocolRelayPacket packet, Protocol protocol, BooleanSupplier admitted, Consumer<Boolean> result) {
+-        if (!player.getUniqueId().equals(packet.recipientId()) || !player.hasPermission("stargenesis.protocol")
+-                || !protocol.metadata().id().value().equals(packet.protocolId())) { result.accept(false); return; }
++        if (!player.getUniqueId().equals(packet.recipientId())) { result.accept(false); return; }
++        boolean permitted = player.hasPermission("stargenesis.protocol")
++                && protocol.metadata().id().value().equals(packet.protocolId());
+         submit(player, MAX_CHIP_BYTES + ProtocolInboxStore.MAX_LEGACY_BYTES, () -> {
+-            var chip = chips.capture(player, MAX_CHIP_BYTES);
++            var chip = permitted ? chips.capture(player, MAX_CHIP_BYTES) : null;
+             var mailbox = inbox.capture(player);
+-            return new PlayerStorageWorker.Prepared<>(chip.bytes() + mailbox.bytes(), () -> {
++            return new PlayerStorageWorker.Prepared<>((chip == null ? 0 : chip.bytes()) + mailbox.bytes(), () -> {
+                 if (!admitted.getAsBoolean()) throw new ExpiredRelay();
+                 if (packet.expiresAtMillis() <= millis.getAsLong()) return null;
+-                ProtocolChipState state = loadChip(chip);
+-                if (packet.expiresAtMillis() <= millis.getAsLong()) return null;
+-                if (!state.equippedProtocolId().equals(packet.protocolId())) return false;
+-                new ProtocolPayloadCodec().decode(protocol, packet.payload());
+-                long sentAt = Math.max(0, packet.createdAtMillis());
+-                var entry = new ProtocolInboxEntry(new ProtocolMessage(packet.messageId().getLeastSignificantBits() & Long.MAX_VALUE,
+-                        sentAt, Math.max(sentAt + 1, packet.expiresAtMillis()), new AgentId(packet.senderId()),
+-                        new AgentId(packet.recipientId()), packet.protocolId(), packet.payload()), packet.senderName(), packet.messageId());
+-                // Read the clock after the potentially slow load, just before starting this mutation.
+-                ProtocolInboxCheckpoint updated = inbox.update(mailbox, current -> {
++                boolean[] accepted = {false};
++                inbox.update(mailbox, current -> {
+                     long now = millis.getAsLong();
+                     if (packet.expiresAtMillis() <= now) throw new ExpiredRelay();
+-                    try { return current.appendRelay(entry, packet.messageId(), packet.expiresAtMillis(), now); }
++                    // A durable delivery result survives later permission/chip changes and message deletion.
++                    if (current.relayReceipts().getOrDefault(packet.messageId(), 0L) > now) {
++                        accepted[0] = true;
++                        return current;
++                    }
++                    if (!permitted) return current;
++                    ProtocolChipState state = loadChip(chip);
++                    // Recheck after both potentially slow records have been read, before any inbox mutation.
++                    now = millis.getAsLong();
++                    if (packet.expiresAtMillis() <= now) throw new ExpiredRelay();
++                    if (!state.equippedProtocolId().equals(packet.protocolId())) return current;
++                    new ProtocolPayloadCodec().decode(protocol, packet.payload());
++                    var entry = new ProtocolInboxEntry(new ProtocolMessage(packet.messageId().getLeastSignificantBits() & Long.MAX_VALUE,
++                            packet.createdAtMillis(), packet.expiresAtMillis(), new AgentId(packet.senderId()),
++                            new AgentId(packet.recipientId()), packet.protocolId(), packet.payload()), packet.senderName(), packet.messageId());
++                    try {
++                        ProtocolInboxCheckpoint updated = current.appendRelay(entry, packet.messageId(), packet.expiresAtMillis(), now);
++                        accepted[0] = true;
++                        return updated;
++                    }
+                     catch (IllegalArgumentException | IllegalStateException rejected) { throw new InboxRejectedException(rejected); }
+                 });
+-                return updated.relayReceipts().containsKey(packet.messageId());
++                return accepted[0];
+             });
+         }, (accepted, failure) -> {
+             if (failure == null) result.accept(accepted);

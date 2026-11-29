@@ -10,6 +10,7 @@ import { buildProtocolPlayerFixture } from './protocol_player_worker_fixture.mjs
 import { testProtocolPlayerRelayWorker } from './protocol_player_relay_worker_scenario.mjs'
 import { testProtocolCheckpointFaults } from './protocol_checkpoint_faults_scenario.mjs'
 import { testProtocolClockSkew } from './protocol_clock_skew_scenario.mjs'
+import { testProtocolReceiptState } from './protocol_receipt_state_scenario.mjs'
 import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
 import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
 import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
@@ -29,7 +30,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-clock-skew', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-clock-skew', 'protocol-receipt-state', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -94,6 +95,7 @@ function parseArguments(arguments_) {
     protocolStorageFaults: values.has('protocol-storage-faults'),
     protocolCheckpointFaults: values.has('protocol-checkpoint-faults'),
     protocolClockSkew: values.has('protocol-clock-skew'),
+    protocolReceiptState: values.has('protocol-receipt-state'),
     protocolPlayerWorker: values.has('protocol-player-worker'),
     etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
     reuseDirectory: values.has('reuse-directory'),
@@ -233,7 +235,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.kind === 'folia')
     writeFileSync(join(configDirectory, 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
   copyFileSync(options.pluginJar, join(plugins, 'StarGenesis.jar'))
-  if (options.protocolPlayerWorker && serverId === 'hub_b')
+  if ((options.protocolPlayerWorker || options.protocolReceiptState) && serverId === 'hub_b')
     copyFileSync(result.protocol_player_fixture.path, join(plugins, 'SgProtocolPlayerFixture.jar'))
   if (options.arenaOutboxWorker)
     copyFileSync(result.arena_outbox_fixture.path, join(plugins, 'SgArenaOutboxFixture.jar'))
@@ -1297,6 +1299,8 @@ async function runProtocolOutboxWorker(source, target, serverADirectory, serverB
 async function main() {
   if (options.protocolClockSkew && (options.arenaOnly || options.factoryOnly || options.protocolOutboxOnly))
     throw new Error('--protocol-clock-skew requires the complete protocol scenario')
+  if (options.protocolReceiptState && (options.arenaOnly || options.factoryOnly || options.protocolOutboxOnly))
+    throw new Error('--protocol-receipt-state requires the complete protocol scenario')
   if (options.protocolCheckpointFaults && (options.factoryOnly || options.arenaOnly || options.reuseDirectory
       || options.protocolOutboxOnly || process.platform === 'win32' || process.getuid?.() === 0))
     throw new Error('--protocol-checkpoint-faults requires a fresh non-root POSIX protocol run')
@@ -1388,7 +1392,7 @@ async function main() {
   } else {
     requireEmptyDirectory(options.directory)
   }
-  if (options.protocolPlayerWorker) result.protocol_player_fixture = buildProtocolPlayerFixture({
+  if (options.protocolPlayerWorker || options.protocolReceiptState) result.protocol_player_fixture = buildProtocolPlayerFixture({
     java: options.java, pluginJar: options.pluginJar, runtime: options.runtimeDirectory, directory: options.directory })
   if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks) {
     const sources = resolve('scripts/fixtures/arena-input')
@@ -1582,6 +1586,13 @@ async function main() {
   await replayAcknowledgement
   result.checks.cleared_inbox_suppresses_same_signed_packet = (await inboxMessages(target)).length === 0
   result.checks.replayed_outbox_removed = !existsSync(pendingPath)
+  if (options.protocolReceiptState) {
+    result.protocol_receipt_state_scenario_sha256 = sha256(resolve('scripts/protocol_receipt_state_scenario.mjs'))
+    result.scope += ' A console-only fixture changes recipient permission on its entity scheduler. '
+      + 'Real client chip reset, original signed packet replay, and new messages verify receipt precedence and eligibility.'
+    await testProtocolReceiptState({ options, result, children, source, target, pendingPath, pendingPacket,
+      serverBDirectory, commandReply, waitFor, waitForMessage, inboxMessages, equipStarterProtocol })
+  }
   if (options.protocolTasks) await testProtocolTasks(source, target, serverADirectory, serverBDirectory)
   if (options.relayPathChecks) await testRelayOutboxPaths({ options, result, children, source, sourceClients: [source],
     domain: 'protocol', checkpoint: join(serverBDirectory, 'plugins', 'StarGenesis', 'player-state', targetUuid, 'protocol-inbox.state'),

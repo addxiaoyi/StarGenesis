@@ -77,6 +77,18 @@ public final class ProtocolPlayerFixture extends JavaPlugin {
                 }
                 getLogger().info("SGPLAYERWORKER ARMED " + args[1]);
             });
+        } else if (args.length == 3 && args[0].equals("permission")
+                && java.util.Set.of("true", "false").contains(args[2])) {
+            UUID owner = UUID.fromString(args[1]);
+            boolean allowed = Boolean.parseBoolean(args[2]);
+            getServer().getGlobalRegionScheduler().execute(this, () -> {
+                Player player = getServer().getPlayer(owner);
+                if (player == null) throw new IllegalStateException("Player is offline");
+                player.getScheduler().execute(this, () -> {
+                    player.addAttachment(this, "stargenesis.protocol", allowed);
+                    getLogger().info("SGPLAYERWORKER PERMISSION " + owner + "=" + allowed);
+                }, () -> { }, 1L);
+            });
         } else if (args.length == 2 && args[0].equals("pair")) {
             UUID id = UUID.fromString(args[1]);
             getServer().getGlobalRegionScheduler().execute(this, () -> {

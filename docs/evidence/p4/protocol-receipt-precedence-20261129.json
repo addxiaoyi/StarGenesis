@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-29",
+  "phase": "P4",
+  "baseline_commit": "33db6a79218af3bd1b6d5964369809c56c083668",
+  "problem": "A committed delivery could be reported as rejected when the receiver reset their chip or lost permission before an original packet retry. Unrelated chip corruption could also prevent confirming a durable receipt.",
+  "changes": [
+    "Read durable inbox receipts before checking eligibility for a new delivery. Preserve success for valid existing receipts after chip reset, permission revocation or message deletion.",
+    "Keep new-message permission, matching protocol, equipped chip and payload validation; unreadable inbox stays indeterminate even when permission is revoked.",
+    "Keep original expiry and admission limits. Legacy inbox migration must commit before acknowledging its receipt.",
+    "Confirmed retries need only one authoritative inbox read; skip chip file read, payload revalidation, entry reconstruction and inbox rewrite."
+  ],
+  "artifacts": {
+    "java21": "dd359e4846c21953249029ea6b46eb678e9e906f6032cede85374f31dae9a205",
+    "java25": "7738180943bb098179a52cb3d914af78869d0dfa3e3859655d7facb3cf356a2f"
+  },
+  "validation": {
+    "new_tests": 6,
+    "first_focused_tests": 30,
+    "tests_per_jdk": 1505,
+    "suites_per_jdk": 144,
+    "baseline_regression": {
+      "tests": 14,
+      "failures": 4,
+      "errors": 0
+    },
+    "packaged_probe_cases_per_artifact": 9,
+    "successful_equipped_retry_file_reads": {
+      "previous": 2,
+      "current": 1,
+      "writes": 0
+    },
+    "probe_valid_records_decoded": 48,
+    "damaged_probe_records_retained": 6,
+    "runtime": {
+      "baseline": {
+        "checks": 20,
+        "passed_checks": 18,
+        "final_records": 3,
+        "snapshots": 14,
+        "seconds": 90.7
+      },
+      "paper": {
+        "checks": 20,
+        "passed_checks": 20,
+        "final_records": 3,
+        "snapshots": 14,
+        "seconds": 87.3
+      },
+      "folia": {
+        "checks": 20,
+        "passed_checks": 20,
+        "final_records": 3,
+        "snapshots": 14,
+        "seconds": 88.6
+      }
+    },
+    "runtime_final_records_decoded": 9,
+    "runtime_snapshots_decoded": 42,
+    "independently_authenticated_packets": 3,
+    "node_helper_tests": 4,
+    "module_boundaries": true
+  },
+  "archive": "protocol-receipt-precedence-20261129/",
+  "audit": "protocol-receipt-precedence-20261129-audit.json",
+  "archive_files": 212,
+  "processes_exited": 40,
+  "audit_command": "python3 -B docs/evidence/p4/protocol-receipt-precedence-20261129/audit_evidence.py docs/evidence/p4/protocol-receipt-precedence-20261129",
+  "retained_failures": [
+    "Baseline regression: 4 failures, including 2 synchronous denial paths that returned before the test expected a worker callback. Packaged probe and real server separately verify their actual ACK values.",
+    "First baseline runtime attempt found port 25870 occupied and exited with no servers started. Logs/command/result/driver retained; actual runs used checked-free ports 26910/26920/26930.",
+    "Baseline Paper completed all 20 checks with 18 passing and 2 failing receipt-result assertions. Exact original signed replay after reset/revocation returned negative ACK.",
+    "Git whitespace check flagged a trailing blank line in the untouched Surefire text report. The same report bytes are retained as deterministic gzip; only archive packaging changed."
+  ],
+  "limitations": [
+    "Operation-count evidence confirms one fewer successful file recovery read per confirmed retry; no measured latency, throughput, allocation or heap improvement.",
+    "Permission revocation uses a console fixture on the player scheduler. Chip reset/new sends use real offline clients and packet replay uses the production source outbox/Velocity/receiver.",
+    "Functional runs overlap verification on a shared host; no dedicated-hardware, human or machine-power-loss acceptance.",
+    "First inbox access may migrate legacy state even for a revoked recipient so an existing legacy receipt becomes durable before confirmation.",
+    "Default heap gate, P9 production integration and external acceptance remain open. Real settlement stays disabled."
+  ]
+}

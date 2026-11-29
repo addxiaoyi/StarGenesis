@@ -46,6 +46,7 @@ class ProtocolPlayerStoreTest {
     private final Map<NamespacedKey, byte[]> legacy = new HashMap<>();
     private final BlockingQueue<Runnable> callbacks = new LinkedBlockingQueue<>();
     private final AtomicLong nanos = new AtomicLong(), millis = new AtomicLong(1_000);
+    private final AtomicBoolean permitted = new AtomicBoolean(true);
     private final List<ProtocolPlayerStore> stores = new ArrayList<>();
     private final Player player = player();
 
@@ -127,7 +128,81 @@ class ProtocolPlayerStoreTest {
         assertEquals(Map.of(packet.messageId(), packet.expiresAtMillis()), inbox(files).relayReceipts());
     }
 
-    @Test void slowInboxReadRechecksOriginalPacketExpiryBeforeMutation() throws Exception {
+    @Test void durableReceiptSurvivesChipResetAndPermissionRevocationButNewMessagesAreRejected() throws Exception {
+        var files = new PlayerStateFileStore(directory); saveChip(files, equipped());
+        var store = store(files); var protocol = protocol(); var packet = packet(); var answers = new ArrayList<Boolean>();
+        store.receiveRelay(player, packet, protocol, answers::add); callback();
+        byte[] delivered = Files.readAllBytes(files.path(OWNER, "protocol-inbox"));
+        store.resetChip(player, (value, failure) -> assertNull(failure)); callback();
+        store.receiveRelay(player, packet, protocol, answers::add); callback();
+        assertEquals(List.of(true, true), answers);
+        assertArrayEquals(delivered, Files.readAllBytes(files.path(OWNER, "protocol-inbox")));
+        store.receiveRelay(player, packet(), protocol, answers::add); callback();
+        assertEquals(List.of(true, true, false), answers);
+        store.changeInbox(player, ProtocolInboxCheckpoint::clearMessages,
+                (value, failure) -> assertNull(failure), () -> fail()); callback();
+        byte[] cleared = Files.readAllBytes(files.path(OWNER, "protocol-inbox"));
+        permitted.set(false);
+        store.receiveRelay(player, packet, protocol, answers::add); callback();
+        store.receiveRelay(player, packet(), protocol, answers::add); callback();
+        assertEquals(List.of(true, true, false, true, false), answers);
+        assertArrayEquals(cleared, Files.readAllBytes(files.path(OWNER, "protocol-inbox")));
+        assertEquals(ProtocolChipState.empty(OWNER), chip(files));
+    }
+
+    @Test void confirmedRetryNeedsOneInboxReadAndNoChipReadOrRewrite() throws Exception {
+        var ordinary = new PlayerStateFileStore(directory); saveChip(ordinary, equipped());
+        var packet = packet(); var originalStore = store(ordinary); var answers = new ArrayList<Boolean>();
+        originalStore.receiveRelay(player, packet, protocol(), answers::add); callback();
+        assertTrue(originalStore.close());
+        byte[] before = Files.readAllBytes(ordinary.path(OWNER, "protocol-inbox"));
+        // An unrelated chip record cannot undo a confirmed delivery, even across a new worker instance.
+        Files.write(ordinary.path(OWNER, "protocol-chips"), new byte[] {1});
+        var reads = new AtomicInteger();
+        var files = new PlayerStateFileStore(directory, (temporary, target) -> fail("Confirmed retry rewrote storage"), path -> {
+            PlayerStateFileStore.forceDirectory(path);
+            if (path.getFileName().toString().equals(OWNER.toString())) reads.incrementAndGet();
+        });
+        var reopened = store(files);
+        reopened.receiveRelay(player, packet, protocol(), answers::add); callback();
+        assertEquals(List.of(true, true), answers);
+        assertEquals(1, reads.get());
+        assertArrayEquals(before, Files.readAllBytes(ordinary.path(OWNER, "protocol-inbox")));
+        assertArrayEquals(new byte[] {1}, Files.readAllBytes(ordinary.path(OWNER, "protocol-chips")));
+        reopened.receiveRelay(player, packet(), protocol(), answers::add); callback();
+        assertEquals(java.util.Arrays.asList(true, true, null), answers);
+    }
+
+    @Test void deniedRecipientWithUnavailableInboxHasNoTerminalAckUntilReceiptCanBeRead() throws Exception {
+        var files = new PlayerStateFileStore(directory); saveChip(files, equipped());
+        var store = store(files); var packet = packet(); var protocol = protocol(); var answers = new ArrayList<Boolean>();
+        store.receiveRelay(player, packet, protocol, answers::add); callback();
+        byte[] committed = Files.readAllBytes(files.path(OWNER, "protocol-inbox"));
+        permitted.set(false);
+        Files.write(files.path(OWNER, "protocol-inbox"), new byte[] {1});
+        store.receiveRelay(player, packet, protocol, answers::add); callback();
+        assertEquals(java.util.Arrays.asList(true, null), answers);
+        assertArrayEquals(new byte[] {1}, Files.readAllBytes(files.path(OWNER, "protocol-inbox")));
+        Files.write(files.path(OWNER, "protocol-inbox"), committed);
+        store.receiveRelay(player, packet, protocol, answers::add); callback();
+        assertEquals(java.util.Arrays.asList(true, null, true), answers);
+        assertArrayEquals(committed, Files.readAllBytes(files.path(OWNER, "protocol-inbox")));
+    }
+
+    @Test void receiptDoesNotExtendExpiredPacketOrBypassExpiredAdmission() throws Exception {
+        var files = new PlayerStateFileStore(directory); saveChip(files, equipped());
+        var store = store(files); var packet = packet(); var protocol = protocol(); var answers = new ArrayList<Boolean>();
+        store.receiveRelay(player, packet, protocol, answers::add); callback();
+        byte[] committed = Files.readAllBytes(files.path(OWNER, "protocol-inbox"));
+        permitted.set(false);
+        store.receiveRelay(player, packet, protocol, () -> false, answers::add); callback();
+        millis.set(packet.expiresAtMillis());
+        store.receiveRelay(player, packet, protocol, answers::add); callback();
+        assertEquals(java.util.Arrays.asList(true, null, null), answers);
+        assertArrayEquals(committed, Files.readAllBytes(files.path(OWNER, "protocol-inbox")));
+    }
+
+    @Test void slowRecordReadRechecksOriginalPacketExpiryBeforeMutation() throws Exception {
         var ordinary = new PlayerStateFileStore(directory); saveChip(ordinary, equipped()); saveInbox(ordinary, ProtocolInboxCheckpoint.empty(OWNER));
         byte[] before = Files.readAllBytes(ordinary.path(OWNER, "protocol-inbox")); var ownerBarriers = new AtomicInteger();
         var packet = packet();
@@ -140,6 +215,43 @@ class ProtocolPlayerStoreTest {
         store.receiveRelay(player, packet, protocol(), answers::add); callback();
         assertEquals(2, ownerBarriers.get()); assertEquals(java.util.Collections.singletonList(null), answers);
         assertArrayEquals(before, Files.readAllBytes(ordinary.path(OWNER, "protocol-inbox")));
+    }
+
+    @Test void receiptLookupRechecksExpiryAfterReadingAndDoesNotLoadChip() throws Exception {
+        var ordinary = new PlayerStateFileStore(directory); saveChip(ordinary, equipped());
+        var packet = packet(); var first = store(ordinary); var answers = new ArrayList<Boolean>();
+        first.receiveRelay(player, packet, protocol(), answers::add); callback(); assertTrue(first.close());
+        byte[] before = Files.readAllBytes(ordinary.path(OWNER, "protocol-inbox"));
+        var reads = new AtomicInteger();
+        var files = new PlayerStateFileStore(directory, (temporary, target) -> fail("Expired receipt wrote a file"), path -> {
+            PlayerStateFileStore.forceDirectory(path);
+            if (path.getFileName().toString().equals(OWNER.toString())) {
+                reads.incrementAndGet(); millis.set(packet.expiresAtMillis());
+            }
+        });
+        store(files).receiveRelay(player, packet, protocol(), answers::add); callback();
+        assertEquals(java.util.Arrays.asList(true, null), answers); assertEquals(1, reads.get());
+        assertArrayEquals(before, Files.readAllBytes(ordinary.path(OWNER, "protocol-inbox")));
+    }
+
+    @Test void revokedRecipientMigratesExistingLegacyReceiptBeforeConfirmingWithoutImportingChip() throws Exception {
+        var packet = packet();
+        var received = new ProtocolInboxCheckpoint(OWNER, List.of(), Map.of(packet.messageId(), packet.expiresAtMillis()));
+        legacy.put(INBOX, ProtocolInboxCheckpointCodec.encode(received));
+        legacy.put(CHIP, ProtocolChipStateCodec.encode(equipped())); permitted.set(false);
+        var files = new PlayerStateFileStore(directory); var store = store(files); var answers = new ArrayList<Boolean>();
+        store.receiveRelay(player, packet, protocol(), accepted -> {
+            assertEquals(Boolean.TRUE, accepted);
+            try { assertEquals(received, inbox(files)); } catch (IOException failure) { fail(failure); }
+            answers.add(accepted);
+        }); callback();
+        assertEquals(List.of(true), answers); assertFalse(Files.exists(files.path(OWNER, "protocol-chips")));
+        millis.set(2_000);
+        saveInbox(files, new ProtocolInboxCheckpoint(OWNER, List.of(), Map.of(packet.messageId(), 1_000L)));
+        store.receiveRelay(player, packet, protocol(), answers::add); callback();
+        assertEquals(List.of(true, false), answers);
+        assertEquals(Map.of(packet.messageId(), 1_000L), inbox(files).relayReceipts());
+        assertFalse(Files.exists(files.path(OWNER, "protocol-chips")));
     }
 
     @Test void allowedPeerClockSkewCommitsBeforePositiveAckAndKeepsReceiptAfterClear() throws Exception {
@@ -223,7 +335,7 @@ class ProtocolPlayerStoreTest {
             return switch (method.getName()) {
                 case "getUniqueId" -> OWNER;
                 case "getPersistentDataContainer" -> pdc;
-                case "hasPermission" -> true;
+                case "hasPermission" -> permitted.get();
                 default -> throw new AssertionError("Unexpected player method " + method.getName());
             };
         });
