@@ -1,0 +1,150 @@
+{
+  "phase": "P4 local delivery completion",
+  "baseline": true,
+  "kind": "paper",
+  "lifecycle": "finished",
+  "passed": false,
+  "started_at": "2026-11-29T05:38:45.274Z",
+  "checks": {
+    "normal_delivery_and_chip_ready": true,
+    "durable_result_reaches_global_queue_without_player_completion": false,
+    "clear_after_reconnect_changes_record": true,
+    "old_callback_cannot_resurrect_cleared_delivery": false,
+    "new_delivery_completes_after_reconnect": true,
+    "queue_drained_after_new_delivery": true,
+    "no_storage_or_acknowledgement_warnings": true
+  },
+  "lifecycles": [
+    {
+      "pid": 306416,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    }
+  ],
+  "owners": [
+    "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+    "c79c8070-2375-3c71-b8d0-db5586ecfd43"
+  ],
+  "checkpoints": {
+    "initial_inbox": {
+      "domain": "protocol-inbox",
+      "owner": "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+      "sha256": "78b9f08ad70528de4236f226300206bb666fd9d729f5bb2f4fc8eef79ff7e911"
+    },
+    "initial_chip": {
+      "domain": "protocol-chips",
+      "owner": "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+      "sha256": "4ed5b33c358201e15193e8f148a7d0ce5aefb163052a74c0ae369463fa68e2cf"
+    },
+    "committed_before_disconnect": {
+      "domain": "protocol-inbox",
+      "owner": "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+      "sha256": "603c15b1303ce9b08faeea47509d94747a154154e0e8d606e547b5dcbf415675"
+    },
+    "cleared_after_reconnect": {
+      "domain": "protocol-inbox",
+      "owner": "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+      "sha256": "84096e665a2182968f13338b53165aa70699bee6e1ecbbea56cc4a7a53e69bf7"
+    },
+    "after_old_callback": {
+      "domain": "protocol-inbox",
+      "owner": "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+      "sha256": "e20256d2daf8ee39c365653fb0910a67f536d8bb5754a697904d6768ce474cc2"
+    },
+    "new_delivery_after_reconnect": {
+      "domain": "protocol-inbox",
+      "owner": "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+      "sha256": "16ea0abf0b0c157abf52dea3aed179eae7e4f0a3e3c8877d042a6f97bcd70217"
+    }
+  },
+  "views": {
+    "after_old_callback": [
+      "来自 SgLocalPeer\nPaper\ngenesis:protocol逻辑步 6载荷 8:sequence=1:8点击删除",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "Gray Stained Glass Pane",
+      "上一页\nArrow",
+      "",
+      "清空收件箱\nBarrier\n删除全部 1 条消息",
+      "",
+      "第 1 / 1 页\nCompass\n消息 1 / 128",
+      "",
+      "关闭\nOak Door",
+      "",
+      "下一页\nArrow"
+    ]
+  },
+  "script_sha256": "7af2a38df816d50564918360f4244fbe4a9cd07eaa434ccc9add845d181ef222",
+  "plugin_sha256": "dd359e4846c21953249029ea6b46eb678e9e906f6032cede85374f31dae9a205",
+  "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "scope": "Two non-operator offline clients on an isolated real server. A console fixture holds only the entity completion after a real inbox commit for at most 30 seconds; newer transaction completion may bypass that scheduler. Real player reconnect, clear and send commands exercise queue acknowledgement and replay. Functional checks, not real-player or performance acceptance.",
+  "fixture": {
+    "path": "/home/add/stargenesis/.work/protocol-local-completion-20261129/baseline-runtime/SgProtocolLocalFixture.jar",
+    "compile_pid": 306291,
+    "compile_exit": 0,
+    "archive_pid": 306392,
+    "archive_exit": 0,
+    "jar_sha256": "4812c9cecdab97e6bcc8415d3c908cb94b7b6fe369cb8fda4ffdeb149afd2842",
+    "sources": {
+      "ProtocolLocalFixture.java": "45786308d3ee58371d84d4970d59596fddf5c2353f6b50a45730563c90f3d67b",
+      "plugin.yml": "34ef7a69e430fe5a9793315ecc8705fa46bd555565aac9f413b7e902b7a9a0e6"
+    }
+  },
+  "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+  "committed": {
+    "pending": 1,
+    "flushing": true
+  },
+  "fixture_held_player_completion": true,
+  "after-release": {
+    "pending": 0,
+    "flushing": false
+  },
+  "final": {
+    "pending": 0,
+    "flushing": false
+  },
+  "finished_at": "2026-11-29T05:39:14.036Z"
+}

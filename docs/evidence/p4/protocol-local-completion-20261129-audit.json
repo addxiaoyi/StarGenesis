@@ -1,0 +1,67 @@
+{
+  "passed": true,
+  "manifest_payloads": 179,
+  "source_files": 402,
+  "tests": {
+    "java21": {
+      "tests": 1511,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 145
+    },
+    "java25": {
+      "tests": 1511,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 145
+    }
+  },
+  "runtime": {
+    "baseline": {
+      "passed": false,
+      "checks": 7,
+      "failed": [
+        "durable_result_reaches_global_queue_without_player_completion",
+        "old_callback_cannot_resurrect_cleared_delivery"
+      ],
+      "committed_queue": {
+        "pending": 1,
+        "flushing": true
+      },
+      "after_clear_payloads": [
+        "8:sequence=1:8"
+      ]
+    },
+    "paper": {
+      "passed": true,
+      "checks": 7,
+      "failed": [],
+      "committed_queue": {
+        "pending": 0,
+        "flushing": false
+      },
+      "after_clear_payloads": []
+    },
+    "folia": {
+      "passed": true,
+      "checks": 7,
+      "failed": [],
+      "committed_queue": {
+        "pending": 0,
+        "flushing": false
+      },
+      "after_clear_payloads": []
+    }
+  },
+  "final_records": 9,
+  "snapshots": 18,
+  "new_runtime_semantics_equal": true,
+  "recorded_processes_exited": 34,
+  "limitations": [
+    "Functional offline clients on a shared host; no measured performance or default heap gate result.",
+    "First test shutdown fixture and first runtime hook failures retained, corrected without production changes.",
+    "No machine power loss, real players, organization signers or production settlement acceptance."
+  ]
+}

@@ -47,13 +47,28 @@ final class PlayerStorageWorker {
     <T> boolean submit(UUID actor, BooleanSupplier connected, int maximumCaptureBytes, Supplier<Prepared<T>> prepare,
                        BiPredicate<Runnable, Runnable> callbacks, Consumer<T> success,
                        Consumer<RuntimeException> failure, Runnable abandoned) {
+        return submit(actor, connected, maximumCaptureBytes, prepare, callbacks, success, failure, abandoned, true);
+    }
+
+    /** Reports a transaction to its owner without depending on the player's completion scheduler.
+     * Connection is still required before starting I/O; result handlers must not access Bukkit. */
+    <T> boolean submitTransaction(UUID actor, BooleanSupplier connected, int maximumCaptureBytes, Supplier<Prepared<T>> prepare,
+                                  Consumer<T> success, Consumer<RuntimeException> failure, Runnable abandoned) {
+        return submit(actor, connected, maximumCaptureBytes, prepare, (work, retired) -> {
+            work.run(); return true;
+        }, success, failure, abandoned, false);
+    }
+
+    private <T> boolean submit(UUID actor, BooleanSupplier connected, int maximumCaptureBytes, Supplier<Prepared<T>> prepare,
+                               BiPredicate<Runnable, Runnable> callbacks, Consumer<T> success,
+                               Consumer<RuntimeException> failure, Runnable abandoned, boolean requireCompletionConnection) {
         Objects.requireNonNull(connected); Objects.requireNonNull(prepare); Objects.requireNonNull(callbacks);
         Objects.requireNonNull(success); Objects.requireNonNull(failure); Objects.requireNonNull(abandoned);
         if (maximumCaptureBytes < 0 || maximumCaptureBytes > MAX_CAPTURE_BYTES)
             throw new IllegalArgumentException("Invalid capture budget");
         PlayerRequestGate.Permit permit = requests.tryAcquire(actor);
         if (permit == null) return false;
-        Job job = new Job(permit, connected, callbacks, abandoned, maximumCaptureBytes);
+        Job job = new Job(permit, connected, callbacks, abandoned, maximumCaptureBytes, requireCompletionConnection);
         synchronized (lifecycle) {
             if (closing || failed || maximumCaptureBytes > MAX_CAPTURE_BYTES - capturedBytes) {
                 permit.close(); return false;
@@ -112,7 +127,7 @@ final class PlayerStorageWorker {
         try {
             if (!closing) scheduled = job.callbacks.test(() -> {
                 final boolean connected;
-                try { connected = job.connected.getAsBoolean(); }
+                try { connected = !job.requireCompletionConnection || job.connected.getAsBoolean(); }
                 catch (RuntimeException failure) {
                     finish(job, true); warn("Could not check " + name + " connection", failure); return;
                 }
@@ -200,12 +215,14 @@ final class PlayerStorageWorker {
         final BooleanSupplier connected;
         final BiPredicate<Runnable, Runnable> callbacks;
         final Runnable abandoned;
+        final boolean requireCompletionConnection;
         int bytes;
         boolean callbackStarted;
         Job(PlayerRequestGate.Permit permit, BooleanSupplier connected, BiPredicate<Runnable, Runnable> callbacks,
-            Runnable abandoned, int bytes) {
+            Runnable abandoned, int bytes, boolean requireCompletionConnection) {
             this.permit = permit; this.connected = connected; this.callbacks = callbacks;
             this.abandoned = abandoned; this.bytes = bytes;
+            this.requireCompletionConnection = requireCompletionConnection;
         }
     }
 }

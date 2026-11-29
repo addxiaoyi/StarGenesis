@@ -1,0 +1,99 @@
+{
+  "phase": "P4 local delivery completion",
+  "date": "2026-11-29",
+  "baseline_commit": "0606d676366a23c87832ac99296cdbb8964f0164",
+  "status": "implemented and locally verified; overall phases remain incomplete",
+  "problem": "A local message could commit to the inbox but retain its queue entry when the recipient disconnected before the entity completion. Clearing after reconnect and then releasing that original callback caused replay to resurrect the message.",
+  "change": {
+    "production_files": [
+      "stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStorageWorker.java",
+      "stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolPlayerStore.java"
+    ],
+    "behavior": "Local append reports the completed storage transaction directly to the global queue callback without depending on the recipient scheduler or its connection after admission. Pre-I/O connection checks, queue expiry, finite permits, storage barriers, uncertainty fencing and shutdown settlement remain active. Existing UI operations keep their entity completion behavior.",
+    "format": "No record, inbox or packet format change; no additional receipt history."
+  },
+  "tests": {
+    "java21": {
+      "junit": {
+        "tests": 1511,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 145
+      },
+      "plugin_sha256": "6032f43d140fb9cf8cf1df84142216fe1107b1d4db4f1267e12744187577ae5f"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1511,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 145
+      },
+      "plugin_sha256": "c7b262b203b501bf6ce0b88f0e662e1b0f9344e297a84460a2be0ee836a44e19"
+    }
+  },
+  "source_files_frozen": 402,
+  "focused_tests": 33,
+  "node_helpers": 4,
+  "module_boundaries": "passed",
+  "script_syntax": "passed",
+  "runtime": {
+    "baseline": {
+      "passed": false,
+      "checks": 7,
+      "failed": [
+        "durable_result_reaches_global_queue_without_player_completion",
+        "old_callback_cannot_resurrect_cleared_delivery"
+      ],
+      "committed_queue": {
+        "pending": 1,
+        "flushing": true
+      },
+      "after_clear_payloads": [
+        "8:sequence=1:8"
+      ]
+    },
+    "paper": {
+      "passed": true,
+      "checks": 7,
+      "failed": [],
+      "committed_queue": {
+        "pending": 0,
+        "flushing": false
+      },
+      "after_clear_payloads": []
+    },
+    "folia": {
+      "passed": true,
+      "checks": 7,
+      "failed": [],
+      "committed_queue": {
+        "pending": 0,
+        "flushing": false
+      },
+      "after_clear_payloads": []
+    }
+  },
+  "storage_audit": {
+    "final_records": 9,
+    "snapshots": 18,
+    "new_runtime_semantics_equal": true,
+    "comparison_excludes": "Per-process session UUID and logical enqueue seconds; payloads, identities, recipient/sender, names and entry ordering checked."
+  },
+  "artifact_scope": "Java21 differs only in PlayerStorageWorker, ProtocolPlayerStore and their six nested classes. Five nested method disassemblies are unchanged; Job carries the additional completion connection policy.",
+  "operation_reduction": "Local queue completion no longer schedules an entity callback. Unit test completes twelve appends with a scheduler that would reject every attempt, without calling it. No latency, throughput, allocation or heap improvement measured.",
+  "retained_failures": [
+    "Initial baseline six regressions: three lost transaction outcomes and one invalid shutdown test fixture. The first candidate has only that same fixture failure; the test disconnected on its owning thread before closing the worker, then all 33 focused tests pass.",
+    "First runtime hook accidentally captured the clear operation a second time, producing Duplicate held callback and a driver timeout; the server exited normally. Made the diagnostic one-shot, retained full logs/state and reran in fresh directories.",
+    "Corrected baseline runtime completes all seven checks: five pass and two reproduce missing queue acknowledgement and cleared-message resurrection. Both candidate runtimes pass all seven."
+  ],
+  "evidence_directory": "protocol-local-completion-20261129",
+  "audit": "protocol-local-completion-20261129-audit.json",
+  "limitations": [
+    "Only controlled callbacks, real filesystem storage and offline clients on shared local Paper/Folia servers.",
+    "No new performance gate result; prior default 480 MiB heap failures remain open and old tuned benchmarks do not transfer to this artifact.",
+    "P9 released atomic API and production adapter, real authorization, real players, organization signers, target hardware and formal release remain open. Real settlement disabled. No push or deployment."
+  ]
+}

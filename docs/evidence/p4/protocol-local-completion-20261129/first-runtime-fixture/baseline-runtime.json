@@ -1,0 +1,66 @@
+{
+  "phase": "P4 local delivery completion",
+  "baseline": true,
+  "kind": "paper",
+  "lifecycle": "finished",
+  "passed": false,
+  "started_at": "2026-11-29T05:37:18.187Z",
+  "checks": {
+    "normal_delivery_and_chip_ready": true,
+    "durable_result_reaches_global_queue_without_player_completion": false
+  },
+  "lifecycles": [
+    {
+      "pid": 297182,
+      "ready": true,
+      "exit_code": 0,
+      "signal": null
+    }
+  ],
+  "owners": [
+    "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+    "c79c8070-2375-3c71-b8d0-db5586ecfd43"
+  ],
+  "checkpoints": {
+    "initial_inbox": {
+      "domain": "protocol-inbox",
+      "owner": "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+      "sha256": "df0b895760f705d373e497e4dc253896fbe7707e970b726c7f45ce4e7dee5347"
+    },
+    "initial_chip": {
+      "domain": "protocol-chips",
+      "owner": "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+      "sha256": "4ed5b33c358201e15193e8f148a7d0ce5aefb163052a74c0ae369463fa68e2cf"
+    },
+    "committed_before_disconnect": {
+      "domain": "protocol-inbox",
+      "owner": "1c940e82-348c-3eef-9a9c-aaf79ac39bee",
+      "sha256": "11045f51cec4c50f8f3a8035a8c3977d65f53364d07e921ffa4387290f3cc23f"
+    }
+  },
+  "views": {},
+  "script_sha256": "e3b4f42b5b185739b71352ecea5d99309b2fcd1a3cb68299ebeb26ee86f60f75",
+  "plugin_sha256": "dd359e4846c21953249029ea6b46eb678e9e906f6032cede85374f31dae9a205",
+  "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "scope": "Two non-operator offline clients on an isolated real server. A console fixture holds only the entity completion after a real inbox commit for at most 30 seconds; newer transaction completion may bypass that scheduler. Real player reconnect, clear and send commands exercise queue acknowledgement and replay. Functional checks, not real-player or performance acceptance.",
+  "fixture": {
+    "path": "/home/add/stargenesis/.work/protocol-local-completion-20261129/baseline-runtime/SgProtocolLocalFixture.jar",
+    "compile_pid": 297040,
+    "compile_exit": 0,
+    "archive_pid": 297136,
+    "archive_exit": 0,
+    "jar_sha256": "b2b436e3db3408d05d04bce56e36014c67451698cbd1bbd9e9da78f587974366",
+    "sources": {
+      "ProtocolLocalFixture.java": "2ab4a0e5c3bb8fb4e7e2ebaa9b3ef88b5c334d9c976f9842e68e983b83857f89",
+      "plugin.yml": "34ef7a69e430fe5a9793315ecc8705fa46bd555565aac9f413b7e902b7a9a0e6"
+    }
+  },
+  "server_version": "1.21.11-132-ver/1.21.11@c5eb079",
+  "committed": {
+    "pending": 1,
+    "flushing": true
+  },
+  "fixture_held_player_completion": true,
+  "error": "Error: Timeout protocol inbox clear; [[\"SgLocalOwner joined the game\"],[\"已装备协议芯片：genesis:protocol\",\"消息已排队，等待收件箱保存。\",\"消息已排队，等待收件箱保存。\",\"SgLocalOwner left the game\",\"SgLocalOwner joined the game\"]]\n    at until (file:///home/add/stargenesis/scripts/protocol_local_completion_smoke.mjs:49:38)\n    at async command (file:///home/add/stargenesis/scripts/protocol_local_completion_smoke.mjs:69:3)\n    at async file:///home/add/stargenesis/scripts/protocol_local_completion_smoke.mjs:181:3",
+  "finished_at": "2026-11-29T05:38:02.385Z"
+}

@@ -80,9 +80,10 @@ class ProtocolPlayerStoreTest {
         saveInbox(files, new ProtocolInboxCheckpoint(OWNER, List.of(first), Map.of(receipt, 100_000L)));
         var store = store(files);
         var result = new AtomicReference<ProtocolInboxCheckpoint>();
-        store.append(player, List.of(second), success(result), () -> fail());
+        var appended = new CountDownLatch(1);
+        store.append(player, List.of(second), (state, failure) -> { assertNull(failure); appended.countDown(); }, () -> fail());
         store.changeInbox(player, current -> current.remove(first), success(result), () -> fail());
-        callback(); callback();
+        assertTrue(appended.await(5, TimeUnit.SECONDS)); callback();
         assertEquals(List.of(second), result.get().entries()); assertEquals(Map.of(receipt, 100_000L), result.get().relayReceipts());
         store.changeInbox(player, ProtocolInboxCheckpoint::clearMessages, success(result), () -> fail()); callback();
         assertTrue(result.get().entries().isEmpty()); assertEquals(Map.of(receipt, 100_000L), inbox(files).relayReceipts());

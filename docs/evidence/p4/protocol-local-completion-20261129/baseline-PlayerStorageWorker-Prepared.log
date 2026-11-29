@@ -1,0 +1,59 @@
+Compiled from "PlayerStorageWorker.java"
+final class dev.stargenesis.paper.PlayerStorageWorker$Prepared<T> extends java.lang.Record {
+  private final int bytes;
+
+  private final java.util.function.Supplier<T> operation;
+
+  dev.stargenesis.paper.PlayerStorageWorker$Prepared(int, java.util.function.Supplier<T>);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Record."<init>":()V
+       4: iload_1
+       5: ifge          18
+       8: new           #7                  // class java/lang/IllegalArgumentException
+      11: dup
+      12: ldc           #9                  // String Invalid capture size
+      14: invokespecial #11                 // Method java/lang/IllegalArgumentException."<init>":(Ljava/lang/String;)V
+      17: athrow
+      18: aload_2
+      19: invokestatic  #14                 // Method java/util/Objects.requireNonNull:(Ljava/lang/Object;)Ljava/lang/Object;
+      22: pop
+      23: aload_0
+      24: iload_1
+      25: putfield      #20                 // Field bytes:I
+      28: aload_0
+      29: aload_2
+      30: putfield      #26                 // Field operation:Ljava/util/function/Supplier;
+      33: return
+
+  public final java.lang.String toString();
+    Code:
+       0: aload_0
+       1: invokedynamic #30,  0             // InvokeDynamic #0:toString:(Ldev/stargenesis/paper/PlayerStorageWorker$Prepared;)Ljava/lang/String;
+       6: areturn
+
+  public final int hashCode();
+    Code:
+       0: aload_0
+       1: invokedynamic #34,  0             // InvokeDynamic #0:hashCode:(Ldev/stargenesis/paper/PlayerStorageWorker$Prepared;)I
+       6: ireturn
+
+  public final boolean equals(java.lang.Object);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokedynamic #38,  0             // InvokeDynamic #0:equals:(Ldev/stargenesis/paper/PlayerStorageWorker$Prepared;Ljava/lang/Object;)Z
+       7: ireturn
+
+  public int bytes();
+    Code:
+       0: aload_0
+       1: getfield      #20                 // Field bytes:I
+       4: ireturn
+
+  public java.util.function.Supplier<T> operation();
+    Code:
+       0: aload_0
+       1: getfield      #26                 // Field operation:Ljava/util/function/Supplier;
+       4: areturn
+}

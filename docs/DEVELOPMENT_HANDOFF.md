@@ -2,7 +2,21 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的持久回执优先修复
+## 当前已完成的同服投递完成修复
+
+工作目录 `.work/protocol-local-completion-20261129`，基线 `0606d67`。生产 `PlayerStorageWorker` 新增事务完成入口，仍在I/O前检查连接，结果直接回报事务所属队列；普通界面提交保留原实体回调。`ProtocolPlayerStore.append` 采用该入口，调用方继续只调度global完成。修复已落盘消息在收件人断线、旧实体回调不可达后仍留内存队列的问题；真实重连/清空后不会被旧消息重放。格式、额度、原期限、最终目录刷盘、存储不确定屏障及停服关闭不变。
+
+新增6测试。旧版首次6项4失败，其中3项结果丢失、1项shutdown夹具从错误线程调用玩家；首次候选33项仅同一夹具失败。把测试断线处理放回实体线程后33项全通过；原源码/日志/报告保留。402份源码/资源/POM冻结后双JDK clean verify各 **1511项/145套**；Node helper4、语法、模块边界通过。Java21成品仅worker/store主类及六内部类变化，其中五内部类方法反汇编一致，Job新增完成连接策略。
+
+旧Paper完成7检查、两项失败；新Paper/Folia各7全通过。console-only夹具最多30秒扣留真实收件提交后那一次实体回调，真实命令投递、断线、重连、清空，再交回原实体scheduler；新版不走该回调。独立解码9最终记录/18快照，旧版清空后复活8，新版保持空并只接收新9。两端语义相同，session/逻辑入队秒数不作跨进程字节等同。第一次运行hook重复捕获clear，驱动超时，服务正常停服；保留在`first-runtime-fixture`，改为一次性hook后新目录重跑。全部四个服务JVM正常退出。
+
+Java21 `6032f43d140fb9cf8cf1df84142216fe1107b1d4db4f1267e12744187577ae5f`；Java25 `c7b262b203b501bf6ce0b88f0e662e1b0f9344e297a84460a2be0ee836a44e19`；target已恢复Java21。省一次实体完成调度属于路径计数，无本批延迟/分配/吞吐/堆门结论；build与功能实服有重叠。
+
+179份载荷首次cwd `/`便携审计通过；34个归档记录进程退出，archive退出另见completion。会话全部收取：旧测试15874、初次定向49749、修正定向65660、初次实服95863、基线实服71588、双构建27393、Paper81080、Folia35770、反汇编40771。**无遗留运行，不重跑已完成build/runtime。** [证据](evidence/p4/protocol-local-completion-20261129.json)、[审计](evidence/p4/protocol-local-completion-20261129-audit.json)、[完成记录](evidence/p4/protocol-local-completion-20261129-completion.json)。复核：`python3 -B docs/evidence/p4/protocol-local-completion-20261129/audit_evidence.py docs/evidence/p4/protocol-local-completion-20261129`。
+
+用户已确认外部资源暂缺，不重复索要。默认堆门、P9发布API/生产adapter与授权、真人/组织/目标硬件及正式发布仍开放；真实结算关闭，总目标active，无推送/部署/发布。后续根据新证据继续本地工作；这批不宣称解决所有同服TTL与异步提交交叉边界。
+
+## 前一批已完成的持久回执优先修复
 
 工作目录 `.work/protocol-receipt-precedence-20261129`，基线 `33db6a7`。生产仅 `ProtocolPlayerStore`：先验证原包期限/准入并读取持久回执，再检查新消息资格。原回执成功不被后续芯片重置、权限撤销、消息清空或无关芯片损坏改成失败。收件箱不可读/损坏仍返回不确定；新消息继续权限/协议/当前芯片/载荷校验。首次读取含旧PDC迁移，撤权后旧回执也须迁移提交后才能确认；原expiry/排队期限不变。
 

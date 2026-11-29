@@ -140,10 +140,18 @@ final class ProtocolPlayerStore {
         }, result, abandoned);
     }
 
+    /** Result belongs to the global delivery queue, not the player's UI; handlers only schedule that owner. */
     void append(Player player, List<ProtocolInboxEntry> entries,
                 BiConsumer<ProtocolInboxCheckpoint, RuntimeException> result, Runnable abandoned) {
         List<ProtocolInboxEntry> captured = List.copyOf(entries);
-        changeInbox(player, current -> current.append(captured), result, abandoned);
+        UUID actor = player.getUniqueId();
+        Connection connection = connections.get(actor);
+        if (connection == null || connection.player != player || !connection.active.get()) { abandoned.run(); return; }
+        if (!worker.submitTransaction(actor, connection.active::get, ProtocolInboxStore.MAX_LEGACY_BYTES, () -> {
+            var snapshot = inbox.capture(player);
+            return new PlayerStorageWorker.Prepared<>(snapshot.bytes(), () -> inbox.update(snapshot, current -> current.append(captured)));
+        }, value -> result.accept(value, null), failure -> result.accept(null, failure), abandoned))
+            result.accept(null, new IllegalStateException(ProtocolPlayerStore.BUSY));
     }
 
     /** null is an indeterminate result: the source must retain its original packet for retry. */
