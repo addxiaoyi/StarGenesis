@@ -1,6 +1,8 @@
 package dev.stargenesis.paper;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -33,6 +35,52 @@ class ArenaRelayOutboxWorkerTest {
     private static final long NOW = 100_000;
     private static final ProtocolRelaySettings SETTINGS = new ProtocolRelaySettings(true, "hub_a", Map.of("hub_b", SECRET, "hub_c", OTHER_SECRET));
     @TempDir Path directory;
+
+    @Test
+    void wallClockJumpsCannotResetTheDispatchWindowAndNanoTimeWrapKeepsFairness() throws Exception {
+        for (long jump : new long[] {-100, 10_000}) {
+            try (Fixture f = new Fixture(false)) {
+                f.clock.set(Long.MAX_VALUE - 500_000_000L);
+                for (int i = 1; i <= 40; i++) f.seed(i);
+                f.holdCallbacks.set(true); f.dispatch(); f.run(f.held());
+                assertEquals(32, f.forwarded.size()); f.forwarded.clear();
+                f.millis.set(NOW + jump); f.dispatch(); f.run(f.held());
+                assertTrue(f.forwarded.isEmpty(), "Wall-clock adjustment cannot reset the 32-per-second budget");
+                f.clock.addAndGet(999_999_999L); f.dispatch(); f.run(f.held());
+                assertTrue(f.forwarded.isEmpty());
+                f.clock.incrementAndGet(); f.dispatch(); f.run(f.held());
+                assertEquals(32, f.forwarded.size());
+                for (int i = 33; i <= 40; i++) assertEquals(id(i), f.forwarded.remove().requestId());
+                assertEquals(id(1), f.forwarded.remove().requestId());
+                f.forwarded.clear(); f.clock.addAndGet(1_000_000_000L);
+                f.dispatch(); f.run(f.held());
+                assertEquals(32, f.forwarded.size());
+                for (int i = 25; i <= 32; i++) assertEquals(id(i), f.forwarded.remove().requestId());
+                assertEquals(id(1), f.forwarded.remove().requestId());
+                assertArrayEquals(encode(f.packet(1)), Files.readAllBytes(path(id(1))));
+            }
+        }
+    }
+
+    @Test
+    void actorThrottleUsesElapsedTimeAndKeepsNewPacketWallClockTimestamps() throws Exception {
+        try (Fixture f = new Fixture(false)) {
+            f.clock.set(Long.MAX_VALUE - 500_000_000L);
+            f.rejectCallbacks.set(true); f.execute(); f.rejectedCallback();
+            f.rejectCallbacks.set(false); f.millis.set(NOW + 10_000);
+            f.execute(); assertTrue(f.message().contains("间隔一秒"));
+            assertEquals(1, f.store.loadAll().size());
+            f.millis.set(NOW - 10_000); f.clock.addAndGet(999_999_999L);
+            f.execute(); assertTrue(f.message().contains("间隔一秒"));
+            assertEquals(1, f.store.loadAll().size());
+            f.clock.incrementAndGet();
+            f.execute(); assertTrue(f.message().contains("已持久排队"));
+            assertEquals(2, f.store.loadAll().size());
+            var packets = f.store.loadAll().stream().map(record -> ArenaRelayPacketCodec.decode(record.packet(), SECRET, "hub_b", Set.of("hub_a"))).toList();
+            assertTrue(packets.stream().anyMatch(packet -> packet.createdAtMillis() == NOW - 10_000
+                    && packet.expiresAtMillis() == NOW + 20_000));
+        }
+    }
 
     @Test
     void slowSaveLeavesGlobalFreeAndOnlyPublishesCommittedPacket() throws Exception {
@@ -69,14 +117,16 @@ class ArenaRelayOutboxWorkerTest {
             f.rejectCallbacks.set(true); f.execute(); f.rejectedCallback();
             f.rejectCallbacks.set(false); f.execute(); assertTrue(f.message().contains("间隔一秒"));
             assertEquals(1, f.store.loadAll().size());
-            f.millis.addAndGet(1_000); f.execute(); assertTrue(f.message().contains("已持久排队"));
+            f.millis.addAndGet(1_000); f.clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(1_000)); f.execute(); assertTrue(f.message().contains("已持久排队"));
             assertEquals(2, f.store.loadAll().size());
         }
     }
 
-    @Test
-    void scansCoalesceAndGiveNewPacketsPriorityUnderCarrierPressure() throws Exception {
+    @ParameterizedTest
+    @ValueSource(longs = {-10_000_000_000L, 0, Long.MAX_VALUE - 500_000_000L})
+    void scansCoalesceAndGiveNewPacketsPriorityUnderCarrierPressure(long initialNanos) throws Exception {
         try (Fixture f = new Fixture(false)) {
+            f.clock.set(initialNanos);
             for (int i = 1; i <= 3; i++) f.seed(i);
             f.holdCallbacks.set(true); f.operations.stage.set("directory"); f.dispatch(); f.entered();
             assertFalse(f.global.submit(f.store::isPaused).get(500, TimeUnit.MILLISECONDS));
@@ -84,9 +134,9 @@ class ArenaRelayOutboxWorkerTest {
             f.operations.release.countDown(); Runnable first = f.held();
             assertTrue(f.callbacks.isEmpty());
             f.capacity.set(1); f.run(first); assertEquals(id(1), f.forward().requestId());
-            for (int i = 2; i <= 3; i++) {
-                f.millis.addAndGet(1100); f.capacity.set(1); f.dispatch(); f.run(f.held());
-                assertEquals(id(i), f.forward().requestId());
+            for (int i = 2; i <= 9; i++) {
+                f.millis.addAndGet(1100); f.clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(1100)); f.capacity.set(1); f.dispatch(); f.run(f.held());
+                assertEquals(id((i - 1) % 3 + 1), f.forward().requestId());
             }
         }
     }
@@ -98,7 +148,7 @@ class ArenaRelayOutboxWorkerTest {
             f.holdCallbacks.set(true); f.dispatch(); f.run(f.held());
             assertEquals(32, f.forwarded.size()); f.forwarded.clear();
             f.dispatch(); f.run(f.held()); assertTrue(f.forwarded.isEmpty());
-            f.millis.addAndGet(1000); f.dispatch(); Runnable callback = f.held();
+            f.millis.addAndGet(1000); f.clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(1000)); f.dispatch(); Runnable callback = f.held();
             f.millis.set(NOW + 30_000); f.run(callback); assertTrue(f.forwarded.isEmpty());
             f.dispatch(); f.run(f.held()); assertTrue(f.store.loadAll().isEmpty());
             assertEquals(40, f.feedback.size()); assertTrue(f.message().contains("结果未知"));
@@ -251,10 +301,10 @@ class ArenaRelayOutboxWorkerTest {
         try (Fixture f = new Fixture(true)) {
             var request = f.seed(1); f.policy.updateCluster("hub_a", true); f.dispatch();
             Local local = f.local(); assertEquals(request.expiresAtMillis(), local.deadline());
-            f.millis.addAndGet(1100); f.holdCallbacks.set(true); f.dispatch(); f.run(f.held());
+            f.millis.addAndGet(1100); f.clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(1100)); f.holdCallbacks.set(true); f.dispatch(); f.run(f.held());
             assertTrue(f.locals.isEmpty()); f.holdCallbacks.set(false);
             f.run(() -> local.reply().accept(null)); assertTrue(Files.exists(path(id(1))));
-            f.millis.addAndGet(1100); f.dispatch(); Local retry = f.local();
+            f.millis.addAndGet(1100); f.clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(1100)); f.dispatch(); Local retry = f.local();
             f.run(() -> retry.reply().accept("taken over")); assertEquals("远程竞技结果 | taken over", f.message());
             assertFalse(Files.exists(path(id(1)))); assertTrue(f.forwarded.isEmpty());
         }
@@ -264,7 +314,7 @@ class ArenaRelayOutboxWorkerTest {
     void localInitialCommandHoldsSharedAdmissionThroughResultAndCloseSuppressesLateReply() throws Exception {
         try (Fixture f = new Fixture(true)) {
             f.policy.updateCluster("hub_a", true); List<Local> local = new java.util.ArrayList<>();
-            for (int i = 0; i < 4; i++) { f.execute(); local.add(f.local()); f.millis.addAndGet(1100); }
+            for (int i = 0; i < 4; i++) { f.execute(); local.add(f.local()); f.millis.addAndGet(1100); f.clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(1100)); }
             assertNull(f.admission.tryAcquire(ACTOR)); assertTrue(f.store.loadAll().isEmpty());
             f.run(() -> local.getFirst().reply().accept("local ok")); assertEquals("local ok", f.message());
             // Feedback is queued inside the result callback; wait for its finally block to release admission.
@@ -280,7 +330,7 @@ class ArenaRelayOutboxWorkerTest {
     void delayedLocalInitialCommandAndMissingClusterOwnerDoNotCreateOrExecuteRequest() throws Exception {
         try (Fixture f = new Fixture(true)) {
             f.policy.updateCluster("", false); f.execute(); assertTrue(f.message().contains("正在恢复"));
-            f.millis.addAndGet(1100); f.policy.updateCluster("hub_a", true); f.holdCallbacks.set(true); f.execute();
+            f.millis.addAndGet(1100); f.clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(1100)); f.policy.updateCluster("hub_a", true); f.holdCallbacks.set(true); f.execute();
             Runnable callback = f.held(); f.millis.addAndGet(30_000); f.run(callback);
             assertTrue(f.message().contains("超过 30 秒")); assertTrue(f.locals.isEmpty()); assertTrue(f.store.loadAll().isEmpty());
         }

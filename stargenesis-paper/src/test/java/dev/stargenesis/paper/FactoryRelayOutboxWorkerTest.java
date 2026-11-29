@@ -1,6 +1,8 @@
 package dev.stargenesis.paper;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -29,6 +31,26 @@ class FactoryRelayOutboxWorkerTest {
     private static final byte[] SECRET = new byte[32];
     private static final ProtocolRelaySettings SETTINGS = new ProtocolRelaySettings(true, "hub_a", Map.of("hub_b", SECRET));
     @TempDir Path directory;
+
+    @Test
+    void retryIntervalUsesElapsedTimeAcrossNanoTimeWraparound() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            fixture.clock.set(Long.MAX_VALUE - 3_000_000_000L);
+            fixture.holdCallbacks.set(true);
+            fixture.store.save(request(1).requestId(), encoded(request(1)));
+            fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
+            assertEquals(request(1).requestId(), fixture.forwarded.poll());
+            fixture.clock.addAndGet(5_000_000_000L);
+            fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
+            assertEquals(request(1).requestId(), fixture.forwarded.poll(), "A signed nanoTime wrap must not stall a due retry");
+            fixture.clock.addAndGet(4_999_999_999L);
+            fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
+            assertTrue(fixture.forwarded.isEmpty(), "A retry must wait for the full five-second interval");
+            fixture.clock.incrementAndGet(); fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
+            assertEquals(request(1).requestId(), fixture.forwarded.poll());
+            assertArrayEquals(encoded(request(1)), Files.readAllBytes(path(request(1))));
+        }
+    }
 
     @Test
     void slowSaveAndPauseCheckLeaveGlobalSchedulerFreeAndPublishOnlyDurablePackets() throws Exception {
@@ -236,9 +258,11 @@ class FactoryRelayOutboxWorkerTest {
         }
     }
 
-    @Test
-    void scansCoalesceAndSaturatedCarrierEventuallyServesEveryPendingIdentity() throws Exception {
+    @ParameterizedTest
+    @ValueSource(longs = {-10_000_000_000L, 0, Long.MAX_VALUE - 500_000_000L})
+    void scansCoalesceAndSaturatedCarrierEventuallyServesEveryPendingIdentity(long initialNanos) throws Exception {
         try (Fixture fixture = new Fixture()) {
+            fixture.clock.set(initialNanos);
             for (int i = 1; i <= 3; i++) fixture.store.save(request(i).requestId(), encoded(request(i)));
             fixture.holdCallbacks.set(true); fixture.dispatch();
             Runnable scanned = fixture.awaitHeld();
@@ -246,10 +270,10 @@ class FactoryRelayOutboxWorkerTest {
             assertTrue(fixture.held.isEmpty(), "Pending scan was not coalesced through its callback");
             fixture.capacity.set(1); fixture.runGlobal(scanned);
             assertEquals(request(1).requestId(), fixture.forwarded.poll(5, TimeUnit.SECONDS));
-            for (int i = 2; i <= 3; i++) {
-                fixture.millis.addAndGet(6000); // The first request is eligible again; a never-sent request must win.
+            for (int i = 2; i <= 9; i++) {
+                fixture.clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(6000)); // The first request is eligible again; a never-sent request must win.
                 fixture.capacity.set(1); fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
-                assertEquals(request(i).requestId(), fixture.forwarded.poll(5, TimeUnit.SECONDS));
+                assertEquals(request((i - 1) % 3 + 1).requestId(), fixture.forwarded.poll(5, TimeUnit.SECONDS));
             }
             assertEquals(3, fixture.store.loadAll().size());
         }
@@ -332,7 +356,7 @@ class FactoryRelayOutboxWorkerTest {
     private final class Fixture implements AutoCloseable {
         final Operations operations = new Operations();
         final FactoryRelayOutboxStore store = new FactoryRelayOutboxStore(directory, operations);
-        final AtomicLong clock = new AtomicLong(), millis = new AtomicLong(100_000);
+        final AtomicLong clock = new AtomicLong();
         final PlayerRequestGate admission = new PlayerRequestGate(clock::get);
         final AtomicReference<Thread> globalThread = new AtomicReference<>(), replyThread = new AtomicReference<>();
         final ExecutorService global = Executors.newSingleThreadExecutor(work -> {
@@ -348,7 +372,7 @@ class FactoryRelayOutboxWorkerTest {
         final FactoryRelayOutboxService service = new FactoryRelayOutboxService(store, SETTINGS, work -> {
             if (rejectCallbacks.get()) { rejected.add(work); throw new RejectedExecutionException("fixture stopped"); }
             if (holdCallbacks.get()) held.add(work); else global.execute(work);
-        }, (message, failure) -> warnings.add(message), clock::get, millis::get);
+        }, (message, failure) -> warnings.add(message), clock::get);
         final FactoryRelayOutboxService.Transport transport = new FactoryRelayOutboxService.Transport() {
             @Override public boolean forward(String target, byte[] packet) {
                 assertSame(globalThread.get(), Thread.currentThread());

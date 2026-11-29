@@ -26,7 +26,7 @@ final class ProtocolRelayOutboxService {
     static final String BUSY = "跨服请求过于频繁或队列繁忙，未进入发件箱；请稍后重试。";
     private static final String EXPIRED = "跨服请求排队已超过 30 秒，未创建发件箱记录；请重新提交。";
     private static final String FAILED = "跨服协议发件服务已暂停，请检查发件箱并重启后核对原请求状态。";
-    private static final long RETRY_MILLIS = 5_000;
+    private static final long RETRY_NANOS = TimeUnit.SECONDS.toNanos(5);
     private final ProtocolRelayOutboxStore outbox;
     private final ProtocolRelaySettings settings;
     private final Consumer<Runnable> callbacks;
@@ -37,7 +37,7 @@ final class ProtocolRelayOutboxService {
     private final Set<Job> pending = new HashSet<>();
     private final Set<UUID> responding = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean scanning = new AtomicBoolean();
-    private final Map<UUID, Long> lastDispatch = new HashMap<>(); // Global scheduler only.
+    private final Map<UUID, Long> lastDispatchNanos = new HashMap<>(); // Global scheduler only.
     private volatile boolean closing, failed;
     private int runningCallbacks;
 
@@ -88,7 +88,8 @@ final class ProtocolRelayOutboxService {
     /** Global caller; one scan, including its callback, may be pending at a time. */
     void dispatch(Transport transport) {
         if (closing || failed || outbox.isPaused() || !transport.available() || !scanning.compareAndSet(false, true)) return;
-        Map<UUID, Long> previousAttempts = Map.copyOf(lastDispatch);
+        Map<UUID, Long> previousAttempts = Map.copyOf(lastDispatchNanos);
+        long orderingNanos = nanos.getAsLong();
         if (!submit(null, () -> {
             final List<ProtocolRelayOutboxStore.PendingRelay> stored;
             try { stored = outbox.loadAll(); }
@@ -111,18 +112,18 @@ final class ProtocolRelayOutboxService {
                     }
                 }
             }
-            forwards.sort(Comparator.comparingLong((Forward value) -> previousAttempts.getOrDefault(value.id(), 0L))
+            forwards.sort(Comparator.comparingLong((Forward value) -> RelayRetryTiming.age(previousAttempts.get(value.id()), orderingNanos)).reversed()
                     .thenComparing(value -> value.id().toString()));
             return () -> {
-                lastDispatch.keySet().retainAll(present);
+                lastDispatchNanos.keySet().retainAll(present);
                 long now = millis.getAsLong();
+                long nowNanos = nanos.getAsLong();
                 for (Forward record : forwards) {
                     if (closing || failed || outbox.isPaused()) return;
                     if (record.expiresAt() <= now) continue; // A delayed callback cannot extend a packet's lifetime.
-                    Long previous = lastDispatch.get(record.id());
-                    if (previous != null && now - previous < RETRY_MILLIS) continue;
+                    if (!RelayRetryTiming.due(lastDispatchNanos.get(record.id()), nowNanos, RETRY_NANOS)) continue;
                     if (!transport.forward(record.target(), record.packet())) break;
-                    lastDispatch.put(record.id(), now);
+                    lastDispatchNanos.put(record.id(), nowNanos);
                 }
             };
         }, () -> { }, () -> { }, () -> scanning.set(false))) scanning.set(false);
@@ -144,7 +145,7 @@ final class ProtocolRelayOutboxService {
                 if (!removeUnchanged(stored)) return () -> { };
                 UUID sender = packet.senderId();
                 return () -> {
-                    lastDispatch.remove(acknowledgement.messageId());
+                    lastDispatchNanos.remove(acknowledgement.messageId());
                     transport.feedback(sender, acknowledgement.accepted()
                             ? "跨服协议消息已写入目标收件箱。" : "目标服务器拒绝了跨服协议消息。");
                 };

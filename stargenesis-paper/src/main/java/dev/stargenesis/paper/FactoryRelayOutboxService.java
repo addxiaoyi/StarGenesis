@@ -27,35 +27,34 @@ final class FactoryRelayOutboxService {
     static final String BUSY = "跨服请求过于频繁或队列繁忙，未进入发件箱；请稍后重试。";
     private static final String EXPIRED = "跨服请求排队已超过 30 秒，未创建发件箱记录；请重新提交。";
     private static final String FAILED = "跨服工厂发件服务已暂停，请检查发件箱并重启后核对原请求状态。";
-    private static final long RETRY_MILLIS = 5_000;
+    private static final long RETRY_NANOS = TimeUnit.SECONDS.toNanos(5);
     private final FactoryRelayOutboxStore outbox;
     private final ProtocolRelaySettings settings;
     private final Consumer<Runnable> callbacks;
     private final BiConsumer<String, Throwable> warning;
-    private final LongSupplier nanos, millis;
+    private final LongSupplier nanos;
     private final ThreadPoolExecutor worker;
     private final Object lifecycle = new Object();
     private final Set<Job> pending = new HashSet<>();
     private final Set<UUID> responding = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean scanning = new AtomicBoolean();
-    private final Map<UUID, Long> lastDispatch = new HashMap<>(); // Global scheduler only.
+    private final Map<UUID, Long> lastDispatchNanos = new HashMap<>(); // Global scheduler only.
     private volatile boolean closing, failed;
     private int runningCallbacks;
 
     FactoryRelayOutboxService(FactoryRelayOutboxStore outbox, ProtocolRelaySettings settings,
                              Consumer<Runnable> callbacks, BiConsumer<String, Throwable> warning) {
-        this(outbox, settings, callbacks, warning, System::nanoTime, System::currentTimeMillis);
+        this(outbox, settings, callbacks, warning, System::nanoTime);
     }
 
     FactoryRelayOutboxService(FactoryRelayOutboxStore outbox, ProtocolRelaySettings settings,
                              Consumer<Runnable> callbacks, BiConsumer<String, Throwable> warning,
-                             LongSupplier nanos, LongSupplier millis) {
+                             LongSupplier nanos) {
         this.outbox = Objects.requireNonNull(outbox);
         this.settings = Objects.requireNonNull(settings);
         this.callbacks = Objects.requireNonNull(callbacks);
         this.warning = Objects.requireNonNull(warning);
         this.nanos = Objects.requireNonNull(nanos);
-        this.millis = Objects.requireNonNull(millis);
         worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(PlayerRequestGate.MAX_PENDING),
                 Thread.ofPlatform().daemon().name("StarGenesis-factory-outbox").factory(), new ThreadPoolExecutor.AbortPolicy());
@@ -83,7 +82,8 @@ final class FactoryRelayOutboxService {
     /** Called on the global scheduler. Only one scan, including its delivery callback, may be pending. */
     void dispatch(Transport transport) {
         if (closing || failed || outbox.isPaused() || !scanning.compareAndSet(false, true)) return;
-        Map<UUID, Long> previousAttempts = Map.copyOf(lastDispatch);
+        Map<UUID, Long> previousAttempts = Map.copyOf(lastDispatchNanos);
+        long orderingNanos = nanos.getAsLong();
         if (!submit(null, () -> {
             final List<FactoryRelayOutboxStore.PendingRequest> stored;
             try { stored = outbox.loadAll(); }
@@ -101,17 +101,16 @@ final class FactoryRelayOutboxService {
                 }
             }
             // A saturated carrier must not repeatedly serve the first UUIDs while starving later records.
-            forwards.sort(Comparator.comparingLong((Forward value) -> previousAttempts.getOrDefault(value.id(), 0L))
+            forwards.sort(Comparator.comparingLong((Forward value) -> RelayRetryTiming.age(previousAttempts.get(value.id()), orderingNanos)).reversed()
                     .thenComparing(value -> value.id().toString()));
             return () -> {
-                lastDispatch.keySet().retainAll(present);
-                long now = millis.getAsLong();
+                lastDispatchNanos.keySet().retainAll(present);
+                long now = nanos.getAsLong();
                 for (Forward record : forwards) {
                     if (closing || failed || outbox.isPaused()) return;
-                    Long previous = lastDispatch.get(record.id());
-                    if (previous != null && now - previous < RETRY_MILLIS) continue;
+                    if (!RelayRetryTiming.due(lastDispatchNanos.get(record.id()), now, RETRY_NANOS)) continue;
                     if (!transport.forward(record.target(), record.packet())) break;
-                    lastDispatch.put(record.id(), now);
+                    lastDispatchNanos.put(record.id(), now);
                 }
             };
         }, () -> { }, () -> { }, () -> scanning.set(false))) scanning.set(false);
@@ -159,7 +158,7 @@ final class FactoryRelayOutboxService {
             if (!transport.stillConnected(response.actorId())) return () -> { };
             if (!outbox.remove(expected.requestId())) return () -> { };
             return () -> {
-                lastDispatch.remove(expected.requestId());
+                lastDispatchNanos.remove(expected.requestId());
                 transport.feedback(response.actorId(), response.response());
             };
         } catch (IOException | IllegalArgumentException failure) {

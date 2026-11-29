@@ -120,8 +120,7 @@ export async function testFactoryOutboxWorker(context) {
       await pause(1200)
       check('disconnect_retains_original_packet', existsSync(collection.path) && readFileSync(collection.path).equals(collection.packet))
       source.removeListener('messagestr', listener)
-      source = await connectBot(name, 'localhost')
-      messages = []; source.on('messagestr', listener)
+      messages = []; source = await connectBot(name, 'localhost', listener)
       await waitFor(() => messages.some(text => text.includes('已领取 2 个组件')) && !existsSync(collection.path),
         12000, 'reconnected cached acknowledgement')
       check('reconnect_completes_original_request', true)
@@ -140,8 +139,7 @@ export async function testFactoryOutboxWorker(context) {
       await context.startSource()
       check('restart_preserves_pending_packet', existsSync(remaining) && readFileSync(remaining).equals(saved))
       source.removeListener('messagestr', listener)
-      source = await connectBot(name, 'localhost')
-      messages = []; source.on('messagestr', listener)
+      messages = []; source = await connectBot(name, 'localhost', listener)
       await waitFor(() => messages.some(text => text.includes('虚拟工厂 factory-main')) && !existsSync(remaining),
         12000, 'restart replays committed source request')
       check('restart_completes_saved_request', true)

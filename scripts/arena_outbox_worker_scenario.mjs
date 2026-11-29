@@ -135,8 +135,8 @@ export async function testArenaOutboxWorker(context) {
       await waitFor(() => output().slice(quitStart).includes(`${name} left the game`), 5000, 'source quit')
       await finished('offline')
       check('disconnect_retains_original_packet', existsSync(originalPath) && readFileSync(originalPath).equals(originalPacket))
-      source.removeListener('messagestr', listener); source = await connectBot(name, 'localhost')
-      messages = []; source.on('messagestr', listener)
+      source.removeListener('messagestr', listener); messages = []
+      source = await connectBot(name, 'localhost', listener)
       await waitFor(() => messages.some(success) && !existsSync(originalPath), 10000, 'reconnected source result')
       check('reconnect_completes_original_request', hash(checkpoint) === initial); snapshot('after-reconnect')
 
@@ -167,8 +167,8 @@ export async function testArenaOutboxWorker(context) {
       launchProcess('hub_a', options.serverJar, join(options.directory, 'hub_a'), '512M')
       await waitForChildText('StarGenesis ready', 'hub_a')
       check('restart_preserves_packet_and_deadline', existsSync(remaining) && readFileSync(remaining).equals(saved))
-      source.removeListener('messagestr', listener); source = await connectBot(source.username, 'localhost')
-      messages = []; source.on('messagestr', listener)
+      source.removeListener('messagestr', listener); messages = []
+      source = await connectBot(source.username, 'localhost', listener)
       await waitFor(() => messages.some(success) && !existsSync(remaining), 12000, 'restarted source response')
       check('restart_completes_saved_request', hash(checkpoint) === initial); snapshot('after-restart')
     }

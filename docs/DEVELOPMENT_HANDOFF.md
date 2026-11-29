@@ -2,7 +2,19 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的协议标识符修复与分配优化
+## 当前已完成的跨服单调计时修复
+
+工作目录 `.work/relay-monotonic-20261129`，基线 `4f36b45b`。已完成三个源发件箱的重试间隔、派发优先级，以及竞技玩家命令间隔/派发窗口的单调计时修复。新增内部 `RelayRetryTiming` 用差值计算经过时间；未发送使用null标记，兼容nanoTime负数起点及有符号回绕。工厂不再依赖墙钟；协议/竞技仍校验原签名里的绝对期限。计时状态只在内存中，重启立即重投原持久包，目标按原ID及内容去重。常量更名明确32次预算属于1秒窗口。
+
+旧代码四项反例及原测试/XML保留；现定向67项通过。四项新增测试加三套公平性测试扩展为三种起点，共增加10项执行案例；包括差一纳秒未到期、恰好到期、40请求的窗口预算和三请求九轮派发。冻结428份源码/资源/POM，Java25再Java21 clean verify各1596项/154套，全部通过且无跳过；模块边界通过。Java21成品仅三个服务及其嵌套类共11个条目变化、增加一个helper；四种wire codec类字节相同。
+
+最终Java21成品在隔离loopback目录通过六组实服验证：Paper/Folia协议各34、工厂各37、竞技各35，共212项。包括实际31.5秒存储延迟、排队超过期限且尚未开始的任务拒绝、ACK删除持久化、过期原包清理、工厂断线保包/重连、源提交中正常停服与重启。首次Paper协议脚本误报重启ACK超时；客户端诊断已收到成功消息、发件箱为空，独立解析目标最终文件证实原请求及摘要只提交一次。现connectBot允许在spawn前安装场景监听器；协议/工厂重连及竞技重启使用这一方式后通过实服。仅补跑失败的Paper协议，原通过Folia协议保持其初始脚本hash。最终复核另把竞技普通断线重连改为同一监听方式；该两行夹具补丁单独归档并通过语法检查，未重复已通过实服。Node五项和四个脚本语法检查通过，生产构件未因夹具修复重建。
+
+独立Python解析最终24个原始请求包并现场验证HMAC（测试密钥不归档）；18份消息快照逐项复核请求摘要、期限及仅90/91/92/94四次投递，18份竞技快照重算arena/1哈希且前后一致，工厂两份账本质量总量224并核对领取/停服请求回执。最终六组24个服务加首轮四个服务均正常退出；**没有剩余运行队列，不重跑已经通过的构建或实服**。归档保存冻结源码、双JDK报告、两版实服脚本、全部原始服务日志/快照、首轮误报及审核脚本；[证据](evidence/p11/relay-monotonic-20261129.json)、[审计](evidence/p11/relay-monotonic-20261129-audit.json)。只读复核：`python3 -B docs/evidence/p11/relay-monotonic-20261129/audit_evidence.py docs/evidence/p11/relay-monotonic-20261129`。
+
+Java21 SHA-256 `2e298c510fdaba02ae7343914daced9db2866b8200ef2b14d28bd45db03fa1b9`；Java25 `3a4ca1ac44b0fbf45dfa73069927300ed74dab742a5502ad42eeaeadaf8f4692`。target及最后编译输出均为Java21。本批无新性能/默认堆门/长测/真人/组织/目标硬件/物理断电验收；时间跳变只由单元测试注入，没有调整共享主机时钟。P9生产API/adapter/授权与正式发布继续开放，用户暂无外部资源，不重复索要。真实结算关闭，总目标尚未完成。
+
+## 前一已完成的协议标识符修复与分配优化
 
 工作目录 `.work/protocol-identifiers-20261129`，基线 `c826175e`。新增公共 `ProtocolIds`，用ASCII字符检查统一127字节上限；接入Protocol定义、Contract协议引用、芯片、许可、消息、跨服包及四个codec常量。协议与契约schema同步限制相应字段，通用设计ID/依赖和载荷资源ID仍为128。旧模型的128字符状态实际无法编码，基线探针保留了四种编码失败及登记已变更的反例。现在入口拒绝且不消耗序号/额度；已有合法信封的连续点、尾斜杠规则保持。历史128字符定义需作者缩短ID并更新引用、hash/签名，不会自动改写。
 
@@ -1130,7 +1142,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/player-state-load-20261129/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/relay-monotonic-20261129/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 

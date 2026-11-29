@@ -401,11 +401,13 @@ function waitForWindow(bot, label) {
 
 let previousConnectionAt = 0
 
-async function connectBot(username, host) {
+async function connectBot(username, host, messageListener) {
   const connectionDelay = 4_500 - (Date.now() - previousConnectionAt)
   if (connectionDelay > 0) await sleep(connectionDelay)
   previousConnectionAt = Date.now()
   const bot = createBot({ host, port: options.proxyPort, username, auth: 'offline', version: '1.21.11' })
+  // Durable replies can arrive before spawn resolves; reconnect scenarios must observe them now.
+  if (messageListener) bot.on('messagestr', messageListener)
   const diagnostics = { username, host, uuid: offlinePlayerUuid(username), messages: [], events: [] }
   botDiagnostics.set(bot, diagnostics)
   bot.on('messagestr', message => {

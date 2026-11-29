@@ -26,15 +26,18 @@ final class ArenaRelayOutboxService {
     static final String BUSY = "跨服请求过于频繁或队列繁忙，未进入发件箱；请稍后重试。";
     private static final String EXPIRED = "跨服请求排队已超过 30 秒，未创建发件箱记录；请重新提交。";
     private static final String FAILED = "跨服竞技发件服务已暂停，请检查发件箱并重启后核对原请求状态。";
-    private static final long RETRY_MILLIS = 1_000;
-    private static final int MAX_DISPATCH_PER_TICK = 32;
+    private static final long RETRY_NANOS = TimeUnit.SECONDS.toNanos(1);
+    private static final long COMMAND_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(1);
+    private static final long DISPATCH_WINDOW_NANOS = TimeUnit.SECONDS.toNanos(1);
+    private static final int MAX_DISPATCH_PER_WINDOW = 32;
     private static final String TIMEOUT = "远程竞技请求超时，结果未知；请查询房间当前状态后再提交新操作。";
     private final PeerCommandOutboxStore outbox;
     private final ProtocolRelaySettings settings;
     private final ArenaNetworkPolicy policy;
-    private final Map<UUID, Long> nextCommandAt = new HashMap<>(); // Worker only.
+    private final Map<UUID, Long> lastCommandAtNanos = new HashMap<>(); // Worker only.
     private final Set<UUID> localDispatches = new HashSet<>(); // Global scheduler only.
-    private long dispatchWindow;
+    private long dispatchWindowNanos;
+    private boolean dispatchWindowStarted;
     private int dispatchedInWindow;
     private final Consumer<Runnable> callbacks;
     private final BiConsumer<String, Throwable> warning;
@@ -44,7 +47,7 @@ final class ArenaRelayOutboxService {
     private final Set<Job> pending = new HashSet<>();
     private final Set<UUID> responding = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean scanning = new AtomicBoolean();
-    private final Map<UUID, Long> lastDispatch = new HashMap<>(); // Global scheduler only.
+    private final Map<UUID, Long> lastDispatchNanos = new HashMap<>(); // Global scheduler only.
     private volatile boolean closing, failed;
     private int runningCallbacks;
 
@@ -74,11 +77,12 @@ final class ArenaRelayOutboxService {
         if (permit == null) { reply.accept(BUSY); return; }
         if (!submit(permit, job -> {
             long now = millis.getAsLong();
-            if (nextCommandAt.getOrDefault(actor, 0L) > now)
+            long nowNanos = nanos.getAsLong();
+            if (!RelayRetryTiming.due(lastCommandAtNanos.get(actor), nowNanos, COMMAND_INTERVAL_NANOS))
                 return () -> reply.accept("请间隔一秒提交远程竞技命令。");
-            nextCommandAt.entrySet().removeIf(entry -> entry.getValue() <= now);
-            if (nextCommandAt.size() >= 4096) return () -> reply.accept("远程竞技请求繁忙，请稍后再试。");
-            nextCommandAt.put(actor, now + 1_000);
+            lastCommandAtNanos.entrySet().removeIf(entry -> RelayRetryTiming.due(entry.getValue(), nowNanos, COMMAND_INTERVAL_NANOS));
+            if (lastCommandAtNanos.size() >= 4096) return () -> reply.accept("远程竞技请求繁忙，请稍后再试。");
+            lastCommandAtNanos.put(actor, nowNanos);
             String destination = policy.clustered() ? policy.currentOwner() : target;
             if (destination.isEmpty()) return () -> reply.accept("竞技集群正在恢复，请稍后重试。");
             long deadline = now + ArenaRelayPacket.MAX_LIFETIME_MILLIS;
@@ -111,7 +115,8 @@ final class ArenaRelayOutboxService {
     /** One scan, including its callback, may be outstanding. All filesystem work stays on the owner worker. */
     void dispatch(Transport transport) {
         if (closing || failed || outbox.isPaused() || !scanning.compareAndSet(false, true)) return;
-        Map<UUID, Long> previousAttempts = Map.copyOf(lastDispatch);
+        Map<UUID, Long> previousAttempts = Map.copyOf(lastDispatchNanos);
+        long orderingNanos = nanos.getAsLong();
         if (!submit(null, job -> {
             final List<PeerCommandOutboxStore.PendingRequest> stored;
             try { stored = outbox.loadAll(); }
@@ -143,24 +148,26 @@ final class ArenaRelayOutboxService {
                     }
                 } else forwards.add(new Forward(request, record.packet()));
             }
-            forwards.sort(Comparator.comparingLong((Forward value) -> previousAttempts.getOrDefault(value.request().requestId(), 0L))
+            forwards.sort(Comparator.comparingLong((Forward value) -> RelayRetryTiming.age(previousAttempts.get(value.request().requestId()), orderingNanos)).reversed()
                     .thenComparing(value -> value.request().requestId().toString()));
             return () -> {
-                lastDispatch.keySet().retainAll(present);
+                lastDispatchNanos.keySet().retainAll(present);
                 for (Feedback value : feedback) transport.feedback(value.actor(), value.message());
                 long now = millis.getAsLong();
-                if (now - dispatchWindow >= 1_000 || now < dispatchWindow) { dispatchWindow = now; dispatchedInWindow = 0; }
+                long nowNanos = nanos.getAsLong();
+                if (!dispatchWindowStarted || nowNanos - dispatchWindowNanos >= DISPATCH_WINDOW_NANOS) {
+                    dispatchWindowStarted = true; dispatchWindowNanos = nowNanos; dispatchedInWindow = 0;
+                }
                 for (Forward record : forwards) {
-                    if (closing || failed || outbox.isPaused() || dispatchedInWindow >= MAX_DISPATCH_PER_TICK) return;
+                    if (closing || failed || outbox.isPaused() || dispatchedInWindow >= MAX_DISPATCH_PER_WINDOW) return;
                     ArenaRelayPacket request = record.request();
                     if (request.expired(now)) continue; // Cleanup on the next worker scan; never renew a deadline.
-                    Long previous = lastDispatch.get(request.requestId());
-                    if (previous != null && now >= previous && now - previous < RETRY_MILLIS) continue;
+                    if (!RelayRetryTiming.due(lastDispatchNanos.get(request.requestId()), nowNanos, RETRY_NANOS)) continue;
                     String destination = request.clustered() ? policy.currentOwner() : request.targetServer();
                     if (destination.isEmpty()) continue;
                     if (destination.equals(settings.serverId())) {
                         if (localDispatches.add(request.requestId())) {
-                            lastDispatch.put(request.requestId(), now); dispatchedInWindow++;
+                            lastDispatchNanos.put(request.requestId(), nowNanos); dispatchedInWindow++;
                             try {
                                 transport.local(request.actorId(), ArenaRelayCommand.parse(request.arguments()), request.expiresAtMillis(), result -> {
                                     localDispatches.remove(request.requestId());
@@ -177,7 +184,7 @@ final class ArenaRelayOutboxService {
                     byte[] routed = request.clustered()
                             ? ArenaRelayPacketCodec.encode(request.retarget(destination), settings.secretFor(destination)) : record.packet();
                     if (!transport.forward(destination, routed)) break;
-                    lastDispatch.put(request.requestId(), now); dispatchedInWindow++;
+                    lastDispatchNanos.put(request.requestId(), nowNanos); dispatchedInWindow++;
                 }
             };
         }, () -> { }, () -> { }, () -> scanning.set(false))) scanning.set(false);
@@ -229,7 +236,7 @@ final class ArenaRelayOutboxService {
             if (!Arrays.equals(current.packet(), expected.packet())) throw new IOException("Arena relay outbox changed before response deletion");
             if (!transport.stillConnected(actor) || !outbox.remove(expected.requestId())) return () -> { };
             return () -> {
-                lastDispatch.remove(expected.requestId());
+                lastDispatchNanos.remove(expected.requestId());
                 transport.feedback(actor, "远程竞技结果 | " + message);
             };
         } catch (IOException | IllegalArgumentException failure) {

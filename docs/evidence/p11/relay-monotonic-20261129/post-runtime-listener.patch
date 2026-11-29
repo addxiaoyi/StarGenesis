@@ -1,0 +1,13 @@
+--- a/scripts/arena_outbox_worker_scenario.mjs
++++ b/scripts/arena_outbox_worker_scenario.mjs
+@@ -135,8 +135,8 @@
+       await waitFor(() => output().slice(quitStart).includes(`${name} left the game`), 5000, 'source quit')
+       await finished('offline')
+       check('disconnect_retains_original_packet', existsSync(originalPath) && readFileSync(originalPath).equals(originalPacket))
+-      source.removeListener('messagestr', listener); source = await connectBot(name, 'localhost')
+-      messages = []; source.on('messagestr', listener)
++      source.removeListener('messagestr', listener); messages = []
++      source = await connectBot(name, 'localhost', listener)
+       await waitFor(() => messages.some(success) && !existsSync(originalPath), 10000, 'reconnected source result')
+       check('reconnect_completes_original_request', hash(checkpoint) === initial); snapshot('after-reconnect')
+ 

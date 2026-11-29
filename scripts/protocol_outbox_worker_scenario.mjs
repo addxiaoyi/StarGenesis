@@ -149,8 +149,8 @@ export async function testProtocolOutboxWorker(context) {
       check('shutdown_suppresses_dispatch_and_late_reply', !stopped.includes('SGPROTOCOLOUTBOX REPLY shutdown') && hash(checkpoint) === beforeShutdown)
       await context.startSource()
       check('restart_preserves_packet_and_deadline', existsSync(remaining) && readFileSync(remaining).equals(saved))
-      source.removeListener('messagestr', listener); source = await connectBot(source.username, 'localhost')
-      messages = []; source.on('messagestr', listener)
+      source.removeListener('messagestr', listener); messages = []
+      source = await connectBot(source.username, 'localhost', listener)
       await waitFor(() => messages.some(success) && !existsSync(remaining), 12000, 'restarted source acknowledgement')
       const recovered = await inboxMessages(target)
       check('restart_delivers_only_committed_message', recovered.filter(text => text.includes('sequence=2:94')).length === 1

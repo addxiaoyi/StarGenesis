@@ -1,6 +1,8 @@
 package dev.stargenesis.paper;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -30,6 +32,28 @@ class ProtocolRelayOutboxWorkerTest {
     private static final long NOW = 100_000;
     private static final ProtocolRelaySettings SETTINGS = new ProtocolRelaySettings(true, "hub_a", Map.of("hub_b", SECRET));
     @TempDir Path directory;
+
+    @Test
+    void retryIntervalUsesElapsedTimeWhilePacketExpiryStillUsesWallTime() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            fixture.clock.set(-10_000_000_000L);
+            fixture.holdCallbacks.set(true); fixture.store.save(id(1), encoded(1));
+            fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
+            assertEquals(id(1), fixture.forwarded.poll());
+            fixture.millis.set(NOW - 10_000); fixture.clock.addAndGet(5_000_000_000L);
+            fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
+            assertEquals(id(1), fixture.forwarded.poll(), "Clock rollback within allowed skew must not stall a due retry");
+            fixture.millis.set(NOW + 20_000); fixture.clock.addAndGet(4_999_999_999L);
+            fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
+            assertTrue(fixture.forwarded.isEmpty());
+            fixture.clock.incrementAndGet(); fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
+            assertEquals(id(1), fixture.forwarded.poll());
+            assertArrayEquals(encoded(1), Files.readAllBytes(path(1)));
+            fixture.millis.set(NOW + ProtocolRelayPacketCodec.MAX_LIFETIME_MILLIS);
+            fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
+            assertTrue(fixture.forwarded.isEmpty()); assertFalse(Files.exists(path(1)));
+        }
+    }
 
     @Test
     void slowSaveDoesNotBlockGlobalAndPublishesOnlyAfterDurableCommit() throws Exception {
@@ -103,17 +127,19 @@ class ProtocolRelayOutboxWorkerTest {
         }
     }
 
-    @Test
-    void scanCoalescesAndSaturatedCarrierEventuallyServesEveryPendingIdentity() throws Exception {
+    @ParameterizedTest
+    @ValueSource(longs = {-10_000_000_000L, 0, Long.MAX_VALUE - 500_000_000L})
+    void scanCoalescesAndSaturatedCarrierEventuallyServesEveryPendingIdentity(long initialNanos) throws Exception {
         try (Fixture fixture = new Fixture()) {
+            fixture.clock.set(initialNanos);
             for (int i = 1; i <= 3; i++) fixture.store.save(id(i), encoded(i));
             fixture.holdCallbacks.set(true); fixture.dispatch(); Runnable callback = fixture.awaitHeld();
             fixture.runGlobal(() -> { for (int i = 0; i < 2000; i++) fixture.service.dispatch(fixture.transport); });
             assertTrue(fixture.held.isEmpty()); fixture.capacity.set(1); fixture.runGlobal(callback);
             assertEquals(id(1), fixture.forwarded.poll(5, TimeUnit.SECONDS));
-            for (int i = 2; i <= 3; i++) {
-                fixture.millis.addAndGet(6000); fixture.capacity.set(1); fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
-                assertEquals(id(i), fixture.forwarded.poll(5, TimeUnit.SECONDS));
+            for (int i = 2; i <= 9; i++) {
+                fixture.millis.addAndGet(6000); fixture.clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(6000)); fixture.capacity.set(1); fixture.dispatch(); fixture.runGlobal(fixture.awaitHeld());
+                assertEquals(id((i - 1) % 3 + 1), fixture.forwarded.poll(5, TimeUnit.SECONDS));
             }
         }
     }
