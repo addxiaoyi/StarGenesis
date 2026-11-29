@@ -1,5 +1,6 @@
 package dev.stargenesis.paper.integration;
 
+import dev.stargenesis.paper.runtime.CommandText;
 import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -60,20 +61,7 @@ final class CatalogCommandAccess {
     }
 
     private void deliver(String line) {
-        try { sender.sendMessage(text(line)); }
+        try { sender.sendMessage(CommandText.plainLine(line)); }
         catch (RuntimeException | LinkageError unavailable) { invalid = true; }
-    }
-
-    private static String text(String value) {
-        var result = new StringBuilder();
-        int count = 0;
-        for (int offset = 0; offset < value.length();) {
-            if (count++ == 511) { result.append('…'); break; }
-            int point = value.codePointAt(offset); offset += Character.charCount(point);
-            int type = Character.getType(point);
-            result.appendCodePoint(Character.isISOControl(point) || type == Character.FORMAT
-                    || type == Character.LINE_SEPARATOR || type == Character.PARAGRAPH_SEPARATOR || point == '§' ? ' ' : point);
-        }
-        return result.toString();
     }
 }

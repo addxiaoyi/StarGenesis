@@ -695,6 +695,17 @@ class DesignCommandRuntimeTest {
         }
     }
 
+    @Test void storedReceiptKeepsAnExactLimitLineAndRepairsMalformedUtf16() throws Exception {
+        try (var f = new Fixture(directory, true)) {
+            String exact = "界".repeat(511) + "🚀";
+            var first = f.onRegion(() -> f.runtime.submit(f.player, () -> List.of(exact, "a\uD800b\uDC00🚀")));
+            String token = first.getFirst().substring(first.getFirst().lastIndexOf(' ') + 1);
+            f.idle();
+            assertEquals(List.of(exact, "a\uFFFDb\uFFFD🚀"), f.pollPlayer(token));
+            assertEquals(List.of(exact, "a\uFFFDb\uFFFD🚀"), f.pollPlayer(token));
+        }
+    }
+
     @Test void publicFactoriesOwnSeparateLeasesAndReleaseThemOnClose() throws Exception {
         try (var f = new Fixture(directory, true)) {
             try (var publishers = PublisherTrustController.open(f.plugin, directory)) {

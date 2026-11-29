@@ -1,5 +1,6 @@
 package dev.stargenesis.paper.design;
 
+import dev.stargenesis.paper.runtime.CommandText;
 import org.bukkit.command.CommandSender;
 import java.util.List;
 import java.util.Locale;
@@ -60,16 +61,6 @@ final class DesignCommandOutput {
     }
 
     static String text(String value) {
-        StringBuilder result = new StringBuilder();
-        int count = 0;
-        for (int offset = 0; offset < value.length();) {
-            if (count++ == 511) { result.append('…'); break; }
-            int point = value.codePointAt(offset);
-            offset += Character.charCount(point);
-            int type = Character.getType(point);
-            result.appendCodePoint(Character.isISOControl(point) || type == Character.FORMAT
-                    || type == Character.LINE_SEPARATOR || type == Character.PARAGRAPH_SEPARATOR || point == '§' ? ' ' : point);
-        }
-        return result.toString();
+        return CommandText.plainLine(value);
     }
 }

@@ -59,6 +59,37 @@ class RecipeCatalogControllerTest {
         assertEquals(1,messages.size());
     }
 
+    @Test void metadataTruncationKeepsWholeCharactersWithinTheExistingUtf16Budget() {
+        assertEquals("lore=" + "a".repeat(239) + "…", inspectValue("a".repeat(239) + "🚀tail"));
+        assertEquals("lore=" + "a".repeat(238) + "🚀…", inspectValue("a".repeat(238) + "🚀tail"));
+        assertEquals("lore=" + "🚀".repeat(120) + "…", inspectValue("🚀".repeat(121)));
+    }
+
+    @Test void metadataExactlyAtTheUtf16BudgetKeepsItsValidFinalPair() {
+        assertEquals("lore=" + "a".repeat(238) + "🚀", inspectValue("a".repeat(238) + "🚀"));
+        assertEquals("lore=" + "a".repeat(240), inspectValue("a".repeat(240)));
+        assertEquals("lore=", inspectValue(""));
+    }
+
+    @Test void malformedMetadataAndControlCharactersDoNotReachTheSender() {
+        assertEquals("lore=before\uFFFDmid\uFFFD🚀    end", inspectValue("before\uD800mid\uDC00🚀\n\u202e\u2029§end"));
+    }
+
+    private String inspectValue(String value) {
+        messages.clear();
+        RecipeCatalog catalog = new RecipeCatalog() {
+            public String integrationId() { throw new AssertionError(); }
+            public Summary summary() { throw new AssertionError(); }
+            public List<String> list(Appliance a, Family f) { throw new AssertionError(); }
+            public Optional<Definition> inspect(Key key) { return Optional.of(new Definition(key, Map.of("lore", value))); }
+            public AdapterVerification verify(InstalledPlugin plugin) { throw new AssertionError(); }
+        };
+        assertTrue(new RecipeCatalogController(() -> catalog).handle(sender, new String[]{"inspect", "pot", "flex", "test:item"}));
+        assertEquals(2, messages.size());
+        assertTrue(messages.getLast().length() <= 246);
+        return messages.getLast();
+    }
+
     private RecipeCatalog service(AtomicInteger reads) {
         return new RecipeCatalog() {
             public String integrationId(){return "senluo.cookery";}

@@ -155,6 +155,26 @@ class CatalogCommandAuthorizationTest {
                 || Character.getType(c) == Character.LINE_SEPARATOR || c == '§' || Character.getType(c) == Character.SURROGATE));
     }
 
+    @ParameterizedTest @EnumSource(Kind.class) void aCompleteLineAtTheLimitKeepsItsFinalCharacter(Kind kind) {
+        String prefix = switch (kind) {
+            case MODEL -> "模型查询可用 · provider=";
+            case ITEM -> "物品桥接可用 · provider=";
+            case RECIPE -> "配方桥接可用 · provider=";
+        };
+        String suffix = " · loaded=1";
+        providerName = "a".repeat(512 - prefix.length() - suffix.length() - 1) + "🚀";
+        query(kind, true);
+        assertEquals(prefix + providerName + suffix, messages.getFirst());
+        assertEquals(512, messages.getFirst().codePointCount(0, messages.getFirst().length()));
+    }
+
+    @ParameterizedTest @EnumSource(Kind.class) void malformedProviderTextIsReplacedWithoutDamagingValidPairs(Kind kind) {
+        providerName = "before\uD800middle\uDC00after🚀";
+        query(kind, true);
+        assertTrue(messages.getFirst().contains("before\uFFFDmiddle\uFFFDafter🚀"));
+        assertFalse(messages.getFirst().codePoints().anyMatch(c -> Character.getType(c) == Character.SURROGATE));
+    }
+
     @Test void heldSnapshotUsesTheOriginalRegistrationWithoutInventoryWrites() {
         held(); assertEquals(1, inventories); assertEquals(1, stacks); assertEquals(1, captures);
         assertEquals(1, messages.size()); assertTrue(messages.getFirst().contains("sha256="));

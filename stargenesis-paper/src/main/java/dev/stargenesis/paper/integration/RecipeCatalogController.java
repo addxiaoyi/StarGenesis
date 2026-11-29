@@ -60,8 +60,11 @@ public final class RecipeCatalogController {
                     var definition = result.orElseThrow();
                     access.send("配方 " + key.appliance() + "/" + key.family() + "/" + key.id() + " · 元数据快照");
                     definition.fields().entrySet().stream().limit(16).forEach(entry -> {
-                        String value = String.valueOf(entry.getValue()).replace('\n', ' ').replace('\r', ' ');
-                        access.send(entry.getKey() + "=" + (value.length() > 240 ? value.substring(0, 240) + "…" : value));
+                        String value = String.valueOf(entry.getValue());
+                        int end = Math.min(240, value.length());
+                        if (end < value.length() && Character.isHighSurrogate(value.charAt(end - 1))
+                                && Character.isLowSurrogate(value.charAt(end))) end--;
+                        access.send(entry.getKey() + "=" + (end < value.length() ? value.substring(0, end) + "…" : value));
                     });
                 }
                 default -> throw new IllegalStateException("Unknown recipe command");
