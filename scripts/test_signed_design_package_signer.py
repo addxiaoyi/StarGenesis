@@ -11,22 +11,28 @@ import sys
 import tempfile
 from pathlib import Path
 
+from probe_results import require_result
+
 
 SIGNER = Path(__file__).with_name("SignedDesignPackageSigner.java")
 
 
-def run(java: Path, classpath: str, arguments: list[str], expect_success: bool) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run(
-        [str(java), "-cp", classpath, "SignedDesignPackageSigner", *arguments],
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        capture_output=True,
-    )
-    if expect_success and result.returncode != 0:
-        raise RuntimeError(result.stdout + result.stderr)
-    if not expect_success and result.returncode == 0:
-        raise RuntimeError("Tampered signed design unexpectedly passed verification")
+def run(java: Path, classpath: str, arguments: list[str], expect_success: bool,
+        *, expected_failure: str | None = None) -> subprocess.CompletedProcess[str]:
+    if expect_success == bool(expected_failure):
+        raise ValueError("A negative probe requires its exact expected rejection diagnostic")
+    try:
+        result = subprocess.run(
+            [str(java), "-cp", classpath, "SignedDesignPackageSigner", *arguments],
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            timeout=120,
+        )
+    except subprocess.TimeoutExpired as failure:
+        raise RuntimeError("Signed design probe timed out after 120 seconds") from failure
+    require_result(result, expected_failure)
     return result
 
 
@@ -66,12 +72,21 @@ def main() -> None:
         run(java, classpath, ["keygen", str(private_key), str(public_key)], True)
         run(java, classpath, ["sign", str(private_key), key_id, str(design), str(package)], True)
         verified = run(java, classpath, ["verify", str(public_key), key_id, str(package)], True)
-        wrong_key_rejected = run(java, classpath, ["verify", str(public_key), "publisher.wrong", str(package)], False)
+        wrong_key_rejected = run(java, classpath, ["verify", str(public_key), "publisher.wrong", str(package)], False,
+            expected_failure="Signed design operation failed: Publisher key is not trusted")
+        # Use a valid signature over a different key ID. Corrupting the R point's
+        # encoding can fail inside the crypto provider before testing a mismatch.
+        alternate = directory / "alternate-package.json"
+        run(java, classpath, ["sign", str(private_key), "publisher.alternate", str(design), str(alternate)], True)
+        run(java, classpath, ["verify", str(public_key), "publisher.alternate", str(alternate)], True)
         envelope = json.loads(package.read_text(encoding="utf-8"))
-        signature = envelope["signature"]
-        envelope["signature"] = ("A" if signature[0] != "A" else "B") + signature[1:]
+        alternate_signature = json.loads(alternate.read_text(encoding="utf-8"))["signature"]
+        if alternate_signature == envelope["signature"]:
+            raise RuntimeError("Alternate signing fixture did not change the signature")
+        envelope["signature"] = alternate_signature
         package.write_text(json.dumps(envelope, separators=(",", ":")), encoding="utf-8")
-        tamper_rejected = run(java, classpath, ["verify", str(public_key), key_id, str(package)], False)
+        tamper_rejected = run(java, classpath, ["verify", str(public_key), key_id, str(package)], False,
+            expected_failure="Signed design operation failed: Publisher signature mismatch")
 
     result = {
         "passed": True,

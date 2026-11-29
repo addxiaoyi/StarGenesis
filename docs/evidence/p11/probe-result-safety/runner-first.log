@@ -1,0 +1,325 @@
+test_all_five_copied_artifacts_use_exact_rejection_and_keep_originals (test_probe_runner.OptionalManifestTest.test_all_five_copied_artifacts_use_exact_rejection_and_keep_originals) ... ok
+test_existing_output_and_wrong_artifact_count_refuse_before_key_creation (test_probe_runner.OptionalManifestTest.test_existing_output_and_wrong_artifact_count_refuse_before_key_creation) ... ok
+test_failed_verifier_or_changed_original_never_publishes_success (test_probe_runner.OptionalManifestTest.test_failed_verifier_or_changed_original_never_publishes_success) ... ok
+test_all_twelve_cases_are_guarded_serially_and_temporary_keys_are_removed (test_probe_runner.ProbeRunnerTest.test_all_twelve_cases_are_guarded_serially_and_temporary_keys_are_removed) ... ERROR
+test_changed_artifacts_extra_jars_and_external_paths_are_rejected (test_probe_runner.ProbeRunnerTest.test_changed_artifacts_extra_jars_and_external_paths_are_rejected) ... 
+  test_changed_artifacts_extra_jars_and_external_paths_are_rejected (test_probe_runner.ProbeRunnerTest.test_changed_artifacts_extra_jars_and_external_paths_are_rejected) (mutation='hash') ... ERROR
+  test_changed_artifacts_extra_jars_and_external_paths_are_rejected (test_probe_runner.ProbeRunnerTest.test_changed_artifacts_extra_jars_and_external_paths_are_rejected) (mutation='extra') ... ERROR
+  test_changed_artifacts_extra_jars_and_external_paths_are_rejected (test_probe_runner.ProbeRunnerTest.test_changed_artifacts_extra_jars_and_external_paths_are_rejected) (mutation='external') ... ERROR
+test_existing_evidence_is_preserved_before_admission (test_probe_runner.ProbeRunnerTest.test_existing_evidence_is_preserved_before_admission) ... ok
+test_input_changed_during_admission_wait_cannot_start_or_create_probe_output (test_probe_runner.ProbeRunnerTest.test_input_changed_during_admission_wait_cannot_start_or_create_probe_output) ... ERROR
+test_input_changed_during_child_does_not_report_success (test_probe_runner.ProbeRunnerTest.test_input_changed_during_child_does_not_report_success) ... ERROR
+test_interruption_preserves_partial_summary_and_removes_owned_temporary_keys (test_probe_runner.ProbeRunnerTest.test_interruption_preserves_partial_summary_and_removes_owned_temporary_keys) ... ERROR
+test_invalid_reproducibility_profile_source_binding_and_counts_refuse_before_admission (test_probe_runner.ProbeRunnerTest.test_invalid_reproducibility_profile_source_binding_and_counts_refuse_before_admission) ... ok
+test_optional_manifest_failure_is_recorded_and_does_not_start_second_jdk (test_probe_runner.ProbeRunnerTest.test_optional_manifest_failure_is_recorded_and_does_not_start_second_jdk) ... ERROR
+test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) ... 
+  test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='exit') ... ERROR
+  test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='guard') ... ERROR
+  test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='missing') ... ERROR
+  test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='malformed') ... ERROR
+  test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='false') ... ERROR
+  test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='truthy-string') ... ERROR
+  test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='list') ... ERROR
+test_real_python_children_complete_full_orchestration_without_java (test_probe_runner.ProbeRunnerTest.test_real_python_children_complete_full_orchestration_without_java) ... ERROR
+test_spawn_exception_preserves_started_case (test_probe_runner.ProbeRunnerTest.test_spawn_exception_preserves_started_case) ... ERROR
+
+======================================================================
+ERROR: test_all_twelve_cases_are_guarded_serially_and_temporary_keys_are_removed (test_probe_runner.ProbeRunnerTest.test_all_twelve_cases_are_guarded_serially_and_temporary_keys_are_removed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 59, in test_all_twelve_cases_are_guarded_serially_and_temporary_keys_are_removed
+    result, launches = self.execute(folder, work, expected)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmp51hzx6bw\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmp51hzx6bw'
+
+======================================================================
+ERROR: test_changed_artifacts_extra_jars_and_external_paths_are_rejected (test_probe_runner.ProbeRunnerTest.test_changed_artifacts_extra_jars_and_external_paths_are_rejected) (mutation='hash')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 164, in test_changed_artifacts_extra_jars_and_external_paths_are_rejected
+    with self.assertRaises(RuntimeError): probes.preflight(folder, work)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmpuwztw5ws\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmpuwztw5ws'
+
+======================================================================
+ERROR: test_changed_artifacts_extra_jars_and_external_paths_are_rejected (test_probe_runner.ProbeRunnerTest.test_changed_artifacts_extra_jars_and_external_paths_are_rejected) (mutation='extra')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 164, in test_changed_artifacts_extra_jars_and_external_paths_are_rejected
+    with self.assertRaises(RuntimeError): probes.preflight(folder, work)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmptteyb0l2\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmptteyb0l2'
+
+======================================================================
+ERROR: test_changed_artifacts_extra_jars_and_external_paths_are_rejected (test_probe_runner.ProbeRunnerTest.test_changed_artifacts_extra_jars_and_external_paths_are_rejected) (mutation='external')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 164, in test_changed_artifacts_extra_jars_and_external_paths_are_rejected
+    with self.assertRaises(RuntimeError): probes.preflight(folder, work)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmpmkygrlzu\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmpmkygrlzu'
+
+======================================================================
+ERROR: test_input_changed_during_admission_wait_cannot_start_or_create_probe_output (test_probe_runner.ProbeRunnerTest.test_input_changed_during_admission_wait_cannot_start_or_create_probe_output)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 123, in test_input_changed_during_admission_wait_cannot_start_or_create_probe_output
+    with self.assertRaises(RuntimeError): probes.run_probes(folder, work)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmplku0yxt9\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmplku0yxt9'
+
+======================================================================
+ERROR: test_input_changed_during_child_does_not_report_success (test_probe_runner.ProbeRunnerTest.test_input_changed_during_child_does_not_report_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 114, in test_input_changed_during_child_does_not_report_success
+    result, launches = self.execute(folder, work, expected, child)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmpyge6a_rb\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmpyge6a_rb'
+
+======================================================================
+ERROR: test_interruption_preserves_partial_summary_and_removes_owned_temporary_keys (test_probe_runner.ProbeRunnerTest.test_interruption_preserves_partial_summary_and_removes_owned_temporary_keys)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 85, in test_interruption_preserves_partial_summary_and_removes_owned_temporary_keys
+    with self.assertRaises(KeyboardInterrupt): probes.run_probes(folder, work)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmpkldxbf8a\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmpkldxbf8a'
+
+======================================================================
+ERROR: test_optional_manifest_failure_is_recorded_and_does_not_start_second_jdk (test_probe_runner.ProbeRunnerTest.test_optional_manifest_failure_is_recorded_and_does_not_start_second_jdk)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 104, in test_optional_manifest_failure_is_recorded_and_does_not_start_second_jdk
+    result, launches = self.execute(folder, work, expected, child)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmpt5z2s834\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmpt5z2s834'
+
+======================================================================
+ERROR: test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='exit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 73, in test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure
+    result, launches = self.execute(folder, work, expected, behavior)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmpw9njspqf\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmpw9njspqf'
+
+======================================================================
+ERROR: test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='guard')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 73, in test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure
+    result, launches = self.execute(folder, work, expected, behavior)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmpvte3j9su\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmpvte3j9su'
+
+======================================================================
+ERROR: test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='missing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 73, in test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure
+    result, launches = self.execute(folder, work, expected, behavior)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmph8g151f7\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmph8g151f7'
+
+======================================================================
+ERROR: test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='malformed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 73, in test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure
+    result, launches = self.execute(folder, work, expected, behavior)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmp_3p2z_90\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmp_3p2z_90'
+
+======================================================================
+ERROR: test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='false')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 73, in test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure
+    result, launches = self.execute(folder, work, expected, behavior)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmp_t2b99u9\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmp_t2b99u9'
+
+======================================================================
+ERROR: test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='truthy-string')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 73, in test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure
+    result, launches = self.execute(folder, work, expected, behavior)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmpzs70oeme\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmpzs70oeme'
+
+======================================================================
+ERROR: test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure (test_probe_runner.ProbeRunnerTest.test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure) (failure='list')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 73, in test_process_failure_guard_abort_or_invalid_result_stops_later_cases_and_records_failure
+    result, launches = self.execute(folder, work, expected, behavior)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmpb0lfhh0s\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmpb0lfhh0s'
+
+======================================================================
+ERROR: test_real_python_children_complete_full_orchestration_without_java (test_probe_runner.ProbeRunnerTest.test_real_python_children_complete_full_orchestration_without_java)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 173, in test_real_python_children_complete_full_orchestration_without_java
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmp2njiwm0y\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmp2njiwm0y'
+
+======================================================================
+ERROR: test_spawn_exception_preserves_started_case (test_probe_runner.ProbeRunnerTest.test_spawn_exception_preserves_started_case)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 94, in test_spawn_exception_preserves_started_case
+    result, launches = self.execute(folder, work, expected, failed)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\probe-safety\test_probe_runner.py", line 51, in execute
+    result = probes.run_probes(folder, work)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 90, in run_probes
+    record, hashes = preflight(root, work)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\luoseng\StarGenesis\.work\rc6-build\run_probes.py", line 53, in preflight
+    hashes[path.relative_to(root).as_posix()] = entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 682, in relative_to
+ValueError: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\tmp0j79jaj3\\.work\\rc6-build\\first\\candidate\\StarGenesis-4.0.0-rc.6.jar' is not in the subpath of 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\tmp0j79jaj3'
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.436s
+
+FAILED (errors=17)

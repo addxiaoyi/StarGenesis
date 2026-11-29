@@ -10,23 +10,29 @@ import sys
 import tempfile
 from pathlib import Path
 
+from probe_results import require_result
+
 
 SIGNER = Path(__file__).with_name("ReleaseArtifactSigner.java")
 
 
-def run(java: Path, root: Path, arguments: list[str], expect_success: bool) -> bool:
-    result = subprocess.run(
-        [str(java), str(SIGNER), *arguments],
-        cwd=root,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        capture_output=True,
-    )
-    if expect_success and result.returncode != 0:
-        raise RuntimeError(result.stdout + result.stderr)
-    if not expect_success and result.returncode == 0:
-        raise RuntimeError("Tampered artifact unexpectedly passed release verification")
+def run(java: Path, root: Path, arguments: list[str], expect_success: bool,
+        *, expected_failure: str | None = None) -> bool:
+    if expect_success == bool(expected_failure):
+        raise ValueError("A negative probe requires its exact expected rejection diagnostic")
+    try:
+        result = subprocess.run(
+            [str(java), str(SIGNER), *arguments],
+            cwd=root,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            timeout=120,
+        )
+    except subprocess.TimeoutExpired as failure:
+        raise RuntimeError("Release signer probe timed out after 120 seconds") from failure
+    require_result(result, expected_failure)
     return result.returncode != 0
 
 
@@ -70,7 +76,8 @@ def main() -> None:
                          str(release_jar), str(release_sbom)], True)
         run(java, root, ["verify", str(public_key), str(manifest)], True)
         release_sbom.write_bytes(release_sbom.read_bytes() + b"tampered\n")
-        tamper_rejected = run(java, root, ["verify", str(public_key), str(manifest)], False)
+        tamper_rejected = run(java, root, ["verify", str(public_key), str(manifest)], False,
+            expected_failure="Release artifact operation failed: Release artifact does not match the signed manifest: sbom.json")
     private_key_removed = not private_key.exists()
 
     result = {

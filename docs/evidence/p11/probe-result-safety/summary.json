@@ -1,0 +1,58 @@
+{
+  "recordedAt": "2026-11-29T08:33:41.447702+00:00",
+  "baseCommit": "eeda6c7644af798f18d5dac6d99bddfa864aafcb",
+  "change": "Require exact expected signer CLI rejection; guard all deferred RC6 probe process trees and preserve incomplete outcomes.",
+  "changedSources": {
+    "scripts/probe_results.py": "748d42bbcf03f31663a2bfe22d041cd4c3ac4eec23af6c57584c5ea572d607d9",
+    "scripts/test_signer_probe_results.py": "46680c5c6f9515985f154c6cb2823d51a159ac15cd8910017a407d349b80ba2a",
+    "scripts/test_release_artifact_signer.py": "0ef0d00f780019fee00e03d894d48d019c5eb7d796083372af13804b18cabd88",
+    "scripts/test_signed_design_package_signer.py": "77c10b45b9b3c97355531abce03dbaf2387f8c4763be8355c7b8beb7cb697627",
+    ".github/workflows/verify.yml": "0497246498ae1afe46e1063942418c2d66d0a36542ad7ed2b4098a31812fabf2"
+  },
+  "newPythonTests": 10,
+  "fullPythonTests": 112,
+  "previousPythonTestsPreserved": 102,
+  "newLocalTests": 14,
+  "allLocalTests": 32,
+  "previousLocalTestsPreserved": 18,
+  "localTestsInCi": false,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "reproducedOldFalsePositives": 16,
+  "initialLocalFailure": {
+    "tests": 14,
+    "errors": 17,
+    "reason": "Windows 8.3 temporary root compared with expanded absolute file paths; normalize root and work at both entry points. First source and failure log preserved."
+  },
+  "actualJdkChecks": {
+    "jdk": [
+      "21",
+      "25"
+    ],
+    "casesPerJdk": [
+      "Release valid signature and exact SBOM mismatch rejection",
+      "Design valid signature and exact unknown-key rejection",
+      "Alternate valid signature rejected as publisher signature mismatch"
+    ],
+    "privateTestKeysRemoved": true,
+    "guarded": true,
+    "resourceGuardMinimaMiB": {
+      "minimumPhysicalMiB": 1214,
+      "minimumCommitMiB": 1264,
+      "minimumFreeDiskMiB": 2173
+    },
+    "source": "Current Java unchanged: reused and rehashed754compiledfiles/73dependencies perJDK; fresh standalone design signer CLI compilation."
+  },
+  "limits": [
+    "Formal Python suite uses mocked failures; local runner suite additionally executes twelve real lightweight Python children plus the existing single-child test.",
+    "Real signer unit fixtures hash a small non-plugin artifact and use current compiled API/design classes. No new shaded plugin or complete1568Java test matrix run.",
+    "All405 candidate build inputs unchanged from current pre-batch expectation; probe scripts are captured separately and checked by the local runner.",
+    "Expected rejection requires exit1 and exact stderr line. This is an internal CLI output contract, not authentication of a hostile executable or forged logs.",
+    "Windows parent polls resources and owns temporary directories; this is not reservation or an absolute OOM/OS-cleanup guarantee.",
+    "Local orchestration helpers live under .work; restore current-source.zip paths to reproduce their32tests. They are not formal CI inputs.",
+    "No candidate, server, real provider, official signing, acceptance or push."
+  ],
+  "acceptance": "deferred",
+  "push": false
+}
