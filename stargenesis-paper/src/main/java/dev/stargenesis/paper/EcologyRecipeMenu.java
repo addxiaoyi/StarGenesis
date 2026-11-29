@@ -17,7 +17,6 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -259,14 +258,7 @@ final class EcologyRecipeMenu implements Listener {
     }
 
     private static ItemStack item(Material material, String title, List<String> lore) {
-        ItemStack stack = new ItemStack(material);
-        ItemMeta meta = stack.getItemMeta();
-        meta.displayName(Component.text(title));
-        List<Component> lines = new ArrayList<>(lore.size());
-        lore.forEach(line -> lines.add(Component.text(line)));
-        meta.lore(lines);
-        stack.setItemMeta(meta);
-        return stack;
+        return MenuItems.create(material, title, lore);
     }
 
     private static final class RecipeHolder implements InventoryHolder {

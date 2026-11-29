@@ -17,7 +17,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
@@ -369,12 +368,7 @@ final class ProgramEditorMenu implements Listener {
     }
 
     private static ItemStack item(Material material, String title, List<String> lore) {
-        ItemStack stack = new ItemStack(material);
-        ItemMeta meta = stack.getItemMeta();
-        meta.displayName(Component.text(title));
-        meta.lore(lore.stream().filter(line -> !line.isEmpty()).map(Component::text).toList());
-        stack.setItemMeta(meta);
-        return stack;
+        return MenuItems.withoutEmptyLines(material, title, lore);
     }
 
     private static final class ProgramHolder implements InventoryHolder {

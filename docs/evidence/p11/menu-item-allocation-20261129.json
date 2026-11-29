@@ -1,0 +1,150 @@
+{
+  "date": "2026-11-29",
+  "baseline": "c2ea1b1",
+  "production": "One package-private MenuItems factory replaces ItemMeta snapshot/conversion in fourteen menus; names, lore, four empty-line policies and fresh-item ownership retained.",
+  "artifacts": {
+    "baseline": "9f30df1054de378128815c17aec6ddaabbf94a63cb893afbb7c91544fab4bcdf",
+    "java21": "92fb9ccc705d4eebd0718b6ebf463a9bdeacfb8d816488235d006bec1e8983b8",
+    "java25": "23b07fb55a25d1f489227ae1c8e96c39257bfeecd1a4af589c707009da1381f1"
+  },
+  "builds": {
+    "java21_tests": 1523,
+    "java25_tests": 1523,
+    "suites_each": 146,
+    "added_unit_tests": 0
+  },
+  "item_comparisons_per_server": 5628,
+  "isolation_checks_per_server": 42,
+  "allocation": {
+    "paper": {
+      "empty-cell": {
+        "original": {
+          "bytes_per_item": 2640.0,
+          "ns_per_item": 582.65625
+        },
+        "candidate": {
+          "bytes_per_item": 1344.0,
+          "ns_per_item": 181.9169921875
+        },
+        "allocation_reduction_percent": 49.09090909090909,
+        "time_reduction_percent": 68.77799007776883
+      },
+      "program-node": {
+        "original": {
+          "bytes_per_item": 2912.0,
+          "ns_per_item": 699.75390625
+        },
+        "candidate": {
+          "bytes_per_item": 1456.0,
+          "ns_per_item": 206.5927734375
+        },
+        "allocation_reduction_percent": 50.0,
+        "time_reduction_percent": 70.47636724964693
+      },
+      "blank-filler": {
+        "original": {
+          "bytes_per_item": 2312.0,
+          "ns_per_item": 425.04296875
+        },
+        "candidate": {
+          "bytes_per_item": 824.0,
+          "ns_per_item": 116.568359375
+        },
+        "allocation_reduction_percent": 64.3598615916955,
+        "time_reduction_percent": 72.57492349119114
+      },
+      "book-button": {
+        "original": {
+          "bytes_per_item": 2136.0,
+          "ns_per_item": 515.7822265625
+        },
+        "candidate": {
+          "bytes_per_item": 1328.0,
+          "ns_per_item": 181.49609375
+        },
+        "allocation_reduction_percent": 37.827715355805246,
+        "time_reduction_percent": 64.81148740630225
+      }
+    },
+    "folia": {
+      "empty-cell": {
+        "original": {
+          "bytes_per_item": 2640.0,
+          "ns_per_item": 739.4765625
+        },
+        "candidate": {
+          "bytes_per_item": 1344.0,
+          "ns_per_item": 236.6884765625
+        },
+        "allocation_reduction_percent": 49.09090909090909,
+        "time_reduction_percent": 67.99243024521145
+      },
+      "program-node": {
+        "original": {
+          "bytes_per_item": 2912.0,
+          "ns_per_item": 670.6748046875
+        },
+        "candidate": {
+          "bytes_per_item": 1456.0,
+          "ns_per_item": 230.80859375
+        },
+        "allocation_reduction_percent": 50.0,
+        "time_reduction_percent": 65.58561733095894
+      },
+      "blank-filler": {
+        "original": {
+          "bytes_per_item": 2344.0,
+          "ns_per_item": 652.8779296875
+        },
+        "candidate": {
+          "bytes_per_item": 824.0,
+          "ns_per_item": 194.8515625
+        },
+        "allocation_reduction_percent": 64.84641638225256,
+        "time_reduction_percent": 70.1549778848757
+      },
+      "book-button": {
+        "original": {
+          "bytes_per_item": 2136.0,
+          "ns_per_item": 556.62109375
+        },
+        "candidate": {
+          "bytes_per_item": 1328.0,
+          "ns_per_item": 211.5625
+        },
+        "allocation_reduction_percent": 37.827715355805246,
+        "time_reduction_percent": 61.9916488297835
+      }
+    }
+  },
+  "personal": {
+    "paper": {
+      "seconds": 180,
+      "transactions": 348,
+      "checkpoints": 273,
+      "periodic_gate": true,
+      "all_observed_heap_at_most_480_mib": true
+    },
+    "folia": {
+      "seconds": 181,
+      "transactions": 344,
+      "checkpoints": 270,
+      "periodic_gate": true,
+      "all_observed_heap_at_most_480_mib": true
+    }
+  },
+  "common_personal_transactions_identical": 344,
+  "archive_files": 99,
+  "runtime_files": 632,
+  "recorded_processes": 28,
+  "source_freeze": "404 source/resource/POM files before both builds; one unchanged existing binary test resource verified against baseline during build and archived separately.",
+  "evidence": "menu-item-allocation-20261129/manifest.json",
+  "audit": "menu-item-allocation-20261129-audit.json",
+  "retained_audit_failure": "First auditor compared the entire enriched server_exit object to only two keys; original audit and logs retained in first-audit/. Corrected auditor validates code, signal and process identity.",
+  "limitations": [
+    "Item allocation uses warmed same-JVM pairs; elapsed time is descriptive on a shared host, not a full-server speedup claim.",
+    "Personal clients ran 180 seconds per Paper/Folia server with explicit G1ReservePercent=20; not a new 30-minute or default heap acceptance.",
+    "Paper Data Component API verified against the pinned Paper/Folia 1.21.11 artifacts; future API versions require revalidation.",
+    "No production settlement, real-player, organization, target-hardware or formal-release acceptance. Overall goal remains active."
+  ]
+}

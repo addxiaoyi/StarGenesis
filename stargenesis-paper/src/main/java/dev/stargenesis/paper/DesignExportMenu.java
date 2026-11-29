@@ -161,9 +161,7 @@ final class DesignExportMenu implements Listener {
         };
     }
     private static ItemStack item(Material material, String title, List<String> lore) {
-        ItemStack item = new ItemStack(material);
-        var meta = item.getItemMeta(); meta.displayName(Component.text(title)); meta.lore(lore.stream().map(Component::text).toList());
-        item.setItemMeta(meta); return item;
+        return MenuItems.create(material, title, lore);
     }
     private static final class Holder implements InventoryHolder {
         private final UUID owner;

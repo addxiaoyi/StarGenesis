@@ -2,7 +2,25 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的同服消息期限修复
+## 当前已完成的菜单物品分配优化
+
+工作目录 `.work/menu-item-allocation-20261129`，基线 `c2ea1b1`。生产新增package-private `MenuItems`，14个菜单的私有item方法委托给它；直接设置CUSTOM_NAME/LORE，省去完整ItemMeta快照/转换。四个原有空行过滤策略不变，空说明不新增LORE组件，每次返回独立物品。当前固定Paper/Folia1.21.11组件API已实测，未来升级须复验。没有持久格式、授权、请求/事务和模拟逻辑修改。
+
+先复核旧JFR完整栈，排除类加载/方法句柄初始化误归属；使用当前旧构件先验原型。旧Paper原型、新Paper、新Folia各5628组完整序列化字节对照、42项输入/物品/克隆修改隔离通过；14菜单×67材质×6组说明，含Unicode与256行。独立Python gzip/NBT解析全部16884组，逐字段和完整组件集合符合预期，三运行对应字节相同。原始原型驱动/夹具与正式夹具均保留；正式比较基线为c2ea1b1精确方法体，审核逐字核对来源。
+
+404份源码/资源/POM在构建前冻结；另一个原有二进制测试fixture `arena-room-v1.match` 在构建期间与基线git blob核对并单独归档。双JDK clean verify各1523项/146套，边界通过。本批无新增Java单测，真实物品检查由新console-only实服夹具执行。Java21仅新增MenuItems，14菜单主类和21内部类变化；21内部类方法反汇编一致。
+
+正式实服四种物品每组预热4秒、15对交替顺序、每样本1024次。ThreadMXBean累计分配中位数降37.8%–64.8%，样本耗时中位数降62.0%–72.6%；同JVM原方法/新实际工厂都经MethodHandle调用，volatile保留结果。全部样本保留，共享主机，不推断全服稳定速度、常驻/峰值堆。构建在测量前已结束。
+
+新构件Paper180秒/Folia181秒个人工作负载，四非OP离线客户端、六域，共348+344=692事务。独立核验543快照、48最终记录，文档变更、实验室重放、生态hash/守恒及344共同事务字节一致。reserve20短测周期/GC门通过，不计新30分钟/默认堆验收；本批不重跑正常重启。全部五个服务JVM正常退出。
+
+首次归档审计错误地将含process_id/observed_at/elapsed_seconds的server_exit整体与仅code/signal对象比较，原脚本/清单/错误在`first-audit/`。修正为检查exit code、signal和真实pid匹配后，先在仓库复核，再从cwd `/`通过便携审计；没有重跑构建/运行。99载荷、632运行载荷，归档28个记录进程（含失败审核）和最终root审核1个均退出。全部工具会话已收取：原型85136、双构建34800、运行27485、初审17997失败、修正审核61583、root审核6230。**无遗留运行，不重跑已完成build/runtime。**
+
+Java21 `92fb9ccc705d4eebd0718b6ebf463a9bdeacfb8d816488235d006bec1e8983b8`；Java25 `23b07fb55a25d1f489227ae1c8e96c39257bfeecd1a4af589c707009da1381f1`，target为Java21。见[证据](evidence/p11/menu-item-allocation-20261129.json)、[审计](evidence/p11/menu-item-allocation-20261129-audit.json)、[完成记录](evidence/p11/menu-item-allocation-20261129-completion.json)。只读复核：`python3 -B docs/evidence/p11/menu-item-allocation-20261129/audit_evidence.py docs/evidence/p11/menu-item-allocation-20261129`。
+
+外部资源暂缺已确认，不重复索要。默认堆门、P9已发布原子API/生产adapter及真实授权、真人/组织/目标硬件和正式发布仍开放。真实结算关闭，总目标active；无推送/部署/发布。后续依据新的性能证据或可复现逻辑缺陷推进，当前批次已完整结束。
+
+## 前一批已完成的同服消息期限修复
 
 工作目录 `.work/protocol-local-expiry-20261129`，基线 `8dffa17`。生产新增 `ProtocolDeliveryTracker`，并修改 `ProtocolNetworkService` / `ProtocolPlayerStore`。全局线程在hub推进前发布下一逻辑步；worker在权威收件箱读取后、构造变更前准入仍在原期限内的消息。未准入的过期消息不入箱；已准入事务可跨期限完成，批次未决时推迟过期反馈，成功仅ACK仍待处理的子集。已准入保存未确认则保守记为不确定，跨未准入重试保留直到确认或到期，避免把可能已rename的消息说成确定过期。批次token保护迟到回调，进行中的收件人暂不退休。纯sim/checkpoint合同及原timestamps不变；首次PDC读取仍可迁移已有状态。
 

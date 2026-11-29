@@ -1,0 +1,278 @@
+{
+  "ArenaRulesetMenu": {
+    "filter_empty": false,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        meta.lore(lore.stream().map(Component::text).toList());\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "ARROW",
+      "BARRIER",
+      "BEACON",
+      "BLACK_STAINED_GLASS_PANE",
+      "BLUE_BED",
+      "BOOK",
+      "CHEST",
+      "CLOCK",
+      "COMPARATOR",
+      "EMERALD",
+      "ENDER_EYE",
+      "END_CRYSTAL",
+      "EXPERIENCE_BOTTLE",
+      "FILLED_MAP",
+      "GOLD_INGOT",
+      "GRAY_STAINED_GLASS_PANE",
+      "IRON_INGOT",
+      "LIGHT_GRAY_STAINED_GLASS_PANE",
+      "LIME_STAINED_GLASS_PANE",
+      "MAP",
+      "OAK_DOOR",
+      "PAPER",
+      "REDSTONE",
+      "REDSTONE_TORCH",
+      "RED_BED",
+      "SPECTRAL_ARROW",
+      "SPYGLASS",
+      "WHITE_BED",
+      "WRITABLE_BOOK"
+    ],
+    "sha256": "de8e40f616527001cad9671ec9e9d4a49e3c566d237b4f2481ee17dc8b713e76"
+  },
+  "BlueprintAssemblyMenu": {
+    "filter_empty": true,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        meta.lore(lore.stream().filter(line -> !line.isEmpty()).map(Component::text).toList());\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "ANVIL",
+      "CHEST",
+      "CLOCK",
+      "COMPASS",
+      "FIREWORK_ROCKET",
+      "GRAY_STAINED_GLASS_PANE",
+      "IRON_BLOCK",
+      "IRON_INGOT",
+      "IRON_PICKAXE",
+      "LIGHT_GRAY_STAINED_GLASS_PANE",
+      "NETHER_STAR",
+      "OAK_DOOR",
+      "REDSTONE_LAMP",
+      "SPECTRAL_ARROW",
+      "WRITABLE_BOOK"
+    ],
+    "sha256": "5f197f5ef6527e8a9b9a56613282ad5b96550b828e13833e50844141205a64b2"
+  },
+  "BlueprintEditorMenu": {
+    "filter_empty": false,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        meta.lore(lore.stream().map(Component::text).toList());\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "ANVIL",
+      "ARMOR_STAND",
+      "BARRIER",
+      "BOOK",
+      "CHEST",
+      "CRAFTING_TABLE",
+      "FIREWORK_ROCKET",
+      "IRON_BLOCK",
+      "IRON_INGOT",
+      "IRON_PICKAXE",
+      "LIGHT_GRAY_STAINED_GLASS_PANE",
+      "NETHER_STAR",
+      "OAK_DOOR",
+      "PISTON",
+      "REDSTONE_LAMP",
+      "SHEARS",
+      "SPECTRAL_ARROW",
+      "SPYGLASS",
+      "TRIPWIRE_HOOK",
+      "WRITABLE_BOOK"
+    ],
+    "sha256": "7ad348f952f83e9e7e27fdd08df27c74f75821ff9f92dec61045b601730f70d6"
+  },
+  "DesignCloneMenu": {
+    "filter_empty": false,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack item = new ItemStack(material);\n        var meta = item.getItemMeta(); meta.displayName(Component.text(title)); meta.lore(lore.stream().map(Component::text).toList());\n        item.setItemMeta(meta); return item;\n    }",
+    "materials": [
+      "EMERALD",
+      "OAK_DOOR",
+      "WRITABLE_BOOK"
+    ],
+    "sha256": "7f3d12eb00ddc03c445b6b1dee8a25d6932594e1f30b256f4502ec6b658d720a"
+  },
+  "DesignExportMenu": {
+    "filter_empty": false,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack item = new ItemStack(material);\n        var meta = item.getItemMeta(); meta.displayName(Component.text(title)); meta.lore(lore.stream().map(Component::text).toList());\n        item.setItemMeta(meta); return item;\n    }",
+    "materials": [
+      "EMERALD",
+      "OAK_DOOR",
+      "WRITABLE_BOOK"
+    ],
+    "sha256": "9d113946a6b985aec8a9cbaa7f2e40a57f128d6d658d83749926e46ba83a4b4a"
+  },
+  "EcologyRecipeMenu": {
+    "filter_empty": false,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        List<Component> lines = new ArrayList<>(lore.size());\n        lore.forEach(line -> lines.add(Component.text(line)));\n        meta.lore(lines);\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "BARRIER",
+      "BOOK",
+      "CLOCK",
+      "COMPOSTER",
+      "GRAY_STAINED_GLASS_PANE",
+      "HOPPER",
+      "LIME_DYE",
+      "OAK_DOOR",
+      "PAPER",
+      "RED_DYE",
+      "WRITABLE_BOOK"
+    ],
+    "sha256": "6fd9035e2472e1bceae5853f9a1e4b7db1650010a8ef1b8e242cd1b234e1fa8c"
+  },
+  "EcosystemMenu": {
+    "filter_empty": false,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        List<Component> lines = new ArrayList<>(lore.size());\n        lore.forEach(line -> lines.add(Component.text(line)));\n        meta.lore(lines);\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "AMETHYST_SHARD",
+      "AZALEA",
+      "BLACK_STAINED_GLASS_PANE",
+      "BLAZE_POWDER",
+      "BREWING_STAND",
+      "CLOCK",
+      "COMPARATOR",
+      "CRAFTING_TABLE",
+      "EXPERIENCE_BOTTLE",
+      "FERN",
+      "GLOWSTONE_DUST",
+      "GLOW_BERRIES",
+      "GRAY_STAINED_GLASS_PANE",
+      "IRON_INGOT",
+      "LIGHTNING_ROD",
+      "MAGMA_CREAM",
+      "MOSS_BLOCK",
+      "NETHER_STAR",
+      "OAK_DOOR",
+      "RED_STAINED_GLASS_PANE",
+      "ROTTEN_FLESH",
+      "SEA_PICKLE",
+      "SLIME_BALL",
+      "WHEAT"
+    ],
+    "sha256": "23a3902874b07dd8ca46e866201959c7707025b0e4433e7247c50c8149cbbe24"
+  },
+  "FactoryOrganizationMenu": {
+    "filter_empty": false,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        meta.lore(lore.stream().map(Component::text).toList());\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "ARROW",
+      "BOOK",
+      "IRON_DOOR",
+      "LIME_DYE",
+      "NETHER_STAR",
+      "OAK_DOOR",
+      "PAPER",
+      "WRITABLE_BOOK"
+    ],
+    "sha256": "ed30c92bf296df03686a589647883788d0830576890035ea043113e13e6e3789"
+  },
+  "LaboratoryMenu": {
+    "filter_empty": false,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        List<Component> lines = new ArrayList<>(lore.size());\n        lore.forEach(line -> lines.add(Component.text(line)));\n        meta.lore(lines);\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "AMETHYST_SHARD",
+      "ARROW",
+      "BEDROCK",
+      "BLACK_STAINED_GLASS_PANE",
+      "CHEST",
+      "CLOCK",
+      "COMPASS",
+      "GRAY_STAINED_GLASS_PANE",
+      "IRON_PICKAXE",
+      "LIGHT_GRAY_STAINED_GLASS_PANE",
+      "NETHER_STAR",
+      "OAK_DOOR",
+      "RED_STAINED_GLASS_PANE"
+    ],
+    "sha256": "3ead8a5a3d02b39d10656173cd8be8786b21ebb8a4273403bb8d8dc102e96b77"
+  },
+  "ProgramDebugMenu": {
+    "filter_empty": false,
+    "implementation": "    private static ItemStack item(Material material, String name, List<String> lore) {\n        ItemStack item = new ItemStack(material);\n        ItemMeta meta = item.getItemMeta();\n        meta.displayName(Component.text(name));\n        meta.lore(lore.stream().map(Component::text).toList());\n        item.setItemMeta(meta);\n        return item;\n    }",
+    "materials": [
+      "ARROW",
+      "COMPARATOR",
+      "EMERALD",
+      "GRAY_DYE",
+      "LIME_DYE",
+      "OAK_DOOR",
+      "PAPER",
+      "REDSTONE",
+      "REDSTONE_TORCH",
+      "REPEATER",
+      "SPYGLASS"
+    ],
+    "sha256": "d0bbb1c3d901eebc9e20a65e425590183187f148b5a0a9e86a24bcd43fae9113"
+  },
+  "ProgramEditorMenu": {
+    "filter_empty": true,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        meta.lore(lore.stream().filter(line -> !line.isEmpty()).map(Component::text).toList());\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "AMETHYST_SHARD",
+      "ARROW",
+      "BARRIER",
+      "BOOK",
+      "CHEST",
+      "CLOCK",
+      "COMPARATOR",
+      "COMPASS",
+      "EMERALD",
+      "IRON_PICKAXE",
+      "LIGHT_GRAY_STAINED_GLASS_PANE",
+      "OAK_DOOR",
+      "REDSTONE",
+      "REPEATER",
+      "SPECTRAL_ARROW",
+      "SPYGLASS",
+      "WRITABLE_BOOK"
+    ],
+    "sha256": "773b547067527507248d6f577393edff1339cd3ab6bf66b387625d38ae8b8948"
+  },
+  "ProtocolInboxMenu": {
+    "filter_empty": true,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        meta.lore(lore.stream().filter(line -> !line.isEmpty()).map(Component::text).toList());\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "ARROW",
+      "BARRIER",
+      "COMPASS",
+      "GRAY_STAINED_GLASS_PANE",
+      "OAK_DOOR",
+      "PAPER"
+    ],
+    "sha256": "e835e5b84a12751fbb160dd2e13b2f228d5a92ad1cd47ed9dd586b9955658d0d"
+  },
+  "ProtocolMenu": {
+    "filter_empty": false,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        meta.lore(lore.stream().map(Component::text).toList());\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "ENCHANTED_BOOK",
+      "KNOWLEDGE_BOOK",
+      "LIME_DYE",
+      "OAK_DOOR",
+      "WRITABLE_BOOK"
+    ],
+    "sha256": "b3e0f0327e7109acedb0cb86945535247ef40cbbde97f46cd212125c68b47319"
+  },
+  "SharedEcologyMenu": {
+    "filter_empty": true,
+    "implementation": "    private static ItemStack item(Material material, String title, List<String> lore) {\n        ItemStack stack = new ItemStack(material);\n        ItemMeta meta = stack.getItemMeta();\n        meta.displayName(Component.text(title));\n        meta.lore(lore.stream().filter(line -> !line.isEmpty()).map(Component::text).toList());\n        stack.setItemMeta(meta);\n        return stack;\n    }",
+    "materials": [
+      "ARROW",
+      "BARRIER",
+      "BOOK",
+      "CLOCK",
+      "COMPASS",
+      "GRAY_DYE",
+      "LIME_DYE",
+      "NETHER_STAR",
+      "OAK_DOOR",
+      "PAPER",
+      "REDSTONE_BLOCK",
+      "SLIME_BALL",
+      "WRITABLE_BOOK"
+    ],
+    "sha256": "632519e9a67aa430b6ec5aabf8a3cf97281e13d7baa3c472838a568456acd8f9"
+  }
+}

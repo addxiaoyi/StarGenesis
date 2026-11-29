@@ -1,0 +1,1275 @@
+Compiled from "ArenaRulesetMenu.java"
+final class dev.stargenesis.paper.ArenaRulesetMenu$ArenaHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID playerId;
+
+  private dev.stargenesis.paper.ArenaPlayerStore$State session;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private boolean busy;
+
+  private boolean mapMode;
+
+  private boolean toolMode;
+
+  private int toolPage;
+
+  private int viewX;
+
+  private int viewY;
+
+  private dev.stargenesis.paper.ArenaMapTool tool;
+
+  private dev.stargenesis.paper.ArenaRulesetMenu$ArenaHolder(java.util.UUID, dev.stargenesis.paper.ArenaPlayerStore$State);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: getstatic     #7                  // Field dev/stargenesis/paper/ArenaMapTool.OBSTACLE:Ldev/stargenesis/paper/ArenaMapTool;
+       8: putfield      #13                 // Field tool:Ldev/stargenesis/paper/ArenaMapTool;
+      11: aload_0
+      12: aload_1
+      13: putfield      #18                 // Field playerId:Ljava/util/UUID;
+      16: aload_0
+      17: aload_2
+      18: putfield      #22                 // Field session:Ldev/stargenesis/paper/ArenaPlayerStore$State;
+      21: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #26                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "ArenaRulesetMenu.java"
+final class dev.stargenesis.paper.ArenaRulesetMenu$CloneHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID owner;
+
+  private final dev.stargenesis.paper.ArenaPlayerStore$Clone clone;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private boolean busy;
+
+  dev.stargenesis.paper.ArenaRulesetMenu$CloneHolder(java.util.UUID, dev.stargenesis.paper.ArenaPlayerStore$Clone);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field owner:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field clone:Ldev/stargenesis/paper/ArenaPlayerStore$Clone;
+      14: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "ArenaRulesetMenu.java"
+final class dev.stargenesis.paper.ArenaRulesetMenu$EditHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID owner;
+
+  private final dev.stargenesis.paper.ArenaPlayerStore$PublishedEdit edit;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private boolean busy;
+
+  dev.stargenesis.paper.ArenaRulesetMenu$EditHolder(java.util.UUID, dev.stargenesis.paper.ArenaPlayerStore$PublishedEdit);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field owner:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field edit:Ldev/stargenesis/paper/ArenaPlayerStore$PublishedEdit;
+      14: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "BlueprintAssemblyMenu.java"
+final class dev.stargenesis.paper.BlueprintAssemblyMenu$AssemblyHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID owner;
+
+  private dev.stargenesis.paper.BlueprintPlayerStore$AssemblyState session;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private int centerX;
+
+  private int centerY;
+
+  private int layer;
+
+  private boolean busy;
+
+  private dev.stargenesis.paper.BlueprintAssemblyMenu$AssemblyHolder(java.util.UUID, dev.stargenesis.paper.BlueprintPlayerStore$AssemblyState);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field owner:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field session:Ldev/stargenesis/paper/BlueprintPlayerStore$AssemblyState;
+      14: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "BlueprintEditorMenu.java"
+final class dev.stargenesis.paper.BlueprintEditorMenu$EditMode extends java.lang.Enum<dev.stargenesis.paper.BlueprintEditorMenu$EditMode> {
+  public static final dev.stargenesis.paper.BlueprintEditorMenu$EditMode PLACE;
+
+  public static final dev.stargenesis.paper.BlueprintEditorMenu$EditMode MOVE;
+
+  public static final dev.stargenesis.paper.BlueprintEditorMenu$EditMode CONNECT;
+
+  public static final dev.stargenesis.paper.BlueprintEditorMenu$EditMode DISCONNECT;
+
+  private final java.lang.String label;
+
+  private static final dev.stargenesis.paper.BlueprintEditorMenu$EditMode[] $VALUES;
+
+  public static dev.stargenesis.paper.BlueprintEditorMenu$EditMode[] values();
+    Code:
+       0: getstatic     #16                 // Field $VALUES:[Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+       3: invokevirtual #20                 // Method "[Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;".clone:()Ljava/lang/Object;
+       6: checkcast     #21                 // class "[Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;"
+       9: areturn
+
+  public static dev.stargenesis.paper.BlueprintEditorMenu$EditMode valueOf(java.lang.String);
+    Code:
+       0: ldc           #1                  // class dev/stargenesis/paper/BlueprintEditorMenu$EditMode
+       2: aload_0
+       3: invokestatic  #25                 // Method java/lang/Enum.valueOf:(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;
+       6: checkcast     #1                  // class dev/stargenesis/paper/BlueprintEditorMenu$EditMode
+       9: areturn
+
+  private dev.stargenesis.paper.BlueprintEditorMenu$EditMode(java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: iload_2
+       3: invokespecial #31                 // Method java/lang/Enum."<init>":(Ljava/lang/String;I)V
+       6: aload_0
+       7: aload_3
+       8: putfield      #35                 // Field label:Ljava/lang/String;
+      11: return
+
+  private static dev.stargenesis.paper.BlueprintEditorMenu$EditMode[] $values();
+    Code:
+       0: iconst_4
+       1: anewarray     #1                  // class dev/stargenesis/paper/BlueprintEditorMenu$EditMode
+       4: dup
+       5: iconst_0
+       6: getstatic     #3                  // Field PLACE:Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+       9: aastore
+      10: dup
+      11: iconst_1
+      12: getstatic     #7                  // Field MOVE:Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+      15: aastore
+      16: dup
+      17: iconst_2
+      18: getstatic     #10                 // Field CONNECT:Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+      21: aastore
+      22: dup
+      23: iconst_3
+      24: getstatic     #13                 // Field DISCONNECT:Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+      27: aastore
+      28: areturn
+
+  static {};
+    Code:
+       0: new           #1                  // class dev/stargenesis/paper/BlueprintEditorMenu$EditMode
+       3: dup
+       4: ldc           #39                 // String PLACE
+       6: iconst_0
+       7: ldc           #40                 // String 放置组件
+       9: invokespecial #42                 // Method "<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      12: putstatic     #3                  // Field PLACE:Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+      15: new           #1                  // class dev/stargenesis/paper/BlueprintEditorMenu$EditMode
+      18: dup
+      19: ldc           #45                 // String MOVE
+      21: iconst_1
+      22: ldc           #46                 // String 移动组件
+      24: invokespecial #42                 // Method "<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      27: putstatic     #7                  // Field MOVE:Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+      30: new           #1                  // class dev/stargenesis/paper/BlueprintEditorMenu$EditMode
+      33: dup
+      34: ldc           #48                 // String CONNECT
+      36: iconst_2
+      37: ldc           #49                 // String 连接组件
+      39: invokespecial #42                 // Method "<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      42: putstatic     #10                 // Field CONNECT:Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+      45: new           #1                  // class dev/stargenesis/paper/BlueprintEditorMenu$EditMode
+      48: dup
+      49: ldc           #51                 // String DISCONNECT
+      51: iconst_3
+      52: ldc           #52                 // String 断开连接
+      54: invokespecial #42                 // Method "<init>":(Ljava/lang/String;ILjava/lang/String;)V
+      57: putstatic     #13                 // Field DISCONNECT:Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+      60: invokestatic  #54                 // Method $values:()[Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+      63: putstatic     #16                 // Field $VALUES:[Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+      66: return
+}
+Compiled from "BlueprintEditorMenu.java"
+final class dev.stargenesis.paper.BlueprintEditorMenu$EditorHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID playerId;
+
+  private dev.stargenesis.paper.BlueprintPlayerStore$State editor;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private dev.stargenesis.paper.BlueprintViewport viewport;
+
+  private int moduleIndex;
+
+  private dev.stargenesis.paper.BlueprintEditorMenu$EditMode mode;
+
+  private java.lang.String selectedComponent;
+
+  private boolean busy;
+
+  private dev.stargenesis.paper.BlueprintEditorMenu$EditorHolder(java.util.UUID, dev.stargenesis.paper.BlueprintPlayerStore$State);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: getstatic     #7                  // Field dev/stargenesis/paper/BlueprintEditorMenu$EditMode.PLACE:Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+       8: putfield      #13                 // Field mode:Ldev/stargenesis/paper/BlueprintEditorMenu$EditMode;
+      11: aload_0
+      12: aload_1
+      13: putfield      #18                 // Field playerId:Ljava/util/UUID;
+      16: aload_0
+      17: aload_2
+      18: putfield      #22                 // Field editor:Ldev/stargenesis/paper/BlueprintPlayerStore$State;
+      21: aload_2
+      22: invokevirtual #26                 // Method dev/stargenesis/paper/BlueprintPlayerStore$State.draft:()Ldev/stargenesis/design/Blueprint;
+      25: invokevirtual #32                 // Method dev/stargenesis/design/Blueprint.components:()Ljava/util/List;
+      28: invokeinterface #38,  1           // InterfaceMethod java/util/List.stream:()Ljava/util/stream/Stream;
+      33: invokedynamic #44,  0             // InvokeDynamic #0:test:()Ljava/util/function/Predicate;
+      38: invokeinterface #48,  2           // InterfaceMethod java/util/stream/Stream.filter:(Ljava/util/function/Predicate;)Ljava/util/stream/Stream;
+      43: invokeinterface #54,  1           // InterfaceMethod java/util/stream/Stream.findFirst:()Ljava/util/Optional;
+      48: invokevirtual #58                 // Method java/util/Optional.orElseThrow:()Ljava/lang/Object;
+      51: checkcast     #64                 // class dev/stargenesis/design/Blueprint$Component
+      54: astore_3
+      55: aload_0
+      56: new           #66                 // class dev/stargenesis/paper/BlueprintViewport
+      59: dup
+      60: aload_3
+      61: invokevirtual #68                 // Method dev/stargenesis/design/Blueprint$Component.x:()I
+      64: aload_3
+      65: invokevirtual #72                 // Method dev/stargenesis/design/Blueprint$Component.y:()I
+      68: aload_3
+      69: invokevirtual #75                 // Method dev/stargenesis/design/Blueprint$Component.z:()I
+      72: invokespecial #78                 // Method dev/stargenesis/paper/BlueprintViewport."<init>":(III)V
+      75: putfield      #81                 // Field viewport:Ldev/stargenesis/paper/BlueprintViewport;
+      78: aload_0
+      79: aload_3
+      80: invokevirtual #85                 // Method dev/stargenesis/design/Blueprint$Component.id:()Ljava/lang/String;
+      83: putfield      #89                 // Field selectedComponent:Ljava/lang/String;
+      86: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #93                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+
+  private static boolean lambda$new$0(dev.stargenesis.design.Blueprint$Component);
+    Code:
+       0: aload_0
+       1: invokevirtual #97                 // Method dev/stargenesis/design/Blueprint$Component.type:()Ljava/lang/String;
+       4: ldc           #102                // String genesis:core
+       6: invokevirtual #104                // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+       9: ireturn
+}
+Compiled from "BlueprintEditorMenu.java"
+final class dev.stargenesis.paper.BlueprintEditorMenu$NavigationHolder implements org.bukkit.inventory.InventoryHolder {
+  private final dev.stargenesis.paper.BlueprintEditorMenu$EditorHolder editor;
+
+  private final java.util.List<dev.stargenesis.design.Blueprint$Component> components;
+
+  private int page;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  dev.stargenesis.paper.BlueprintEditorMenu$NavigationHolder(dev.stargenesis.paper.BlueprintEditorMenu$EditorHolder);
+    Code:
+       0: aload_0
+       1: invokespecial #3                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #9                  // Field editor:Ldev/stargenesis/paper/BlueprintEditorMenu$EditorHolder;
+       9: aload_0
+      10: aload_1
+      11: getfield      #15                 // Field dev/stargenesis/paper/BlueprintEditorMenu$EditorHolder.editor:Ldev/stargenesis/paper/BlueprintPlayerStore$State;
+      14: invokevirtual #20                 // Method dev/stargenesis/paper/BlueprintPlayerStore$State.draft:()Ldev/stargenesis/design/Blueprint;
+      17: invokevirtual #26                 // Method dev/stargenesis/design/Blueprint.components:()Ljava/util/List;
+      20: invokeinterface #32,  1           // InterfaceMethod java/util/List.stream:()Ljava/util/stream/Stream;
+      25: invokedynamic #38,  0             // InvokeDynamic #0:apply:()Ljava/util/function/Function;
+      30: invokestatic  #42                 // InterfaceMethod java/util/Comparator.comparing:(Ljava/util/function/Function;)Ljava/util/Comparator;
+      33: invokeinterface #48,  2           // InterfaceMethod java/util/stream/Stream.sorted:(Ljava/util/Comparator;)Ljava/util/stream/Stream;
+      38: invokeinterface #54,  1           // InterfaceMethod java/util/stream/Stream.toList:()Ljava/util/List;
+      43: putfield      #57                 // Field components:Ljava/util/List;
+      46: return
+
+  int pages();
+    Code:
+       0: iconst_1
+       1: aload_0
+       2: getfield      #57                 // Field components:Ljava/util/List;
+       5: invokeinterface #60,  1           // InterfaceMethod java/util/List.size:()I
+      10: bipush        45
+      12: iadd
+      13: iconst_1
+      14: isub
+      15: bipush        45
+      17: idiv
+      18: invokestatic  #64                 // Method java/lang/Math.max:(II)I
+      21: ireturn
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #70                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "DesignCloneMenu.java"
+final class dev.stargenesis.paper.DesignCloneMenu$Holder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID owner;
+
+  private final dev.stargenesis.api.design.DesignKind kind;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private dev.stargenesis.paper.ProgramPlayerStore$Clone programClone;
+
+  private dev.stargenesis.paper.BlueprintPlayerStore$Clone blueprintClone;
+
+  private boolean busy;
+
+  dev.stargenesis.paper.DesignCloneMenu$Holder(java.util.UUID, dev.stargenesis.api.design.DesignKind);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field owner:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field kind:Ldev/stargenesis/api/design/DesignKind;
+      14: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "DesignExportMenu.java"
+final class dev.stargenesis.paper.DesignExportMenu$Holder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID owner;
+
+  private final dev.stargenesis.api.design.DesignKind kind;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private dev.stargenesis.paper.ProgramPlayerStore$Export programExport;
+
+  private dev.stargenesis.paper.BlueprintPlayerStore$Export blueprintExport;
+
+  private dev.stargenesis.paper.ArenaPlayerStore$Export arenaExport;
+
+  private boolean busy;
+
+  dev.stargenesis.paper.DesignExportMenu$Holder(java.util.UUID, dev.stargenesis.api.design.DesignKind);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field owner:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field kind:Ldev/stargenesis/api/design/DesignKind;
+      14: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "EcologyRecipeMenu.java"
+final class dev.stargenesis.paper.EcologyRecipeMenu$RecipeHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID playerId;
+
+  private dev.stargenesis.paper.EcologyPlayerStore$State state;
+
+  private boolean busy;
+
+  private final java.util.List<dev.stargenesis.paper.EcologyRecipeDraft$Ingredient> inputTerms;
+
+  private final java.util.List<dev.stargenesis.paper.EcologyRecipeDraft$Ingredient> outputTerms;
+
+  private int maxFirings;
+
+  private int selectedReactionIndex;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private static java.util.List<dev.stargenesis.paper.EcologyRecipeDraft$Ingredient> emptySide();
+    Code:
+       0: new           #3                  // class java/util/ArrayList
+       3: dup
+       4: invokespecial #5                  // Method java/util/ArrayList."<init>":()V
+       7: astore_0
+       8: iconst_0
+       9: istore_1
+      10: iload_1
+      11: bipush        16
+      13: if_icmpge     30
+      16: aload_0
+      17: aconst_null
+      18: invokeinterface #9,  2            // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+      23: pop
+      24: iinc          1, 1
+      27: goto          10
+      30: aload_0
+      31: areturn
+
+  private dev.stargenesis.paper.EcologyRecipeMenu$RecipeHolder(java.util.UUID, dev.stargenesis.paper.EcologyPlayerStore$State);
+    Code:
+       0: aload_0
+       1: invokespecial #15                 // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: invokestatic  #18                 // Method emptySide:()Ljava/util/List;
+       8: putfield      #24                 // Field inputTerms:Ljava/util/List;
+      11: aload_0
+      12: invokestatic  #18                 // Method emptySide:()Ljava/util/List;
+      15: putfield      #28                 // Field outputTerms:Ljava/util/List;
+      18: aload_0
+      19: bipush        16
+      21: putfield      #31                 // Field maxFirings:I
+      24: aload_0
+      25: aload_1
+      26: putfield      #35                 // Field playerId:Ljava/util/UUID;
+      29: aload_0
+      30: aload_2
+      31: putfield      #39                 // Field state:Ldev/stargenesis/paper/EcologyPlayerStore$State;
+      34: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #43                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "EcosystemMenu.java"
+final class dev.stargenesis.paper.EcosystemMenu$EcosystemHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID playerId;
+
+  private dev.stargenesis.paper.EcologyPlayerStore$State state;
+
+  private boolean busy;
+
+  private java.lang.Long selectedOrganismId;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private dev.stargenesis.paper.EcosystemMenu$EcosystemHolder(java.util.UUID, dev.stargenesis.paper.EcologyPlayerStore$State);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field playerId:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field state:Ldev/stargenesis/paper/EcologyPlayerStore$State;
+      14: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "FactoryOrganizationMenu.java"
+final class dev.stargenesis.paper.FactoryOrganizationMenu$OrganizationHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID playerId;
+
+  private final dev.stargenesis.paper.FactoryService$OrganizationView view;
+
+  private final int page;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private boolean busy;
+
+  private dev.stargenesis.paper.FactoryOrganizationMenu$OrganizationHolder(java.util.UUID, dev.stargenesis.paper.FactoryService$OrganizationView, int);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field playerId:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field view:Ldev/stargenesis/paper/FactoryService$OrganizationView;
+      14: aload_0
+      15: iload_3
+      16: putfield      #17                 // Field page:I
+      19: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #21                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "LaboratoryMenu.java"
+final class dev.stargenesis.paper.LaboratoryMenu$Button extends java.lang.Enum<dev.stargenesis.paper.LaboratoryMenu$Button> {
+  public static final dev.stargenesis.paper.LaboratoryMenu$Button WEST;
+
+  public static final dev.stargenesis.paper.LaboratoryMenu$Button NORTH;
+
+  public static final dev.stargenesis.paper.LaboratoryMenu$Button GATHER;
+
+  public static final dev.stargenesis.paper.LaboratoryMenu$Button EAST;
+
+  public static final dev.stargenesis.paper.LaboratoryMenu$Button WAIT;
+
+  public static final dev.stargenesis.paper.LaboratoryMenu$Button SOUTH;
+
+  public static final dev.stargenesis.paper.LaboratoryMenu$Button DEPOSIT;
+
+  public static final dev.stargenesis.paper.LaboratoryMenu$Button CLOSE;
+
+  private final int slot;
+
+  private final java.lang.String action;
+
+  private final java.util.Map<java.lang.String, java.lang.Long> arguments;
+
+  private static final dev.stargenesis.paper.LaboratoryMenu$Button[] $VALUES;
+
+  public static dev.stargenesis.paper.LaboratoryMenu$Button[] values();
+    Code:
+       0: getstatic     #28                 // Field $VALUES:[Ldev/stargenesis/paper/LaboratoryMenu$Button;
+       3: invokevirtual #32                 // Method "[Ldev/stargenesis/paper/LaboratoryMenu$Button;".clone:()Ljava/lang/Object;
+       6: checkcast     #33                 // class "[Ldev/stargenesis/paper/LaboratoryMenu$Button;"
+       9: areturn
+
+  public static dev.stargenesis.paper.LaboratoryMenu$Button valueOf(java.lang.String);
+    Code:
+       0: ldc           #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+       2: aload_0
+       3: invokestatic  #37                 // Method java/lang/Enum.valueOf:(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;
+       6: checkcast     #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+       9: areturn
+
+  private dev.stargenesis.paper.LaboratoryMenu$Button(int, java.lang.String, java.util.Map<java.lang.String, java.lang.Long>);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: iload_2
+       3: invokespecial #43                 // Method java/lang/Enum."<init>":(Ljava/lang/String;I)V
+       6: aload_0
+       7: iload_3
+       8: putfield      #47                 // Field slot:I
+      11: aload_0
+      12: aload         4
+      14: putfield      #51                 // Field action:Ljava/lang/String;
+      17: aload_0
+      18: aload         5
+      20: putfield      #55                 // Field arguments:Ljava/util/Map;
+      23: return
+
+  private static dev.stargenesis.paper.LaboratoryMenu$Button forSlot(int);
+    Code:
+       0: invokestatic  #59                 // Method values:()[Ldev/stargenesis/paper/LaboratoryMenu$Button;
+       3: astore_1
+       4: aload_1
+       5: arraylength
+       6: istore_2
+       7: iconst_0
+       8: istore_3
+       9: iload_3
+      10: iload_2
+      11: if_icmpge     37
+      14: aload_1
+      15: iload_3
+      16: aaload
+      17: astore        4
+      19: aload         4
+      21: getfield      #47                 // Field slot:I
+      24: iload_0
+      25: if_icmpne     31
+      28: aload         4
+      30: areturn
+      31: iinc          3, 1
+      34: goto          9
+      37: aconst_null
+      38: areturn
+
+  private static dev.stargenesis.paper.LaboratoryMenu$Button[] $values();
+    Code:
+       0: bipush        8
+       2: anewarray     #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+       5: dup
+       6: iconst_0
+       7: getstatic     #3                  // Field WEST:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      10: aastore
+      11: dup
+      12: iconst_1
+      13: getstatic     #7                  // Field NORTH:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      16: aastore
+      17: dup
+      18: iconst_2
+      19: getstatic     #10                 // Field GATHER:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      22: aastore
+      23: dup
+      24: iconst_3
+      25: getstatic     #13                 // Field EAST:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      28: aastore
+      29: dup
+      30: iconst_4
+      31: getstatic     #16                 // Field WAIT:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      34: aastore
+      35: dup
+      36: iconst_5
+      37: getstatic     #19                 // Field SOUTH:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      40: aastore
+      41: dup
+      42: bipush        6
+      44: getstatic     #22                 // Field DEPOSIT:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      47: aastore
+      48: dup
+      49: bipush        7
+      51: getstatic     #25                 // Field CLOSE:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      54: aastore
+      55: areturn
+
+  static {};
+    Code:
+       0: new           #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+       3: dup
+       4: ldc           #63                 // String WEST
+       6: iconst_0
+       7: bipush        45
+       9: ldc           #64                 // String move
+      11: ldc           #66                 // String dx
+      13: ldc2_w        #68                 // long -1l
+      16: invokestatic  #70                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      19: ldc           #75                 // String dy
+      21: lconst_0
+      22: invokestatic  #70                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      25: invokestatic  #77                 // InterfaceMethod java/util/Map.of:(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/Map;
+      28: invokespecial #83                 // Method "<init>":(Ljava/lang/String;IILjava/lang/String;Ljava/util/Map;)V
+      31: putstatic     #3                  // Field WEST:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      34: new           #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+      37: dup
+      38: ldc           #86                 // String NORTH
+      40: iconst_1
+      41: bipush        46
+      43: ldc           #64                 // String move
+      45: ldc           #66                 // String dx
+      47: lconst_0
+      48: invokestatic  #70                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      51: ldc           #75                 // String dy
+      53: ldc2_w        #68                 // long -1l
+      56: invokestatic  #70                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      59: invokestatic  #77                 // InterfaceMethod java/util/Map.of:(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/Map;
+      62: invokespecial #83                 // Method "<init>":(Ljava/lang/String;IILjava/lang/String;Ljava/util/Map;)V
+      65: putstatic     #7                  // Field NORTH:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      68: new           #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+      71: dup
+      72: ldc           #87                 // String GATHER
+      74: iconst_2
+      75: bipush        47
+      77: ldc           #88                 // String gather
+      79: invokestatic  #90                 // InterfaceMethod java/util/Map.of:()Ljava/util/Map;
+      82: invokespecial #83                 // Method "<init>":(Ljava/lang/String;IILjava/lang/String;Ljava/util/Map;)V
+      85: putstatic     #10                 // Field GATHER:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+      88: new           #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+      91: dup
+      92: ldc           #93                 // String EAST
+      94: iconst_3
+      95: bipush        48
+      97: ldc           #64                 // String move
+      99: ldc           #66                 // String dx
+     101: lconst_1
+     102: invokestatic  #70                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+     105: ldc           #75                 // String dy
+     107: lconst_0
+     108: invokestatic  #70                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+     111: invokestatic  #77                 // InterfaceMethod java/util/Map.of:(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/Map;
+     114: invokespecial #83                 // Method "<init>":(Ljava/lang/String;IILjava/lang/String;Ljava/util/Map;)V
+     117: putstatic     #13                 // Field EAST:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+     120: new           #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+     123: dup
+     124: ldc           #94                 // String WAIT
+     126: iconst_4
+     127: bipush        49
+     129: ldc           #95                 // String wait
+     131: invokestatic  #90                 // InterfaceMethod java/util/Map.of:()Ljava/util/Map;
+     134: invokespecial #83                 // Method "<init>":(Ljava/lang/String;IILjava/lang/String;Ljava/util/Map;)V
+     137: putstatic     #16                 // Field WAIT:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+     140: new           #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+     143: dup
+     144: ldc           #97                 // String SOUTH
+     146: iconst_5
+     147: bipush        50
+     149: ldc           #64                 // String move
+     151: ldc           #66                 // String dx
+     153: lconst_0
+     154: invokestatic  #70                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+     157: ldc           #75                 // String dy
+     159: lconst_1
+     160: invokestatic  #70                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+     163: invokestatic  #77                 // InterfaceMethod java/util/Map.of:(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/Map;
+     166: invokespecial #83                 // Method "<init>":(Ljava/lang/String;IILjava/lang/String;Ljava/util/Map;)V
+     169: putstatic     #19                 // Field SOUTH:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+     172: new           #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+     175: dup
+     176: ldc           #98                 // String DEPOSIT
+     178: bipush        6
+     180: bipush        51
+     182: ldc           #99                 // String deposit
+     184: invokestatic  #90                 // InterfaceMethod java/util/Map.of:()Ljava/util/Map;
+     187: invokespecial #83                 // Method "<init>":(Ljava/lang/String;IILjava/lang/String;Ljava/util/Map;)V
+     190: putstatic     #22                 // Field DEPOSIT:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+     193: new           #1                  // class dev/stargenesis/paper/LaboratoryMenu$Button
+     196: dup
+     197: ldc           #101                // String CLOSE
+     199: bipush        7
+     201: bipush        53
+     203: aconst_null
+     204: invokestatic  #90                 // InterfaceMethod java/util/Map.of:()Ljava/util/Map;
+     207: invokespecial #83                 // Method "<init>":(Ljava/lang/String;IILjava/lang/String;Ljava/util/Map;)V
+     210: putstatic     #25                 // Field CLOSE:Ldev/stargenesis/paper/LaboratoryMenu$Button;
+     213: invokestatic  #102                // Method $values:()[Ldev/stargenesis/paper/LaboratoryMenu$Button;
+     216: putstatic     #28                 // Field $VALUES:[Ldev/stargenesis/paper/LaboratoryMenu$Button;
+     219: return
+}
+Compiled from "LaboratoryMenu.java"
+final class dev.stargenesis.paper.LaboratoryMenu$LaboratoryHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID playerId;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private dev.stargenesis.paper.LaboratoryPlayerStore$State state;
+
+  private boolean busy;
+
+  private dev.stargenesis.paper.LaboratoryMenu$LaboratoryHolder(java.util.UUID, dev.stargenesis.paper.LaboratoryPlayerStore$State);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field playerId:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field state:Ldev/stargenesis/paper/LaboratoryPlayerStore$State;
+      14: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "ProgramDebugMenu.java"
+final class dev.stargenesis.paper.ProgramDebugMenu$DebugHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID owner;
+
+  private final dev.stargenesis.paper.ProgramDebugSession session;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private int page;
+
+  private boolean busy;
+
+  private dev.stargenesis.paper.ProgramDebugMenu$DebugHolder(java.util.UUID, dev.stargenesis.paper.ProgramDebugSession);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field owner:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field session:Ldev/stargenesis/paper/ProgramDebugSession;
+      14: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "ProgramEditorMenu.java"
+class dev.stargenesis.paper.ProgramEditorMenu$1 {
+  static final int[] $SwitchMap$dev$stargenesis$design$Program$Operation;
+
+  static {};
+    Code:
+       0: invokestatic  #1                  // Method dev/stargenesis/design/Program$Operation.values:()[Ldev/stargenesis/design/Program$Operation;
+       3: arraylength
+       4: newarray       int
+       6: putstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+       9: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+      12: getstatic     #13                 // Field dev/stargenesis/design/Program$Operation.SENSE:Ldev/stargenesis/design/Program$Operation;
+      15: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+      18: iconst_1
+      19: iastore
+      20: goto          24
+      23: astore_0
+      24: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+      27: getstatic     #23                 // Field dev/stargenesis/design/Program$Operation.CONSTANT:Ldev/stargenesis/design/Program$Operation;
+      30: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+      33: iconst_2
+      34: iastore
+      35: goto          39
+      38: astore_0
+      39: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+      42: getstatic     #26                 // Field dev/stargenesis/design/Program$Operation.VECTOR:Ldev/stargenesis/design/Program$Operation;
+      45: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+      48: iconst_3
+      49: iastore
+      50: goto          54
+      53: astore_0
+      54: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+      57: getstatic     #29                 // Field dev/stargenesis/design/Program$Operation.WAIT:Ldev/stargenesis/design/Program$Operation;
+      60: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+      63: iconst_4
+      64: iastore
+      65: goto          69
+      68: astore_0
+      69: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+      72: getstatic     #32                 // Field dev/stargenesis/design/Program$Operation.AND:Ldev/stargenesis/design/Program$Operation;
+      75: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+      78: iconst_5
+      79: iastore
+      80: goto          84
+      83: astore_0
+      84: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+      87: getstatic     #35                 // Field dev/stargenesis/design/Program$Operation.OR:Ldev/stargenesis/design/Program$Operation;
+      90: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+      93: bipush        6
+      95: iastore
+      96: goto          100
+      99: astore_0
+     100: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     103: getstatic     #38                 // Field dev/stargenesis/design/Program$Operation.XOR:Ldev/stargenesis/design/Program$Operation;
+     106: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     109: bipush        7
+     111: iastore
+     112: goto          116
+     115: astore_0
+     116: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     119: getstatic     #41                 // Field dev/stargenesis/design/Program$Operation.NOT:Ldev/stargenesis/design/Program$Operation;
+     122: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     125: bipush        8
+     127: iastore
+     128: goto          132
+     131: astore_0
+     132: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     135: getstatic     #44                 // Field dev/stargenesis/design/Program$Operation.SELECT:Ldev/stargenesis/design/Program$Operation;
+     138: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     141: bipush        9
+     143: iastore
+     144: goto          148
+     147: astore_0
+     148: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     151: getstatic     #47                 // Field dev/stargenesis/design/Program$Operation.VECTOR_SELECT:Ldev/stargenesis/design/Program$Operation;
+     154: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     157: bipush        10
+     159: iastore
+     160: goto          164
+     163: astore_0
+     164: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     167: getstatic     #50                 // Field dev/stargenesis/design/Program$Operation.COMPARE:Ldev/stargenesis/design/Program$Operation;
+     170: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     173: bipush        11
+     175: iastore
+     176: goto          180
+     179: astore_0
+     180: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     183: getstatic     #53                 // Field dev/stargenesis/design/Program$Operation.ADD:Ldev/stargenesis/design/Program$Operation;
+     186: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     189: bipush        12
+     191: iastore
+     192: goto          196
+     195: astore_0
+     196: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     199: getstatic     #56                 // Field dev/stargenesis/design/Program$Operation.SUBTRACT:Ldev/stargenesis/design/Program$Operation;
+     202: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     205: bipush        13
+     207: iastore
+     208: goto          212
+     211: astore_0
+     212: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     215: getstatic     #59                 // Field dev/stargenesis/design/Program$Operation.MULTIPLY:Ldev/stargenesis/design/Program$Operation;
+     218: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     221: bipush        14
+     223: iastore
+     224: goto          228
+     227: astore_0
+     228: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     231: getstatic     #62                 // Field dev/stargenesis/design/Program$Operation.DIVIDE:Ldev/stargenesis/design/Program$Operation;
+     234: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     237: bipush        15
+     239: iastore
+     240: goto          244
+     243: astore_0
+     244: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     247: getstatic     #65                 // Field dev/stargenesis/design/Program$Operation.REMAINDER:Ldev/stargenesis/design/Program$Operation;
+     250: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     253: bipush        16
+     255: iastore
+     256: goto          260
+     259: astore_0
+     260: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     263: getstatic     #68                 // Field dev/stargenesis/design/Program$Operation.MIN:Ldev/stargenesis/design/Program$Operation;
+     266: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     269: bipush        17
+     271: iastore
+     272: goto          276
+     275: astore_0
+     276: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     279: getstatic     #71                 // Field dev/stargenesis/design/Program$Operation.MAX:Ldev/stargenesis/design/Program$Operation;
+     282: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     285: bipush        18
+     287: iastore
+     288: goto          292
+     291: astore_0
+     292: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     295: getstatic     #74                 // Field dev/stargenesis/design/Program$Operation.ABS:Ldev/stargenesis/design/Program$Operation;
+     298: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     301: bipush        19
+     303: iastore
+     304: goto          308
+     307: astore_0
+     308: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     311: getstatic     #77                 // Field dev/stargenesis/design/Program$Operation.NEGATE:Ldev/stargenesis/design/Program$Operation;
+     314: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     317: bipush        20
+     319: iastore
+     320: goto          324
+     323: astore_0
+     324: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     327: getstatic     #80                 // Field dev/stargenesis/design/Program$Operation.CLAMP:Ldev/stargenesis/design/Program$Operation;
+     330: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     333: bipush        21
+     335: iastore
+     336: goto          340
+     339: astore_0
+     340: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     343: getstatic     #83                 // Field dev/stargenesis/design/Program$Operation.EQUAL:Ldev/stargenesis/design/Program$Operation;
+     346: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     349: bipush        22
+     351: iastore
+     352: goto          356
+     355: astore_0
+     356: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     359: getstatic     #86                 // Field dev/stargenesis/design/Program$Operation.MOVE:Ldev/stargenesis/design/Program$Operation;
+     362: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     365: bipush        23
+     367: iastore
+     368: goto          372
+     371: astore_0
+     372: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     375: getstatic     #89                 // Field dev/stargenesis/design/Program$Operation.HARVEST:Ldev/stargenesis/design/Program$Operation;
+     378: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     381: bipush        24
+     383: iastore
+     384: goto          388
+     387: astore_0
+     388: getstatic     #7                  // Field $SwitchMap$dev$stargenesis$design$Program$Operation:[I
+     391: getstatic     #92                 // Field dev/stargenesis/design/Program$Operation.DEPOSIT:Ldev/stargenesis/design/Program$Operation;
+     394: invokevirtual #17                 // Method dev/stargenesis/design/Program$Operation.ordinal:()I
+     397: bipush        25
+     399: iastore
+     400: goto          404
+     403: astore_0
+     404: return
+    Exception table:
+       from    to  target type
+           9    20    23   Class java/lang/NoSuchFieldError
+          24    35    38   Class java/lang/NoSuchFieldError
+          39    50    53   Class java/lang/NoSuchFieldError
+          54    65    68   Class java/lang/NoSuchFieldError
+          69    80    83   Class java/lang/NoSuchFieldError
+          84    96    99   Class java/lang/NoSuchFieldError
+         100   112   115   Class java/lang/NoSuchFieldError
+         116   128   131   Class java/lang/NoSuchFieldError
+         132   144   147   Class java/lang/NoSuchFieldError
+         148   160   163   Class java/lang/NoSuchFieldError
+         164   176   179   Class java/lang/NoSuchFieldError
+         180   192   195   Class java/lang/NoSuchFieldError
+         196   208   211   Class java/lang/NoSuchFieldError
+         212   224   227   Class java/lang/NoSuchFieldError
+         228   240   243   Class java/lang/NoSuchFieldError
+         244   256   259   Class java/lang/NoSuchFieldError
+         260   272   275   Class java/lang/NoSuchFieldError
+         276   288   291   Class java/lang/NoSuchFieldError
+         292   304   307   Class java/lang/NoSuchFieldError
+         308   320   323   Class java/lang/NoSuchFieldError
+         324   336   339   Class java/lang/NoSuchFieldError
+         340   352   355   Class java/lang/NoSuchFieldError
+         356   368   371   Class java/lang/NoSuchFieldError
+         372   384   387   Class java/lang/NoSuchFieldError
+         388   400   403   Class java/lang/NoSuchFieldError
+}
+Compiled from "ProgramEditorMenu.java"
+final class dev.stargenesis.paper.ProgramEditorMenu$ProgramHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID playerId;
+
+  private dev.stargenesis.paper.ProgramPlayerStore$State session;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private int operationIndex;
+
+  private int page;
+
+  private java.lang.String firstInput;
+
+  private java.lang.String secondInput;
+
+  private boolean selectedForRemoval;
+
+  private boolean busy;
+
+  private dev.stargenesis.paper.ProgramEditorMenu$ProgramHolder(java.util.UUID, dev.stargenesis.paper.ProgramPlayerStore$State);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field playerId:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field session:Ldev/stargenesis/paper/ProgramPlayerStore$State;
+      14: return
+
+  private void clearInputs();
+    Code:
+       0: aload_0
+       1: aconst_null
+       2: putfield      #17                 // Field firstInput:Ljava/lang/String;
+       5: aload_0
+       6: aconst_null
+       7: putfield      #21                 // Field secondInput:Ljava/lang/String;
+      10: aload_0
+      11: iconst_0
+      12: putfield      #24                 // Field selectedForRemoval:Z
+      15: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #28                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "ProtocolInboxMenu.java"
+final class dev.stargenesis.paper.ProtocolInboxMenu$InboxHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID playerId;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private int page;
+
+  private boolean busy;
+
+  private java.util.List<dev.stargenesis.paper.ProtocolInboxEntry> visibleEntries;
+
+  private dev.stargenesis.paper.ProtocolInboxMenu$InboxHolder(java.util.UUID);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: invokestatic  #7                  // InterfaceMethod java/util/List.of:()Ljava/util/List;
+       8: putfield      #13                 // Field visibleEntries:Ljava/util/List;
+      11: aload_0
+      12: aload_1
+      13: putfield      #19                 // Field playerId:Ljava/util/UUID;
+      16: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #23                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "ProtocolMenu.java"
+final class dev.stargenesis.paper.ProtocolMenu$ProtocolHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID playerId;
+
+  private dev.stargenesis.paper.ProtocolChipState state;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private boolean busy;
+
+  private dev.stargenesis.paper.ProtocolMenu$ProtocolHolder(java.util.UUID, dev.stargenesis.paper.ProtocolChipState);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field playerId:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field state:Ldev/stargenesis/paper/ProtocolChipState;
+      14: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
+Compiled from "SharedEcologyMenu.java"
+final class dev.stargenesis.paper.SharedEcologyMenu$Screen extends java.lang.Enum<dev.stargenesis.paper.SharedEcologyMenu$Screen> {
+  public static final dev.stargenesis.paper.SharedEcologyMenu$Screen GROUPS;
+
+  public static final dev.stargenesis.paper.SharedEcologyMenu$Screen GROUP;
+
+  public static final dev.stargenesis.paper.SharedEcologyMenu$Screen CONFIRM_DISBAND;
+
+  private static final dev.stargenesis.paper.SharedEcologyMenu$Screen[] $VALUES;
+
+  public static dev.stargenesis.paper.SharedEcologyMenu$Screen[] values();
+    Code:
+       0: getstatic     #13                 // Field $VALUES:[Ldev/stargenesis/paper/SharedEcologyMenu$Screen;
+       3: invokevirtual #17                 // Method "[Ldev/stargenesis/paper/SharedEcologyMenu$Screen;".clone:()Ljava/lang/Object;
+       6: checkcast     #18                 // class "[Ldev/stargenesis/paper/SharedEcologyMenu$Screen;"
+       9: areturn
+
+  public static dev.stargenesis.paper.SharedEcologyMenu$Screen valueOf(java.lang.String);
+    Code:
+       0: ldc           #1                  // class dev/stargenesis/paper/SharedEcologyMenu$Screen
+       2: aload_0
+       3: invokestatic  #22                 // Method java/lang/Enum.valueOf:(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;
+       6: checkcast     #1                  // class dev/stargenesis/paper/SharedEcologyMenu$Screen
+       9: areturn
+
+  private dev.stargenesis.paper.SharedEcologyMenu$Screen();
+    Code:
+       0: aload_0
+       1: aload_1
+       2: iload_2
+       3: invokespecial #28                 // Method java/lang/Enum."<init>":(Ljava/lang/String;I)V
+       6: return
+
+  private static dev.stargenesis.paper.SharedEcologyMenu$Screen[] $values();
+    Code:
+       0: iconst_3
+       1: anewarray     #1                  // class dev/stargenesis/paper/SharedEcologyMenu$Screen
+       4: dup
+       5: iconst_0
+       6: getstatic     #3                  // Field GROUPS:Ldev/stargenesis/paper/SharedEcologyMenu$Screen;
+       9: aastore
+      10: dup
+      11: iconst_1
+      12: getstatic     #7                  // Field GROUP:Ldev/stargenesis/paper/SharedEcologyMenu$Screen;
+      15: aastore
+      16: dup
+      17: iconst_2
+      18: getstatic     #10                 // Field CONFIRM_DISBAND:Ldev/stargenesis/paper/SharedEcologyMenu$Screen;
+      21: aastore
+      22: areturn
+
+  static {};
+    Code:
+       0: new           #1                  // class dev/stargenesis/paper/SharedEcologyMenu$Screen
+       3: dup
+       4: ldc           #32                 // String GROUPS
+       6: iconst_0
+       7: invokespecial #33                 // Method "<init>":(Ljava/lang/String;I)V
+      10: putstatic     #3                  // Field GROUPS:Ldev/stargenesis/paper/SharedEcologyMenu$Screen;
+      13: new           #1                  // class dev/stargenesis/paper/SharedEcologyMenu$Screen
+      16: dup
+      17: ldc           #34                 // String GROUP
+      19: iconst_1
+      20: invokespecial #33                 // Method "<init>":(Ljava/lang/String;I)V
+      23: putstatic     #7                  // Field GROUP:Ldev/stargenesis/paper/SharedEcologyMenu$Screen;
+      26: new           #1                  // class dev/stargenesis/paper/SharedEcologyMenu$Screen
+      29: dup
+      30: ldc           #35                 // String CONFIRM_DISBAND
+      32: iconst_2
+      33: invokespecial #33                 // Method "<init>":(Ljava/lang/String;I)V
+      36: putstatic     #10                 // Field CONFIRM_DISBAND:Ldev/stargenesis/paper/SharedEcologyMenu$Screen;
+      39: invokestatic  #36                 // Method $values:()[Ldev/stargenesis/paper/SharedEcologyMenu$Screen;
+      42: putstatic     #13                 // Field $VALUES:[Ldev/stargenesis/paper/SharedEcologyMenu$Screen;
+      45: return
+}
+Compiled from "SharedEcologyMenu.java"
+final class dev.stargenesis.paper.SharedEcologyMenu$SharedHolder implements org.bukkit.inventory.InventoryHolder {
+  private final java.util.UUID playerId;
+
+  private final dev.stargenesis.paper.SharedEcologyService$View view;
+
+  private final dev.stargenesis.paper.SharedEcologyMenu$Screen screen;
+
+  private final java.util.UUID groupId;
+
+  private final int page;
+
+  private final int groupListPage;
+
+  private org.bukkit.inventory.Inventory inventory;
+
+  private boolean busy;
+
+  private dev.stargenesis.paper.SharedEcologyMenu$SharedHolder(java.util.UUID, dev.stargenesis.paper.SharedEcologyService$View, dev.stargenesis.paper.SharedEcologyMenu$Screen, java.util.UUID, int, int);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field playerId:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field view:Ldev/stargenesis/paper/SharedEcologyService$View;
+      14: aload_0
+      15: aload_3
+      16: putfield      #17                 // Field screen:Ldev/stargenesis/paper/SharedEcologyMenu$Screen;
+      19: aload_0
+      20: aload         4
+      22: putfield      #21                 // Field groupId:Ljava/util/UUID;
+      25: aload_0
+      26: iload         5
+      28: putfield      #24                 // Field page:I
+      31: aload_0
+      32: iload         6
+      34: putfield      #28                 // Field groupListPage:I
+      37: return
+
+  public org.bukkit.inventory.Inventory getInventory();
+    Code:
+       0: aload_0
+       1: getfield      #31                 // Field inventory:Lorg/bukkit/inventory/Inventory;
+       4: areturn
+}
