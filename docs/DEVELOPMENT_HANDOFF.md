@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的通信 Unicode 载荷修复
+## 当前已完成的跨服时钟偏差修复
+
+工作目录 `.work/protocol-clock-skew-20261129`，基线 `bcf52be`。旧包验签允许创建时间领先30秒，但收件回执只允许距本地时间剩余120秒，合法满生命周期包会得到负ACK。生产仅 `ProtocolInboxCheckpoint.appendRelay`：剩余窗口上限使用原120秒生命周期加30秒偏差，保留原始expiry、格式及其他校验；负目标时间在减法前拒绝。没有扩大包自身生命周期或续期。
+
+新增4项、定向27项；401份源码/资源/POM构建前冻结。Java21/25 clean verify各1499项/144套，Node helper4、语法与模块边界通过。旧21/新21/新25各11个时间边界探针，新版修复+1/+29999/+30000毫秒的落盘/恢复/重放，其余结果相同。Java21构件仅收件箱与内部类变化，内部类方法反汇编相同（行号变化）。
+
+旧Paper实服12正常检查通过，时钟偏差夹具得到终止拒绝，原失败保留。新Paper/Folia+Velocity各15检查全通过，正常40秒断线重试外，签名夹具从隔离源发件箱经真实代理、持久入箱、ACK、源删除，再清空重放，原到期时间不变。独立解码9最终记录/10快照并用本地测试peer密钥核验3签名；不归档密钥，不修改主机时钟，不冒充玩家发起或真人验收。九个服务JVM正常退出；27归档进程退出，归档final进程另记完成文件。
+
+Java21 `320b5e477e4c9c528c7a140b9a0ab42e838dcb3709eb5bdaa87fa3303426ddbf`；Java25 `e4d19fe2c00e6076500979e29670a892dbc6cafacd7f4002385c11f5d68acc56`；target已恢复Java21。构建与部分功能实服重叠，无性能或默认堆门结论。全部工具会话已收取（focused30923、build38376、baseline80885、Paper11019、Folia19187）。**无遗留运行，不重跑已完成build/runtime。**
+
+保留两类准备错误：源码冻结超过首次等待，两个提前启动尝试因脚本尚未生成而未启动任何构建/服务器；收取冻结后实际各运行一次。首次归档错误把自身未完成命令记录当作已结束，KeyError原脚本/日志/退出记录/部分输出清单在`first-archive/`，完整部分目录仅在本地。修正归档排除自身记录，final退出记录在completion。生产和新实服没有失败。
+
+107份归档载荷，首次cwd `/`便携审计通过。[证据](evidence/p4/protocol-clock-skew-20261129.json)、[审计](evidence/p4/protocol-clock-skew-20261129-audit.json)、[完成记录](evidence/p4/protocol-clock-skew-20261129-completion.json)。只读复核：`python3 -B docs/evidence/p4/protocol-clock-skew-20261129/audit_evidence.py docs/evidence/p4/protocol-clock-skew-20261129`。
+
+用户已确认外部资源暂缺，不重复索要。继续根据实际profile或可复现逻辑问题推进；默认堆门、P9发布API/生产adapter与真实授权、真人/组织/目标硬件及正式发布仍开放。真实结算关闭，总目标active；没有推送、部署或发布。
+
+## 前一批已完成的通信 Unicode 载荷修复
 
 工作目录 `.work/protocol-unicode-20261129`，基线 `51908da`。生产仅修改 `ProtocolMessage` 和 `ProtocolRelayPacket`：同服/跨服共用 `ProtocolMessage.isValidPayload`，拒绝孤立代理项，直接计算UTF-8字节数并保留4096字节/非空白/C0控制字符规则。旧模型接受非法字符串，三种现有wire格式编码为`?`后恢复内容不同；旧构件复现保存在`baseline-reproduction.log`。原格式不变，已落盘的替换字符无法还原。
 

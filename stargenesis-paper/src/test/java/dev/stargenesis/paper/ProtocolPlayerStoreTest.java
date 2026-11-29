@@ -142,6 +142,34 @@ class ProtocolPlayerStoreTest {
         assertArrayEquals(before, Files.readAllBytes(ordinary.path(OWNER, "protocol-inbox")));
     }
 
+    @Test void allowedPeerClockSkewCommitsBeforePositiveAckAndKeepsReceiptAfterClear() throws Exception {
+        var files = new PlayerStateFileStore(directory); saveChip(files, equipped());
+        var store = store(files); var protocol = protocol(); var answers = new ArrayList<Boolean>();
+        for (long offset : List.of(1L, 30_000L)) {
+            var packet = new ProtocolRelayPacket("source", "target", UUID.randomUUID(), SENDER, "Sender", OWNER,
+                    PROTOCOL, "8:sequence=1:7", millis.get() + offset, millis.get() + offset + 120_000);
+            byte[] signed = ProtocolRelayPacketCodec.encode(packet, new byte[32]);
+            var decoded = ProtocolRelayPacketCodec.decode(signed, new byte[32], "target", java.util.Set.of("source"), millis.get());
+            store.receiveRelay(player, decoded, protocol, accepted -> {
+                assertEquals(Boolean.TRUE, accepted);
+                try {
+                    assertEquals(packet.expiresAtMillis(), inbox(files).relayReceipts().get(packet.messageId()));
+                    assertEquals(packet.payload(), inbox(files).entries().getFirst().message().payload());
+                } catch (IOException failure) { fail(failure); }
+                answers.add(accepted);
+            });
+            callback();
+            store.changeInbox(player, ProtocolInboxCheckpoint::clearMessages,
+                    (state, failure) -> assertNull(failure), () -> fail()); callback();
+            byte[] cleared = Files.readAllBytes(files.path(OWNER, "protocol-inbox"));
+            store.receiveRelay(player, decoded, protocol, answers::add); callback();
+            assertArrayEquals(cleared, Files.readAllBytes(files.path(OWNER, "protocol-inbox")));
+        }
+        assertEquals(List.of(true, true, true, true), answers);
+        assertTrue(inbox(files).entries().isEmpty());
+        assertEquals(2, inbox(files).relayReceipts().size());
+    }
+
     @Test void uncertainCommitWithholdsAckAndSharedFencePreventsSubsequentChipReset() throws Exception {
         var ordinary = new PlayerStateFileStore(directory); saveChip(ordinary, equipped()); saveInbox(ordinary, ProtocolInboxCheckpoint.empty(OWNER));
         var files = new PlayerStateFileStore(directory, (temporary, target) -> {

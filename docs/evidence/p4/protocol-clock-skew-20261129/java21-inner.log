@@ -1,0 +1,89 @@
+Compiled from "ProtocolInboxCheckpoint.java"
+final class dev.stargenesis.paper.ProtocolInboxCheckpoint$MessageIdentity extends java.lang.Record {
+  private final java.util.UUID sessionId;
+
+  private final dev.stargenesis.api.sim.AgentId sender;
+
+  private final long sentAt;
+
+  private final long sequence;
+
+  private dev.stargenesis.paper.ProtocolInboxCheckpoint$MessageIdentity(java.util.UUID, dev.stargenesis.api.sim.AgentId, long, long);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Record."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field sessionId:Ljava/util/UUID;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field sender:Ldev/stargenesis/api/sim/AgentId;
+      14: aload_0
+      15: lload_3
+      16: putfield      #17                 // Field sentAt:J
+      19: aload_0
+      20: lload         5
+      22: putfield      #21                 // Field sequence:J
+      25: return
+
+  private static dev.stargenesis.paper.ProtocolInboxCheckpoint$MessageIdentity of(dev.stargenesis.paper.ProtocolInboxEntry);
+    Code:
+       0: aload_0
+       1: invokevirtual #24                 // Method dev/stargenesis/paper/ProtocolInboxEntry.message:()Ldev/stargenesis/sim/ProtocolMessage;
+       4: astore_1
+       5: new           #8                  // class dev/stargenesis/paper/ProtocolInboxCheckpoint$MessageIdentity
+       8: dup
+       9: aload_0
+      10: invokevirtual #30                 // Method dev/stargenesis/paper/ProtocolInboxEntry.sessionId:()Ljava/util/UUID;
+      13: aload_1
+      14: invokevirtual #33                 // Method dev/stargenesis/sim/ProtocolMessage.sender:()Ldev/stargenesis/api/sim/AgentId;
+      17: aload_1
+      18: invokevirtual #38                 // Method dev/stargenesis/sim/ProtocolMessage.sentAt:()J
+      21: aload_1
+      22: invokevirtual #41                 // Method dev/stargenesis/sim/ProtocolMessage.sequence:()J
+      25: invokespecial #43                 // Method "<init>":(Ljava/util/UUID;Ldev/stargenesis/api/sim/AgentId;JJ)V
+      28: areturn
+
+  public final java.lang.String toString();
+    Code:
+       0: aload_0
+       1: invokedynamic #46,  0             // InvokeDynamic #0:toString:(Ldev/stargenesis/paper/ProtocolInboxCheckpoint$MessageIdentity;)Ljava/lang/String;
+       6: areturn
+
+  public final int hashCode();
+    Code:
+       0: aload_0
+       1: invokedynamic #50,  0             // InvokeDynamic #0:hashCode:(Ldev/stargenesis/paper/ProtocolInboxCheckpoint$MessageIdentity;)I
+       6: ireturn
+
+  public final boolean equals(java.lang.Object);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokedynamic #54,  0             // InvokeDynamic #0:equals:(Ldev/stargenesis/paper/ProtocolInboxCheckpoint$MessageIdentity;Ljava/lang/Object;)Z
+       7: ireturn
+
+  public java.util.UUID sessionId();
+    Code:
+       0: aload_0
+       1: getfield      #7                  // Field sessionId:Ljava/util/UUID;
+       4: areturn
+
+  public dev.stargenesis.api.sim.AgentId sender();
+    Code:
+       0: aload_0
+       1: getfield      #13                 // Field sender:Ldev/stargenesis/api/sim/AgentId;
+       4: areturn
+
+  public long sentAt();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field sentAt:J
+       4: lreturn
+
+  public long sequence();
+    Code:
+       0: aload_0
+       1: getfield      #21                 // Field sequence:J
+       4: lreturn
+}

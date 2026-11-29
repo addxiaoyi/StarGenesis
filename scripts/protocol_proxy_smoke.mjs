@@ -9,6 +9,7 @@ import { buildArenaOutboxFixture, testArenaOutboxWorker } from './arena_outbox_w
 import { buildProtocolPlayerFixture } from './protocol_player_worker_fixture.mjs'
 import { testProtocolPlayerRelayWorker } from './protocol_player_relay_worker_scenario.mjs'
 import { testProtocolCheckpointFaults } from './protocol_checkpoint_faults_scenario.mjs'
+import { testProtocolClockSkew } from './protocol_clock_skew_scenario.mjs'
 import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
 import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
 import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
@@ -28,7 +29,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-clock-skew', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -92,6 +93,7 @@ function parseArguments(arguments_) {
     protocolOutboxBaseline: values.has('protocol-outbox-baseline'),
     protocolStorageFaults: values.has('protocol-storage-faults'),
     protocolCheckpointFaults: values.has('protocol-checkpoint-faults'),
+    protocolClockSkew: values.has('protocol-clock-skew'),
     protocolPlayerWorker: values.has('protocol-player-worker'),
     etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
     reuseDirectory: values.has('reuse-directory'),
@@ -1293,6 +1295,8 @@ async function runProtocolOutboxWorker(source, target, serverADirectory, serverB
 }
 
 async function main() {
+  if (options.protocolClockSkew && (options.arenaOnly || options.factoryOnly || options.protocolOutboxOnly))
+    throw new Error('--protocol-clock-skew requires the complete protocol scenario')
   if (options.protocolCheckpointFaults && (options.factoryOnly || options.arenaOnly || options.reuseDirectory
       || options.protocolOutboxOnly || process.platform === 'win32' || process.getuid?.() === 0))
     throw new Error('--protocol-checkpoint-faults requires a fresh non-root POSIX protocol run')
@@ -1596,6 +1600,14 @@ async function main() {
     serverADirectory, serverBDirectory, commandReply, waitFor, waitForMessage, inboxMessages })
   if (options.protocolPlayerWorker) await testProtocolPlayerRelayWorker({ options, result, source, target, children,
     serverADirectory, serverBDirectory, commandReply, waitFor, waitForMessage, inboxMessages })
+  if (options.protocolClockSkew) {
+    result.protocol_clock_skew_scenario_sha256 = sha256(resolve('scripts/protocol_clock_skew_scenario.mjs'))
+    result.scope += ' A locally signed fixture with its creation time 20 seconds ahead and original 120-second lifetime '
+      + 'is inserted into the isolated source outbox, then travels through Velocity, target persistence and real ACK. '
+      + 'This simulates peer clock skew; it does not change the host clock or originate from a player command.'
+    await testProtocolClockSkew({ options, result, source, target, relaySecret,
+      serverADirectory, serverBDirectory, commandReply, waitForMessage, inboxMessages })
+  }
   if (options.protocolOutboxWorker) await runProtocolOutboxWorker(source, target, serverADirectory, serverBDirectory)
 }
 

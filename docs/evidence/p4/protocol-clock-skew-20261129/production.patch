@@ -1,0 +1,16 @@
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpoint.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpoint.java
+index 85f6067..4fd2e7d 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpoint.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolInboxCheckpoint.java
+@@ -65,7 +65,10 @@ record ProtocolInboxCheckpoint(UUID ownerId, List<ProtocolInboxEntry> entries, M
+         Objects.requireNonNull(messageId, "messageId");
+         if (!incoming.message().recipient().equals(new AgentId(ownerId)))
+             throw new IllegalArgumentException("Protocol inbox contains a message for another player");
+-        if (expiresAtMillis <= nowMillis || expiresAtMillis - nowMillis > ProtocolRelayPacketCodec.MAX_LIFETIME_MILLIS)
++        // A peer clock may be ahead within the authenticated packet's allowed skew.
++        // Keep the original expiry: the packet's own lifetime is still at most 120 seconds.
++        if (nowMillis < 0 || expiresAtMillis <= nowMillis || expiresAtMillis - nowMillis
++                > ProtocolRelayPacketCodec.MAX_LIFETIME_MILLIS + ProtocolRelayPacketCodec.MAX_CLOCK_SKEW_MILLIS)
+             throw new IllegalArgumentException("Protocol relay message has expired");
+         Map<UUID, Long> receipts = new java.util.HashMap<>(relayReceipts);
+         receipts.entrySet().removeIf(receipt -> receipt.getValue() <= nowMillis);

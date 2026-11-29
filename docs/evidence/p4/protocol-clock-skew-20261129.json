@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-29",
+  "phase": "P4",
+  "baseline_commit": "bcf52be21efb9fa5d92d68ee8a8b4da07366711f",
+  "problem": "Authenticated packets may be created up to 30 seconds ahead of the receiver clock. The inbox rejected remaining lifetimes above 120 seconds, so a valid full-lifetime packet could receive a terminal negative ACK instead of being persisted.",
+  "changes": [
+    "Bound the remaining receipt window by the existing 120-second packet lifetime plus 30-second allowed clock skew.",
+    "Keep the original packet expiry, receipt expiry, authenticated bounds and persistence format. Reject negative receiver time before subtraction.",
+    "Add codec/storage boundary regressions and an optional real-proxy clock-skew scenario, checked by CI syntax validation."
+  ],
+  "artifacts": {
+    "java21": "320b5e477e4c9c528c7a140b9a0ab42e838dcb3709eb5bdaa87fa3303426ddbf",
+    "java25": "e4d19fe2c00e6076500979e29670a892dbc6cafacd7f4002385c11f5d68acc56"
+  },
+  "validation": {
+    "new_tests": 4,
+    "focused_tests": 27,
+    "tests_per_jdk": 1499,
+    "suites_per_jdk": 144,
+    "packaged_probe_cases_per_artifact": 11,
+    "previously_rejected_valid_skews_ms": [
+      1,
+      29999,
+      30000
+    ],
+    "runtime": {
+      "baseline": {
+        "checks": 13,
+        "passed_checks": 12,
+        "final_records": 3,
+        "snapshots": 2,
+        "seconds": 80.5
+      },
+      "paper": {
+        "checks": 15,
+        "passed_checks": 15,
+        "final_records": 3,
+        "snapshots": 4,
+        "seconds": 85.1
+      },
+      "folia": {
+        "checks": 15,
+        "passed_checks": 15,
+        "final_records": 3,
+        "snapshots": 4,
+        "seconds": 84.9
+      }
+    },
+    "independently_decoded_final_records": 9,
+    "independently_decoded_snapshots": 10,
+    "independently_authenticated_fixture_packets": 3,
+    "node_helper_tests": 4,
+    "module_boundaries": true
+  },
+  "archive": "protocol-clock-skew-20261129/",
+  "audit": "protocol-clock-skew-20261129-audit.json",
+  "archive_files": 107,
+  "processes_exited": 27,
+  "audit_command": "python3 -B docs/evidence/p4/protocol-clock-skew-20261129/audit_evidence.py docs/evidence/p4/protocol-clock-skew-20261129",
+  "retained_failures": [
+    "Baseline Paper: 12 normal checks pass, valid clock-skew packet gets negative ACK and the expected regression assertion fails.",
+    "Two premature launch attempts before source preparation finished returned file-not-found; no build/server was started. Preparation completed and each actual run executed once.",
+    "Initial archiver read its own unfinished command record and failed on missing exit_code. Original source, log, final exit record and partial-output manifest retained; corrected archive excludes its own active record. No build/runtime rerun."
+  ],
+  "limitations": [
+    "The fixture simulates peer skew with a signed packet in the isolated source outbox; it does not change host clocks or originate from a player command.",
+    "The portable auditor rechecks packet fields and retained HMAC-verification results; test peer keys are not exported. Actual authentication was verified by production receiver and independent local Python HMAC.",
+    "Functional baseline/Paper runs overlap clean verification. No timing, throughput, allocation, heap, hardware or human-acceptance claim.",
+    "Default heap gate, P9 production integration, real-player/organization/dedicated-hardware acceptance and formal release remain open. Real settlement stays disabled."
+  ]
+}
