@@ -7,47 +7,81 @@ import dev.stargenesis.design.ArenaRulesetWorkspace;
 import dev.stargenesis.sim.ArenaAction;
 import dev.stargenesis.sim.ArenaMatchReplayVerifier;
 import dev.stargenesis.sim.ArenaMatchView;
+import dev.stargenesis.paper.runtime.CommandText;
 import dev.stargenesis.paper.runtime.PersistentWorker;
+import dev.stargenesis.paper.runtime.PlayerCommandAccess;
 import dev.stargenesis.paper.runtime.PlayerCommandQueue;
 import dev.stargenesis.paper.runtime.PlayerCommandQueue.Connection;
 import dev.stargenesis.paper.arena.ArenaDraftSessions.Session;
 import org.bukkit.entity.Player;
-import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.Plugin;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.LongSupplier;
 import java.util.logging.Level;
 
 /** Player-authorized arena ruleset draft, licensing and immutable publication workflow. */
 public final class ArenaController implements Listener, AutoCloseable {
-    private final JavaPlugin plugin;
+    private static final String PERMISSION = "stargenesis.arena", MANAGE = "stargenesis.arena.manage";
+    private final Plugin plugin;
     private final ArenaRulesetStore store;
     private final ArenaMatchPersistence matches;
     private final ArenaDraftSessions drafts;
-    private final ArenaInvitations invitations = new ArenaInvitations();
+    private final ArenaInvitations invitations;
     private final ArenaMatchService matchService;
     private final PersistentWorker worker;
     private final PlayerCommandQueue commands;
     private final AtomicBoolean closed = new AtomicBoolean();
+    private final AtomicReference<PlayerCommandAccess> waiting = new AtomicReference<>();
+    private final Duration permissionWait, queueWait;
+    private final LongSupplier clock;
 
     public ArenaController(JavaPlugin plugin, ArenaRulesetStore store, java.nio.file.Path dataDirectory) throws IOException {
+        this(plugin, store, PersistentWorker.commands("StarGenesis-Arena", dataDirectory, 128), dataDirectory);
+        try { plugin.getServer().getPluginManager().registerEvents(this, plugin); }
+        catch (RuntimeException | Error failure) { close(); throw failure; }
+    }
+
+    private ArenaController(Plugin plugin, ArenaRulesetStore store, PersistentWorker worker, java.nio.file.Path directory) throws IOException {
+        this(plugin, store, worker, loadMatches(directory, worker), new ArenaInvitations());
+    }
+
+    private static ArenaMatchPersistence loadMatches(java.nio.file.Path directory, PersistentWorker worker) throws IOException {
+        try { return new ArenaMatchPersistence(directory); }
+        catch (IOException | RuntimeException | Error failure) { worker.close(); throw failure; }
+    }
+
+    ArenaController(Plugin plugin, ArenaRulesetStore store, PersistentWorker worker,
+                    ArenaMatchPersistence matches, ArenaInvitations invitations) throws IOException {
+        this(plugin, store, worker, matches, invitations, Duration.ofSeconds(5), Duration.ofSeconds(30), System::nanoTime);
+    }
+
+    ArenaController(Plugin plugin, ArenaRulesetStore store, PersistentWorker worker,
+                    ArenaMatchPersistence matches, ArenaInvitations invitations,
+                    Duration permissionWait, Duration queueWait, LongSupplier clock) throws IOException {
         this.plugin = plugin;
         this.store = store;
+        this.worker = worker;
+        this.matches = matches;
+        this.invitations = invitations;
+        this.permissionWait = permissionWait; this.queueWait = queueWait; this.clock = clock;
         drafts = new ArenaDraftSessions(store);
-        worker = PersistentWorker.commands("StarGenesis-Arena", dataDirectory, 128);
         try {
-            matches = new ArenaMatchPersistence(dataDirectory);
             matchService = new ArenaMatchService(store, matches);
             commands = new PlayerCommandQueue(worker, player -> {
                 matchService.disconnected(player);
@@ -57,17 +91,16 @@ public final class ArenaController implements Listener, AutoCloseable {
                 invitations.retainOnline(online);
             });
             plugin.getServer().getOnlinePlayers().forEach(player -> commands.connected(player.getUniqueId()));
-            plugin.getServer().getPluginManager().registerEvents(this, plugin);
         } catch (IOException | RuntimeException | Error failure) { worker.close(); throw failure; }
     }
 
     public boolean handle(Player player, String[] args) {
+        if (args.length > 0 && args[0].equalsIgnoreCase("match")) return match(player, args);
         if (!player.hasPermission("stargenesis.arena")) {
             player.sendMessage("StarGenesis: permission denied (stargenesis.arena)");
             return true;
         }
         if (args.length == 0) { help(player); return true; }
-        if (args[0].equalsIgnoreCase("match")) return match(player, args);
         if (closed.get()) { player.sendMessage("Arena 服务已停止。"); return true; }
         try {
             switch (args[0].toLowerCase(Locale.ROOT)) {
@@ -95,6 +128,7 @@ public final class ArenaController implements Listener, AutoCloseable {
 
     public void close() {
         closed.set(true);
+        var access = waiting.get(); if (access != null) access.cancel();
         commands.close();
         invitations.close();
         drafts.close();
@@ -107,8 +141,11 @@ public final class ArenaController implements Listener, AutoCloseable {
         if (closed.get()) return;
         Player player = event.getPlayer();
         UUID owner = player.getUniqueId();
-        try { enqueue(commands.connected(owner), player, new String[]{"restore"}, Set.of()); }
-        catch (RejectedExecutionException stopped) { }
+        try {
+            Connection connection = commands.connected(owner);
+            var access = capture(player, connection, false);
+            if (access != null && access.authorized()) enqueue(connection, access, new String[]{"restore"}, Map.of(), false);
+        } catch (RejectedExecutionException stopped) { }
     }
 
     @EventHandler public void onQuit(PlayerQuitEvent event) {
@@ -119,113 +156,122 @@ public final class ArenaController implements Listener, AutoCloseable {
     }
 
     private boolean match(Player player, String[] args) {
-        if (closed.get()) { player.sendMessage("Arena 服务已停止。"); return true; }
-        UUID owner = player.getUniqueId();
-        Connection connection = commands.connection(owner);
-        if (!commands.isCurrent(connection)) return true;
+        Connection connection;
+        try {
+            if (closed.get() || !plugin.isEnabled() || !plugin.getServer().isOwnedByCurrentRegion(player)) return true;
+            connection = commands.connection(player.getUniqueId());
+        } catch (RuntimeException | LinkageError unavailable) { return true; }
         String[] request = java.util.Arrays.copyOfRange(args, 1, args.length);
-        if (request.length == 0) {
-            send(owner, player, matchHelp());
-            return true;
-        }
-        if (request[0].equalsIgnoreCase("invite")) {
-            scheduleGlobal(() -> { if (commands.isCurrent(connection)) invite(player, connection, request); });
-            return true;
-        }
+        boolean manager = request.length > 0 && request[0].equalsIgnoreCase("prune");
+        var access = capture(player, connection, manager);
+        if (access == null) return true;
+        if (!access.authorized()) { access.denied(); return true; }
+        if (request.length == 0) { access.send(matchHelp()); return true; }
+        if (request[0].equalsIgnoreCase("invite")) { invite(player, connection, access, request); return true; }
         if (request[0].equalsIgnoreCase("accept")) {
-            if (request.length != 1) { send(owner, player, List.of("用法：/genesis arena match accept")); return true; }
-            accept(player, connection);
-            return true;
+            if (request.length != 1) { access.send(List.of("用法：/genesis arena match accept")); return true; }
+            accept(player, connection, access); return true;
         }
         if (request[0].equalsIgnoreCase("start")) {
-            scheduleGlobal(() -> enqueue(connection, player, request, Bukkit.getOnlinePlayers().stream()
-                    .map(Player::getUniqueId).collect(java.util.stream.Collectors.toUnmodifiableSet())));
-            return true;
-        }
-        enqueue(connection, player, request, Set.of());
+            scheduleGlobal(connection, access, () -> enqueue(connection, access, request, onlineConnections(), false));
+        } else enqueue(connection, access, request, Map.of(), manager);
         return true;
     }
 
-    private void invite(Player inviter, Connection connection, String[] args) {
-        UUID owner = inviter.getUniqueId();
-        if (args.length != 3) { send(owner, inviter, List.of("用法：/genesis arena match invite <online player> <team>")); return; }
+    private PlayerCommandAccess capture(Player player, Connection connection, boolean manager) {
+        return PlayerCommandAccess.capture(plugin, player, connection, this::isCurrent,
+                manager ? List.of(PERMISSION, MANAGE) : List.of(PERMISSION), permissionWait, queueWait, clock);
+    }
+
+    private boolean isCurrent(Connection connection) { return !closed.get() && commands.isCurrent(connection); }
+
+    private void invite(Player inviter, Connection connection, PlayerCommandAccess access, String[] args) {
+        if (args.length != 3) { access.send(List.of("用法：/genesis arena match invite <online player> <team>")); return; }
         if (!args[2].matches("[a-z][a-z0-9_-]{0,31}")) {
-            send(owner, inviter, List.of("team ID 须为 1-32 位小写字母、数字、下划线或连字符。")); return;
+            access.send(List.of("team ID 须为 1-32 位小写字母、数字、下划线或连字符。")); return;
         }
-        Player invited = Bukkit.getPlayerExact(args[1]);
-        if (invited == null || invited.equals(inviter)) {
-            send(owner, inviter, List.of("需要指定一位在线且尚未加入 roster 的其他玩家。")); return;
-        }
-        UUID invitedId = invited.getUniqueId();
-        String inviterName = inviter.getName(), invitedName = invited.getName();
-        try { commands.execute(connection, commands.connection(invitedId), () -> {
-            String currentTeam = matchService.roster().get(owner);
-            if (currentTeam != null && !currentTeam.equals(args[2])) {
-                send(owner, inviter, List.of("你已加入另一个 Arena 队伍，不能跨队邀请。")); return;
+        UUID owner = connection.player();
+        String inviterName = inviter.getName(), invitedName = args[1], team = args[2];
+        scheduleGlobal(connection, access, () -> {
+            Player invited = plugin.getServer().getPlayerExact(invitedName);
+            if (invited == null || invited.getUniqueId().equals(owner)) {
+                access.respond(List.of("需要指定一位在线且尚未加入 roster 的其他玩家。")); return;
             }
-            if (matchService.roster().containsKey(invitedId)) {
-                send(owner, inviter, List.of("受邀玩家已经加入 Arena roster。")); return;
-            }
-            try { invitations.invite(owner, invitedId, args[2]); }
-            catch (IllegalArgumentException | IllegalStateException denied) {
-                send(owner, inviter, List.of(denied.getMessage())); return;
-            }
-            send(owner, inviter, List.of("已邀请 " + invitedName + " 加入队伍 " + args[2] + "。"));
-            send(invitedId, invited, List.of(inviterName + " 邀请你加入 Arena 队伍 "
-                    + args[2] + "。使用 /genesis arena match accept 接受。"));
-        }); } catch (RejectedExecutionException full) { send(owner, inviter, List.of("Arena 命令队列已满或玩家连接已失效。")); }
-    }
-
-    private void accept(Player player, Connection connection) {
-        UUID owner = player.getUniqueId();
-        String name = player.getName();
-        try { commands.execute(connection, () -> acceptInvitation(owner, name, player)); }
-        catch (RejectedExecutionException full) { send(owner, player, List.of("Arena 命令队列已满或玩家连接已失效。")); }
-    }
-
-    private void acceptInvitation(UUID owner, String name, Player player) {
-        ArenaInvitations.Invitation invitation;
-        try {
-            invitation = invitations.accept(owner, matchService::joinTeam);
-        } catch (IOException failure) {
-            plugin.getLogger().log(Level.SEVERE, "Arena team roster persistence failed for " + owner, failure);
-            send(owner, player, List.of("Arena 组织状态未能持久保存；请重试接受邀请。"));
-            return;
-        } catch (RuntimeException failure) {
-            send(owner, player, List.of("Arena 邀请未完成：" + failure.getMessage()));
-            return;
-        }
-        send(owner, player, List.of("已加入队伍 " + invitation.team() + "。"));
-        scheduleGlobal(() -> {
-            Player inviter = Bukkit.getPlayer(invitation.inviter());
-            if (inviter != null) send(invitation.inviter(), inviter, List.of(name + " 已加入你的 Arena 队伍。"));
+            UUID invitedId = invited.getUniqueId();
+            Connection other = commands.connection(invitedId);
+            submit(connection, other, access, () -> {
+                String currentTeam = matchService.roster().get(owner);
+                if (currentTeam != null && !currentTeam.equals(team))
+                    throw new IllegalStateException("你已加入另一个 Arena 队伍，不能跨队邀请。");
+                if (matchService.roster().containsKey(invitedId))
+                    throw new IllegalStateException("受邀玩家已经加入 Arena roster。");
+                invitations.invite(owner, invitedId, team);
+                send(other, invited, List.of(CommandText.plainLine(inviterName + " 邀请你加入 Arena 队伍 "
+                        + team + "。使用 /genesis arena match accept 接受。")));
+                return List.of(CommandText.plainLine("已邀请 " + invitedName + " 加入队伍 " + team + "。"));
+            });
         });
     }
 
-    private void enqueue(Connection connection, Player player, String[] args, Set<UUID> onlineAtStart) {
+    private void accept(Player player, Connection connection, PlayerCommandAccess access) {
         UUID owner = connection.player();
-        boolean manager = player.hasPermission("stargenesis.arena.manage");
-        try { commands.execute(connection, () -> executeMatch(owner, player, args, onlineAtStart, manager)); }
-        catch (RejectedExecutionException full) { send(owner, player, List.of("Arena 命令队列已满或玩家连接已失效。")); }
+        String name = player.getName();
+        submit(connection, connection, access, () -> {
+            var invitation = invitations.accept(owner, matchService::joinTeam);
+            notifyOnline(invitation.inviter(), CommandText.plainLine(name + " 已加入你的 Arena 队伍。"));
+            return List.of("已加入队伍 " + invitation.team() + "。");
+        });
     }
 
-    private void executeMatch(UUID owner, Player player, String[] args, Set<UUID> onlineAtStart, boolean manager) {
-        List<String> response;
-        try {
-            response = executeMatch(owner, args, onlineAtStart, manager);
-            if (args.length > 0 && args[0].equalsIgnoreCase("start")) broadcastStarted(owner);
-        }
-        catch (IOException failure) {
-            plugin.getLogger().log(Level.SEVERE, "Arena match persistence failed for " + owner, failure);
-            response = List.of("Arena match 未能持久保存：" + failure.getMessage());
-        } catch (RuntimeException failure) {
-            plugin.getLogger().log(Level.WARNING, "Arena match operation failed for " + owner
-                    + " while running " + String.join(" ", args), failure);
-            response = List.of("Arena match 操作未完成：" + failure.getClass().getSimpleName()
-                    + (failure.getMessage() == null ? "" : " · " + failure.getMessage()));
-        }
-        send(owner, player, response);
+    private void enqueue(Connection connection, PlayerCommandAccess access, String[] args,
+                         Map<UUID, Connection> onlineAtStart, boolean manager) {
+        UUID owner = connection.player();
+        submit(connection, connection, access, () -> {
+            Set<UUID> online = onlineAtStart.values().stream().filter(this::isCurrent).map(Connection::player)
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet());
+            var response = executeMatch(owner, args, online, manager);
+            if (args.length > 0 && args[0].equalsIgnoreCase("start")) {
+                try { broadcastStarted(owner); }
+                catch (IOException | RuntimeException | LinkageError failure) {
+                    plugin.getLogger().log(Level.WARNING, "Arena match saved successfully but start notification failed", failure);
+                }
+            }
+            return response;
+        });
     }
+
+    private void submit(Connection connection, Connection other, PlayerCommandAccess access, MatchOperation operation) {
+        UUID owner = connection.player();
+        try {
+            commands.execute(connection, other, () -> {
+                boolean allowed;
+                waiting.set(access);
+                try { allowed = isCurrent(connection) && isCurrent(other) && access.authorize()
+                        && isCurrent(connection) && isCurrent(other); }
+                finally { access.cancel(); waiting.compareAndSet(access, null); }
+                if (!allowed) {
+                    if (isCurrent(connection)) access.respond(List.of("Arena 请求已失效，尚未执行；请重新提交原命令。"));
+                    return;
+                }
+                List<String> response;
+                try { response = operation.run(); }
+                catch (IOException failure) {
+                    plugin.getLogger().log(Level.SEVERE, "Arena persistence failed for " + owner, failure);
+                    response = List.of("Arena 操作未完成，存档未能读写；请稍后重试。");
+                } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+                    response = List.of(CommandText.plainLine("Arena 操作未完成：" + failure.getMessage()));
+                } catch (RuntimeException failure) {
+                    plugin.getLogger().log(Level.WARNING, "Arena operation failed for " + owner, failure);
+                    response = List.of("Arena 操作未完成；请联系管理员检查日志。");
+                }
+                access.respond(response);
+            });
+        } catch (RejectedExecutionException full) {
+            access.respond(List.of("Arena 命令队列已满或玩家连接已失效，请稍后重试。"));
+        }
+    }
+
+    @FunctionalInterface private interface MatchOperation { List<String> run() throws IOException; }
 
     private List<String> executeMatch(UUID owner, String[] args, Set<UUID> onlineAtStart, boolean manager) throws IOException {
         if (args.length == 0) return matchHelp();
@@ -354,30 +400,71 @@ public final class ArenaController implements Listener, AutoCloseable {
                 "管理历史：/genesis arena match prune <已结束的 matchId>（需要 stargenesis.arena.manage）");
     }
 
-    private void scheduleGlobal(Runnable task) {
-        if (closed.get()) return;
+    /** Only immutable identities cross the global region; player permissions and names stay on entity regions. */
+    private Map<UUID, Connection> onlineConnections() {
+        return plugin.getServer().getOnlinePlayers().stream().map(Player::getUniqueId).map(commands::connection)
+                .filter(this::isCurrent).collect(java.util.stream.Collectors.toUnmodifiableMap(Connection::player, connection -> connection));
+    }
+
+    private void scheduleGlobal(Connection connection, PlayerCommandAccess access, Runnable operation) {
+        var invoked = new AtomicBoolean();
         try {
-            plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> { if (!closed.get()) task.run(); });
-        } catch (RuntimeException failure) {
-            plugin.getLogger().log(Level.FINE, "Arena global callback could not be scheduled", failure);
-        }
+            plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+                if (!invoked.compareAndSet(false, true) || !isCurrent(connection)) return;
+                try { if (plugin.isEnabled()) operation.run(); }
+                catch (RuntimeException | LinkageError unavailable) { access.respond(List.of("Arena 请求未能调度，请稍后重试。")); }
+            });
+        } catch (RuntimeException | LinkageError unavailable) { access.respond(List.of("Arena 请求未能调度，请稍后重试。")); }
+    }
+
+    private void notifyGlobal(Runnable notification) {
+        if (closed.get()) return;
+        var invoked = new AtomicBoolean();
+        try {
+            plugin.getServer().getGlobalRegionScheduler().execute(plugin, () -> {
+                if (!invoked.compareAndSet(false, true) || closed.get()) return;
+                try { if (plugin.isEnabled()) notification.run(); }
+                catch (RuntimeException | LinkageError failure) { plugin.getLogger().log(Level.FINE, "Arena notification failed", failure); }
+            });
+        } catch (RuntimeException | LinkageError failure) { plugin.getLogger().log(Level.FINE, "Arena notification could not be scheduled", failure); }
     }
 
     private void broadcastStarted(UUID owner) throws IOException {
-        ArenaMatchPersistence.MatchSession started = matchService.current(owner);
-        scheduleGlobal(() -> started.replay().teams().keySet().forEach(participant -> {
-            Player online = Bukkit.getPlayer(participant);
-            if (online != null) send(participant, online, List.of("Arena match started · matchId=" + started.replay().matchId()));
-        }));
+        var started = matchService.current(owner);
+        var recipients = started.replay().teams().keySet().stream().map(commands::connection).filter(this::isCurrent).toList();
+        notifyGlobal(() -> {
+            for (Connection recipient : recipients) {
+                if (!isCurrent(recipient)) continue;
+                Player player = plugin.getServer().getPlayer(recipient.player());
+                if (player != null) send(recipient, player, List.of("Arena match started · matchId=" + started.replay().matchId()));
+            }
+        });
     }
 
-    private void send(UUID owner, Player player, List<String> lines) {
-        if (player == null || closed.get()) return;
+    private void notifyOnline(UUID owner, String message) {
+        Connection connection = commands.connection(owner);
+        if (!isCurrent(connection)) return;
+        notifyGlobal(() -> {
+            if (!isCurrent(connection)) return;
+            Player player = plugin.getServer().getPlayer(owner);
+            if (player != null) send(connection, player, List.of(message));
+        });
+    }
+
+    private void send(Connection connection, Player player, List<String> lines) {
+        if (player == null || !isCurrent(connection)) return;
+        var delivered = new AtomicBoolean();
+        var retired = new AtomicBoolean();
         try {
-            player.getScheduler().run(plugin, task -> {
-                if (!closed.get() && player.isOnline()) lines.forEach(player::sendMessage);
-            }, () -> { });
-        } catch (RuntimeException ignored) { }
+            var scheduled = player.getScheduler().run(plugin, task -> {
+                if (!delivered.compareAndSet(false, true) || retired.get()) return;
+                var access = PlayerCommandAccess.capture(plugin, player, connection,
+                        current -> !retired.get() && isCurrent(current), List.of(PERMISSION));
+                if (access != null) access.send(lines);
+            }, () -> retired.set(true));
+            if (scheduled == null) retired.set(true);
+            else if (retired.get() || !isCurrent(connection)) scheduled.cancel();
+        } catch (RuntimeException | LinkageError unavailable) { retired.set(true); }
     }
 
     private void create(Player player, String[] args) throws IOException {

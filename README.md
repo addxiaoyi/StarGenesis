@@ -17,7 +17,7 @@ python scripts/check_boundaries.py
 
 Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar` 与 reactor aggregate CycloneDX 1.6 SBOM `target/sbom.json`；安装此 shaded JAR，不要安装 `original-*` 或 api/sim 等独立库 JAR。Paper API 固定 `1.21.11-R0.1-20260511.115010-91`；未把 Bukkit/Paper 或第三方插件打入发布物。
 
-2026-11-29 最新工程验证：P6补齐工厂命令、邀请、管理员目录/清理和通知的执行授权，新增30项回归；JDK21/25各独立编译并通过147项相关用例/11类，见[工厂授权证据](docs/evidence/p6/command-authorization/summary.json)。此前P5生态授权新增23项、双JDK各252项相关用例见[生态授权证据](docs/evidence/p5/command-authorization/summary.json)，P2/P3新增30项直接命令流程及双JDK各216项相关用例见[命令流程证据](docs/evidence/p11/editor-command-flows/summary.json)。提交dba512d的完整单元矩阵各通过1,568项/134类（默认子集1,451项、可选桥接117项），该[历史完整结果](docs/evidence/p11/unit-refresh-20261129/summary.json)尚未在当前411份输入上全量重跑。构建报告校验与签名自检修复的112项正式Python回归、32项本地辅助脚本回归及双JDK临时签名检查见[签名自检证据](docs/evidence/p11/probe-result-safety/summary.json)。实际验收继续暂缓，下面各批记录保留当时范围。
+2026-11-29 最新工程验证：P8补齐竞技场比赛/邀请/登录恢复的执行授权和通知连接检查，修复全局区域读取玩家权限/名称；新增36项回归，JDK21/25各独立编译并通过259项相关用例/21类，见[竞技场授权证据](docs/evidence/p8/command-authorization/summary.json)。此前P6新增30项、双JDK各147项相关用例见[工厂授权证据](docs/evidence/p6/command-authorization/summary.json)，P5新增23项、双JDK各252项见[生态授权证据](docs/evidence/p5/command-authorization/summary.json)，P2/P3直接命令流程见[编辑器证据](docs/evidence/p11/editor-command-flows/summary.json)。提交dba512d的完整单元矩阵各通过1,568项/134类（默认子集1,451项、可选桥接117项），该[历史完整结果](docs/evidence/p11/unit-refresh-20261129/summary.json)尚未在当前412份输入上全量重跑。112项正式Python、32项本地辅助回归及双JDK临时签名检查见[签名自检证据](docs/evidence/p11/probe-result-safety/summary.json)。实际验收继续暂缓，下面各批记录保留当时范围。
 
 2026-11-28 默认单元覆盖更新：JDK 21/25 分别独立编译，各通过 1,272 项测试/124 个类，失败、错误和跳过均为 0。每个 JDK 由 243 项 Maven 定向测试加四个串行 JUnit 批次组成，覆盖当前五个默认模块；没有重跑整个 Maven verify/打包生命周期或可选桥接。源码、编译产物、依赖和原始报告见[验证证据](docs/evidence/p11/default-unit-refresh/summary.json)。
 
@@ -285,6 +285,8 @@ P8 已把公开 ArenaRuleset 接入双队领地比赛。两队各邀请至少两
 ```
 
 合法 claim 必须贴邻本队领地，不能越过 ArenaRuleset 的地图尺寸或单位预算。争夺按 seed 和 round 轮换先手确定胜负，时限结束后按 territory score 结算。比赛文件保存 ruleset 精确 hash、完整 roster、事件和每轮 commitments；每次提交先验证坐标、邻接、比赛状态和本队所有已提交动作的合计消耗，合法动作才原子保存，四人动作齐全后才更新 match replay。非法提交保留原存档，玩家可重新提交合法动作。断线玩家重连后恢复 match 和待提交动作，observer 只读 dashboard/replay，不能提交动作。Paper/Folia 五客户端实服流程已注入 socket 断线，验证 observer 所见 pending action、同一 UUID 重连、原 match 恢复和最终回合 replay；这是自动化客户端覆盖，不替代真人双队验收和公平性研究。P8 不生成真实物品或货币。
+
+比赛命令在执行前回到玩家所属区域重新授权，prune同时核对管理权限；邀请、登录恢复、逐行回复和通知也检查原连接及权限。全局回调只查找身份和在线连接，开赛过滤已重连的原快照成员。已进入服务的操作仍可能在随后撤权时提交，详见[竞技场比赛授权](docs/ARENA_COMMAND_AUTHORIZATION.md)。
 
 同一队伍、规则和 seed 可在比赛结束后再次开赛，每场保留独立记录。重连/重启默认优先恢复未结束的参赛比赛，其次是正在观战的比赛，最后才是已结束的历史；相同优先级按 match ID 稳定选择，其他记录可通过 `matches` 和 `select` 查看。`watch` 会选中目标比赛，`unwatch` 释放观战席位；动作只作用于当前选择的参赛比赛。手动选择仅保留到断线，观战名单会持久保存。`withdraw` 只撤回本人尚未结算的动作，可用于修复旧存档中错误封存的输入；已结算回合不可撤回。`leave` 仅在本人没有活跃比赛时退出赛前 roster，历史比赛不会把已退出成员重新加回。
 
