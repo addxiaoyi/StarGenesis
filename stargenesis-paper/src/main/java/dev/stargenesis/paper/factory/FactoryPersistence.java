@@ -163,6 +163,28 @@ public final class FactoryPersistence {
         atomicWrite(organizationsFile, data, "Factory organization");
     }
 
+    /** Reserves the remaining replay growth of all active matches before admitting a new run. */
+    public synchronized void create(FactoryReplay replay) throws IOException {
+        if (!replay.frames().isEmpty()) throw new IOException("Only a new empty Factory match may request storage admission");
+        Path target = path(replay.matchId());
+        if (Files.exists(target)) throw new IOException("Factory match already exists");
+        var estimate = FactoryMatchStorageBudget.estimate(replay, mapper);
+        if (estimate.maxBytes() > MAX_FILE_BYTES) throw new IOException("Factory replay would exceed its 8 MiB budget");
+        List<Path> files = matchFiles();
+        if (files.size() >= MAX_RETAINED_MATCHES)
+            throw new IOException("Factory catalog is full; an operator must prune completed history");
+        long reserved = estimate.maxBytes();
+        for (Path file : files) {
+            String name = file.getFileName().toString();
+            FactoryReplay existing = load(name.substring(0, name.length() - ".factory.json".length())).orElseThrow();
+            reserved = Math.addExact(reserved, FactoryMatchStorageBudget.reservedBytes(existing, Files.size(file), mapper));
+            if (reserved > MAX_CATALOG_BYTES)
+                throw new IOException("Factory 目录64 MiB容量已为活跃比赛预留；等待比赛结束或请管理员清理已结束历史。");
+        }
+        save(replay);
+    }
+
+    /** Saves existing/imported history under actual byte limits; runtime starts must use create. */
     public synchronized void save(FactoryReplay replay) throws IOException {
         Path file = path(replay.matchId());
         if (replay.schemaVersion() == 1 && !replay.matchId().equals(FactoryWorld.matchIdFor(replay.participants())))

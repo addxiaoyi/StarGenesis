@@ -117,9 +117,8 @@ final class FactoryService {
         groups.sort(Comparator.comparing(group -> group.getFirst().toString()));
         List<UUID> roster = groups.stream().flatMap(List::stream).toList();
         try (var world = new FactoryWorld(UUID.randomUUID(), roster, seed, FactoryConfig.defaults())) {
-            if (persistence.load(world.matchId()).isPresent()) throw new IOException("Factory run identity collision; retry start");
             FactoryReplay replay = world.replay();
-            persistence.save(replay);
+            persistence.create(replay);
             roster.forEach(player -> selections.put(player, replay.matchId()));
             return replay;
         }

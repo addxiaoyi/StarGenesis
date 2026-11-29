@@ -1,0 +1,30 @@
+{
+  "baseCommit": "2a2ad3fed9eb02d0085fc3735dcca35a9946fe32",
+  "recordedAt": "2026-11-29T06:53:42.648746+00:00",
+  "newTests": 12,
+  "relatedTestsPerJdk": 68,
+  "relatedClassesPerJdk": 8,
+  "previousRelatedCasesPreserved": 56,
+  "sourceInputs": 405,
+  "defaultInputs": 374,
+  "originalReports": 18,
+  "sourceSha256": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/factory/FactoryMatchStorageBudget.java": "6bcdc6967c3cc263b89a378a55ef41ea5d6c620fb66dc87bc5cb6ed335037091",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/factory/FactoryPersistence.java": "02a571338e41c39a74c97b374f67745ef6bac51cecebb5fe713edd2f02100b14",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/factory/FactoryService.java": "a99af9e3fd8721142de39b7a389e740e9dee8bb3a9888e0bb837d05c4e06bd34",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/factory/FactoryStorageAdmissionTest.java": "b889dd54521c3b42ccca581e1c37f2c0b39a5e9f62f74142af71bf0b9168d867"
+  },
+  "compiledFilesPerJdk": {
+    "21": 754,
+    "25": 754
+  },
+  "limits": [
+    "Unmodified committed production admitted a new default match into a catalog with only673bytes free. A separately saved unreserved673byte initial replay fills the64MiB catalog and the next real action cannot save. Negative batch:2tests,1expected admission failure;all originalbytes remain readable on rejected update.",
+    "FactoryService starts now use create admission. Fixed v1/v2 engine bounds cover the actual envelope, every maximum action frame, and a conservative whole-run event count(maxTicks+2*auctionCloseTick+13*maxOrders+4). Each event has<=4ASCII fields,keys<=12characters,values<=50characters and the longest emitted event type. The bound includes array separators. Current configmaxima remain admissible without shortening or engine/schema changes.",
+    "Create reconstructs every active reservation from saved config plus actual file size;terminal history charges actual bytes only. File8MiB/catalog64MiB/count256limits unchanged. Existing/imported saves retain actual-byte compatibility. This is cooperative logical catalog admission under the existing ownerworker directory lease,not physical free-space reservation or a guarantee against noncooperating writers,legacy overcommit,disk/atomicIO failures. Admission adds bounded fullcatalog decoding on that worker;no latency claim.",
+    "Twelve new cases cover rejected start/selection preservation and prune/retry,rejected existing save byte preservation,six v1/v2 maximum200tick64order runs with0/500/1000permille faults,recovered active reservations and terminal release in bothversions,exact-byte admission plus100default checkpoints,and duplicate/nonempty create rejection. Maxactual290365bytes;maximum tested bound524336bytes;default bound436517bytes. Measurements agree acrossJDKs. This is source-derived bounded-engine coverage,not exhaustive action-sequence enumeration or load testing.",
+    "Initial focused12 run had one testfixture error:legacy firstreservation was16bytes smaller than current-engine reservation. Corrected the post-completion fixture to budget two current reservations plus exact firstterminal bytes;production unchanged. Both initial/final sources and original XML preserved. Final tests also exercise successful service retry after pruning a completed fixture.",
+    "EachJDK freshly compiled8modules and passed68related tests/8classes,retaining56prior cases. Full1568/134inventory remains unexecuted;lastfull1437/130 is historical. No Maven verify/package,candidate,server,actual acceptance,release orpush.",
+    "Serial in-process Maven192MiBheap/128MiBmeta/512KiBstack;1000MiBphysical+commit,nootherJava,1024MiBdisk admission;384MiBmemory/128MiBdisk/1200s owned-tree guard. Cached providerAPI byte identities checked,no upstream rebuild. No other process modified and no historicalcleanup/compression."
+  ]
+}
