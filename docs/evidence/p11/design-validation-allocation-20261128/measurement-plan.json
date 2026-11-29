@@ -1,0 +1,46 @@
+{
+  "order": [
+    [
+      "baseline",
+      "java21"
+    ],
+    [
+      "java21",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "java21"
+    ]
+  ],
+  "inputs": [
+    "program",
+    "program-64",
+    "at-limit"
+  ],
+  "java": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+  "jvm": [
+    "-Xms256m",
+    "-Xmx256m",
+    "-XX:+UseG1GC",
+    "-XX:ActiveProcessorCount=2"
+  ],
+  "warmup_ms": 4000,
+  "sample_ms": 1000,
+  "rounds": 5,
+  "input_hashes": {
+    "program": "04ff9963aefc5510435a6cb509db8cb59451559b2d2258cde9ae4efb2169b00e",
+    "program-64": "1ce736e8b7c6df5479fd71fba83b55b928b1260b2f9805754384c8e01250be91",
+    "at-limit": "8bfc283d8143f9527ebbd23e1bb3c015d9bc4081c29a2b54c32a0e3d9ee8996e"
+  },
+  "artifacts": {
+    "baseline": "c841812e2fa9c00b1d63e80876edea292cda6e3e6de37d36aa6be0197d485b92",
+    "java21": "552100ce49238f456a4fe5ed2ee6ebcb16306f207ee4ba002fc39e51607760dc"
+  },
+  "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+  "cpu_count": 32,
+  "cpu_model": "AMD Ryzen 9 9950X 16-Core Processor",
+  "shared_host": true,
+  "no_concurrent_task_build_or_service": true,
+  "profile_run_excluded": true
+}

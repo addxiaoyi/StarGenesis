@@ -1,0 +1,119 @@
+{
+  "batch_started_date": "2026-11-28",
+  "recorded_utc": "2026-11-29T00:05:37.418723+00:00",
+  "phase": "P11 / bounded design model validation allocation",
+  "base_commit": "78421d482af5d6417fd4b307cc9b84e461f11d22",
+  "change": "Precompile the unchanged fixed patterns for node tokens, design IDs, semantic versions, metadata hashes and dependency hashes. Matchers remain local to each call; no validation, format, exception or public API changes.",
+  "validation": {
+    "passed": true,
+    "payload_files": 132,
+    "base_commit": "78421d482af5d6417fd4b307cc9b84e461f11d22",
+    "frozen_source_files_per_snapshot": 399,
+    "changed_source_files": [
+      "stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignDependency.java",
+      "stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignId.java",
+      "stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignMetadata.java",
+      "stargenesis-api/src/test/java/dev/stargenesis/api/ContractTest.java",
+      "stargenesis-design/src/main/java/dev/stargenesis/design/Checks.java",
+      "stargenesis-design/src/test/java/dev/stargenesis/design/ProgramNodeEditingTest.java"
+    ],
+    "artifact_comparison": {
+      "changed": [
+        "dev/stargenesis/api/design/DesignDependency.class",
+        "dev/stargenesis/api/design/DesignId.class",
+        "dev/stargenesis/api/design/DesignMetadata.class",
+        "dev/stargenesis/design/Checks.class"
+      ],
+      "added": [],
+      "removed": []
+    },
+    "junit": {
+      "java21": {
+        "tests": 1480,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 142
+      },
+      "java25": {
+        "tests": 1480,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 142
+      }
+    },
+    "new_java_tests": 4,
+    "model_cases_per_artifact": 2707,
+    "model_cases_accepted": 1367,
+    "model_cases_rejected": 1340,
+    "codec_cases_per_artifact": 142,
+    "independently_verified_outputs": 135,
+    "profile_allocation_samples": 4948,
+    "baseline_pattern_compilation_weight_percent": 16.520462670652154,
+    "node_interop_per_jdk": 10,
+    "node_design_tools": 19,
+    "java21_organization_signing": 75,
+    "python_tests": 32,
+    "benchmark_jvms": 18,
+    "recorded_processes_exited": 40,
+    "artifacts": {
+      "baseline": "c841812e2fa9c00b1d63e80876edea292cda6e3e6de37d36aa6be0197d485b92",
+      "java21": "552100ce49238f456a4fe5ed2ee6ebcb16306f207ee4ba002fc39e51607760dc",
+      "java25": "fcb755248d0cf1f6fd4b42c1306d9130fac1d97f093fbf94c4fc96af808cb284"
+    },
+    "allocation_reduction_percent_range": [
+      20.00013681816808,
+      32.26868620349028
+    ],
+    "time_reduction_percent_range": [
+      -2.3167326919625086,
+      15.319115650809822
+    ],
+    "goal_complete": false
+  },
+  "measurement": {
+    "audit": "design-validation-allocation-20261128-audit.json",
+    "order": "Three pairs: baseline/candidate, candidate/baseline, baseline/candidate for each input.",
+    "inputs_bytes": [
+      477,
+      9891,
+      262144
+    ],
+    "jvms": 18,
+    "warmup_seconds_per_operation": 4,
+    "samples_per_jvm_per_operation": 5,
+    "sample_seconds": 1,
+    "allocation_reduction_percent_range": [
+      20.00013681816808,
+      32.26868620349028
+    ],
+    "elapsed_time_reduction_percent_range": [
+      -2.3167326919625086,
+      15.319115650809822
+    ],
+    "jfr_compilation_sample_weight_percent": 16.520462670652154,
+    "scope": "Shared-host Java21 microbenchmark; diagnostic JFR excluded. Cumulative allocation, not retained heap. All raw samples retained."
+  },
+  "attribution": {
+    "source_files_per_snapshot": 399,
+    "production_files_changed": 4,
+    "test_files_changed": 2,
+    "java_tests_added": 4,
+    "public_api_signatures_unchanged": true,
+    "source_frozen_before_build": true,
+    "immutable_jars_used_for_all_probes": true,
+    "target_matches_java21": true,
+    "new_paper_folia_runtime_runs": 0
+  },
+  "limitations": [
+    "Shared-host Java21 microbenchmark on three fixed inputs with 256 MiB G1 heap and two active processors; medians of five samples within each of three fresh JVMs per input/artifact.",
+    "JFR weighted samples include warmup; the diagnostic JVM is excluded from the quantitative performance comparison.",
+    "Allocation is cumulative, not retained or peak heap. No new Paper/Folia runtime or dedicated-server performance claim.",
+    "Human and external acceptance resources unavailable; all phases remain incomplete and real settlement remains disabled."
+  ],
+  "audit_executed_from": "/",
+  "audit_first_attempt": true,
+  "audit_command": "python3 -B docs/evidence/p11/design-validation-allocation-20261128/audit_evidence.py docs/evidence/p11/design-validation-allocation-20261128",
+  "goal_status": "active"
+}

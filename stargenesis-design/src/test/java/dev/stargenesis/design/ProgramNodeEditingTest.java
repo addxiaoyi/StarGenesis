@@ -14,6 +14,19 @@ class ProgramNodeEditingTest {
     private final DesignCodec codec = new DesignCodec();
 
     @Test
+    void nodeIdentifiersKeepTheirBoundedAsciiGrammar() {
+        for (String id : List.of("a", "a0_-:z", "n".repeat(64))) {
+            Program.Node node = new Program.Node(id, Program.Operation.CONSTANT, Program.ValueType.NONE,
+                    Program.ValueType.INTEGER, Map.of("value", "1"));
+            assertEquals(id, node.id());
+        }
+        for (String id : java.util.Arrays.asList(null, "", "n".repeat(65), "A", "0a", "_a", "a.b",
+                "a/b", "a\n", "a b", "界", "a" + (char) 0xd800))
+            assertThrows(IllegalArgumentException.class, () -> new Program.Node(id, Program.Operation.CONSTANT,
+                    Program.ValueType.NONE, Program.ValueType.INTEGER, Map.of("value", "1")));
+    }
+
+    @Test
     void sensorChangeRetainsNodeIdentityTypesConsumersAndSavedVersion() {
         ProgramEditorSession editor = ProgramEditorSession.create(OWNER);
         editor.preview(); editor.save(codec);

@@ -1,8 +1,22 @@
-# StarGenesis 开发交接 · 2026-11-28
+# StarGenesis 开发交接 · 2026-11-29
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的设计 codec 分配批次
+## 当前已完成的模型校验分配批次
+
+工作目录 `.work/design-validation-allocation-20261128`，基线 `78421d4`。JFR先确认 `Checks.token`、`DesignMetadata.requireVersion`、`DesignId`及`DesignDependency`的重复Pattern.compile热点，占4,948个分配样本总权重16.5%，包含预热。生产只改这四类的五个固定Pattern；matcher局部创建，原正则文本、null、ID路径、空hash及异常语义保持。三个公开API的javap -public输出一致，JAR只四类变化，无新增/删除类。
+
+新增4项合同测试（API3、程序节点1）。旧/新JDK21/新JDK25各2,707模型场景、142文档场景全部通过，接受/拒绝、异常类型/消息、canonical输出一致。模型oracle不使用正则，明确验证字符、长度、版本分段和路径；135份输出独立重算内容hash。双JDK clean verify各 **1,480** / **142套**；互操作各10、Java21组织签名75、Node工具19、Python32和边界通过。所有依赖JAR的检查固定到已保存构件，本批没有构建/测试/审计失败。
+
+性能固定计划18个新JVM，477/9,891/262,144字节文档的load/seal/write/writeEdited，每大小三对旧新/新旧/旧新，4秒预热（至少500次）、五个1秒样本（至少100次），256MiB G1、ActiveProcessorCount=2。累计分配减少20.0%–32.3%；耗时降幅范围-2.3%–15.3%（负值表示更慢），详细逐对数据保留。JFR诊断进程不计比较。仅共享主机微基准，不代表目标服务器、常驻/峰值内存或默认堆门验收。
+
+399个模块源码/资源/POM在构建前冻结；基线/候选完整树分别压缩、每文件hash核验。132份归档载荷首次cwd `/`通过审计，40个记录PID退出，全部外层句柄已收取。原始JFR包含环境信息，仅留本地且权限600；已归档完整ObjectAllocationSample导出及hash/投影，不发布环境值。无新实服运行，不将旧实服结果转授本JAR。复核：`python3 -B docs/evidence/p11/design-validation-allocation-20261128/audit_evidence.py docs/evidence/p11/design-validation-allocation-20261128`。**不要重跑已完成驱动或测量。**
+
+Java21 SHA-256 `552100ce49238f456a4fe5ed2ee6ebcb16306f207ee4ba002fc39e51607760dc`；Java25 `fcb755248d0cf1f6fd4b42c1306d9130fac1d97f093fbf94c4fc96af808cb284`。target已恢复相同Java21构件。见[证据](evidence/p11/design-validation-allocation-20261128.json)和[审计](evidence/p11/design-validation-allocation-20261128-audit.json)。没有部署、推送或发布。
+
+继续根据实际profile和阶段门推进。新个人后台存储的长期负载与最新成品默认堆门仍需本地新批次测量，不能借用历史构件结论；专用硬件/真人/组织身份和P9发布API仍不可代替。用户已确认暂缺外部资源，不重复追问；真实结算关闭，总目标active。
+
+## 前一批已完成的设计 codec 分配
 
 工作目录 `.work/design-codec-allocation-20261128`，基线 `6463bb7`。生产只改 `DesignCodec`：哈希直接使用 canonical 创建的新容器，解码只复制顶层，预编译 UUID/hash Pattern；没有跳过解析、预算、权限或语义校验。共享 codec 的并发回归新增一项。两份源码各399文件在构建前冻结；全部测量使用冻结的同一探针、固定输入和 JAR，之后未改生产。构件四条目改变（codec及三个内部类），内部类方法反汇编完全相同。
 

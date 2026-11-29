@@ -1,0 +1,149 @@
+diff --git a/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignDependency.java b/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignDependency.java
+index 88cb4be..f15aeaa 100644
+--- a/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignDependency.java
++++ b/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignDependency.java
+@@ -1,8 +1,10 @@
+ package dev.stargenesis.api.design;
+ import java.util.Objects;
++import java.util.regex.Pattern;
+ public record DesignDependency(DesignId id, String version, String hash) {
++    private static final Pattern HASH = Pattern.compile("[0-9a-f]{64}");
+     public DesignDependency {
+         Objects.requireNonNull(id); DesignMetadata.requireVersion(version);
+-        if (hash == null || !hash.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("Invalid dependency SHA-256");
++        if (hash == null || !HASH.matcher(hash).matches()) throw new IllegalArgumentException("Invalid dependency SHA-256");
+     }
+ }
+diff --git a/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignId.java b/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignId.java
+index 16ff780..02ca86c 100644
+--- a/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignId.java
++++ b/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignId.java
+@@ -1,12 +1,14 @@
+ package dev.stargenesis.api.design;
+ 
+ import java.util.Objects;
++import java.util.regex.Pattern;
+ 
+ /** Stable namespace:path identifier; never a filesystem path. */
+ public record DesignId(String value) implements Comparable<DesignId> {
++    private static final Pattern FORMAT = Pattern.compile("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}");
+     public DesignId {
+         Objects.requireNonNull(value, "value");
+-        if (value.length() > 128 || !value.matches("[a-z][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_./-]{0,94}")
++        if (value.length() > 128 || !FORMAT.matcher(value).matches()
+                 || value.contains("..") || value.endsWith("/")) throw new IllegalArgumentException("Invalid design ID");
+     }
+     @Override public int compareTo(DesignId other) { return value.compareTo(other.value); }
+diff --git a/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignMetadata.java b/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignMetadata.java
+index 481063f..640259d 100644
+--- a/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignMetadata.java
++++ b/stargenesis-api/src/main/java/dev/stargenesis/api/design/DesignMetadata.java
+@@ -2,8 +2,11 @@ package dev.stargenesis.api.design;
+ import java.util.List;
+ import java.util.Objects;
+ import java.util.UUID;
++import java.util.regex.Pattern;
+ public record DesignMetadata(DesignId id, int schemaVersion, String version, UUID author, String source,
+                              List<DesignDependency> dependencies, String hash, DesignPermissions permissions) {
++    private static final Pattern HASH = Pattern.compile("[0-9a-f]{64}");
++    private static final Pattern VERSION = Pattern.compile("(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})");
+     public DesignMetadata {
+         Objects.requireNonNull(id); Objects.requireNonNull(author); Objects.requireNonNull(permissions);
+         requireVersion(version);
+@@ -12,10 +15,10 @@ public record DesignMetadata(DesignId id, int schemaVersion, String version, UUI
+         dependencies = List.copyOf(dependencies);
+         if (dependencies.size() > 64 || dependencies.stream().map(DesignDependency::id).distinct().count() != dependencies.size())
+             throw new IllegalArgumentException("Duplicate or excessive dependencies");
+-        if (hash == null || !(hash.isEmpty() || hash.matches("[0-9a-f]{64}"))) throw new IllegalArgumentException("Invalid SHA-256");
++        if (hash == null || !(hash.isEmpty() || HASH.matcher(hash).matches())) throw new IllegalArgumentException("Invalid SHA-256");
+     }
+     public static void requireVersion(String version) {
+-        if (version == null || !version.matches("(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})"))
++        if (version == null || !VERSION.matcher(version).matches())
+             throw new IllegalArgumentException("Expected bounded semantic version x.y.z");
+     }
+ }
+diff --git a/stargenesis-api/src/test/java/dev/stargenesis/api/ContractTest.java b/stargenesis-api/src/test/java/dev/stargenesis/api/ContractTest.java
+index ae71046..3982606 100644
+--- a/stargenesis-api/src/test/java/dev/stargenesis/api/ContractTest.java
++++ b/stargenesis-api/src/test/java/dev/stargenesis/api/ContractTest.java
+@@ -30,4 +30,36 @@ class ContractTest {
+         assertEquals(128, SimulationBudget.defaults().nodesPerAgentStep());
+         assertThrows(IllegalArgumentException.class, () -> new SimulationBudget(1, Integer.MAX_VALUE, 0, 1, 1, 0));
+     }
++    @Test void designIdBoundariesKeepAsciiNamespaceAndPathRestrictions() {
++        for (String id : List.of("a:b", "a_b-c:d/e.f_g-h", "a".repeat(32) + ":" + "b".repeat(95)))
++            assertEquals(id, new DesignId(id).value());
++        for (String id : List.of("a".repeat(33) + ":b", "a:" + "b".repeat(96), "a:../b", "a:b/",
++                "a:B", "a:界", "a:b\n", " a:b", "a:b:c", "a:" + (char) 0xd800))
++            assertThrows(IllegalArgumentException.class, () -> new DesignId(id));
++        assertThrows(NullPointerException.class, () -> new DesignId(null));
++    }
++    @Test void semanticVersionBoundsRejectLeadingZerosUnicodeAndSuffixes() {
++        for (String version : List.of("0.0.0", "1.2.3", "999999.999999.999999"))
++            assertDoesNotThrow(() -> DesignMetadata.requireVersion(version));
++        for (String version : List.of("", "01.0.0", "1.00.0", "1.0.00", "1000000.0.0", "1.2",
++                "1.2.3.4", "-1.0.0", "1.0.0-alpha", "1.0.0\n", " 1.0.0", "١.0.0"))
++            assertThrows(IllegalArgumentException.class, () -> DesignMetadata.requireVersion(version));
++        assertThrows(IllegalArgumentException.class, () -> DesignMetadata.requireVersion(null));
++    }
++    @Test void unsignedMetadataAndPinnedDependenciesHaveDistinctHashRequirements() {
++        DesignId id = new DesignId("test:hash");
++        var permissions = new DesignPermissions(false, false, Set.of());
++        java.util.function.Function<String, DesignMetadata> metadata = hash -> new DesignMetadata(id, 1,
++                "1.0.0", new UUID(0, 1), "contract", List.of(), hash, permissions);
++        String valid = "0123456789abcdef".repeat(4);
++        assertEquals(valid, metadata.apply(valid).hash());
++        assertEquals("", metadata.apply("").hash());
++        assertEquals(valid, new DesignDependency(id, "1.0.0", valid).hash());
++        assertThrows(IllegalArgumentException.class, () -> new DesignDependency(id, "1.0.0", ""));
++        for (String hash : Arrays.asList(null, "0".repeat(63), "0".repeat(65), valid.toUpperCase(Locale.ROOT),
++                "０".repeat(64), "0".repeat(63) + "\n", "0".repeat(63) + (char) 0xd800)) {
++            assertThrows(IllegalArgumentException.class, () -> metadata.apply(hash));
++            assertThrows(IllegalArgumentException.class, () -> new DesignDependency(id, "1.0.0", hash));
++        }
++    }
+ }
+diff --git a/stargenesis-design/src/main/java/dev/stargenesis/design/Checks.java b/stargenesis-design/src/main/java/dev/stargenesis/design/Checks.java
+index 994a3bc..85da722 100644
+--- a/stargenesis-design/src/main/java/dev/stargenesis/design/Checks.java
++++ b/stargenesis-design/src/main/java/dev/stargenesis/design/Checks.java
+@@ -3,11 +3,13 @@ package dev.stargenesis.design;
+ import java.util.Collection;
+ import java.util.Objects;
+ import java.util.function.Function;
++import java.util.regex.Pattern;
+ 
+ final class Checks {
++    private static final Pattern TOKEN = Pattern.compile("[a-z][a-z0-9_:-]{0,63}");
+     private Checks() { }
+     static String token(String value) {
+-        if (value == null || !value.matches("[a-z][a-z0-9_:-]{0,63}")) fail("Invalid bounded token");
++        if (value == null || !TOKEN.matcher(value).matches()) fail("Invalid bounded token");
+         return value;
+     }
+     static void range(long value, long min, long max, String label) {
+diff --git a/stargenesis-design/src/test/java/dev/stargenesis/design/ProgramNodeEditingTest.java b/stargenesis-design/src/test/java/dev/stargenesis/design/ProgramNodeEditingTest.java
+index 657cbcb..5a6c0fc 100644
+--- a/stargenesis-design/src/test/java/dev/stargenesis/design/ProgramNodeEditingTest.java
++++ b/stargenesis-design/src/test/java/dev/stargenesis/design/ProgramNodeEditingTest.java
+@@ -13,6 +13,19 @@ class ProgramNodeEditingTest {
+     private static final UUID OWNER = new UUID(0, 93);
+     private final DesignCodec codec = new DesignCodec();
+ 
++    @Test
++    void nodeIdentifiersKeepTheirBoundedAsciiGrammar() {
++        for (String id : List.of("a", "a0_-:z", "n".repeat(64))) {
++            Program.Node node = new Program.Node(id, Program.Operation.CONSTANT, Program.ValueType.NONE,
++                    Program.ValueType.INTEGER, Map.of("value", "1"));
++            assertEquals(id, node.id());
++        }
++        for (String id : java.util.Arrays.asList(null, "", "n".repeat(65), "A", "0a", "_a", "a.b",
++                "a/b", "a\n", "a b", "界", "a" + (char) 0xd800))
++            assertThrows(IllegalArgumentException.class, () -> new Program.Node(id, Program.Operation.CONSTANT,
++                    Program.ValueType.NONE, Program.ValueType.INTEGER, Map.of("value", "1")));
++    }
++
+     @Test
+     void sensorChangeRetainsNodeIdentityTypesConsumersAndSavedVersion() {
+         ProgramEditorSession editor = ProgramEditorSession.create(OWNER);

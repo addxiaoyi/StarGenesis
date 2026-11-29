@@ -3,11 +3,13 @@ package dev.stargenesis.design;
 import java.util.Collection;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 final class Checks {
+    private static final Pattern TOKEN = Pattern.compile("[a-z][a-z0-9_:-]{0,63}");
     private Checks() { }
     static String token(String value) {
-        if (value == null || !value.matches("[a-z][a-z0-9_:-]{0,63}")) fail("Invalid bounded token");
+        if (value == null || !TOKEN.matcher(value).matches()) fail("Invalid bounded token");
         return value;
     }
     static void range(long value, long min, long max, String label) {
