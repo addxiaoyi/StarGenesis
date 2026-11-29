@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-11-29T11:10:44.887795+00:00",
+  "baseCommit": "60822677cbd3d61719bdff7930714b352fd33176",
+  "scope": "Read-only plugin entrypoint audit while current fixed-source unit matrix runs. Findings need direct controlled reproductions; no plugin changes made.",
+  "readSourceHashes": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/StarGenesisPlugin.java": "08747208e9a18e43c40d3ae8300ca3f32c063cb9048c717b2b2296e597169744",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/PluginDescriptorTest.java": "feaf69a7173bb0ff2847d654d9f9620119341bb0c94c5fb6fdb714c2d14f2aae",
+    "stargenesis-paper/src/main/resources/plugin.yml": "f519bc83609ee5056b776999257f310e2d36297ef4075f1ec0d8e2c457be89f3"
+  },
+  "findings": [
+    "PluginDescriptorTest checks descriptor/config resources, not JavaPlugin onEnable/onDisable or root executor/completer behavior. Direct subsystem controller tests do not prove these entrypoints.",
+    "Root help/status/debug sends multiple lines after one initial permission check. Unlike audited subsystem controllers, this route has no per-line context capture; controlled permission withdrawal and send-error fixtures needed before behavior changes.",
+    "Root completion includes fixed radio IDs and lacks recipe/rotate in top-level and radio option tables; signed radio profiles can choose other protocol IDs. Need inspect actual completion/command contracts before patching.",
+    "Arena invitation completion synchronously enumerates online Player names in the command completer. Owning-region constraints and desired visible-player scope require a direct fixture; do not infer a runtime exploit from static evidence.",
+    "onDisable contains service lookup/unregister calls outside the per-service stop wrapper; controlled provider lookup failures should establish whether later owned services still close. Existing subsystem close tests do not cover plugin orchestration."
+  ],
+  "next": "After the fixed-source 1809-case matrix and P1 commit, add a headless root command/lifecycle seam and meaningful regression cases if defects reproduce. Preserve subsystem dispatch and current case baseline.",
+  "acceptance": "Deferred; this audit does not require or initiate actual acceptance."
+}

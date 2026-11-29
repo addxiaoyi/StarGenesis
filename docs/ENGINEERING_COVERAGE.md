@@ -1,0 +1,30 @@
+# 当前工程与单元测试覆盖
+
+本表对应 2026-11-29 的代码开发与单元测试范围。按用户要求，实际服务器、真人、真实资产提供方、运营公钥和正式发行验收暂缓；阶段门状态继续由 [阶段状态](PHASE_STATUS.md) 记录。
+
+当前 416 份构建输入包含五个基础模块及 Helstera、CraftEngine、Cookery 三个可选桥接。测试清单按标准 Java 测试类枚举，再核对原始报告内的具体用例、结果及跨 JDK 一致性。JDK 21、25 各 1,809 项、141 类均已通过，失败、错误、跳过为 0，均有本轮执行记录；此前 1,568 项完整矩阵仅提供用例基线与依赖解析来源。P1 批次的 743 项在本轮只计入一次，其余 1,066 项分 21 个串行进程补齐。
+
+下列分组将每个测试类归入一个主要阶段，避免重复计数。共享 worker、目录锁及命令队列归 P0，签名无线配置归 P4；它们也支撑其他阶段。完整类名、源码路径、原始报告与实际结果见 [阶段映射](evidence/p11/unit-closure-20261129/phase-map.json) 和 [本轮验证结果](evidence/p11/unit-closure-20261129/summary.json)。这张表不声称每个方法或所有可能需求均已覆盖。
+
+| 阶段 | 当前实现与单元验证合同 | Java 用例 / 类 | 主要实现入口 |
+|---|---|---:|---|
+| P0 | 模块/标识、不可变输入、整数守恒、幂等、线程与目录所有权、共享关闭和命令队列 | 121 / 9 | api、sim 的基础合同及 paper/runtime |
+| P1 | 启动/停止/恢复/只读回放、4 MiB 证据与容量准入、原连接授权、菜单失效和清理重试 | 199 / 8 | [实验室合同](LAB_COMMAND_LIFECYCLE.md)、LabController、LabExperiment、LabPersistence |
+| P2 | 蓝图评估、私有编辑/保存、协作/许可克隆、撤权与冲突处理 | 68 / 7 | BlueprintController、BlueprintSessions、BlueprintStore |
+| P3 | 有限程序编译/解释、调试预算、沙盒回放、上下文隔离和持久化 | 108 / 11 | ProgramController、ProgramSessions、ProgramStore |
+| P4 | 协议/契约、投递/确认、去重、日志轮换/容量、命名签名配置及排队授权 | 164 / 19 | RadioController、RadioService、RadioPersistence、ContractRuntime |
+| P5 | 生态守恒、v1/v2 恢复、成熟/繁殖/储量规则及区域命令授权 | 70 / 8 | EcologyController、EcologyService、EcologyWorld |
+| P6 | 工厂订单补偿、比赛容量预留、恢复/清理、成员与管理授权 | 76 / 7 | FactoryController、FactoryService、FactoryWorld |
+| P7 | 规则草稿、许可依赖、独立审核/发布、并发写入与命令工作流 | 96 / 8 | ArenaController 的草稿/审核入口、ArenaRulesetStore |
+| P8 | 多人邀请、回合提交/结算、观战/回放、恢复/容量及原连接通知 | 98 / 9 | ArenaController 的比赛入口、ArenaMatchService、ArenaMatchWorld |
+| P9 | 持久 saga、权威绑定、查询/补偿/复核、显式迁移、默认关闭的执行入口 | 385 / 27 | SettlementSagaCoordinator、FileSettlementSagaRepository、SettlementController 及子入口 |
+| P10 | 签名/信任生命周期、私有导入与许可克隆、目录查询、可选模型/物品/配方桥接 | 424 / 28 | DesignImportController、PublisherTrustController、三个可选模块 |
+| P11 | 候选输入/报告校验、签名自检结果判定、验证脚本与模块边界 | 112 项 Python、10 项 Node | scripts、[CI](../.github/workflows/verify.yml) |
+
+基础模块在这次八模块运行中占 1,692 项、136 类，可选桥接占 117 项、5 类；不是另跑一次基础模块 Maven。每个 JDK 独立编译，剩余批次使用对应 JDK 的编译产物和逐文件校验的依赖。测试使用低堆、串行批次及资源余量检查；具体限制和运行时最低余量保存在验证结果中。
+
+P1–P8 的真人体验、长期负载、公平性和生态的更广范围稳定性继续待验收。P9 当前提供协议、持久仓库与受控主机，真实经济/库存 provider、可信部署和迁移策略仍是未完成的外部集成；不能用测试替身代替实现。P10 尚需真实运营信任根、资源包外观、授权资产交付与完整系列插件集成。P11 还需刷新候选工件、完整 Maven verify/打包、候选自身实服与生产容量验证及正式签名。
+
+本轮没有把历史 RC 或实服记录换成当前源码的验证结果。当前单元矩阵与旧候选的身份分别保留，后续候选必须重新构建并验证。
+
+后续工程检查是插件总入口：`PluginDescriptorTest` 只验证描述文件和配置，子控制器测试没有直接覆盖 `StarGenesisPlugin` 的帮助/状态/诊断输出、命令补全和启动/关闭编排。静态检查记录了多行回复的权限观察点、固定 radio 补全选项、邀请名称读取与关闭中服务查询的疑点，仍需受控复现后决定修复；见 [入口检查记录](evidence/p11/unit-closure-20261129/plugin-entrypoint-gap.json)。因此完整现有测试通过仍不能标记全部阶段开发闭环。
