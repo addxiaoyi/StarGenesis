@@ -1,0 +1,56 @@
+{
+  "recordedAt": "2026-11-29T08:19:24.236142+00:00",
+  "baseCommit": "5f3cefea97c66ccb17e150f44ca6d1810718d7b2",
+  "change": "Harden deferred local RC6 orchestration: derive report baseline, bind source inputs, guard owned build process and preserve aborted attempt evidence.",
+  "tests": 18,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "firstRun": {
+    "tests": 17,
+    "passed": true,
+    "note": "Before adding source changes during admission wait case."
+  },
+  "pythonReactorTestsUnchanged": 102,
+  "localTestsSeparateFromCi": true,
+  "expectation": {
+    "tests": 1568,
+    "classes": 134,
+    "buildInputs": 405,
+    "derivedFrom": "docs/evidence/p11/builder-test-coverage/real-report-validation.json"
+  },
+  "guard": {
+    "admission": {
+      "minimumPhysicalAndCommitMiB": 1400,
+      "minimumDiskMiB": 2048,
+      "otherJava": 0,
+      "stableSamples": 3,
+      "sampleSeconds": 5,
+      "waitSeconds": 300
+    },
+    "runtime": {
+      "minimumPhysicalAndCommitMiB": 384,
+      "minimumDiskMiB": 256,
+      "maximumSeconds": 3600,
+      "sampleSeconds": 0.25,
+      "termination": "Only own Popen PID and descendants via taskkill /PID /T /F; never all java processes."
+    },
+    "jvmStackKiB": 512
+  },
+  "actualChecks": [
+    "18 unit methods: mocked memory/disk/time/process failures; actual lightweight Python child success.",
+    "Windows memory/commit/disk and java process enumeration read successfully without admission wait or process termination.",
+    "Exact prior JDK21/25 reports rechecked using current source inventory and case identities. No new Java execution."
+  ],
+  "reproduction": "Restore after.zip paths to an isolated checkout of baseCommit; run python -B -m unittest discover -s .work/rc6-runner-hardening -p test_safety.py. Do not invoke run_candidate.py or verify_candidate.py as unit tests.",
+  "limits": [
+    "Local .work helpers are archived here and not part of formal scripts directory or CI.",
+    "Source expectation is deliberately pinned. Later Java/source changes must refresh evidence and binding before builds can start; do not just edit counts.",
+    "Report checks accept standard Surefire naming and normalize trailing empty method parentheses from the prior console reports.",
+    "Resource polling is not resource reservation, workload sizing or a guarantee against OOM; operating system termination failure remains an error.",
+    "Original run_probes.py is unchanged and still needs separate guard integration before future candidate signature/process probes.",
+    "No Maven, Java, candidate, server, real provider, signing, acceptance or push occurred."
+  ],
+  "acceptance": "deferred",
+  "push": false
+}
