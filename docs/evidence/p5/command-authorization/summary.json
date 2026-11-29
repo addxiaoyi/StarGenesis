@@ -1,0 +1,35 @@
+{
+  "baseCommit": "628571ca26485d9dafbd21f8be8d79fbbfec6d74",
+  "recordedAt": "2026-11-29T09:32:07.986020+00:00",
+  "newTests": 23,
+  "oldProductionFailures": 3,
+  "relatedTestsPerJdk": 252,
+  "relatedClassesPerJdk": 28,
+  "previousCasesPreserved": 229,
+  "sourceInputs": 410,
+  "originalReports": 59,
+  "changedSources": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/ecology/EcologyController.java": "c508bdbf64f3421409030016fa71b8d4a8744bd9b08a0e5508d380baa1eae7e3",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/communication/RadioPlayerAccess.java": "bb3b680d103ac419d97957604f154e624beb3d518d0c29f5e331c92ef4da3c1e",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/runtime/PlayerCommandAccess.java": "0103a7dc96cf6c4752baef7b9840add7cf03cf6f754a1616e4e34bb7d27c2e2a",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/ecology/EcologyCommandAuthorizationTest.java": "cfb2ff72a2d2a9e22cabb87783c096fb1f9e9e6d9495432f7e7c709a680697f4"
+  },
+  "compiledFilesPerJdk": {
+    "21": 763,
+    "25": 763
+  },
+  "dependencyJarsPerJdk": {
+    "21": 64,
+    "25": 64
+  },
+  "limits": [
+    "Actual old ecology command path (only package-private constructor seam added) reproduced3failures: queued reset deleted saved tank after permission withdrawal and after disconnect; dashboard sent all7lines after permission withdrawal on firstline. Negative source and rawXML retained.",
+    "EcologyController now binds requests to PlayerCommandQueue connections and shared PlayerCommandAccess. Admission and immediately-before-work checks run on original player region; verify plugin/server, UUID, online/current player object,connection and ecology permission. Maximum5sec authorization wait,30sec start deadline; close cancels current wait before retiring queue and shutting down owned worker. Queued old-connection requests skip service; no persistent tank deleted on disconnect.",
+    "Shared PlayerCommandAccess extracts existing radio access mechanism with a fixed permission list; RadioPlayerAccess retains radio/manage policy and public behavior through delegation. All26existing radio command authorization cases and full current communication tests rerun. No radio schema, tick, message/ack or archival behavior changed.",
+    "Every reply line rechecks current region/context/permissions; duplicate or retired callbacks and send failure cannot replay service. IO errors logged server-side without exposing paths; expected user errors use512codepoint plain text. No durable request receipt: lack of response is not proof of failed commit. Already-entered service can commit after revocation/disconnect; storage-monitor test observes this boundary. No atomic permission/IO lease claimed.",
+    "23new cases cover3negative scenarios plus real start/program/step/replay/reset, denial, reconnect/player replacement, server/online changes, wrong regions, scheduler/permission failures,timeout/deadline and late callbacks,commit/reply separation,close/directory release,128queued request saturation,IO failure/explicit retry,bounded malformed-input reply,and immutable argument capture. Strict player proxy fails on unauthorized thread or world/inventory APIs; real files and real worker used.",
+    "First focused46case run had1testfixture failure: success path requested reproductionMass64 although current limit is32. Corrected fixture to32 and asserted intermediate success; production unchanged. Added3cases for rejected input/plain replies,post-entry permission withdrawal and argument copying. All initial/final source and reports retained.",
+    "Final JDK21/25 independently compiled8modules with identical410inputs and each passed252cases/28classes,zero failures/errors/skips,retaining229prior cases. Serial in-process Maven192MiBheap/128MiBmetaspace/512KiBstack;3stable1000MiBphysical+commit/1024MiBdisk/nootherJava admission;0.25sec guard384MiBmemory/256MiBdisk/1200sec owned-tree only. Monitoring not reservation or absolute OOM guarantee.",
+    "Targeted unit scope only; full prior1568/134matrix is historical and not proof for current410inputs. No full verify/package,candidate,server,Folia/Paper integration,realprovider,human acceptance,release orpush. No historicalcleanup/compression or otherprocess changes."
+  ]
+}

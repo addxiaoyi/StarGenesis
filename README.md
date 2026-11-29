@@ -17,7 +17,7 @@ python scripts/check_boundaries.py
 
 Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar` 与 reactor aggregate CycloneDX 1.6 SBOM `target/sbom.json`；安装此 shaded JAR，不要安装 `original-*` 或 api/sim 等独立库 JAR。Paper API 固定 `1.21.11-R0.1-20260511.115010-91`；未把 Bukkit/Paper 或第三方插件打入发布物。
 
-2026-11-29 最新工程验证：P2/P3新增30项直接命令流程测试，最终JDK21/25各独立编译并通过216项相关用例/21类，见[命令流程证据](docs/evidence/p11/editor-command-flows/summary.json)。此前提交dba512d的完整单元矩阵各通过1,568项/134类（默认子集1,451项、可选桥接117项），该[历史完整结果](docs/evidence/p11/unit-refresh-20261129/summary.json)尚未在当前408份输入上全量重跑。构建报告校验与签名自检修复的112项正式Python回归、32项本地辅助脚本回归及双JDK临时签名检查见[签名自检证据](docs/evidence/p11/probe-result-safety/summary.json)。实际验收继续暂缓，下面各批记录保留当时范围。
+2026-11-29 最新工程验证：P5修复生态命令排队期间撤权/断线后仍执行，以及回复中途撤权后继续输出的问题；新增23项回归，JDK21/25各独立编译并通过252项相关用例/28类，见[生态授权证据](docs/evidence/p5/command-authorization/summary.json)。此前P2/P3新增30项直接命令流程测试、双JDK各216项相关用例见[命令流程证据](docs/evidence/p11/editor-command-flows/summary.json)。提交dba512d的完整单元矩阵各通过1,568项/134类（默认子集1,451项、可选桥接117项），该[历史完整结果](docs/evidence/p11/unit-refresh-20261129/summary.json)尚未在当前410份输入上全量重跑。构建报告校验与签名自检修复的112项正式Python回归、32项本地辅助脚本回归及双JDK临时签名检查见[签名自检证据](docs/evidence/p11/probe-result-safety/summary.json)。实际验收继续暂缓，下面各批记录保留当时范围。
 
 2026-11-28 默认单元覆盖更新：JDK 21/25 分别独立编译，各通过 1,272 项测试/124 个类，失败、错误和跳过均为 0。每个 JDK 由 243 项 Maven 定向测试加四个串行 JUnit 批次组成，覆盖当前五个默认模块；没有重跑整个 Maven verify/打包生命周期或可选桥接。源码、编译产物、依赖和原始报告见[验证证据](docs/evidence/p11/default-unit-refresh/summary.json)。
 
@@ -184,6 +184,8 @@ P5 封闭生态舱使用有限 matter 账本。生产者、食草者和分解者
 ```
 
 `program` 会在当前逻辑步应用新规则。`step` 每次最多推进20步。繁殖会转移已有 biomass，突变只修改有界物种参数，并受32个个体、8代和512次出生限制。默认实验仍为500步；使用 `/genesis ecology start <seed> <ticks>` 可在开始时指定1–1536步，例如 `start 52008 1536`。时长是上限，种群可能提前灭绝，不能延长已有实验或修改历史。账本为指定时长预留最多98,304次转移证据，保持原有100,000硬上限。`dashboard` 显示当前实验的真实时长预算、物质余额、种群、代数和出生/死亡。个人 replay 保存在 `plugins/StarGenesis/ecology/<player UUID>.ecology.json`，重载会从 seed 重演输入并核对初始状态、每步状态哈希和事件哈希。`reset` 删除该玩家的生态舱。整个流程只改模拟账本，不访问 Minecraft 世界、背包或经济服务。
+
+生态请求在执行前和每行回复前核对当前连接及`stargenesis.ecology`权限；排队期间撤权、断线或超过开始期限的请求不再执行。断线保留存档；已开始的操作仍可能提交，未收到回复时应先查询dashboard/replay。详情见[生态命令授权](docs/ECOLOGY_COMMAND_AUTHORIZATION.md)。
 
 新建生态舱使用v2生命周期：体内物质达到繁殖阈值后停止摄入，寿命一半时成熟，成功繁殖后至少间隔寿命四分之一（均向上取整）。降低储量阈值不会删除已有物质，编辑程序和重启也不会清除繁殖间隔。所有死亡先释放空位，再处理本步繁殖；seed决定竞争次序、进食目标和突变，玩家UUID不再改变相同实验的种群轨迹。面板显示这些参数。新默认程序为producer`(6,4,320,150)`、grazer`(4,24,512,100)`、decomposer`(3,4,320,80)`；老生态舱保留v1原规则与回放哈希。具体合同见[生态引擎v2](docs/ECOLOGY_ENGINE_V2.md)。
 

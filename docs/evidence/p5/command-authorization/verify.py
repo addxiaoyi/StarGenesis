@@ -1,0 +1,100 @@
+from pathlib import Path
+from collections import Counter
+import hashlib,json,subprocess,sys,zipfile
+import xml.etree.ElementTree as E
+
+root=next(p for p in Path(__file__).resolve().parents if (p/'scripts/build_release_candidate.py').is_file())
+out=root/'docs/evidence/p5/command-authorization';staged='--staged' in sys.argv
+read=lambda p:json.loads(p.read_text(encoding='utf-8-sig'))
+sha=lambda data:hashlib.sha256(data).hexdigest()
+norm=lambda data:data.replace(b'\r\n',b'\n')
+manifest=read(out/'manifest.json')
+assert {p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file()}==set(manifest)|{'manifest.json'}
+for name,record in manifest.items():
+ data=(out/name).read_bytes();assert dict(bytes=len(data),sha256=sha(data))==record,name
+ if staged:assert subprocess.check_output(['git','show',':'+(out/name).relative_to(root).as_posix()],cwd=root)==data,name
+if staged:assert subprocess.check_output(['git','show',':'+(out/'manifest.json').relative_to(root).as_posix()],cwd=root)==(out/'manifest.json').read_bytes()
+summary=read(out/'summary.json');inputs=read(out/'source-hashes.json');base=read(out/'base.json')
+assert len(inputs)==summary['sourceInputs']==410
+for name,digest in inputs.items():
+ data=(root/name).read_bytes();assert sha(data)==digest,name
+ if staged:assert norm(subprocess.check_output(['git','show',':'+name],cwd=root))==norm(data),name
+with zipfile.ZipFile(out/'before-source.zip') as z:
+ assert {n:sha(z.read(n)) for n in z.namelist()}==base['sourceHashes']
+ for name in z.namelist():assert norm(subprocess.check_output(['git','show',base['commit']+':'+name],cwd=root))==norm(z.read(name))
+ before_radio=z.read('stargenesis-paper/src/main/java/dev/stargenesis/paper/communication/RadioPlayerAccess.java').decode('utf-8').replace('\r\n','\n')
+ before_ecology=z.read('stargenesis-paper/src/main/java/dev/stargenesis/paper/ecology/EcologyController.java').decode('utf-8').replace('\r\n','\n')
+with zipfile.ZipFile(out/'negative-21/source.zip') as z:
+ negative=z.read('stargenesis-paper/src/main/java/dev/stargenesis/paper/ecology/EcologyController.java').decode('utf-8').replace('\r\n','\n')
+ start='    public boolean handle';end='    @Override public void close'
+ assert before_ecology[before_ecology.index(start):before_ecology.index(end)]==negative[negative.index(start):negative.index(end)]
+shared=(root/'stargenesis-paper/src/main/java/dev/stargenesis/paper/runtime/PlayerCommandAccess.java').read_text(encoding='utf-8')
+start='    private long remaining()'
+mechanism=before_radio[before_radio.index(start):].replace('@Override public boolean authorize()','public boolean authorize()').replace('@Override public void cancel()','public void cancel()').replace('    void respond(','    public void respond(')
+assert mechanism==shared[shared.index(start):]
+baseline=read(out/'baseline.json');previous=Counter(tuple(c) for c in baseline['cases'])
+assert len(previous)==sum(previous.values())==229
+observed=Counter()
+for name,digest in baseline['priorReportArchives'].items():
+ assert sha((root/name).read_bytes())==digest
+ with zipfile.ZipFile(root/name) as z:
+  for item in z.namelist():
+   if not item.endswith('.xml'):continue
+   suite=E.fromstring(z.read(item))
+   if suite.get('name') not in {c[0] for c in previous}:continue
+   assert not any(int(suite.get(k,'0')) for k in ('failures','errors','skipped'))
+   for c in suite.findall('testcase'):
+    n=c.get('name');n=n[:-2] if n.endswith('()') else n;observed[(c.get('classname'),n)]+=1
+assert observed==previous
+dep=read(out/'dependency-baseline.json');assert sha((root/dep['evidence']).read_bytes())==dep['sha256']
+known=read(root/dep['evidence'])['dependencySha256']
+expected={'negative-21':(3,3),'focused-21':(46,1),'final-21':(252,0),'final-25':(252,0)}
+cases={};failed={};reports=0
+for label,(tests,failures) in expected.items():
+ folder=out/label;result=read(folder/'result.json');selection=read(folder/'selection.json')
+ assert result['passed']==(not failures) and result['exitCode']==(1 if failures else 0)
+ assert all(result[k] for k in ('sourceUnchanged','dependenciesUnchanged','exactCaseInventory','exactClassInventory','consistentReports','noJvmDiagnostics'))
+ hashes=read(folder/'source-hashes.json')
+ with zipfile.ZipFile(folder/'source.zip') as z:
+  assert len(z.namelist())==len(set(z.namelist()))==len(hashes)
+  assert {n:sha(z.read(n)) for n in z.namelist()}==hashes==selection['sourceHashes']
+ with zipfile.ZipFile(folder/'compiled.zip') as z:
+  compiled=read(folder/'compiled-hashes.json')
+  assert len(z.namelist())==len(set(z.namelist()))==len(compiled)==result['compiledFiles']
+  assert {n:sha(z.read(n)) for n in z.namelist()}==compiled
+ if label.startswith('final'):assert hashes==inputs
+ if label=='focused-21':
+  for name in summary['changedSources']:
+   if '/main/' in name:assert hashes[name]==inputs[name],name
+ dependencies=read(folder/'test-dependencies.json');assert dependencies and all(known.get(p)==h for p,h in dependencies.items())
+ totals=dict(tests=0,failures=0,errors=0,skipped=0);actual=Counter();failnames=set();suites=set()
+ with zipfile.ZipFile(folder/'reports.zip') as z:
+  assert len(z.namelist())==len(set(z.namelist()))==result['reports'];reports+=len(z.namelist())
+  for name in z.namelist():
+   suite=E.fromstring(z.read(name));entries=suite.findall('testcase')
+   assert suite.get('name') not in suites;suites.add(suite.get('name'))
+   assert len(entries)==int(suite.get('tests'))
+   for key in totals:totals[key]+=int(suite.get(key,'0'))
+   for key,tag in (('failures','failure'),('errors','error'),('skipped','skipped')):
+    assert sum(c.find(tag) is not None for c in entries)==int(suite.get(key,'0'))
+   for c in entries:
+    assert c.get('classname')==suite.get('name') and c.get('name')
+    assert not any(c.find(t) is not None for t in ('error','skipped','flakyFailure','flakyError','rerunFailure','rerunError'))
+    n=c.get('name');n=n[:-2] if n.endswith('()') else n;actual[(c.get('classname'),n)]+=1
+    if c.find('failure') is not None:failnames.add(n)
+ assert totals==result['tests']==dict(tests=tests,failures=failures,errors=0,skipped=0)
+ assert len(actual)==sum(actual.values())==tests
+ assert actual==Counter(tuple(c) for c in result['cases'])==Counter(tuple(c) for c in selection['cases'])
+ assert suites==set(selection['classes']);cases[label]=actual;failed[label]=failnames
+ admission=result['admission'];guard=result['resourceGuard']
+ assert admission['ready'] and admission['stableSamples']>=3 and not admission['otherJavaProcesses']
+ assert min(admission['physicalMiB'],admission['commitMiB'])>=1000 and admission['diskMiB']>=1024
+ assert not guard['aborted'] and min(guard['minimumPhysicalMiB'],guard['minimumCommitMiB'])>=384 and guard['minimumFreeDiskMiB']>=256
+assert cases['final-21']==cases['final-25'] and previous<=cases['final-21']
+added=cases['final-21']-previous;assert len(added)==summary['newTests']==23
+assert cases['negative-21']<=added and len(failed['negative-21'])==summary['oldProductionFailures']==3
+assert failed['focused-21']=={'authorizedCommandsPersistReplayAndAllowExplicitReset'}
+assert reports==summary['originalReports']==59
+assert summary['changedSources']=={n:inputs[n] for n in summary['changedSources']}
+assert all(c['exitCode']==0 for c in read(out/'checks.json'))
+print(json.dumps(dict(passed=True,newTests=23,relatedTestsPerJdk=252,relatedClasses=28,oldProductionFailures=3,originalReports=59,staged=staged)))
