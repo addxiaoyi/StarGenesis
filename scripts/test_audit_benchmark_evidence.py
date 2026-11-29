@@ -1,4 +1,6 @@
 import unittest
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
 
 from audit_benchmark_evidence import audit, gc_observations
 
@@ -44,6 +46,66 @@ def fixture():
 
 
 class AuditTest(unittest.TestCase):
+    def version_three(self, milliseconds=1800600, peak_milliseconds=1800800):
+        raw, lines = self.version_two(434)
+        begin = datetime(2026, 11, 25, tzinfo=timezone.utc)
+        date = lambda ms: (begin + timedelta(milliseconds=ms)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        raw.update(benchmark_format_version=3, measured_duration_milliseconds=milliseconds,
+                   measured_duration_seconds=milliseconds / 1000,
+                   benchmark_finished_at=date(milliseconds), cleanup_started_at=date(milliseconds + 1))
+        lines.append(f"[{date(peak_milliseconds)}][1800s][info][gc] GC(2) Pause Young (Normal) 490M->120M(512M) 1.000ms")
+        if peak_milliseconds <= milliseconds:
+            raw["passed"] = False
+            raw["gc_heap_gate"].update(passed=False, collection_summaries=2, maximum_before_mib_rounded=490)
+        return raw, lines
+
+    def test_format_three_uses_fractional_workload_end_and_keeps_legacy_semantics(self):
+        for ms, peak, passed in [(1800400, 1800200, False), (1800600, 1800800, True),
+                                 (1800600, 1800600, False), (1800600, 1800601, True)]:
+            with self.subTest(milliseconds=ms, peak=peak):
+                raw, lines = self.version_three(ms, peak)
+                report = audit(raw, lines)
+                self.assertTrue(report["evidence_consistent"], report["issues"])
+                self.assertEqual(report["recorded_run_passed"], passed)
+                self.assertEqual(report["gc"]["collection_summaries"], 1 if passed else 2)
+        raw, lines = self.version_two(490)
+        self.assertTrue(audit(raw, lines)["evidence_consistent"])
+        self.assertTrue(audit(fixture())["evidence_consistent"])
+
+    def test_format_three_rejects_rounded_mismatched_or_downgraded_windows(self):
+        mutations = [lambda r: r.update(measured_duration_seconds=1801),
+                     lambda r: r.update(measured_duration_seconds=1800.6000000001),
+                     lambda r: r.update(measured_duration_milliseconds=1800601),
+                     lambda r: r.update(benchmark_finished_at="2026-11-25T00:30:01.000Z"),
+                     lambda r: r.update(cleanup_started_at="2026-11-25T00:30:00.599Z"),
+                     lambda r: r.update(benchmark_started_at="2026-11-25T00:30:01.000Z"),
+                     lambda r: r.update(benchmark_format_version=2),
+                     lambda r: r.update(benchmark_format_version=1),
+                     lambda r: r["samples"][-1].update(elapsed_seconds=1800.601)]
+        for change in mutations:
+            raw, lines = self.version_three(); change(raw)
+            self.assertFalse(audit(raw, lines)["evidence_consistent"])
+
+    def test_format_three_requires_integer_milliseconds_and_canonical_endpoints(self):
+        raw, lines = self.version_three()
+        for bad in [None, True, -1, 1800600.0, "1800600", float("nan"), 2**53]:
+            copy = deepcopy(raw); copy["measured_duration_milliseconds"] = bad
+            with self.assertRaises(ValueError): audit(copy, lines)
+        for field in ["benchmark_started_at", "benchmark_finished_at", "cleanup_started_at"]:
+            for bad in [None, False, 1, "bad", "2026-11-25T00:30:00Z", "2026-11-25T00:30:00.600",
+                        "2026-11-25T00:30:00.600001Z", "2026-11-25T00:30:00.600+00:00"]:
+                copy = deepcopy(raw); copy[field] = bad
+                with self.assertRaises(ValueError): audit(copy, lines)
+        copy = deepcopy(raw); del copy["benchmark_finished_at"]
+        with self.assertRaises(ValueError): audit(copy, lines)
+
+    def test_format_three_without_gc_logging_still_validates_exact_window(self):
+        raw, _ = self.version_three()
+        raw.update(gc_log=None, gc_heap_gate=None); raw["jvm_arguments"].pop()
+        self.assertTrue(audit(raw)["evidence_consistent"])
+        raw["cleanup_started_at"] = "2026-11-25T00:30:00.599Z"
+        self.assertFalse(audit(raw)["evidence_consistent"])
+
     def version_two(self, before):
         raw = fixture()
         raw.update(benchmark_format_version=2, gc_log="recorded/benchmark-gc.log", passed=before <= 480,
@@ -82,7 +144,7 @@ class AuditTest(unittest.TestCase):
         self.assertTrue(report["evidence_consistent"], report["issues"])
         self.assertTrue(report["recorded_run_passed"])
         self.assertIsNone(report["all_observed_heap_at_most_480_mib"])
-        for version in [True, 0, 3, "2"]:
+        for version in [True, 0, 4, "2"]:
             raw["benchmark_format_version"] = version
             with self.assertRaises(ValueError): audit(raw)
 

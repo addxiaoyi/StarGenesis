@@ -1,0 +1,214 @@
+TAP version 13
+# Subtest: workload records require the exact owner, domain, checksum and complete payload
+ok 1 - workload records require the exact owner, domain, checksum and complete payload
+  ---
+  duration_ms: 7.106368
+  type: 'test'
+  ...
+# Subtest: personal workload is explicit and factory remains the default
+ok 2 - personal workload is explicit and factory remains the default
+  ---
+  duration_ms: 0.511429
+  type: 'test'
+  ...
+# Subtest: exact workload endpoints include final fractional-second GC and exclude cleanup GC
+ok 3 - exact workload endpoints include final fractional-second GC and exclude cleanup GC
+  ---
+  duration_ms: 1.648123
+  type: 'test'
+  ...
+# Subtest: measurement windows reject invalid timestamps and clock reversal
+ok 4 - measurement windows reject invalid timestamps and clock reversal
+  ---
+  duration_ms: 0.246898
+  type: 'test'
+  ...
+# Subtest: GC gate catches peaks between periodic samples and accepts the original exact limit
+ok 5 - GC gate catches peaks between periodic samples and accepts the original exact limit
+  ---
+  duration_ms: 0.206562
+  type: 'test'
+  ...
+# Subtest: GC gate uses only completed measured-window summaries and retains full collections
+ok 6 - GC gate uses only completed measured-window summaries and retains full collections
+  ---
+  duration_ms: 0.090121
+  type: 'test'
+  ...
+# Subtest: GC evidence with duplicate, malformed, impossible or unbounded observations cannot pass
+ok 7 - GC evidence with duplicate, malformed, impossible or unbounded observations cannot pass
+  ---
+  duration_ms: 0.261966
+  type: 'test'
+  ...
+# Subtest: log I/O failure and a throwing bot quit still stop the owned child and save diagnostics
+ok 8 - log I/O failure and a throwing bot quit still stop the owned child and save diagnostics
+  ---
+  duration_ms: 29.409957
+  type: 'test'
+  ...
+# Subtest: an asynchronous stdin EPIPE is captured and cleanup reaps the child
+ok 9 - an asynchronous stdin EPIPE is captured and cleanup reaps the child
+  ---
+  duration_ms: 4.286173
+  type: 'test'
+  ...
+# Subtest: partially connected bots remain available for cleanup and drop their connection listeners
+ok 10 - partially connected bots remain available for cleanup and drop their connection listeners
+  ---
+  duration_ms: 1.23468
+  type: 'test'
+  ...
+# Subtest: an idle benchmark client disconnect aborts the run but intentional cleanup does not
+ok 11 - an idle benchmark client disconnect aborts the run but intentional cleanup does not
+  ---
+  duration_ms: 0.31675
+  type: 'test'
+  ...
+# Subtest: cleanup force-stops a child that ignores the graceful stop request
+ok 12 - cleanup force-stops a child that ignores the graceful stop request
+  ---
+  duration_ms: 56.139545
+  type: 'test'
+  ...
+# Subtest: a worker terminated after its initial snapshot leaves an explicit incomplete result
+ok 13 - a worker terminated after its initial snapshot leaves an explicit incomplete result
+  ---
+  duration_ms: 34.056042
+  type: 'test'
+  ...
+# Subtest: parses the optional benchmark environment note
+ok 14 - parses the optional benchmark environment note
+  ---
+  duration_ms: 0.564991
+  type: 'test'
+  ...
+# Subtest: enables explicitly requested shared-host measurements and records policy
+ok 15 - enables explicitly requested shared-host measurements and records policy
+  ---
+  duration_ms: 0.323132
+  type: 'test'
+  ...
+# Subtest: keeps default GC settings unless bounded G1 reserve tuning is explicit
+ok 16 - keeps default GC settings unless bounded G1 reserve tuning is explicit
+  ---
+  duration_ms: 0.458749
+  type: 'test'
+  ...
+# Subtest: detaches the benchmark worker without forwarding the launcher flag
+ok 17 - detaches the benchmark worker without forwarding the launcher flag
+  ---
+  duration_ms: 0.138011
+  type: 'test'
+  ...
+# Subtest: detached workers outlive the launcher and finish their isolated task
+ok 18 - detached workers outlive the launcher and finish their isolated task
+  ---
+  duration_ms: 28.177712
+  type: 'test'
+  ...
+# Subtest: resolves a relative Java executable before changing the server working directory
+ok 19 - resolves a relative Java executable before changing the server working directory
+  ---
+  duration_ms: 0.387294
+  type: 'test'
+  ...
+# Subtest: parses JVM descriptions, removes duplicate PIDs, and excludes the jcmd probe
+ok 20 - parses JVM descriptions, removes duplicate PIDs, and excludes the jcmd probe
+  ---
+  duration_ms: 0.484238
+  type: 'test'
+  ...
+# Subtest: Linux inventory detects JVMs without perf data and keeps inaccessible command lines
+ok 21 - Linux inventory detects JVMs without perf data and keeps inaccessible command lines
+  ---
+  duration_ms: 0.410067
+  type: 'test'
+  ...
+# Subtest: Linux inventory queries all OS processes without depending on jcmd discovery
+ok 22 - Linux inventory queries all OS processes without depending on jcmd discovery
+  ---
+  duration_ms: 0.184029
+  type: 'test'
+  ...
+# Subtest: parses Windows Java process fallback output as a single record, list or empty result
+ok 23 - parses Windows Java process fallback output as a single record, list or empty result
+  ---
+  duration_ms: 0.125818
+  type: 'test'
+  ...
+# Subtest: uses the Windows process query as the authoritative inventory and fails closed on query errors
+ok 24 - uses the Windows process query as the authoritative inventory and fails closed on query errors
+  ---
+  duration_ms: 0.124726
+  type: 'test'
+  ...
+# Subtest: identifies JVMs that were not present in the benchmark baseline
+ok 25 - identifies JVMs that were not present in the benchmark baseline
+  ---
+  duration_ms: 0.108165
+  type: 'test'
+  ...
+# Subtest: rejects any Java process in the benchmark startup baseline
+ok 26 - rejects any Java process in the benchmark startup baseline
+  ---
+  duration_ms: 0.043813
+  type: 'test'
+  ...
+# Subtest: normalizes unsigned Windows process exit codes and preserves other values
+ok 27 - normalizes unsigned Windows process exit codes and preserves other values
+  ---
+  duration_ms: 0.050246
+  type: 'test'
+  ...
+# Subtest: preserves Java process spawn diagnostics
+ok 28 - preserves Java process spawn diagnostics
+  ---
+  duration_ms: 0.058
+  type: 'test'
+  ...
+# Subtest: parses colored Paper Spark TPS and tick-duration output
+ok 29 - parses colored Paper Spark TPS and tick-duration output
+  ---
+  duration_ms: 0.699506
+  type: 'test'
+  ...
+# Subtest: parses native Folia TPS and average/minimum/maximum tick-time output
+ok 30 - parses native Folia TPS and average/minimum/maximum tick-time output
+  ---
+  duration_ms: 0.295771
+  type: 'test'
+  ...
+# Subtest: parses Folia health-report median region TPS and highest-utilization MSPT
+ok 31 - parses Folia health-report median region TPS and highest-utilization MSPT
+  ---
+  duration_ms: 0.253882
+  type: 'test'
+  ...
+# Subtest: rejects incomplete or unrelated console output
+ok 32 - rejects incomplete or unrelated console output
+  ---
+  duration_ms: 0.081645
+  type: 'test'
+  ...
+# Subtest: summarizes metrics collected before a benchmark is interrupted
+ok 33 - summarizes metrics collected before a benchmark is interrupted
+  ---
+  duration_ms: 0.273889
+  type: 'test'
+  ...
+# Subtest: requires sample coverage and every TPS, tick-time and memory gate to pass
+ok 34 - requires sample coverage and every TPS, tick-time and memory gate to pass
+  ---
+  duration_ms: 0.320778
+  type: 'test'
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 226.697402

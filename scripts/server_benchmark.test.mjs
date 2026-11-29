@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import {
   benchmarkStartupConflict,
+  benchmarkMeasurementWindow,
   captureBenchmarkServerIo,
   cleanupBenchmarkResources,
   describeChildProcessError,
@@ -42,6 +43,36 @@ function isProcessRunning(pid) {
 const gcLine = (at, id, before, after = 120, kind = 'Pause Young (Normal)') =>
   `[${at}][900s][info][gc] GC(${id}) ${kind} ${before}M->${after}M(512M) 3.123ms`
 const gcStart = '2026-11-25T00:00:00.000Z'
+
+test('exact workload endpoints include final fractional-second GC and exclude cleanup GC', () => {
+  const begin = Date.parse(gcStart)
+  const sample = (elapsed, id, heap) => gcLine(new Date(begin + elapsed).toISOString(), id, heap)
+  for (const [duration, peakTime, expectedPass] of [
+    [1800400, 1800200, false], [1800600, 1800800, true]
+  ]) {
+    const window = benchmarkMeasurementWindow(begin, begin + duration)
+    assert.equal(window.measured_duration_milliseconds, duration)
+    assert.equal(Date.parse(window.benchmark_finished_at) - Date.parse(window.benchmark_started_at), duration)
+    const gate = evaluateGcHeapGate([sample(1000, 1, 434), sample(peakTime, 2, 490)].join('\n'),
+      window.benchmark_started_at, window.measured_duration_seconds)
+    assert.equal(gate.passed, expectedPass)
+    assert.equal(gate.collection_summaries, expectedPass ? 1 : 2)
+    const boundary = evaluateGcHeapGate([sample(duration, 1, 480), sample(duration + 1, 2, 512)].join('\n'),
+      window.benchmark_started_at, window.measured_duration_seconds)
+    assert.equal(boundary.maximum_before_mib_rounded, 480)
+    assert.equal(boundary.collection_summaries, 1)
+  }
+})
+
+test('measurement windows reject invalid timestamps and clock reversal', () => {
+  const begin = Date.parse(gcStart)
+  for (const [start, end] of [[begin, begin - 1], [begin, NaN], [null, begin],
+    [String(begin), begin], [begin, begin + .5], [begin, Infinity], [begin, Number.MAX_SAFE_INTEGER],
+    [Number.MIN_SAFE_INTEGER, begin]]) {
+    assert.throws(() => benchmarkMeasurementWindow(start, end))
+  }
+  assert.equal(benchmarkMeasurementWindow(begin, begin).measured_duration_seconds, 0)
+})
 
 test('GC gate catches peaks between periodic samples and accepts the original exact limit', () => {
   for (const before of [434, 480, 481, 490]) {

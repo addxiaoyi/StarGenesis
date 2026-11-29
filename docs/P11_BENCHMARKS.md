@@ -1,5 +1,13 @@
 # P11 Server Benchmarks
 
+## Format-3 millisecond workload boundary: 2026-11-29
+
+The driver records `benchmark_started_at`, `benchmark_finished_at`, `measured_duration_milliseconds` and `cleanup_started_at`. Endpoints use UTC milliseconds; `measured_duration_seconds` and periodic sample elapsed times retain fractions. The completed workload boundary is captured before final record inspection and cleanup; failures also capture it before cleanup. Completed GC summaries are selected within the inclusive start/end interval at millisecond resolution.
+
+Whole-second rounding previously missed a valid peak at 1800.200 seconds when work ended at 1800.400, and included a shutdown peak at 1800.800 when work ended at 1800.600. Both errors reproduce with the original driver calculation. Independent auditing validates endpoint/duration agreement, sample bounds and cleanup order. Formats 1/2 retain their original recorded-window semantics; historical integer durations cannot supply missing millisecond precision.
+
+Node34 and Python17 checks pass; 35 boundary cases agree across JavaScript/Python, and four historical reports produce identical old/new audit results. The unchanged prior Java21 artifact completed Paper/Folia short lifecycle verification with 472 six-domain transactions and 236 matching transaction records. Default 512 MiB configuration and the 480 MiB heap threshold remain unchanged. Paper's 484 MiB GC peak fails; Folia's 464 MiB short-run peak passes that run. The full default heap gate remains open: the preceding Folia 508 MiB observation occurred 5.392 seconds into its workload and remains a genuine failure. These checks establish measurement correctness, not plugin speed or new 30-minute acceptance. [Evidence](evidence/p11/benchmark-window-20261129.json), [portable audit](evidence/p11/benchmark-window-20261129-audit.json).
+
 ## UTF-8 document budget allocation: 2026-11-29
 
 `DesignCodec` now checks the existing 262,144-byte UTF-8 budget without encoding a temporary byte array. Inputs whose UTF-16 length is at most one third of the byte limit use a safe upper bound; larger inputs count UTF-8 bytes directly. The JDK's one-byte replacement size for isolated surrogates is retained for budget ordering; parsing still rejects invalid Unicode. No format, hash or permission rule changes.

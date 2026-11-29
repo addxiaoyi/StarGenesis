@@ -54,6 +54,8 @@ def distribution(values):
 
 
 def timestamp(value):
+    if not isinstance(value, str):
+        raise ValueError("Evidence timestamps must be strings")
     result = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if result.tzinfo is None:
         raise ValueError("Evidence timestamps must include a time zone")
@@ -96,10 +98,13 @@ def audit(raw, gc_lines=None, expected_plugin=None):
         raise ValueError("Benchmark result must be an object")
     issues = []
     version = raw.get("benchmark_format_version", 1)
-    if type(version) is not int or version not in [1, 2]:
+    if type(version) is not int or version not in [1, 2, 3]:
         raise ValueError("Unsupported benchmark format version")
     if version == 1 and "gc_heap_gate" in raw:
         issues.append("gc_heap_gate: requires benchmark format version 2")
+    if version < 3 and any(field in raw for field in [
+            "benchmark_finished_at", "cleanup_started_at", "measured_duration_milliseconds"]):
+        issues.append("measurement_window: exact endpoints require benchmark format version 3")
 
     def compare(path, expected, actual):
         if isinstance(expected, dict) and isinstance(actual, dict):
@@ -124,6 +129,23 @@ def audit(raw, gc_lines=None, expected_plugin=None):
         raise ValueError("Duration and sampling intervals must be positive finite numbers")
     if not finite(measured) or measured < 0:
         raise ValueError("Measured duration must be a nonnegative finite number")
+    if version == 3:
+        milliseconds = raw.get("measured_duration_milliseconds")
+        if type(milliseconds) is not int or not 0 <= milliseconds <= 2**53 - 1:
+            raise ValueError("Measured milliseconds must be a nonnegative safe integer")
+        endpoints = []
+        for field in ["benchmark_started_at", "benchmark_finished_at", "cleanup_started_at"]:
+            value = raw.get(field)
+            if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z", value):
+                raise ValueError(f"{field}: expected an exact UTC millisecond timestamp")
+            endpoints.append(timestamp(value))
+        begin, end, cleanup = endpoints
+        if end < begin or end - begin != timedelta(milliseconds=milliseconds):
+            issues.append("measurement_window: endpoints differ from measured milliseconds")
+        if end > cleanup:
+            issues.append("measurement_window: workload ends after cleanup begins")
+        if measured != milliseconds / 1000:
+            issues.append("measured_duration_seconds: differs from measured milliseconds")
     samples = raw["samples"]
     if not isinstance(samples, list) or len(samples) > 100_000 or any(not isinstance(sample, dict) for sample in samples):
         raise ValueError("Expected at most 100,000 samples")
@@ -215,10 +237,10 @@ def audit(raw, gc_lines=None, expected_plugin=None):
             issues.append("gc_log: no measured-window heap summaries found")
         else:
             all_heap = checks["heap_used_mib"]["passed"] and gc["maximum_before_mib_rounded"] <= 480
-    gc_required = version == 2 and raw.get("gc_log") is not None
-    if version == 2:
+    gc_required = version >= 2 and raw.get("gc_log") is not None
+    if version >= 2:
         if "gc_log" not in raw or "gc_heap_gate" not in raw:
-            issues.append("gc_log/gc_heap_gate: format 2 requires explicit GC observation status")
+            issues.append("gc_log/gc_heap_gate: format 2+ requires explicit GC observation status")
         logging_argument = any(isinstance(arg, str) and arg.startswith("-Xlog:gc")
                                for arg in raw.get("jvm_arguments", []))
         if logging_argument != gc_required:
@@ -227,7 +249,7 @@ def audit(raw, gc_lines=None, expected_plugin=None):
             if not isinstance(raw["gc_log"], str) or not raw["gc_log"]:
                 issues.append("gc_log: expected a nonempty log path or null")
             if gc is None:
-                issues.append("gc_log: format 2 requires the explicitly supplied recorded GC log")
+                issues.append("gc_log: format 2+ requires the explicitly supplied recorded GC log")
             else:
                 gc_gate = dict(passed=bool(gc["collection_summaries"]) and gc["maximum_before_mib_rounded"] <= 480,
                                maximum_heap_mib=480, collection_summaries=gc["collection_summaries"],

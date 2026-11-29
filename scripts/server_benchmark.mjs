@@ -632,6 +632,20 @@ export function evaluatePerformanceGate(performance, options) {
   }
 }
 
+/** Freeze the workload boundary before final record inspection or resource cleanup. */
+export function benchmarkMeasurementWindow(startedAt, finishedAt) {
+  const elapsed = finishedAt - startedAt
+  if (![startedAt, finishedAt, elapsed].every(Number.isSafeInteger) || elapsed < 0
+      || ![startedAt, finishedAt].every(value => Number.isFinite(new Date(value).getTime())))
+    throw new Error('Benchmark window requires ordered, valid millisecond timestamps')
+  return {
+    benchmark_started_at: new Date(startedAt).toISOString(),
+    benchmark_finished_at: new Date(finishedAt).toISOString(),
+    measured_duration_milliseconds: elapsed,
+    measured_duration_seconds: elapsed / 1000
+  }
+}
+
 /** Check completed GC summaries in the same measured window as the periodic samples. */
 export function evaluateGcHeapGate(log, benchmarkStartedAt, measuredDurationSeconds) {
   const timestamp = value => {
@@ -746,7 +760,7 @@ async function main() {
   ]
   const result = {
     phase: 'P11 Paper/Folia runtime load and memory benchmark',
-    benchmark_format_version: 2,
+    benchmark_format_version: 3,
     worker_pid: process.pid,
     lifecycle: 'running',
     passed: false,
@@ -974,7 +988,7 @@ async function main() {
               ((wallSample - previousProcessSample.at) / 1000))
           : null
         const sample = {
-          elapsed_seconds: Math.round((wallSample - benchmarkStarted) / 1000),
+          elapsed_seconds: (wallSample - benchmarkStarted) / 1000,
           tps: sampledMetrics.tps,
           tps_window: sampledMetrics.tpsWindow,
           tick_duration_mean_ms: sampledMetrics.tickMean,
@@ -1001,7 +1015,7 @@ async function main() {
         }
         previousProcessSample = { ...processSample, at: wallSample }
         result.samples.push(sample)
-        result.measured_duration_seconds = Math.round((wallSample - benchmarkStarted) / 1000)
+        result.measured_duration_seconds = (wallSample - benchmarkStarted) / 1000
         writeBenchmarkResult(options.result, result)
         nextSample += options.sampleSeconds * 1000
         if (nextSample < Date.now()) nextSample = Date.now() + options.sampleSeconds * 1000
@@ -1010,7 +1024,7 @@ async function main() {
       if (nextDue > Date.now()) await new Promise(resolvePromise => setTimeout(resolvePromise, Math.min(250, nextDue - Date.now())))
     }
 
-    result.measured_duration_seconds = Math.round((Date.now() - benchmarkStarted) / 1000)
+    Object.assign(result, benchmarkMeasurementWindow(benchmarkStarted, Date.now()))
     observeBenchmarkJavaProcesses(result, initialJavaProcesses, server.pid, result.measured_duration_seconds,
       options.jcmd, options.allowConcurrentJava)
     if (personalWorkload) personalWorkload.finish()
@@ -1027,6 +1041,14 @@ async function main() {
       benchmarkStarted === null ? 0 : Math.round((Date.now() - benchmarkStarted) / 1000), options.jcmd)
     result.passed = false
   } finally {
+    if (benchmarkStarted !== null && result.benchmark_finished_at === undefined) {
+      try {
+        Object.assign(result, benchmarkMeasurementWindow(benchmarkStarted, Date.now()))
+      } catch (error) {
+        recordFailure(error)
+      }
+    }
+    result.cleanup_started_at = new Date().toISOString()
     cleanupStarted = true
     result.cleanup_errors = await cleanupBenchmarkResources(bots, server, serverMonitor,
       { onFailure: recordFailure })
