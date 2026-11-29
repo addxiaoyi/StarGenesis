@@ -1,0 +1,110 @@
+{
+  "recorded_at_utc": "2026-11-29T07:11:21.807210+00:00",
+  "baseline": {
+    "revision": "551c7522aeea28c02e6c62d35c9fea2a35bbc7f0",
+    "plugin_sha256": "92fb9ccc705d4eebd0718b6ebf463a9bdeacfb8d816488235d006bec1e8983b8"
+  },
+  "artifacts": {
+    "java21": {
+      "junit": {
+        "tests": 1544,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 147
+      },
+      "plugin_sha256": "3ba7b24d9eb721c93ac135d0d4f43ffda86b54bbb1d668bb7eb5dfc504057675"
+    },
+    "java25": {
+      "junit": {
+        "tests": 1544,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 147
+      },
+      "plugin_sha256": "17f63c7e12dae4a04832fcb20b5b494c53adb03f8c6d6448b1004edb402022a2"
+    }
+  },
+  "change": "Bind protocol inbox receipts and authenticated ACKs to SHA-256 of canonical original request; preserve exact successful retries and indeterminate legacy history.",
+  "formats": {
+    "request": 1,
+    "acknowledgement": 2,
+    "inbox": 3,
+    "readable_inbox": [
+      1,
+      2,
+      3
+    ]
+  },
+  "scope": {
+    "baseline_revision": "551c752",
+    "implementation": {
+      "receipt_format": 3,
+      "readable_receipt_formats": [
+        1,
+        2,
+        3
+      ],
+      "packet_format": 1,
+      "ack_format": 2,
+      "digest": "SHA-256 over the canonical packet body, including magic/version and all fields, excluding HMAC",
+      "legacy_policy": "Unbound active receipts return indeterminate with no terminal ACK, mutation or delivery; ordinary expiry pruning remains bounded. Old ACKs do not complete outbox requests.",
+      "limits": {
+        "messages": 128,
+        "receipts": 1700,
+        "maximum_encoded_bytes": 655360,
+        "largest_valid_encoded_bytes": 650276
+      }
+    },
+    "verification_scope": "Dual JDK clean verify; baseline and both packaged artifact probes; Paper/Folia and Velocity offline clients with exact wire ACK capture, fault/legacy snapshots. No performance run, no default heap pass, no human or physical power-loss acceptance.",
+    "compatibility": "Coordinated backend upgrade required for ACK v2. Existing v2 receipt bodies remain readable, preserving unknown binding. Old plugins do not read v3. See PROTOCOL_ENGINE.md for drain/backup/rollback instructions.",
+    "external_acceptance": "User confirmed unavailable; no repeated request. P9 real provider/authorization and formal release remain open; real settlement disabled.",
+    "no_remote_mutations": true
+  },
+  "validation": {
+    "evidence_consistent": true,
+    "files": 394,
+    "source_files": 408,
+    "tests": {
+      "java21": {
+        "tests": 1544,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 147
+      },
+      "java25": {
+        "tests": 1544,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 147
+      }
+    },
+    "baseline_regression_failures": 1,
+    "packaged_cases_per_artifact": 13,
+    "probe_records_decoded": 72,
+    "runtime": {
+      "paper": {
+        "checks": 70,
+        "wire_acknowledgements": 25,
+        "seconds": 184.7
+      },
+      "folia": {
+        "checks": 70,
+        "wire_acknowledgements": 25,
+        "seconds": 192.7
+      }
+    },
+    "runtime_records_decoded": 84,
+    "wire_acknowledgements": 50,
+    "processes_exited": 39,
+    "scope": "Request-bound receipts and ACK v2; legacy unbound receipts remain indeterminate. Same-request retries preserve one read/zero writes. Functional checks only; no performance, human, power-loss or production settlement acceptance."
+  },
+  "first_runtime_failure": "Both first runs timed out waiting for chat feedback on the original player after injecting an offline sender UUID. Negative wire ACKs and conflicting outbox deletion were already correct. Both first runs retained; revised observer checks wire ACK and packet deletion directly. No production changes or rebuild followed.",
+  "evidence_directory": "protocol-request-binding-20261129",
+  "manifest_sha256": "e8992b2f455b01f7d9512a50e600a9c210f68e67676a761e29b4e96c079d78d6",
+  "upgrade_document": "../../PROTOCOL_ENGINE.md",
+  "all_phases_complete": false
+}

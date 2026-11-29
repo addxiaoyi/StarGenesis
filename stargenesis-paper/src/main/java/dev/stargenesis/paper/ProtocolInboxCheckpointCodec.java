@@ -17,9 +17,10 @@ import java.util.List;
 import java.util.UUID;
 
 final class ProtocolInboxCheckpointCodec {
-    static final int MAX_ENCODED_BYTES = 600_000;
+    // 128 maximum-size entries and 1700 bound receipts need at most 650276 bytes.
+    static final int MAX_ENCODED_BYTES = 640 * 1024;
     private static final int MAGIC = 0x53475049;
-    private static final int FORMAT_VERSION = 2;
+    private static final int FORMAT_VERSION = 3;
 
     private ProtocolInboxCheckpointCodec() { }
 
@@ -48,7 +49,10 @@ final class ProtocolInboxCheckpointCodec {
                 for (var receipt : checkpoint.relayReceipts().entrySet().stream()
                         .sorted(java.util.Map.Entry.comparingByKey()).toList()) {
                     writeUuid(output, receipt.getKey());
-                    output.writeLong(receipt.getValue());
+                    output.writeLong(receipt.getValue().expiresAtMillis());
+                    var digest = receipt.getValue().requestDigest();
+                    output.writeByte(digest == null ? 0 : 1);
+                    if (digest != null) digest.write(output);
                 }
             }
             if (bytes.size() > MAX_ENCODED_BYTES)
@@ -87,7 +91,7 @@ final class ProtocolInboxCheckpointCodec {
                 entries.add(new ProtocolInboxEntry(new ProtocolMessage(sequence, sentAt, expiresAt,
                         sender, recipient, protocolId, payload), senderName, readUuid(input)));
             }
-            java.util.Map<UUID, Long> receipts = new java.util.HashMap<>();
+            java.util.Map<UUID, ProtocolRelayReceipt> receipts = new java.util.HashMap<>();
             if (version >= 2) {
                 int receiptCount = input.readInt();
                 if (receiptCount < 0 || receiptCount > ProtocolInboxCheckpoint.MAX_RELAY_RECEIPTS)
@@ -95,7 +99,10 @@ final class ProtocolInboxCheckpointCodec {
                 for (int index = 0; index < receiptCount; index++) {
                     UUID messageId = readUuid(input);
                     long expiresAtMillis = input.readLong();
-                    if (receipts.putIfAbsent(messageId, expiresAtMillis) != null)
+                    int binding = version >= 3 ? input.readUnsignedByte() : 0;
+                    if (binding > 1) throw new IllegalArgumentException("Invalid protocol relay receipt binding");
+                    var digest = binding == 1 ? ProtocolRelayRequestDigest.read(input) : null;
+                    if (receipts.putIfAbsent(messageId, new ProtocolRelayReceipt(expiresAtMillis, digest)) != null)
                         throw new IllegalArgumentException("Duplicate protocol relay receipt");
                 }
             }

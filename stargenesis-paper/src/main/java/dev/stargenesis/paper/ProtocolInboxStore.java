@@ -8,7 +8,7 @@ import java.util.function.UnaryOperator;
 
 /** Worker-only transactions; capture is the sole method that accesses a player. */
 final class ProtocolInboxStore {
-    static final int MAX_LEGACY_BYTES = 600_000;
+    static final int MAX_LEGACY_BYTES = ProtocolInboxCheckpointCodec.MAX_ENCODED_BYTES;
     private final PlayerStateStore stateStore;
     private final NamespacedKey key;
 

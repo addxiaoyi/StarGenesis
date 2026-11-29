@@ -1,0 +1,25 @@
+{
+  "baseline_revision": "551c752",
+  "implementation": {
+    "receipt_format": 3,
+    "readable_receipt_formats": [
+      1,
+      2,
+      3
+    ],
+    "packet_format": 1,
+    "ack_format": 2,
+    "digest": "SHA-256 over the canonical packet body, including magic/version and all fields, excluding HMAC",
+    "legacy_policy": "Unbound active receipts return indeterminate with no terminal ACK, mutation or delivery; ordinary expiry pruning remains bounded. Old ACKs do not complete outbox requests.",
+    "limits": {
+      "messages": 128,
+      "receipts": 1700,
+      "maximum_encoded_bytes": 655360,
+      "largest_valid_encoded_bytes": 650276
+    }
+  },
+  "verification_scope": "Dual JDK clean verify; baseline and both packaged artifact probes; Paper/Folia and Velocity offline clients with exact wire ACK capture, fault/legacy snapshots. No performance run, no default heap pass, no human or physical power-loss acceptance.",
+  "compatibility": "Coordinated backend upgrade required for ACK v2. Existing v2 receipt bodies remain readable, preserving unknown binding. Old plugins do not read v3. See PROTOCOL_ENGINE.md for drain/backup/rollback instructions.",
+  "external_acceptance": "User confirmed unavailable; no repeated request. P9 real provider/authorization and formal release remain open; real settlement disabled.",
+  "no_remote_mutations": true
+}

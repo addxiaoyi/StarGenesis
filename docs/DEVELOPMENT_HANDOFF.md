@@ -2,7 +2,25 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的菜单物品分配优化
+## 当前已完成的跨服请求与回执绑定
+
+工作目录 `.work/protocol-request-binding-20261129`，基线 `551c752`。旧实现仅按消息 ID 确认成功：同 ID 改载荷的回归实际返回 `[true,true]`，构件探针也复现改来源/到期时间被误确认。生产现在对规范 v1 包正文（含全部字段、不含 HMAC）计算 SHA-256；inbox v3 与消息一同原子保存摘要，ACK v2 认证同一摘要，源端核对原持久包再删除 outbox。同 ID 冲突返回该冲突请求的负 ACK，原回执不变。新 helper 使用四个 long 的不可变值保存摘要，不暴露可变数组。
+
+精确原请求重试保持一次 inbox 读取、零写入，清空消息/重置芯片/撤权/损坏无关芯片及重开 worker 后仍确认旧成功。v1/v2 可读取；v2 无法证明原请求，活跃旧回执保持未知，不发终止 ACK、不补写摘要或重复投递。普通变更编码 v3 并保存未知标记；过期后按既有新投递清理规则回收。最大128消息+1700绑定回执实测650276字节，编码/捕获上限655360字节；外层SGPS和字段名不变。
+
+**ACK v2 需要跨服后端配套升级，旧插件不读 inbox v3。** 升级前停止新增发送、等待原包排空/到期、正常停服备份；混跑可能落盘但无法确认，不能据此重新发新 ID。回退须使用升级前备份并评估之后的新消息。详见 [协议文档](PROTOCOL_ENGINE.md)。本批未部署或触碰现有服务。
+
+408份源码/资源/POM在构建前冻结，Java21/25 clean verify各 **1544项/147套**，无失败/错误/跳过，边界通过。新增21项回归；旧构件及新双JDK各13个文件探针，独立解码72份有效记录并核对原包/尝试包；6份故意损坏记录保留。Java21新增2类、17个既有class条目变化，均在P4实现范围；请求v1包字节对照不变。
+
+最终Paper/Folia+Velocity各 **70项**通过，含8个投递/冲突、4种错误/旧ACK、未知旧回执原包保留及恢复、资格变化、40秒离线重试、合法时钟偏差、四种内部存档故障恢复。控制台夹具只在隔离服务捕获实际wire ACK、占用生产准入额度或注入签名测试包；自动客户端不是真人。独立Python复核50个实际ACK、84份有效运行存档及8份故意损坏存档，摘要/原期限/不改写关系正确；临时peer密钥用于现场HMAC核验，未归档密钥。
+
+首轮Paper/Folia均因fixture改发送人UUID后仍等待原玩家反馈而超时。真实负ACK已到源端且冲突包已删除；保留两轮完整日志、原脚本和快照于`first-runtime/`。曾尝试重开Folia源stdin以停掉已接续的同错测试，ENXIO未写入；随后进程已正常退出，未发送终止信号。只修正观察点，改直接核对wire摘要及outbox；生产和已通过构建未重跑。
+
+394文件归档、便携审计cwd `/`通过；39个归档进程记录及后续归档/审计退出，12个自有服务JVM均正常结束。所有工具会话已收取，无运行任务。**不要重启已完成build/probe/runtime或重跑测量。** 只读复核：`python3 -B docs/evidence/p4/protocol-request-binding-20261129/audit_evidence.py docs/evidence/p4/protocol-request-binding-20261129`。见[证据](evidence/p4/protocol-request-binding-20261129.json)、[审计](evidence/p4/protocol-request-binding-20261129-audit.json)、[完成记录](evidence/p4/protocol-request-binding-20261129-completion.json)。
+
+Java21 `3ba7b24d9eb721c93ac135d0d4f43ffda86b54bbb1d668bb7eb5dfc504057675`；Java25 `17f63c7e12dae4a04832fcb20b5b494c53adb03f8c6d6448b1004edb402022a2`；target已恢复Java21。本批无性能测量，不转授旧构件长测；默认480MiB堆门、P9生产原子API/adapter/授权、真人/组织/目标硬件及正式发布仍开放。用户已确认外部资源暂缺，不重复索要；真实结算关闭，总目标active，无推送/部署/发布。
+
+## 前一批已完成的菜单物品分配优化
 
 工作目录 `.work/menu-item-allocation-20261129`，基线 `c2ea1b1`。生产新增package-private `MenuItems`，14个菜单的私有item方法委托给它；直接设置CUSTOM_NAME/LORE，省去完整ItemMeta快照/转换。四个原有空行过滤策略不变，空说明不新增LORE组件，每次返回独立物品。当前固定Paper/Folia1.21.11组件API已实测，未来升级须复验。没有持久格式、授权、请求/事务和模拟逻辑修改。
 

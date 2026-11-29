@@ -154,10 +154,15 @@ function inbox(who = 0) {
   if (count === 0) { assert.equal(offset, input.length); return { entries: [], receipts: [] } }
   assert.equal(count, 1); assert.equal(readUtf(), 'protocol-inbox-v1'); const size = readInt()
   input = payload.subarray(offset, offset + size); assert.equal(offset + size, payload.length); offset = 0
-  assert.equal(readInt(), 0x53475049); assert.equal(readInt(), 2); assert.equal(readUuid(), owners[who])
+  assert.equal(readInt(), 0x53475049); const version = readInt(); assert.ok([2, 3].includes(version)); assert.equal(readUuid(), owners[who])
   const entries = Array.from({ length: readInt() }, () => ({ sequence: readLong(), sentAt: readLong(), expiresAt: readLong(),
     sender: readUuid(), recipient: readUuid(), protocol: readString(), payload: readString(), senderName: readString(), session: readUuid() }))
-  const receiptEntries = Array.from({ length: readInt() }, () => [readUuid(), readLong()])
+  const receiptEntries = Array.from({ length: readInt() }, () => {
+    const id = readUuid(), expiry = readLong()
+    // These menu fixtures intentionally use unbound v2 receipts; a rewrite must retain that distinction.
+    if (version === 3) { assert.equal(input.readUInt8(offset), 0); offset++ }
+    return [id, expiry]
+  })
   assert.equal(offset, input.length); return { entries, receipts: receiptEntries }
 }
 const view = bot => bot.currentWindow ? { id: bot.currentWindow.id, title: bot.currentWindow.title,

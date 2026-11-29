@@ -11,7 +11,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-record ProtocolInboxCheckpoint(UUID ownerId, List<ProtocolInboxEntry> entries, Map<UUID, Long> relayReceipts) {
+record ProtocolInboxCheckpoint(UUID ownerId, List<ProtocolInboxEntry> entries, Map<UUID, ProtocolRelayReceipt> relayReceipts) {
     static final int MAX_MESSAGES = 128;
     static final int MAX_RELAY_RECEIPTS = 1700;
 
@@ -32,7 +32,7 @@ record ProtocolInboxCheckpoint(UUID ownerId, List<ProtocolInboxEntry> entries, M
         entries = List.copyOf(copiedEntries);
         if (relayReceipts.size() > MAX_RELAY_RECEIPTS
                 || relayReceipts.entrySet().stream().anyMatch(receipt -> receipt.getKey() == null
-                || receipt.getValue() == null || receipt.getValue() < 0))
+                || receipt.getValue() == null))
             throw new IllegalArgumentException("Invalid protocol relay receipt history");
         relayReceipts = Map.copyOf(relayReceipts);
     }
@@ -59,24 +59,37 @@ record ProtocolInboxCheckpoint(UUID ownerId, List<ProtocolInboxEntry> entries, M
         return new ProtocolInboxCheckpoint(ownerId, updated, relayReceipts);
     }
 
-    ProtocolInboxCheckpoint appendRelay(ProtocolInboxEntry incoming, UUID messageId, long expiresAtMillis,
-                                        long nowMillis) {
-        Objects.requireNonNull(incoming, "incoming");
-        Objects.requireNonNull(messageId, "messageId");
-        if (!incoming.message().recipient().equals(new AgentId(ownerId)))
+    ProtocolInboxCheckpoint appendRelay(ProtocolRelayPacket packet, long nowMillis) {
+        Objects.requireNonNull(packet, "packet");
+        if (!packet.recipientId().equals(ownerId))
             throw new IllegalArgumentException("Protocol inbox contains a message for another player");
+        long expiresAtMillis = packet.expiresAtMillis();
         // A peer clock may be ahead within the authenticated packet's allowed skew.
         // Keep the original expiry: the packet's own lifetime is still at most 120 seconds.
         if (nowMillis < 0 || expiresAtMillis <= nowMillis || expiresAtMillis - nowMillis
                 > ProtocolRelayPacketCodec.MAX_LIFETIME_MILLIS + ProtocolRelayPacketCodec.MAX_CLOCK_SKEW_MILLIS)
             throw new IllegalArgumentException("Protocol relay message has expired");
-        Map<UUID, Long> receipts = new java.util.HashMap<>(relayReceipts);
-        receipts.entrySet().removeIf(receipt -> receipt.getValue() <= nowMillis);
-        if (receipts.containsKey(messageId)) return this;
+        var digest = ProtocolRelayPacketCodec.requestDigest(packet);
+        var existing = relayReceipts.get(packet.messageId());
+        if (existing != null && existing.expiresAtMillis() > nowMillis) {
+            if (existing.requestDigest() == null)
+                throw new IllegalStateException("Legacy protocol relay receipt cannot verify the original request");
+            if (!existing.requestDigest().equals(digest))
+                throw new IllegalArgumentException("Protocol relay message ID belongs to a different request");
+            return this;
+        }
+        Map<UUID, ProtocolRelayReceipt> receipts = new java.util.HashMap<>(relayReceipts);
+        receipts.entrySet().removeIf(receipt -> receipt.getValue().expiresAtMillis() <= nowMillis);
         if (receipts.size() >= MAX_RELAY_RECEIPTS)
             throw new IllegalStateException("Protocol relay receipt history is full");
+        var incoming = new ProtocolInboxEntry(new ProtocolMessage(packet.messageId().getLeastSignificantBits() & Long.MAX_VALUE,
+                packet.createdAtMillis(), expiresAtMillis, new AgentId(packet.senderId()), new AgentId(ownerId),
+                packet.protocolId(), packet.payload()), packet.senderName(), packet.messageId());
+        if (entries.stream().anyMatch(entry -> MessageIdentity.of(entry).equals(MessageIdentity.of(incoming))
+                && !entry.equals(incoming)))
+            throw new IllegalArgumentException("Protocol inbox contains a different message with the same identity");
         ProtocolInboxCheckpoint appended = append(List.of(incoming));
-        receipts.put(messageId, expiresAtMillis);
+        receipts.put(packet.messageId(), new ProtocolRelayReceipt(expiresAtMillis, digest));
         return new ProtocolInboxCheckpoint(ownerId, appended.entries(), receipts);
     }
 

@@ -17,7 +17,7 @@ import java.util.UUID;
 
 final class ProtocolRelayAcknowledgementCodec {
     private static final int MAGIC = 0x53475241;
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static final int MAC_BYTES = 32;
 
     private ProtocolRelayAcknowledgementCodec() { }
@@ -38,6 +38,7 @@ final class ProtocolRelayAcknowledgementCodec {
                 writeText(output, acknowledgement.targetServer());
                 output.writeLong(acknowledgement.messageId().getMostSignificantBits());
                 output.writeLong(acknowledgement.messageId().getLeastSignificantBits());
+                acknowledgement.requestDigest().write(output);
                 output.writeBoolean(acknowledgement.accepted());
                 output.writeLong(acknowledgement.acknowledgedAtMillis());
             }
@@ -54,7 +55,7 @@ final class ProtocolRelayAcknowledgementCodec {
     static ProtocolRelayAcknowledgement decode(byte[] encoded, byte[] secret, String expectedTarget,
                                                 Set<String> trustedSources, long nowMillis) {
         requireSecret(secret);
-        if (encoded == null || encoded.length < 70 || encoded.length > 256)
+        if (encoded == null || encoded.length < 101 || encoded.length > 256)
             throw new IllegalArgumentException("Protocol relay acknowledgement size is invalid");
         byte[] body = java.util.Arrays.copyOf(encoded, encoded.length - MAC_BYTES);
         byte[] signature = java.util.Arrays.copyOfRange(encoded, encoded.length - MAC_BYTES, encoded.length);
@@ -65,7 +66,7 @@ final class ProtocolRelayAcknowledgementCodec {
                 throw new IllegalArgumentException("Unsupported protocol relay acknowledgement format");
             ProtocolRelayAcknowledgement acknowledgement = new ProtocolRelayAcknowledgement(
                     readText(input), readText(input), new UUID(input.readLong(), input.readLong()),
-                    input.readBoolean(), input.readLong());
+                    ProtocolRelayRequestDigest.read(input), readAccepted(input), input.readLong());
             if (input.available() != 0) throw new IllegalArgumentException("Trailing protocol acknowledgement data");
             if (!acknowledgement.targetServer().equals(expectedTarget)
                     || !trustedSources.contains(acknowledgement.sourceServer()))
@@ -82,6 +83,12 @@ final class ProtocolRelayAcknowledgementCodec {
         } catch (ArithmeticException failure) {
             throw new IllegalArgumentException("Invalid protocol acknowledgement time window", failure);
         }
+    }
+
+    private static boolean readAccepted(DataInputStream input) throws IOException {
+        int value = input.readUnsignedByte();
+        if (value > 1) throw new IllegalArgumentException("Invalid protocol acknowledgement result");
+        return value == 1;
     }
 
     private static void requireSecret(byte[] secret) {

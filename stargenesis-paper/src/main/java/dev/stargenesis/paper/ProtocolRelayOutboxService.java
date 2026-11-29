@@ -140,6 +140,7 @@ final class ProtocolRelayOutboxService {
                 packet = decodePending(stored);
                 if (!packet.sourceServer().equals(acknowledgement.targetServer())
                         || !packet.targetServer().equals(acknowledgement.sourceServer())) return () -> { };
+                if (!ProtocolRelayPacketCodec.requestDigest(packet).equals(acknowledgement.requestDigest())) return () -> { };
                 if (!removeUnchanged(stored)) return () -> { };
                 UUID sender = packet.senderId();
                 return () -> {

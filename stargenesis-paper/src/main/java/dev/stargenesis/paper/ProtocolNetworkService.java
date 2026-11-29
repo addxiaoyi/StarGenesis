@@ -359,7 +359,7 @@ final class ProtocolNetworkService implements PluginMessageListener {
 
     private void sendAcknowledgement(ProtocolRelayPacket packet, boolean accepted) {
         ProtocolRelayAcknowledgement acknowledgement = new ProtocolRelayAcknowledgement(
-                relaySettings.serverId(), packet.sourceServer(), packet.messageId(), accepted,
+                relaySettings.serverId(), packet.sourceServer(), packet.messageId(), ProtocolRelayPacketCodec.requestDigest(packet), accepted,
                 System.currentTimeMillis());
         sendForward(packet.sourceServer(), ProtocolRelayAcknowledgementCodec.encode(
                 acknowledgement, relaySettings.secretFor(packet.sourceServer())));

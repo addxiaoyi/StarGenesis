@@ -31,7 +31,7 @@ class ProtocolStoredCheckpointTest {
     private final NamespacedKey chips = new NamespacedKey("stargenesis", "protocol-chips-v1");
 
     @Test void malformedInboxIsUnavailableWithoutDiscardingItsReceiptOrFallingBackToLegacy() throws IOException {
-        var original = new ProtocolInboxCheckpoint(owner, List.of(), Map.of(new UUID(0, 2), 200L));
+        var original = new ProtocolInboxCheckpoint(owner, List.of(), Map.of(new UUID(0, 2), ProtocolRelayReceipt.legacy(200L)));
         byte[] encoded = ProtocolInboxCheckpointCodec.encode(original);
         var files = new PlayerStateFileStore(directory);
         var store = new PlayerStateStore(files, "protocol-inbox", inbox);
@@ -96,7 +96,10 @@ class ProtocolStoredCheckpointTest {
     @Test void fullValidInboxRemainsAnOrdinaryCapacityRejectionAndKeepsReceipts() throws IOException {
         List<ProtocolInboxEntry> entries = new ArrayList<>();
         for (int index = 0; index < ProtocolInboxCheckpoint.MAX_MESSAGES; index++) entries.add(entry(index));
-        var full = new ProtocolInboxCheckpoint(owner, entries, Map.of(new UUID(0, 9), 200L));
+        var packet = new ProtocolRelayPacket("source", "target", new UUID(0, 9), new UUID(0, 2), "Sender", owner,
+                "genesis:protocol", "8:sequence=1:1", 1, 200);
+        var full = new ProtocolInboxCheckpoint(owner, entries, Map.of(packet.messageId(),
+                new ProtocolRelayReceipt(200, ProtocolRelayPacketCodec.requestDigest(packet))));
         var files = new PlayerStateFileStore(directory);
         files.save(owner, "protocol-inbox", Map.of(inbox.getKey(), ProtocolInboxCheckpointCodec.encode(full)));
         var store = new PlayerStateStore(files, "protocol-inbox", inbox);
@@ -105,8 +108,9 @@ class ProtocolStoredCheckpointTest {
         var loaded = store.get(player, inbox, ProtocolInboxCheckpointCodec::decode);
         assertEquals(full, loaded);
         assertThrows(IllegalArgumentException.class,
-                () -> loaded.appendRelay(entry(128), new UUID(0, 10), 100, 10));
-        assertSame(loaded, loaded.appendRelay(entry(128), new UUID(0, 9), 100, 10));
+                () -> loaded.appendRelay(new ProtocolRelayPacket("source", "target", new UUID(0, 10), new UUID(0, 2), "Sender", owner,
+                        "genesis:protocol", "8:sequence=1:1", 1, 200), 10));
+        assertSame(loaded, loaded.appendRelay(packet, 10));
         assertArrayEquals(stored, Files.readAllBytes(files.path(owner, "protocol-inbox")));
     }
 

@@ -212,9 +212,7 @@ class ProtocolTaskQueuesTest {
         Runnable deliver = () -> {
             var decoded = ProtocolRelayPacketCodec.decode(signed, secret, "hub_b", Set.of("hub_a"),
                     nowMillis + clock.get() / 1_000_000L);
-            var entry = new ProtocolInboxEntry(new ProtocolMessage(4, nowMillis, nowMillis + 120_000,
-                    new AgentId(SENDER), new AgentId(TARGET), decoded.protocolId(), decoded.payload()), "sender", messageId);
-            inbox.set(inbox.get().appendRelay(entry, messageId, decoded.expiresAtMillis(),
+            inbox.set(inbox.get().appendRelay(decoded,
                     nowMillis + clock.get() / 1_000_000L));
             committed.incrementAndGet();
         };

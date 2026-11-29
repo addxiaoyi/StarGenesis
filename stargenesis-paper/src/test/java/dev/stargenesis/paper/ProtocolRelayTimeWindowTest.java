@@ -21,18 +21,18 @@ class ProtocolRelayTimeWindowTest {
             var decoded = ProtocolRelayPacketCodec.decode(ProtocolRelayPacketCodec.encode(packet, SECRET),
                     SECRET, "target", Set.of("source"), NOW);
             var entry = entry(decoded);
-            var checkpoint = ProtocolInboxCheckpoint.empty(OWNER).appendRelay(entry, ID, packet.expiresAtMillis(), NOW);
+            var checkpoint = ProtocolInboxCheckpoint.empty(OWNER).appendRelay(decoded, NOW);
             var restored = ProtocolInboxCheckpointCodec.decode(ProtocolInboxCheckpointCodec.encode(checkpoint), OWNER);
             assertEquals(checkpoint, restored);
             assertEquals(List.of(entry), restored.entries());
-            assertEquals(packet.expiresAtMillis(), restored.relayReceipts().get(ID));
+            assertEquals(packet.expiresAtMillis(), restored.relayReceipts().get(ID).expiresAtMillis());
             var cleared = restored.clearMessages();
-            assertSame(cleared, cleared.appendRelay(entry, ID, packet.expiresAtMillis(), NOW));
-            assertSame(cleared, cleared.appendRelay(entry, ID, packet.expiresAtMillis(), packet.expiresAtMillis() - 1));
+            assertSame(cleared, cleared.appendRelay(decoded, NOW));
+            assertSame(cleared, cleared.appendRelay(decoded, packet.expiresAtMillis() - 1));
             assertThrows(IllegalArgumentException.class,
-                    () -> cleared.appendRelay(entry, ID, packet.expiresAtMillis(), packet.expiresAtMillis()));
+                    () -> cleared.appendRelay(decoded, packet.expiresAtMillis()));
             assertTrue(cleared.entries().isEmpty());
-            assertEquals(packet.expiresAtMillis(), cleared.relayReceipts().get(ID));
+            assertEquals(packet.expiresAtMillis(), cleared.relayReceipts().get(ID).expiresAtMillis());
         }
     }
 
@@ -48,16 +48,19 @@ class ProtocolRelayTimeWindowTest {
 
     @Test void remainingReceiptWindowIsBoundedAndCannotOverflow() {
         var empty = ProtocolInboxCheckpoint.empty(OWNER);
-        var entry = entry(packet(0));
         for (long[] window : List.of(new long[] {NOW, NOW}, new long[] {NOW - 1, NOW},
                 new long[] {NOW + 150_001, NOW}, new long[] {Long.MAX_VALUE, NOW},
                 new long[] {NOW, -1}, new long[] {Long.MAX_VALUE, Long.MIN_VALUE})) {
-            assertThrows(IllegalArgumentException.class, () -> empty.appendRelay(entry, ID, window[0], window[1]));
+            var packet = new ProtocolRelayPacket("source", "target", ID, SENDER, "Sender", OWNER,
+                    "genesis:protocol", "8:sequence=1:7", window[0] - 120_000, window[0]);
+            assertThrows(IllegalArgumentException.class, () -> empty.appendRelay(packet, window[1]));
             assertTrue(empty.entries().isEmpty());
             assertTrue(empty.relayReceipts().isEmpty());
         }
-        var nearMaximum = empty.appendRelay(entry, ID, Long.MAX_VALUE, Long.MAX_VALUE - 150_000);
-        assertEquals(Long.MAX_VALUE, nearMaximum.relayReceipts().get(ID));
+        var packet = new ProtocolRelayPacket("source", "target", ID, SENDER, "Sender", OWNER,
+                "genesis:protocol", "8:sequence=1:7", Long.MAX_VALUE - 120_000, Long.MAX_VALUE);
+        var nearMaximum = empty.appendRelay(packet, Long.MAX_VALUE - 150_000);
+        assertEquals(Long.MAX_VALUE, nearMaximum.relayReceipts().get(ID).expiresAtMillis());
     }
 
     private static ProtocolRelayPacket packet(long offset) {

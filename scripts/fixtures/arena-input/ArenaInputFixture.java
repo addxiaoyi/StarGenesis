@@ -23,9 +23,28 @@ public final class ArenaInputFixture extends JavaPlugin {
     private final Map<UUID, List<AutoCloseable>> factoryHeld = new HashMap<>();
     private final Map<UUID, List<AutoCloseable>> ecologyHeld = new HashMap<>();
     private final Map<String, List<AutoCloseable>> protocolHeld = new HashMap<>();
+    private volatile boolean observeAcknowledgements;
+
+    @Override public void onEnable() {
+        getServer().getMessenger().registerIncomingPluginChannel(this, "BungeeCord", (channel, player, frame) -> {
+            if (!observeAcknowledgements) return;
+            try (var input = new java.io.DataInputStream(new java.io.ByteArrayInputStream(frame))) {
+                if (!input.readUTF().equals("sg:relay")) return;
+                int length = input.readUnsignedShort();
+                if (length < 4 || length > 256 || length != input.available()) return;
+                byte[] payload = input.readNBytes(length);
+                if (java.nio.ByteBuffer.wrap(payload).getInt() == 0x53475241)
+                    getLogger().info("SGPROTOCOL ACK " + java.util.Base64.getEncoder().encodeToString(payload));
+            } catch (java.io.IOException ignored) { }
+        });
+    }
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof ConsoleCommandSender)) return false;
+        if (command.getName().equals("protocolackobserve")) {
+            observeAcknowledgements = true;
+            sender.sendMessage("SGPROTOCOL observing acknowledgements"); return true;
+        }
         if (command.getName().equals("arenaqueryfixtures")) return queryFixtures(sender, args);
         if (command.getName().equals("arenainputquota")) return quota(sender, args);
         if (command.getName().equals("relayingress")) return ingress(sender, args);

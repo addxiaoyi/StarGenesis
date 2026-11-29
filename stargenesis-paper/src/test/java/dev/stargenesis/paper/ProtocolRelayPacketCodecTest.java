@@ -71,7 +71,7 @@ class ProtocolRelayPacketCodecTest {
     void acknowledgementAuthenticatesSourceTargetStatusAndMessageIdentity() {
         UUID messageId = packet().messageId();
         ProtocolRelayAcknowledgement acknowledgement = new ProtocolRelayAcknowledgement(
-                "hub_b", "hub_a", messageId, true, NOW);
+                "hub_b", "hub_a", messageId, ProtocolRelayPacketCodec.requestDigest(packet()), true, NOW);
         byte[] encoded = ProtocolRelayAcknowledgementCodec.encode(acknowledgement, SECRET);
         assertEquals(acknowledgement, ProtocolRelayAcknowledgementCodec.decode(
                 encoded, SECRET, "hub_a", Set.of("hub_b"), NOW));

@@ -33,6 +33,18 @@ final class ProtocolRelayPacketCodec {
 
     static byte[] encode(ProtocolRelayPacket packet, byte[] secret) {
         requireSecret(secret);
+        byte[] body = encodeBody(packet);
+        byte[] signature = sign(body, secret);
+        byte[] encoded = java.util.Arrays.copyOf(body, body.length + signature.length);
+        System.arraycopy(signature, 0, encoded, body.length, signature.length);
+        return encoded;
+    }
+
+    static ProtocolRelayRequestDigest requestDigest(ProtocolRelayPacket packet) {
+        return ProtocolRelayRequestDigest.of(encodeBody(packet));
+    }
+
+    private static byte[] encodeBody(ProtocolRelayPacket packet) {
         try {
             ByteArrayOutputStream bodyBytes = new ByteArrayOutputStream();
             try (DataOutputStream output = new DataOutputStream(bodyBytes)) {
@@ -50,13 +62,9 @@ final class ProtocolRelayPacketCodec {
                 output.writeLong(packet.expiresAtMillis());
             }
             byte[] body = bodyBytes.toByteArray();
-            byte[] signature = sign(body, secret);
-            if (body.length + signature.length > MAX_PACKET_BYTES)
+            if (body.length + MAC_BYTES > MAX_PACKET_BYTES)
                 throw new IllegalArgumentException("Protocol relay packet exceeds size limit");
-            ByteArrayOutputStream encoded = new ByteArrayOutputStream(body.length + signature.length);
-            encoded.write(body);
-            encoded.write(signature);
-            return encoded.toByteArray();
+            return body;
         } catch (IOException impossible) {
             throw new IllegalStateException("Cannot encode protocol relay packet", impossible);
         }

@@ -152,7 +152,7 @@ class ProtocolRelayOutboxWorkerTest {
     void wrongPeerCannotDeleteAndDuplicateAcksCauseOneDurableDeletionAndFeedback() throws Exception {
         try (Fixture fixture = new Fixture()) {
             fixture.store.save(id(1), encoded(1)); fixture.holdCallbacks.set(true);
-            fixture.receive(new ProtocolRelayAcknowledgement("hub_c", "hub_a", id(1), true, NOW));
+            fixture.receive(new ProtocolRelayAcknowledgement("hub_c", "hub_a", id(1), ack(1, true).requestDigest(), true, NOW));
             fixture.runGlobal(fixture.awaitHeld()); assertTrue(Files.exists(path(1)));
             fixture.operations.stage.set("remove"); fixture.receive(ack(1, true));
             assertTrue(fixture.operations.entered.await(5, TimeUnit.SECONDS));
@@ -263,6 +263,26 @@ class ProtocolRelayOutboxWorkerTest {
         }
     }
 
+    @Test void authenticatedAckForDifferentRequestCannotDeleteOriginalOutboxOrReportAResult() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            fixture.store.save(id(1), encoded(1)); fixture.holdCallbacks.set(true);
+            var original = ProtocolRelayPacketCodec.decode(encoded(1), SECRET, "hub_b", Set.of("hub_a"), NOW);
+            for (String field : List.of("source", "target", "id", "sender", "name", "recipient", "protocol", "payload", "created", "expires")) {
+                for (boolean accepted : new boolean[] {true, false}) {
+                    var different = new ProtocolRelayAcknowledgement("hub_b", "hub_a", id(1),
+                            ProtocolRelayPacketCodec.requestDigest(ProtocolRelayRequestBindingTest.changed(original, field)), accepted, NOW);
+                    byte[] signed = ProtocolRelayAcknowledgementCodec.encode(different, SECRET);
+                    fixture.receive(ProtocolRelayAcknowledgementCodec.decode(signed, SECRET, "hub_a", Set.of("hub_b"), NOW));
+                    fixture.runGlobal(fixture.awaitHeld());
+                    assertArrayEquals(encoded(1), Files.readAllBytes(path(1)), field);
+                    assertTrue(fixture.feedback.isEmpty(), field); assertFalse(fixture.store.isPaused());
+                }
+            }
+            fixture.receive(ack(1, true)); fixture.runGlobal(fixture.awaitHeld());
+            assertTrue(fixture.message().contains("已写入目标收件箱")); assertFalse(Files.exists(path(1)));
+        }
+    }
+
     private static UUID id(int value) { return new UUID(0, value); }
     private static ProtocolRelayOutboxService.Submission submission(int value) {
         return new ProtocolRelayOutboxService.Submission(id(value), ACTOR, "Sender", RECIPIENT, "hub_b", "sg:starter", "sequence=2:1");
@@ -271,7 +291,7 @@ class ProtocolRelayOutboxWorkerTest {
         return ProtocolRelayPacketCodec.encode(new ProtocolRelayPacket("hub_a", "hub_b", id(value), ACTOR, "Sender", RECIPIENT,
                 "sg:starter", "sequence=2:1", NOW, NOW + ProtocolRelayPacketCodec.MAX_LIFETIME_MILLIS), SECRET);
     }
-    private static ProtocolRelayAcknowledgement ack(int value, boolean accepted) { return new ProtocolRelayAcknowledgement("hub_b", "hub_a", id(value), accepted, NOW); }
+    private static ProtocolRelayAcknowledgement ack(int value, boolean accepted) { return new ProtocolRelayAcknowledgement("hub_b", "hub_a", id(value), ProtocolRelayPacketCodec.requestDigest(ProtocolRelayPacketCodec.decode(encoded(value), SECRET, "hub_b", Set.of("hub_a"), NOW)), accepted, NOW); }
     private Path path(int value) { return directory.resolve("protocol-relay/outbox/" + id(value) + ".bin"); }
 
     private final class Fixture implements AutoCloseable {

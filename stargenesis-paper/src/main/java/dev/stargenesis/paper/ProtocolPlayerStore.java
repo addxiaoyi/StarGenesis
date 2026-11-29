@@ -1,9 +1,7 @@
 package dev.stargenesis.paper;
 
-import dev.stargenesis.api.sim.AgentId;
 import dev.stargenesis.design.Protocol;
 import dev.stargenesis.design.ProtocolPayloadCodec;
-import dev.stargenesis.sim.ProtocolMessage;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -175,13 +173,15 @@ final class ProtocolPlayerStore {
             return new PlayerStorageWorker.Prepared<>((chip == null ? 0 : chip.bytes()) + mailbox.bytes(), () -> {
                 if (!admitted.getAsBoolean()) throw new ExpiredRelay();
                 if (packet.expiresAtMillis() <= millis.getAsLong()) return null;
-                boolean[] accepted = {false};
+                Boolean[] accepted = {false};
                 inbox.update(mailbox, current -> {
                     long now = millis.getAsLong();
                     if (packet.expiresAtMillis() <= now) throw new ExpiredRelay();
                     // A durable delivery result survives later permission/chip changes and message deletion.
-                    if (current.relayReceipts().getOrDefault(packet.messageId(), 0L) > now) {
-                        accepted[0] = true;
+                    var receipt = current.relayReceipts().get(packet.messageId());
+                    if (receipt != null && receipt.expiresAtMillis() > now) {
+                        accepted[0] = receipt.requestDigest() == null ? null
+                                : receipt.requestDigest().equals(ProtocolRelayPacketCodec.requestDigest(packet));
                         return current;
                     }
                     if (!permitted) return current;
@@ -191,11 +191,8 @@ final class ProtocolPlayerStore {
                     if (packet.expiresAtMillis() <= now) throw new ExpiredRelay();
                     if (!state.equippedProtocolId().equals(packet.protocolId())) return current;
                     new ProtocolPayloadCodec().decode(protocol, packet.payload());
-                    var entry = new ProtocolInboxEntry(new ProtocolMessage(packet.messageId().getLeastSignificantBits() & Long.MAX_VALUE,
-                            packet.createdAtMillis(), packet.expiresAtMillis(), new AgentId(packet.senderId()),
-                            new AgentId(packet.recipientId()), packet.protocolId(), packet.payload()), packet.senderName(), packet.messageId());
                     try {
-                        ProtocolInboxCheckpoint updated = current.appendRelay(entry, packet.messageId(), packet.expiresAtMillis(), now);
+                        ProtocolInboxCheckpoint updated = current.appendRelay(packet, now);
                         accepted[0] = true;
                         return updated;
                     }

@@ -11,6 +11,7 @@ import { testProtocolPlayerRelayWorker } from './protocol_player_relay_worker_sc
 import { testProtocolCheckpointFaults } from './protocol_checkpoint_faults_scenario.mjs'
 import { testProtocolClockSkew } from './protocol_clock_skew_scenario.mjs'
 import { testProtocolReceiptState } from './protocol_receipt_state_scenario.mjs'
+import { testProtocolRequestBinding } from './protocol_request_binding_scenario.mjs'
 import { testArenaRelay } from './arena_proxy_smoke_scenario.mjs'
 import { testRelayOutboxPaths } from './relay_outbox_path_scenario.mjs'
 import { startArenaTestCluster, testArenaCluster } from './arena_cluster_runtime.mjs'
@@ -30,7 +31,7 @@ const { createBot } = require('mineflayer')
 
 function parseArguments(arguments_) {
   const values = new Map()
-  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-clock-skew', 'protocol-receipt-state', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
+  const flags = new Set(['accept-eula', 'detach', 'factory-only', 'factory-admission', 'factory-path-checks', 'factory-worker', 'factory-outbox-worker', 'factory-outbox-baseline', 'arena-outbox-worker', 'arena-outbox-only', 'arena-outbox-baseline', 'arena-only', 'arena-authority', 'arena-cluster', 'arena-admission', 'arena-query-views', 'relay-ingress', 'relay-submissions', 'relay-path-checks', 'protocol-tasks', 'protocol-outbox-worker', 'protocol-outbox-only', 'protocol-outbox-baseline', 'protocol-storage-faults', 'protocol-checkpoint-faults', 'protocol-clock-skew', 'protocol-receipt-state', 'protocol-request-binding', 'protocol-player-worker', 'reuse-directory', 'player-state-faults', 'factory-state-faults'])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
     if (!name.startsWith('--')) throw new Error(`Unexpected argument: ${name}`)
@@ -96,6 +97,7 @@ function parseArguments(arguments_) {
     protocolCheckpointFaults: values.has('protocol-checkpoint-faults'),
     protocolClockSkew: values.has('protocol-clock-skew'),
     protocolReceiptState: values.has('protocol-receipt-state'),
+    protocolRequestBinding: values.has('protocol-request-binding'),
     protocolPlayerWorker: values.has('protocol-player-worker'),
     etcd: values.has('etcd') ? resolve(values.get('etcd')) : null,
     reuseDirectory: values.has('reuse-directory'),
@@ -235,7 +237,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
   if (options.kind === 'folia')
     writeFileSync(join(configDirectory, 'folia-global.yml'), '_version: 1\nthreaded-regions:\n  threads: 2\n')
   copyFileSync(options.pluginJar, join(plugins, 'StarGenesis.jar'))
-  if ((options.protocolPlayerWorker || options.protocolReceiptState) && serverId === 'hub_b')
+  if ((options.protocolPlayerWorker || options.protocolReceiptState || options.protocolRequestBinding) && serverId === 'hub_b')
     copyFileSync(result.protocol_player_fixture.path, join(plugins, 'SgProtocolPlayerFixture.jar'))
   if (options.arenaOutboxWorker)
     copyFileSync(result.arena_outbox_fixture.path, join(plugins, 'SgArenaOutboxFixture.jar'))
@@ -245,7 +247,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
     copyFileSync(result.factory_outbox_fixture.path, join(plugins, 'SgFactoryOutboxFixture.jar'))
   if (options.factoryWorker && serverId === 'hub_b')
     copyFileSync(result.factory_worker_fixture.path, join(plugins, 'SgFactoryWorkerFixture.jar'))
-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks)
+  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding)
     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
   mkdirSync(pluginData, { recursive: true })
   const defaultPluginConfig = readFileSync('stargenesis-paper/src/main/resources/config.yml', 'utf8')
@@ -1299,7 +1301,7 @@ async function runProtocolOutboxWorker(source, target, serverADirectory, serverB
 async function main() {
   if (options.protocolClockSkew && (options.arenaOnly || options.factoryOnly || options.protocolOutboxOnly))
     throw new Error('--protocol-clock-skew requires the complete protocol scenario')
-  if (options.protocolReceiptState && (options.arenaOnly || options.factoryOnly || options.protocolOutboxOnly))
+  if ((options.protocolReceiptState || options.protocolRequestBinding) && (options.arenaOnly || options.factoryOnly || options.protocolOutboxOnly))
     throw new Error('--protocol-receipt-state requires the complete protocol scenario')
   if (options.protocolCheckpointFaults && (options.factoryOnly || options.arenaOnly || options.reuseDirectory
       || options.protocolOutboxOnly || process.platform === 'win32' || process.getuid?.() === 0))
@@ -1392,9 +1394,9 @@ async function main() {
   } else {
     requireEmptyDirectory(options.directory)
   }
-  if (options.protocolPlayerWorker || options.protocolReceiptState) result.protocol_player_fixture = buildProtocolPlayerFixture({
+  if (options.protocolPlayerWorker || options.protocolReceiptState || options.protocolRequestBinding) result.protocol_player_fixture = buildProtocolPlayerFixture({
     java: options.java, pluginJar: options.pluginJar, runtime: options.runtimeDirectory, directory: options.directory })
-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks) {
+  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding) {
     const sources = resolve('scripts/fixtures/arena-input')
     const classes = join(options.directory, 'arena-input-fixture-classes')
     mkdirSync(classes)
@@ -1592,6 +1594,12 @@ async function main() {
       + 'Real client chip reset, original signed packet replay, and new messages verify receipt precedence and eligibility.'
     await testProtocolReceiptState({ options, result, children, source, target, pendingPath, pendingPacket,
       serverBDirectory, commandReply, waitFor, waitForMessage, inboxMessages, equipStarterProtocol })
+  }
+  if (options.protocolRequestBinding) {
+    result.protocol_request_binding_scenario_sha256 = sha256(resolve('scripts/protocol_request_binding_scenario.mjs'))
+    result.scope += ' Locally signed request and ACK conflict fixtures use the production carrier, Velocity and persistent stores; console-only quota holds isolate ACK matching.'
+    await testProtocolRequestBinding({ options, result, children, source, target, relaySecret,
+      serverADirectory, serverBDirectory, commandReply, waitFor, waitForMessage, inboxMessages, equipStarterProtocol })
   }
   if (options.protocolTasks) await testProtocolTasks(source, target, serverADirectory, serverBDirectory)
   if (options.relayPathChecks) await testRelayOutboxPaths({ options, result, children, source, sourceClients: [source],
