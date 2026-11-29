@@ -1,0 +1,91 @@
+{
+  "evidence_consistent": true,
+  "archived_files": 1107,
+  "source_files": 419,
+  "separately_captured_test_resources": 13,
+  "tests_per_jdk": 1627,
+  "suites_per_jdk": 158,
+  "interop_tests_per_jdk": 10,
+  "baseline_regression_failures": 1,
+  "payloads": {
+    "cases_per_artifact": 105,
+    "artifacts": 3,
+    "valid_payloads": 150,
+    "canonical_protocol_documents": 315,
+    "decoded_mailboxes": 300,
+    "authenticated_relay_packets": 150,
+    "intended_empty_encode_changes": 12
+  },
+  "benchmark": {
+    "jvms": 6,
+    "samples": 120,
+    "medians": {
+      "ascii-1048576": {
+        "bytes_per_op": {
+          "baseline_median": 1049320.0,
+          "current_median": 728.0,
+          "reduction_percent": 99.93062173598139
+        },
+        "ns_per_op": {
+          "baseline_median": 255997.61764705883,
+          "current_median": 349.6499391212143,
+          "reduction_percent": 99.86341672147775
+        }
+      },
+      "ascii-4097": {
+        "bytes_per_op": {
+          "baseline_median": 4848.0,
+          "current_median": 728.0,
+          "reduction_percent": 84.98349834983499
+        },
+        "ns_per_op": {
+          "baseline_median": 667.4192833715371,
+          "current_median": 351.7374583851412,
+          "reduction_percent": 47.298876860688935
+        }
+      },
+      "ascii-65536": {
+        "bytes_per_op": {
+          "baseline_median": 66280.0,
+          "current_median": 728.0,
+          "reduction_percent": 98.90162945081472
+        },
+        "ns_per_op": {
+          "baseline_median": 4891.461284484445,
+          "current_median": 353.677020555697,
+          "reduction_percent": 92.7695017912633
+        }
+      },
+      "unicode-65536": {
+        "bytes_per_op": {
+          "baseline_median": 197352.0,
+          "current_median": 728.0,
+          "reduction_percent": 99.63111597551583
+        },
+        "ns_per_op": {
+          "baseline_median": 71594.2229778096,
+          "current_median": 340.27478686064575,
+          "reduction_percent": 99.5247175362653
+        }
+      }
+    }
+  },
+  "runtime": {
+    "paper": {
+      "checks": 12,
+      "records": 3,
+      "receipts": 2,
+      "seconds": 83.1,
+      "normally_exited_servers": 3
+    },
+    "folia": {
+      "checks": 12,
+      "records": 3,
+      "receipts": 2,
+      "seconds": 82,
+      "normally_exited_servers": 3
+    }
+  },
+  "recorded_processes_exited": 23,
+  "scope": "Empty optional payload rejection and bounded oversized decode allocation. Basic real proxy retry/dedup regression. No normal-path speed, whole-server heap gate, long-run, human, organization, target-hardware, production settlement or release acceptance."
+}

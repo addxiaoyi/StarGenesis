@@ -1,0 +1,419 @@
+{
+  "date": "2026-11-29",
+  "phase": "P4 typed protocol payload boundaries",
+  "baseline": {
+    "commit": "af68a54fa35a7d63906af699b8aad4f54fb6ce14",
+    "plugin_sha256": "7ab50a6e50411a91cabd6b2dfe49678c6bd091df2d8d7ed50d0bc49736fefacb"
+  },
+  "work_directory": ".work/protocol-payload-boundaries-20261129",
+  "implementation": {
+    "empty_optional_fields": "Reject empty canonical field map after required-field checks; previously encode returned an empty string that decode and message models reject.",
+    "bounded_decode": "Reject UTF-16 length above maxPayloadBytes before allocating UTF-8 bytes. Existing UTF-8 budget, typed fields and canonical checks still run for bounded input.",
+    "preserved": [
+      "public API, schema and wire format",
+      "required-field failure priority",
+      "valid payload bytes, canonical protocol hashes, mailbox and relay bytes",
+      "maximum payload of 4096 bytes and per-protocol smaller limits"
+    ],
+    "production_class": "dev.stargenesis.design.ProtocolPayloadCodec"
+  },
+  "validation": {
+    "new_tests": 6,
+    "baseline_targeted": {
+      "tests": 11,
+      "failures": 1,
+      "failing_test": "optionalOnlyProtocolsRejectEmptyMessagesAtEncoding"
+    },
+    "candidate_targeted": {
+      "tests": 11,
+      "failures": 0
+    },
+    "builds": {
+      "java21": {
+        "command": [
+          "sh",
+          "mvnw",
+          "-o",
+          "-B",
+          "-ntp",
+          "clean",
+          "verify"
+        ],
+        "started_epoch": 1795961551.1687186,
+        "pid": 3304861,
+        "exit_code": 0,
+        "ended_epoch": 1795961727.5691144,
+        "log_sha256": "216064ed07ee94641603dc4adf920994dd0bdf4a0c73c3506a7433fe58509d69",
+        "java_home": "/usr/lib/jvm/java-21-openjdk-amd64",
+        "jar_sha256": "e35e4f8c5669dac45cf1b5cf9caaba999c3f09bb197b9a3def554a11c08c5be5",
+        "tests": 1627,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 158
+      },
+      "java25": {
+        "command": [
+          "sh",
+          "mvnw",
+          "-o",
+          "-B",
+          "-ntp",
+          "clean",
+          "verify"
+        ],
+        "started_epoch": 1795961357.6868916,
+        "pid": 3289028,
+        "exit_code": 0,
+        "ended_epoch": 1795961542.843539,
+        "log_sha256": "138d73b2fc0deff5f555645468d5c818607d2fbbbef3c82527c68e415c20b5e5",
+        "java_home": "/opt/java/zulu25",
+        "jar_sha256": "7730d85e66828d58f96252b01eac7003f02486da721622c4411c5eb500ab3b63",
+        "tests": 1627,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 158
+      }
+    },
+    "design_exchange_interop_per_jdk": 10,
+    "organization_signing_tests_rerun": false,
+    "module_boundaries_passed": true,
+    "compatibility": {
+      "cases_per_artifact": 105,
+      "unchanged_valid": 50,
+      "unchanged_rejected": 49,
+      "empty_encoded_payloads_now_rejected": 6,
+      "changed": [
+        "empty-optional-32.json",
+        "empty-optional-BOOLEAN.json",
+        "empty-optional-INTEGER.json",
+        "empty-optional-POSITION.json",
+        "empty-optional-RESOURCE_ID.json",
+        "empty-optional-TOKEN.json"
+      ],
+      "all_valid_mailbox_and_relay_bytes_identical": true
+    },
+    "independent_payload_audit": {
+      "cases_per_artifact": 105,
+      "artifacts": 3,
+      "valid_payloads": 150,
+      "canonical_protocol_documents": 315,
+      "decoded_mailboxes": 300,
+      "authenticated_relay_packets": 150,
+      "intended_empty_encode_changes": 12
+    },
+    "probe": "Compiled once against baseline shaded JAR; same classes run against baseline Java21, current Java21 and current Java25.",
+    "low_heap_reproduction": {
+      "heap_mib": 32,
+      "input_ascii_bytes": 16777216,
+      "input_ready_before_decode": true,
+      "baseline_java21": "OUT_OF_MEMORY",
+      "candidate_java21": "REJECTED",
+      "candidate_java25": "REJECTED",
+      "scope": "Controlled child JVM reproducer; not a live-server failure or heap-gate result."
+    },
+    "runtime": {
+      "paper": {
+        "checks": 12,
+        "records": 3,
+        "receipts": 2,
+        "seconds": 83.1,
+        "normally_exited_servers": 3
+      },
+      "folia": {
+        "checks": 12,
+        "records": 3,
+        "receipts": 2,
+        "seconds": 82,
+        "normally_exited_servers": 3
+      }
+    },
+    "runtime_scope": "Basic actual Velocity relay, authenticated ACK, 40-second offline target, retry/reconnect, cleared-inbox replay suppression. Existing integer starter protocol; optional empty and oversized boundaries are tested by unit and packaged probes."
+  },
+  "performance": {
+    "method": "Three alternating pairs old/new, new/old, old/new; 6 independent Java21 JVMs, 120 samples. 128MiB G1, 2 active processors. Per case 400ms/min64 warmup, 5 x 200ms/min16 measured iterations. ThreadMXBean current-thread allocation with volatile retained exception. Median within JVM then across 3 JVMs. Builds/probes finish before measurement, runtime starts afterward.",
+    "medians": {
+      "ascii-1048576": {
+        "bytes_per_op": {
+          "baseline_median": 1049320.0,
+          "current_median": 728.0,
+          "reduction_percent": 99.93062173598139
+        },
+        "ns_per_op": {
+          "baseline_median": 255997.61764705883,
+          "current_median": 349.6499391212143,
+          "reduction_percent": 99.86341672147775
+        }
+      },
+      "ascii-4097": {
+        "bytes_per_op": {
+          "baseline_median": 4848.0,
+          "current_median": 728.0,
+          "reduction_percent": 84.98349834983499
+        },
+        "ns_per_op": {
+          "baseline_median": 667.4192833715371,
+          "current_median": 351.7374583851412,
+          "reduction_percent": 47.298876860688935
+        }
+      },
+      "ascii-65536": {
+        "bytes_per_op": {
+          "baseline_median": 66280.0,
+          "current_median": 728.0,
+          "reduction_percent": 98.90162945081472
+        },
+        "ns_per_op": {
+          "baseline_median": 4891.461284484445,
+          "current_median": 353.677020555697,
+          "reduction_percent": 92.7695017912633
+        }
+      },
+      "unicode-65536": {
+        "bytes_per_op": {
+          "baseline_median": 197352.0,
+          "current_median": 728.0,
+          "reduction_percent": 99.63111597551583
+        },
+        "ns_per_op": {
+          "baseline_median": 71594.2229778096,
+          "current_median": 340.27478686064575,
+          "reduction_percent": 99.5247175362653
+        }
+      }
+    },
+    "all_paired_results": {
+      "ascii-1048576": [
+        {
+          "pair": 1,
+          "metric": "bytes_per_op",
+          "baseline": 1049320.0,
+          "java21": 728.0,
+          "reduction_percent": 99.93062173598139
+        },
+        {
+          "pair": 2,
+          "metric": "bytes_per_op",
+          "baseline": 1049320.0,
+          "java21": 728.0,
+          "reduction_percent": 99.93062173598139
+        },
+        {
+          "pair": 3,
+          "metric": "bytes_per_op",
+          "baseline": 1049320.0,
+          "java21": 728.0,
+          "reduction_percent": 99.93062173598139
+        },
+        {
+          "pair": 1,
+          "metric": "ns_per_op",
+          "baseline": 236312.45926800472,
+          "java21": 349.6499391212143,
+          "reduction_percent": 99.85203914334255
+        },
+        {
+          "pair": 2,
+          "metric": "ns_per_op",
+          "baseline": 279709.4092178771,
+          "java21": 338.8215429235518,
+          "reduction_percent": 99.87886659091271
+        },
+        {
+          "pair": 3,
+          "metric": "ns_per_op",
+          "baseline": 255997.61764705883,
+          "java21": 422.96596820992613,
+          "reduction_percent": 99.83477738109538
+        }
+      ],
+      "ascii-4097": [
+        {
+          "pair": 1,
+          "metric": "bytes_per_op",
+          "baseline": 4848.0,
+          "java21": 728.0,
+          "reduction_percent": 84.98349834983499
+        },
+        {
+          "pair": 2,
+          "metric": "bytes_per_op",
+          "baseline": 4848.0,
+          "java21": 728.0,
+          "reduction_percent": 84.98349834983499
+        },
+        {
+          "pair": 3,
+          "metric": "bytes_per_op",
+          "baseline": 4848.0,
+          "java21": 728.0,
+          "reduction_percent": 84.98349834983499
+        },
+        {
+          "pair": 1,
+          "metric": "ns_per_op",
+          "baseline": 667.4192833715371,
+          "java21": 351.7374583851412,
+          "reduction_percent": 47.298876860688935
+        },
+        {
+          "pair": 2,
+          "metric": "ns_per_op",
+          "baseline": 771.171142026482,
+          "java21": 359.9210100093939,
+          "reduction_percent": 53.32799810641329
+        },
+        {
+          "pair": 3,
+          "metric": "ns_per_op",
+          "baseline": 599.3956845095407,
+          "java21": 343.3855427892507,
+          "reduction_percent": 42.71137552980081
+        }
+      ],
+      "ascii-65536": [
+        {
+          "pair": 1,
+          "metric": "bytes_per_op",
+          "baseline": 66280.0,
+          "java21": 728.0,
+          "reduction_percent": 98.90162945081472
+        },
+        {
+          "pair": 2,
+          "metric": "bytes_per_op",
+          "baseline": 66280.0,
+          "java21": 728.0,
+          "reduction_percent": 98.90162945081472
+        },
+        {
+          "pair": 3,
+          "metric": "bytes_per_op",
+          "baseline": 66280.0,
+          "java21": 728.0,
+          "reduction_percent": 98.90162945081472
+        },
+        {
+          "pair": 1,
+          "metric": "ns_per_op",
+          "baseline": 4891.461284484445,
+          "java21": 352.83545357836556,
+          "reduction_percent": 92.78670660856403
+        },
+        {
+          "pair": 2,
+          "metric": "ns_per_op",
+          "baseline": 5487.207495404537,
+          "java21": 362.52643265631656,
+          "reduction_percent": 93.39324359503577
+        },
+        {
+          "pair": 3,
+          "metric": "ns_per_op",
+          "baseline": 4854.053297090018,
+          "java21": 353.677020555697,
+          "reduction_percent": 92.71377962067857
+        }
+      ],
+      "unicode-65536": [
+        {
+          "pair": 1,
+          "metric": "bytes_per_op",
+          "baseline": 197352.0,
+          "java21": 728.0,
+          "reduction_percent": 99.63111597551583
+        },
+        {
+          "pair": 2,
+          "metric": "bytes_per_op",
+          "baseline": 197352.0,
+          "java21": 728.0,
+          "reduction_percent": 99.63111597551583
+        },
+        {
+          "pair": 3,
+          "metric": "bytes_per_op",
+          "baseline": 197352.0,
+          "java21": 728.0,
+          "reduction_percent": 99.63111597551583
+        },
+        {
+          "pair": 1,
+          "metric": "ns_per_op",
+          "baseline": 70688.52120141343,
+          "java21": 340.27478686064575,
+          "reduction_percent": 99.51862794541833
+        },
+        {
+          "pair": 2,
+          "metric": "ns_per_op",
+          "baseline": 80554.60370519533,
+          "java21": 408.73401646379847,
+          "reduction_percent": 99.49260005305266
+        },
+        {
+          "pair": 3,
+          "metric": "ns_per_op",
+          "baseline": 71594.2229778096,
+          "java21": 339.51068268701914,
+          "reduction_percent": 99.52578480697773
+        }
+      ]
+    },
+    "limitations": [
+      "Oversized decode rejection only, including exception allocation.",
+      "No normal-payload throughput, whole-server speed, retained memory or peak-heap conclusion.",
+      "Shared host; unrelated workloads unchanged. Default 512MiB/480MiB heap gate not rerun."
+    ]
+  },
+  "artifact_changes": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      "dev/stargenesis/design/ProtocolPayloadCodec$1.class",
+      "dev/stargenesis/design/ProtocolPayloadCodec.class"
+    ],
+    "synthetic_switch": "Single byte in LineNumberTable changes 99 to 101; javap instructions/descriptors identical. All other Java21 JAR entries identical."
+  },
+  "preserved_findings": [
+    {
+      "path": "first-validation",
+      "finding": "Initial artifact audit omitted javac synthetic enum-switch class. Six intended functional changes already passed; single debug-line byte verified and assertion corrected without rebuilding or rerunning probes."
+    },
+    {
+      "path": "initial-redaction-audit",
+      "finding": "Post-audit review found process text in description/jvm keys. Initial local archive retained privately; final archive hashes all process-description fields and checks allowed keys. No build/probe/runtime rerun."
+    }
+  ],
+  "evidence": {
+    "directory": "docs/evidence/p4/protocol-payload-boundaries-20261129",
+    "raw_archive_sha256": "63761e437c0d816f5068d2eb73db9a62137074dd2593a9e4b9e126a08bad2ee2",
+    "raw_archived_files": 1107,
+    "compressed_bytes": 1376466,
+    "recorded_processes_exited": 23,
+    "normally_exited_service_jvms": 6,
+    "source_files": 419,
+    "separately_captured_test_resources": 13,
+    "source_capture_note": "419 source/resource/POM files were frozen before builds; 13 test resources omitted by that glob were captured separately during the build. Both sets rechecked before archive.",
+    "portable_audit_cwd": "/",
+    "portable_audit_command": "python3 -B docs/evidence/p4/protocol-payload-boundaries-20261129/audit_evidence.py docs/evidence/p4/protocol-payload-boundaries-20261129",
+    "audit_report": "docs/evidence/p4/protocol-payload-boundaries-20261129-audit.json",
+    "includes": [
+      "baseline regression/OOM output, original source and targeted reports",
+      "both full build/test/interop logs",
+      "105 scenarios for each of three artifacts, binary mailbox/relay bytes, independent Python readers",
+      "all measurement samples and process records",
+      "actual runtime logs, final player states, redacted configs, imported scripts",
+      "changed class bytes, javap and complete checksums"
+    ]
+  },
+  "remaining": {
+    "all_phases_complete": false,
+    "real_settlement_enabled": false,
+    "default_heap_gate": "Open; original 512MiB / 480MiB requirement retained, prior 485/483MiB GC failures remain.",
+    "production_integration": "P9 released StarCore atomic-transfer API, production adapter, provider fault acceptance and business authorization remain open.",
+    "external_acceptance": "User confirmed external resources unavailable; human, organization, target-hardware and physical power-loss acceptance remain open.",
+    "release": "No push, deployment or formal stable release in this batch."
+  }
+}

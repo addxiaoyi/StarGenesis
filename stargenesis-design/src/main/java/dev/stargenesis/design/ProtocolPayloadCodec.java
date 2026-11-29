@@ -29,6 +29,7 @@ public final class ProtocolPayloadCodec {
         protocol.fields().stream().filter(Protocol.Field::required).forEach(field -> {
             if (!canonical.containsKey(field.name())) throw new IllegalArgumentException("Missing required field " + field.name());
         });
+        if (canonical.isEmpty()) throw new IllegalArgumentException("Protocol payload is empty");
         StringBuilder encoded = new StringBuilder();
         canonical.forEach((name, value) -> {
             if (!encoded.isEmpty()) encoded.append('&');
@@ -43,7 +44,8 @@ public final class ProtocolPayloadCodec {
 
     public Map<String, String> decode(Protocol protocol, String payload) {
         Objects.requireNonNull(protocol, "protocol");
-        if (payload == null || payload.isEmpty()
+        // Bound work before UTF-8 allocation: encoded bytes cannot be fewer than UTF-16 code units.
+        if (payload == null || payload.isEmpty() || payload.length() > protocol.maxPayloadBytes()
                 || payload.getBytes(StandardCharsets.UTF_8).length > protocol.maxPayloadBytes()) {
             throw new IllegalArgumentException("Protocol payload is empty or exceeds its byte budget");
         }
