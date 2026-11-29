@@ -2,7 +2,47 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的设计规范编码分配优化
+## 当前已完成的生态状态哈希分配优化
+
+工作目录 `.work/ecology-digest-buffer-20261129`，基线 `1caf92e3`。前一批JFR中生态状态哈希栈估算分配16,741,432字节，主要来自完整字节流的`toByteArray`复制；该批旧/新与本批基线的EcologyWorld类SHA相同，归档保留原采样投影和类哈希核对，没有重复采样。抽样权重不是精确累计分配。
+
+生产仅修改`EcologyWorld`：以单次操作私有1KiB缓冲向SHA-256写入原始有序字段，关闭流后计算摘要，省去完整状态字节数组及末次复制。没有缓存、共享可变摘要器、引擎版本、哈希格式、模拟规则或存档格式变更。旧v1/v2/v3迁移和v4恢复仍经过原校验。
+
+421份源码/资源/构建文件冻结。定向15项、双JDK clean verify各**1551项/148套**通过；含原100000步恢复测试。Java21成品新增私有StateHashOutput，仅改变EcologyWorld及其MutableOrganism类条目，公共API与内部类方法反汇编相同，其他全部包条目不变。三份成品各21组输入、246个状态/拒绝结果一致，检查点与步骤事件字节相同，含每步事件文本、基因编辑、反应删除/恢复、灭绝与终态。独立Python复核753份检查点的哈希及物质/能量守恒；固定2047/2048/2049字节哈希边界，本批最大哈希输入为261312字节，覆盖64物种、48反应、每侧16物种及256个体的网络。
+
+首次最大名称夹具超过DesignId路径95字符限制，被旧构件拒绝；改为32字符namespace和95字符path。随后复制资源因父目录不存在而失败，四项新测试缺文件；补齐父目录后15项通过。两次夹具准备错误的原源码/部分输入/classes/报告/日志/退出均保留，生产没有因此改动。首次独立审核把诊断results.json的Map.of字段随机顺序误当成字节兼容性；唯一差异为汇总字段顺序，改为结构化比较诊断结果，检查点与事件仍逐字节；原审核失败保留，没有重跑构建或探针。基线验证后只在探针添加真实personalResumeStepSave测量操作，prepare/verify体保持；原探针与范围说明已归档。
+
+初版使用JDK BufferedOutputStream，双JDK和字节兼容性均通过，但18JVM完整测量出现个人恢复/保存耗时回退；全部300样本、构件哈希、构建/夹具失败记录及48个进程退出保存在first-candidate.tar.gz。未对该中间候选运行实服。最终改为单次操作私有缓冲，避免通用流每字段锁开销；重新构建、对照和测量，原数据未删除或替换。
+
+预先固定18个独立JVM：旧/新、新/旧、旧/新三轮，个人历史、256个体、最大网络三输入；每操作预热3秒且至少300次，五个1秒样本且至少50次，共300样本。ThreadMXBean统计当前线程累计分配，volatile保留结果；本任务构建与实服不和测量重叠，共享主机已有进程照常运行。下表为每JVM中位数再跨三JVM取中位数，负值表示回退，全部配对结果保留：
+
+| 输入 / 操作 | 旧 bytes/op | 新 bytes/op | 分配减少 | 样本耗时减少 |
+|---|---:|---:|---:|---:|
+| full-population / restore | 113632.0 | 30264.0 | 73.37% | 41.44% |
+| full-population / restoreStepCheckpoint | 565576.0 | 232208.0 | 58.94% | 37.20% |
+| full-population / stateHash | 85000.0 | 1720.0 | 97.98% | 50.61% |
+| max-network / restore | 1095496.0 | 310936.0 | 71.62% | 22.09% |
+| max-network / restoreStepCheckpoint | 4829288.0 | 1693032.0 | 64.94% | 12.54% |
+| max-network / stateHash | 1043256.0 | 258584.0 | 75.21% | 35.12% |
+| personal-history / personalResumeStepSave | 165472.0 | 104736.0 | 36.70% | 18.06% |
+| personal-history / restore | 19168.0 | 9056.0 | 52.75% | 32.99% |
+| personal-history / restoreStepCheckpoint | 92112.0 | 51672.0 | 43.90% | 22.87% |
+| personal-history / stateHash | 12456.0 | 2376.0 | 80.92% | 31.69% |
+
+这些结果只覆盖真实哈希、恢复、推进/检查点及个人会话恢复/推进/保存操作，不能推断整服速度、常驻/峰值堆或目标硬件表现。
+
+新构件Paper/Folia各181秒默认G1/512MiB，四非OP离线客户端、六域个人负载；独立核对存档、文档变化、实验室重放和生态哈希/守恒。两端共有344次事务字节相同，两个服务JVM正常退出。未新增30分钟/真人/硬件验收：
+
+| 运行 | 事务 | 快照 | 定期堆峰值 MiB | GC 峰值 MiB | 定期门 / GC 门 |
+|---|---:|---:|---:|---:|---|
+| paper-personal | 348 | 273 | 481.558 | 484 | 失败 / 失败 |
+| folia-personal | 344 | 270 | 436.646 | 508 | 通过 / 失败 |
+
+见[证据](evidence/p5/ecology-digest-buffer-20261129.json)、[审计](evidence/p5/ecology-digest-buffer-20261129-audit.json)、[完成记录](evidence/p5/ecology-digest-buffer-20261129-completion.json)。150份归档文件、42个记录进程已退出，便携审计cwd `/`通过。只读复核：`python3 -B docs/evidence/p5/ecology-digest-buffer-20261129/audit_evidence.py docs/evidence/p5/ecology-digest-buffer-20261129`。本批构建、测量和实服运行均已结束；**不要重启已完成build/测量/runtime**。
+
+Java21 `0c9c0651bdb4464d5a46b9d7401be52f0ecaa69a6d7ede0268eb9808ded2f7dd`；Java25 `821b63c167c01c0c882fdaff8b49301f11457f3ee71fdd2fbdc8b4c4ae99bcae`；target恢复Java21。默认480MiB完整堆门、P9发布原子API/adapter/授权、真人/组织/目标硬件与正式发布仍开放。用户已确认外部资源暂缺，不重复索要；真实结算关闭，总目标active，无推送/部署/发布。
+
+## 前一批已完成的设计规范编码分配优化
 
 工作目录 `.work/design-canonical-stream-20261129`，基线 `e942200`。先对当前旧构件运行180秒个人负载，并在准备完成后采样120秒JFR：4498条分配事件，`DesignCodec.canonical` 最近插件调用方权重29,829,680字节；完整栈确认主要为JSON树复制的映射和容器。抽样权重不是精确分配总量。原始JFR留在忽略目录、权限600；归档仅保留分配事件的权重、类和栈投影。
 
@@ -909,7 +949,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/design-canonical-stream-20261129/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/ecology-digest-buffer-20261129/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 
@@ -917,6 +957,6 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 
 本地存储持久化系列、结算后台执行、导出存储修复、旧构件整合回归，以及持久化/后台结算/导出构件各四组长测归档已完成。当前没有待观察的性能队列，不因旧文档或观测中断重启它们。最新导出构件的共享主机定期门通过，默认 GC 超限保留；目标硬件及全部堆观测门仍待验收。更早的 `f1fc750` 候选四组 1,800 秒长测已经结束，Paper 默认堆门失败，勿重复或转授后来构件。
 
-P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 **2026-11-28 07:32:14 UTC**（`docs/evidence/p9/upstream-release-recheck-20261128-0732.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。
+P9 仍缺固定已发布的双国家、同权威域原子转移 API 与生产 adapter；最近上游只读复核为 **2026-11-29 08:07:22 UTC**（`docs/evidence/p9/upstream-release-recheck-20261129-0807.json`），main `f769e62799e769a18fe51305b545869a17f80cd1`，releases 为空。保持 `integrations.allow-real-settlement: false`，不得用独立 consume/grant 拼接原子转移。真人、真实组织身份/密钥恢复、独立第三方发布者、完整反作弊、机器级故障与正式发布仍开放，不能凭自动化结果签署。
 
 2026-11-28 用户明确回复“暂时没有外部验收资源”。该回复针对专用测试环境、至少四名真实玩家、组织签名负责人及已发布的 StarCore 原子转移 API。继续沿用这一事实，待资源或依赖发生变化后执行 [验收操作表](ACCEPTANCE_RUNBOOK.md)；不要重复询问同一资源问题或新建无缺陷依据的测量批次。当前目标未完成；全部旧性能队列已归档，后续代码改进和本地验证见本页顶部。

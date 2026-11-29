@@ -1,0 +1,49 @@
+{
+  "order": [
+    [
+      "baseline",
+      "java21"
+    ],
+    [
+      "java21",
+      "baseline"
+    ],
+    [
+      "baseline",
+      "java21"
+    ]
+  ],
+  "inputs": [
+    "personal-history",
+    "full-population",
+    "max-network"
+  ],
+  "java": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+  "jvm": [
+    "-Xms256m",
+    "-Xmx256m",
+    "-XX:+UseG1GC",
+    "-XX:ActiveProcessorCount=2"
+  ],
+  "warmup_ms": 3000,
+  "sample_ms": 1000,
+  "rounds": 5,
+  "minimum_warmup_iterations": 300,
+  "minimum_sample_iterations": 50,
+  "shared_host": true,
+  "no_concurrent_task_build_or_service": true,
+  "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+  "probe_sha256": "2aedb43b7aac4a735c7b3cad1db4b0b3600500bbfe8ccfeb8cf53b69fedf404a",
+  "class_hashes": {
+    "dev/stargenesis/paper/EcologyDigestProbe.class": "76ad1757d9ef431559534d3f9c3801d28dd681260880d30fa25b9b5a49933b59"
+  },
+  "input_hashes": {
+    "personal-history": "990b38cf4de65f395791082eea0fe3b245061f4fdaa16dcfe12ab6789cf0842d",
+    "full-population": "a12ccf2124b4fae3920869197bfab0336f519416835a55b900e1f4efef797be5",
+    "max-network": "e318300c0ff03b2e8fa95ebd27690e3c8c75f8fc625d066d838b4c941fa580a6"
+  },
+  "artifacts": {
+    "baseline": "79580519e1ae9998876e6dd296b466167b10657b598762bcffff3de8854b3aa2",
+    "java21": "0c9c0651bdb4464d5a46b9d7401be52f0ecaa69a6d7ede0268eb9808ded2f7dd"
+  }
+}

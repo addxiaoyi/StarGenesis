@@ -1,0 +1,21 @@
+Compiled from "EcologyWorld.java"
+public final class dev.stargenesis.sim.EcologyWorld implements java.lang.AutoCloseable {
+  public static final java.lang.String ENGINE_VERSION;
+  public static final int HABITAT_WIDTH;
+  public static final int HABITAT_HEIGHT;
+  public static final int HABITAT_CELL_COUNT;
+  public static final int MAX_POPULATION_PER_CELL;
+  public static final int MAX_EVENTS_PER_STEP;
+  public static final dev.stargenesis.api.design.DesignId EDIBLE_MATTER_ID;
+  public dev.stargenesis.sim.EcologyWorld(dev.stargenesis.sim.EcologySettings);
+  public static dev.stargenesis.sim.EcologyWorld restore(dev.stargenesis.sim.EcologyCheckpoint);
+  public dev.stargenesis.sim.EcologySnapshot snapshot();
+  public dev.stargenesis.sim.EcologyCheckpoint checkpoint();
+  public java.lang.String stateHash();
+  public dev.stargenesis.sim.EcologyStepResult step();
+  public void editGenome(long, int, int);
+  public void addReaction(dev.stargenesis.sim.MatterReaction);
+  public void installReactionCatalog(java.util.List<dev.stargenesis.sim.MatterSpecies>);
+  public void removeReaction(dev.stargenesis.api.design.DesignId);
+  public void close();
+}

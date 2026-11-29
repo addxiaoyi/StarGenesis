@@ -2,9 +2,9 @@ package dev.stargenesis.sim;
 
 import dev.stargenesis.api.design.DesignId;
 
-import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -496,8 +496,10 @@ public final class EcologyWorld implements AutoCloseable {
 
     private String stateHashInternal() {
         try {
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            try (DataOutputStream output = new DataOutputStream(bytes)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            // Hash the same ordered bytes with fixed scratch space, without materializing and
+            // copying the whole state. Closing the stream flushes the final partial block.
+            try (DataOutputStream output = new DataOutputStream(new StateHashOutput(digest))) {
                 writeText(output, ENGINE_VERSION);
                 writeText(output, settings.worldId());
                 output.writeLong(settings.seed());
@@ -554,12 +556,46 @@ public final class EcologyWorld implements AutoCloseable {
                     output.writeInt(organism.habitatCell);
                 }
             }
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes.toByteArray()));
+            return HexFormat.of().formatHex(digest.digest());
         } catch (IOException impossible) {
             throw new IllegalStateException("Cannot encode ecology state", impossible);
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
+    }
+
+    /** Operation-local buffer: no whole-state copy or per-field synchronization is needed. */
+    private static final class StateHashOutput extends OutputStream {
+        private final MessageDigest digest;
+        private final byte[] buffer = new byte[1024];
+        private int size;
+
+        private StateHashOutput(MessageDigest digest) { this.digest = digest; }
+
+        @Override public void write(int value) {
+            if (size == buffer.length) flush();
+            buffer[size++] = (byte) value;
+        }
+
+        @Override public void write(byte[] bytes, int offset, int length) {
+            Objects.checkFromIndexSize(offset, length, bytes.length);
+            if (length >= buffer.length) {
+                flush();
+                digest.update(bytes, offset, length);
+            } else {
+                if (length > buffer.length - size) flush();
+                System.arraycopy(bytes, offset, buffer, size, length);
+                size += length;
+            }
+        }
+
+        @Override public void flush() {
+            if (size == 0) return;
+            digest.update(buffer, 0, size);
+            size = 0;
+        }
+
+        @Override public void close() { flush(); }
     }
 
     private static void writeGenome(DataOutputStream output, EcologyGenome genome) throws IOException {
