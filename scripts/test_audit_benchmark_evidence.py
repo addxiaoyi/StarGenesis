@@ -44,6 +44,24 @@ def fixture():
 
 
 class AuditTest(unittest.TestCase):
+    def test_personal_load_is_separate_and_requires_all_six_domains(self):
+        raw = fixture()
+        raw["workload"] = dict(kind="personal-storage", connected_clients=4, rounds=360, transactions=1440,
+                               prepared_records=24, domains={domain: 240 for domain in
+                               ["program", "blueprint", "laboratory", "ecology", "arena", "protocol-chips"]})
+        report = audit(raw)
+        self.assertTrue(report["evidence_consistent"], report["issues"])
+        self.assertTrue(report["full_workload_sample_gate_passed"])
+        self.assertNotIn("factory_72000_ticks", report["full_workload_checks"])
+        raw["workload"]["domains"]["laboratory"] -= 1
+        self.assertFalse(audit(raw)["evidence_consistent"])
+        raw["workload"]["domains"]["laboratory"] += 1
+        raw["workload"]["transactions"] -= 1
+        self.assertFalse(audit(raw)["evidence_consistent"])
+        raw["workload"]["kind"] = "unknown"
+        with self.assertRaises(ValueError):
+            audit(raw)
+
     def test_sample_pass_is_distinct_from_gc_peak_and_isolation(self):
         raw = fixture()
         report = audit(raw, ["[2026-11-25T00:15:00.000+0000][900s][info][gc] GC(1) Pause Young (Normal) 485M->120M(512M) 3.123ms"])

@@ -1,0 +1,417 @@
+{
+  "phase": "P11 Paper/Folia runtime load and memory benchmark",
+  "worker_pid": 3004063,
+  "lifecycle": "completed",
+  "passed": false,
+  "kind": "paper",
+  "benchmark_script_sha256": "a3be85e0d4b827eecc13d69c5041a328bfc09354f1539ce9152c7d5829e9d301",
+  "requested_duration_seconds": 90,
+  "sample_interval_seconds": 15,
+  "work_interval_seconds": 2,
+  "advance_steps_per_write": 100,
+  "memory_sample_interval_seconds": 15,
+  "g1_reserve_percent": null,
+  "gc_log": "/home/add/stargenesis/.work/personal-server-load-20261129/pilot01-paper/benchmark-gc.log",
+  "jvm_arguments": [
+    "-Xms128M",
+    "-Xmx512M",
+    "-XX:ActiveProcessorCount=4",
+    "-XX:+UseG1GC",
+    "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+    "-jar",
+    "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+    "--nogui"
+  ],
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": null,
+  "plugin_jar_sha256": "1b5bc2e7efe326b8d5aefb8fc651d73aaf6e237f9392ec06bed050ba78d985c6",
+  "server_log": "/home/add/stargenesis/.work/personal-server-load-20261129/pilot01-paper/benchmark-server.log",
+  "server_process": {
+    "pid": 3004089,
+    "spawned_at": "2026-11-29T00:47:24.987Z"
+  },
+  "samples": [],
+  "workload": {
+    "kind": "personal-storage",
+    "connected_clients": 4,
+    "rounds": 0,
+    "transactions": 2,
+    "domains": {
+      "ecology": 1,
+      "blueprint": 1
+    },
+    "journal": "personal-transactions.jsonl",
+    "checkpoints": "personal-checkpoints",
+    "owners": [
+      "7be83b6b-c57f-3e65-89c9-600c72b187f8",
+      "4648a85f-3674-329b-9bf6-8306371c138a",
+      "9f7b32c8-5525-3d51-bfea-ad66a81f6516",
+      "04c2204c-44d2-33ca-ad3b-494b7ca852e8"
+    ],
+    "actions": 46,
+    "record_bytes": 4188,
+    "prepared_records": 24,
+    "total_client_commands": 1
+  },
+  "runtime_environment": {
+    "os": "linux 7.0.0-28-generic",
+    "architecture": "x64",
+    "logical_processors": 32,
+    "total_memory_bytes": 98710425600,
+    "available_memory_bytes_at_start": 32793055232,
+    "other_server_workload": "Shared development host; four offline clients, no task-owned concurrent build/server; pilot validates the new personal workload only.",
+    "library_mode": "copied runtime",
+    "java_processes_at_start": [
+      {
+        "pid": 198314,
+        "description": "/opt/java/zulu21/bin/java -Xms2G -Xmx4G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 2015054,
+        "description": "java -Dlog4j2.formatMsgNoLookup @user_jvm_args.txt -jar server.jar --installer-force --installer 21.1.250 nogui"
+      },
+      {
+        "pid": 3003594,
+        "description": "/usr/bin/java --enable-native-access=ALL-UNNAMED -classpath /home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/boot/plexus-classworlds-2.11.0.jar -Dclassworlds.conf=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/bin/m2.conf -Dmaven.home=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f -Dlibrary.jansi.path=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/lib/jansi-native -Dmaven.multiModuleProjectDirectory=/tmp/starcore-mobile-push-20261129 org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true -Dtest=PushDevice*Test,dev.starcore.starcore.api.v1.**,dev.starcore.starcore.core.module.**,dev.starcore.starcore.core.service.**,dev.starcore.starcore.module.split.model.**,dev.starcore.starcore.module.policy.model.**,dev.starcore.starcore.module.policy.effect.** verify"
+      },
+      {
+        "pid": 3948563,
+        "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+      },
+      {
+        "pid": 3974911,
+        "description": "/opt/java/zulu21/bin/java -Xms2524M -Xmx2524M -XX:MaxDirectMemorySize=4G -XX:+AlwaysPreTouch -XX:+ParallelRefProcEnabled -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:MaxInlineLevel=15 -Dvelocity.max-known-packs=250 -Djava.net.preferIPv4Stack=true -jar server.jar"
+      },
+      {
+        "pid": 3975849,
+        "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar"
+      },
+      {
+        "pid": 4135029,
+        "description": "/opt/java/zulu21/bin/java -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 4135544,
+        "description": "/opt/java/zulu25/bin/java -Xms8024M -Xmx8024M -Dfile.encoding=UTF-8 -Dconsole.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true -Dpaper.disableChannelWarning=true -jar server.jar"
+      },
+      {
+        "pid": 4135876,
+        "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 4136206,
+        "description": "/opt/java/zulu21/bin/java -Xms1G -Xmx2G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 4136532,
+        "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms2G -Xmx4G -Xbootclasspath/a:/data/minecraft/zombie/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar paper-1.21.11-132.jar nogui"
+      }
+    ],
+    "java_processes_started_during_run": [],
+    "java_process_probe_errors": [],
+    "java_process_observations": [],
+    "measurement_mode": "shared-host"
+  },
+  "scope": "Four offline Mineflayer clients rotate real program, blueprint, laboratory, ecology, arena-draft and protocol-chip menus. Each transaction verifies its persisted record and client feedback. No fixture plugin, real settlement, human or target-hardware acceptance. Shared host; concurrent JVMs are recorded.",
+  "personal_workload_script_sha256": "17241063a3bb1c329deebf4d0c4830714d2e78afb7a8adbe58d308b7d7d6b23c",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "concurrent_java_processes_at_start": [
+    {
+      "pid": 198314,
+      "description": "/opt/java/zulu21/bin/java -Xms2G -Xmx4G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 2015054,
+      "description": "java -Dlog4j2.formatMsgNoLookup @user_jvm_args.txt -jar server.jar --installer-force --installer 21.1.250 nogui"
+    },
+    {
+      "pid": 3003594,
+      "description": "/usr/bin/java --enable-native-access=ALL-UNNAMED -classpath /home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/boot/plexus-classworlds-2.11.0.jar -Dclassworlds.conf=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/bin/m2.conf -Dmaven.home=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f -Dlibrary.jansi.path=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/lib/jansi-native -Dmaven.multiModuleProjectDirectory=/tmp/starcore-mobile-push-20261129 org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true -Dtest=PushDevice*Test,dev.starcore.starcore.api.v1.**,dev.starcore.starcore.core.module.**,dev.starcore.starcore.core.service.**,dev.starcore.starcore.module.split.model.**,dev.starcore.starcore.module.policy.model.**,dev.starcore.starcore.module.policy.effect.** verify"
+    },
+    {
+      "pid": 3948563,
+      "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+    },
+    {
+      "pid": 3948568,
+      "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+    },
+    {
+      "pid": 3974911,
+      "description": "/opt/java/zulu21/bin/java -Xms2524M -Xmx2524M -XX:MaxDirectMemorySize=4G -XX:+AlwaysPreTouch -XX:+ParallelRefProcEnabled -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:MaxInlineLevel=15 -Dvelocity.max-known-packs=250 -Djava.net.preferIPv4Stack=true -jar server.jar"
+    },
+    {
+      "pid": 3975849,
+      "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar"
+    },
+    {
+      "pid": 4135029,
+      "description": "/opt/java/zulu21/bin/java -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 4135544,
+      "description": "/opt/java/zulu25/bin/java -Xms8024M -Xmx8024M -Dfile.encoding=UTF-8 -Dconsole.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true -Dpaper.disableChannelWarning=true -jar server.jar"
+    },
+    {
+      "pid": 4135876,
+      "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 4136206,
+      "description": "/opt/java/zulu21/bin/java -Xms1G -Xmx2G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 4136532,
+      "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms2G -Xmx4G -Xbootclasspath/a:/data/minecraft/zombie/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar paper-1.21.11-132.jar nogui"
+    }
+  ],
+  "benchmark_started_at": "2026-11-29T00:47:41.593Z",
+  "error": "AssertionError [ERR_ASSERTION]: Expected \"actual\" to be strictly unequal to:\n\n'3e9bc81e0aba5c61a99ae816a1104988d80974d87ba058574442dbd5c11c1ce7'\n    at transaction (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot01-scripts/personal_storage_benchmark.mjs:219:49)\n    at async Promise.allSettled (index 0)\n    at async all (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot01-scripts/personal_storage_benchmark.mjs:166:20)\n    at async Object.round (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot01-scripts/personal_storage_benchmark.mjs:228:36)\n    at async main (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot01-scripts/server_benchmark.mjs:898:11)",
+  "server": {
+    "kind": "paper",
+    "build": "1.21.11-132-ver/1.21.11@c5eb079"
+  },
+  "failed_after_seconds": 21,
+  "cleanup_errors": [],
+  "client_diagnostics": {
+    "SgPersonal1": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol",
+        "行为图草稿已更新：node_1。可撤销；在 /genesis program 中编译并保存后用于运行。",
+        "编译成功 | typed IR 指令 3 | 每步上限 64",
+        "node_1 CONSTANT NONE → INTEGER",
+        "sense_resource SENSE NONE → RESOURCE",
+        "harvest HARVEST RESOURCE → NONE",
+        "行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。"
+      ]
+    },
+    "SgPersonal2": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "规则预览 可保存 | 格点 256 | 可达格点 254 | 估算工作 1228800/16777216",
+        "竞技规则集已保存到玩家数据。",
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol",
+        "蓝图预览 可保存 | 模块 1 | 质量 8/256 | 能量 4/192 | 耐久 100",
+        "能力 {STRUCTURE=1, CORE_CONTROL=1} | 形态 12cea0a93d37a70b",
+        "形态变化 +0 -0 ~1 | 连接 +0 -0",
+        "蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。"
+      ]
+    },
+    "SgPersonal3": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "能力 {STRUCTURE=1, CORE_CONTROL=1} | 形态 972cfa2b91ac931c",
+        "形态变化 +0 -0 ~0 | 连接 +0 -0",
+        "蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。",
+        "规则预览 可保存 | 格点 256 | 可达格点 254 | 估算工作 1228800/16777216",
+        "竞技规则集已保存到玩家数据。",
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol",
+        "实验步 1，完成"
+      ]
+    },
+    "SgPersonal4": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "蓝图预览 可保存 | 模块 1 | 质量 8/256 | 能量 4/192 | 耐久 100",
+        "能力 {STRUCTURE=1, CORE_CONTROL=1} | 形态 972cfa2b91ac931c",
+        "形态变化 +0 -0 ~0 | 连接 +0 -0",
+        "蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。",
+        "规则预览 可保存 | 格点 256 | 可达格点 254 | 估算工作 1228800/16777216",
+        "竞技规则集已保存到玩家数据。",
+        "已解锁公开入门协议芯片：genesis:protocol",
+        "已装备协议芯片：genesis:protocol"
+      ]
+    }
+  },
+  "commands": {
+    "status_latency_ms": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "advance_latency_ms": {
+      "count": 1,
+      "min": 35.263323000002856,
+      "mean": 35.263323000002856,
+      "p50": 35.263323000002856,
+      "p95": 35.263323000002856,
+      "max": 35.263323000002856
+    }
+  },
+  "performance": {
+    "tps": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "tick_duration_mean_ms": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "tick_duration_median_ms": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "tick_duration_p95_ms": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "tick_duration_max_ms": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "cpu_percent_of_one_core": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "available_memory_mib": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "rss_mib": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "private_mib": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "heap_used_mib": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    }
+  },
+  "telemetry_complete": false,
+  "performance_gate": {
+    "passed": false,
+    "limits": {
+      "minimumTpsP50": 19,
+      "maximumTickDurationP95Milliseconds": 50,
+      "minimumAvailableMemoryMebibytes": 1024,
+      "maximumRssMebibytes": 1536,
+      "maximumHeapUsedMebibytes": 480,
+      "minimumMetricSampleCoverage": 0.8,
+      "minimumHeapSampleCoverage": 0.8
+    },
+    "checks": {
+      "metric_sample_coverage": {
+        "passed": false,
+        "actual": {
+          "tps": 0,
+          "tickDuration": 0,
+          "availableMemory": 0,
+          "rss": 0
+        },
+        "minimum": 5
+      },
+      "heap_sample_coverage": {
+        "passed": false,
+        "actual": 0,
+        "minimum": 5
+      },
+      "median_tps": {
+        "passed": false,
+        "actual": null,
+        "minimum": 19
+      },
+      "tick_duration_p95_ms": {
+        "passed": false,
+        "actual": null,
+        "maximum": 50,
+        "source": "sampled MSPT mean"
+      },
+      "available_memory_mib": {
+        "passed": false,
+        "actual_minimum": null,
+        "minimum": 1024
+      },
+      "rss_mib": {
+        "passed": false,
+        "actual_maximum": null,
+        "maximum": 1536
+      },
+      "heap_used_mib": {
+        "passed": false,
+        "actual_maximum": null,
+        "maximum": 480
+      }
+    }
+  },
+  "server_exit": {
+    "process_id": 3004089,
+    "code": 0,
+    "signal": null,
+    "observed_at": "2026-11-29T00:48:03.162Z",
+    "elapsed_seconds": 22
+  }
+}

@@ -33,7 +33,7 @@ jobs:
       - run: python -m unittest discover -s scripts -p test_audit_arena_endurance.py -v
       - run: sh mvnw -B -ntp clean verify
       - name: Verify signing tools and packaged validator
-        run: node --test scripts/server_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs
+        run: node --test scripts/server_benchmark.test.mjs scripts/personal_storage_benchmark.test.mjs scripts/protocol_proxy_smoke_helpers.test.mjs scripts/arena_review_sign.test.mjs scripts/design_exchange.test.mjs scripts/design_exchange_interop.test.mjs scripts/organization_signer.test.mjs
       - name: Fetch pinned etcd test distribution
         run: python scripts/fetch_test_etcd.py --directory .work/etcd-tools
       - name: Verify replicated rooms with real mutual TLS and quorum faults

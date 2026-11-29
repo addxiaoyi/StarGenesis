@@ -2,7 +2,23 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的个人存档分配批次
+## 当前已完成的个人存储实服长测
+
+工作目录 `.work/personal-server-load-20261129`，生产仍为 `45e9c07`。本批只增加/完善测试驱动、独立审计、CI和文档；真实结算关闭。显式 `--workload personal-storage` 轮换六个个人域，原工厂模式保留。使用Java21 JAR `1b5bc2e7efe326b8d5aefb8fc651d73aaf6e237f9392ec06bed050ba78d985c6`，最终clean verify重建的JAR哈希及条目完全相同。
+
+Paper默认1801秒/892轮/3568事务/120采样；Folia默认1800秒/867轮/3468事务/119采样，均四个非OP离线客户端。两端TPS P50均20，tick指标分别1.30ms报告P95 / 0.89ms区域平均MSPT样本P95，不直接等同。RSS峰值1099.18/1098.85MiB；周期堆480.91/480.68MiB、GC峰值均484MiB，**默认两种堆门失败**，原480MiB门不变。无Full GC、无长测运行错误。
+
+独立审计核验全部7036事务、4773个长测快照、3516次文档字段变化；3468组共同事务跨两端字节一致。实验室重放，生态状态hash/物质能量守恒复核。两端正常重启后各重开24记录，文件未变，完整菜单只忽略不可变能力Set显示顺序。不能称机器断电、最大载荷、真人或目标硬件验收。
+
+保留失败：pilot01用初始CONSTANT值1导致最终状态未变，且实验室lore拼接不是换行；pilot02在磁盘提交后过早点预览，尚未等客户端刷新。pilot03改等撤销提示后90秒176事务通过。两个只等待的恢复/验证协调器在任何恢复服务器启动前主动SIGTERM，以修正Set.copyOf集合显示顺序假设；原脚本/计划/退出记录保留，既定长测未变。v2恢复首次通过。
+
+最终Java21正式verify1483项/142套，Node52、Python33、模块边界通过。原本已完成的相同生产源码Java25回归没有重复跑。驱动29项、指标审计9项，7类篡改拒绝；测试接入verify/release CI。无推送/部署/发布。
+
+归档126文件、运行tar内5241载荷，便携审计首次cwd `/`通过。32个归档记录进程及归档/审计PID退出；工具会话10917、87462、66886、92760、27688已收取，原等待会话66438/77780也已收取。**不要重启已完成的sequence/recovery/validation或重跑本批测量。** 只读复核：`python3 -B docs/evidence/p11/personal-server-load-20261129/audit_evidence.py docs/evidence/p11/personal-server-load-20261129`。见[证据](evidence/p11/personal-server-load-20261129.json)、[审计](evidence/p11/personal-server-load-20261129-audit.json)与[堆曲线](evidence/p11/personal-server-load-20261129/heap-observations.png)。
+
+下一项应针对实际profile继续定位高分配/驻留热点或明确验证单独的运行配置；本批未跑reserve20，不转授旧工厂调优结果。原默认堆失败保持开放。外部资源已确认暂缺，不重复索要真人、组织身份或目标硬件；P9固定发布API和真实授权仍未具备，全部阶段尚未完成。
+
+## 前一批已完成的个人存档分配
 
 工作目录 `.work/player-state-allocation-20261129`，基线 `70a62cb`。生产仅改 `PlayerStateFileStore`：按现有有限预算预留缓冲，直接对载荷hash，解码保留payload边界、字段数组只分配一次，名称Pattern固定复用。文件v1、原大小限制、异常、刷盘顺序、原子提交及不确定提交暂停均不变。JAR新增私有 `RecordBuffer`，主类改变；嵌套异常类仅行号变化，反汇编指令/常量一致。
 

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import net from 'node:net'
 import { createHash } from 'node:crypto'
 import os from 'node:os'
+import { createPersonalStorageWorkload } from './personal_storage_benchmark.mjs'
 
 export const PERFORMANCE_LIMITS = Object.freeze({
   minimumTpsP50: 19,
@@ -23,7 +24,7 @@ export function parseArguments(arguments_) {
     'kind', 'server-jar', 'plugin-jar', 'runtime-directory', 'directory', 'result', 'accept-eula',
     'java', 'jcmd', 'port', 'duration-seconds', 'sample-seconds', 'work-interval-seconds',
     'advance-steps', 'memory-sample-seconds', 'client-module-directory', 'environment-note', 'detach', 'backend-jar',
-    'allow-concurrent-java', 'g1-reserve-percent', 'gc-log'
+    'allow-concurrent-java', 'g1-reserve-percent', 'gc-log', 'workload'
   ])
   for (let index = 0; index < arguments_.length; index++) {
     const name = arguments_[index]
@@ -53,10 +54,13 @@ export function parseArguments(arguments_) {
   }
   const kind = options.get('kind')
   if (!['paper', 'folia'].includes(kind)) throw new Error('--kind must be paper or folia')
+  const workload = options.get('workload') ?? 'factory'
+  if (!['factory', 'personal-storage'].includes(workload)) throw new Error('--workload must be factory or personal-storage')
   const javaExecutable = options.get('java')
   const javaHasPath = javaExecutable !== undefined && /[\\/]/.test(javaExecutable)
   return {
     kind,
+    workload,
     serverJar: resolve(options.get('server-jar')),
     backendJar: options.has('backend-jar') ? resolve(options.get('backend-jar')) : null,
     pluginJar: resolve(options.get('plugin-jar')),
@@ -665,6 +669,7 @@ async function main() {
   let workloadCommands = 0
   let benchmarkStarted = null
   let runCompleted = false
+  let personalWorkload = null
   let cleanupStarted = false
   const clientDiagnostics = new Map()
   const botNames = new WeakMap()
@@ -735,6 +740,14 @@ async function main() {
       ? 'Four offline Mineflayer clients exercise the persisted P6 factory on a shared host. Concurrent Java processes are observed and recorded; measurements are not an isolated-host comparison.'
       : 'Four offline Mineflayer clients exercise the persisted P6 factory on an isolated server. Metrics are observational and do not by themselves establish human usability.'
   }
+  if (options.workload === 'personal-storage') {
+    result.workload = { kind: 'personal-storage', connected_clients: 0, rounds: 0, transactions: 0,
+      domains: {}, journal: 'personal-transactions.jsonl', checkpoints: 'personal-checkpoints' }
+    result.personal_workload_script_sha256 = sha256(fileURLToPath(new URL('./personal_storage_benchmark.mjs', import.meta.url)))
+    result.scope = 'Four offline Mineflayer clients rotate real program, blueprint, laboratory, ecology, arena-draft and protocol-chip menus. '
+      + 'Each transaction verifies its persisted record and client feedback. No fixture plugin, real settlement, human or target-hardware acceptance. '
+      + (options.allowConcurrentJava ? 'Shared host; concurrent JVMs are recorded.' : 'Java host isolation required.')
+  }
 
   // The existence of a result file never implies completion: the initial snapshot is
   // explicitly running/failed-closed, including if the host later kills this worker.
@@ -795,7 +808,7 @@ async function main() {
     if (!serverIdentity || serverIdentity.kind !== options.kind) throw new Error(`Expected ${options.kind} server identity`)
     if (!pluginReady) throw new Error('StarGenesis did not enable with the expected development build')
 
-    const prefix = options.kind === 'paper' ? 'SgBenchP' : 'SgBenchF'
+    const prefix = options.workload === 'personal-storage' ? 'SgPersonal' : options.kind === 'paper' ? 'SgBenchP' : 'SgBenchF'
     const connectedBots = await Promise.all([1, 2, 3, 4].map(async number => {
       const username = `${prefix}${number}`
       const bot = createBot({ host: '127.0.0.1', port: options.port, username,
@@ -845,15 +858,23 @@ async function main() {
       bot.chat(input)
     })
 
-    const identities = await Promise.all(bots.map(bot => playerCommand(bot, '/genesis factory identity', '你的 UUID', 'status')))
-    const memberIds = identities.map(({ message }) => message.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0])
-    if (memberIds.some(id => !id) || new Set(memberIds).size !== 4) throw new Error('Could not collect four distinct offline player UUIDs')
-    const orgName = `p11_${options.kind}`
-    await playerCommand(bots[0], `/genesis factory org create ${orgName}`, `组织 ${orgName} 已创建`, 'status')
-    for (const memberId of memberIds.slice(1)) {
-      await playerCommand(bots[0], `/genesis factory org add ${memberId}`, `已将 ${memberId} 加入组织`, 'status')
+    if (options.workload === 'personal-storage') {
+      personalWorkload = createPersonalStorageWorkload({ bots: connectedBots, directory: options.directory,
+        result: result.workload, signal: failureController.signal, throwIfFailed,
+        itemType: require('prismarine-item'),
+        command: (bot, input, expected) => playerCommand(bot, input, expected, 'advance') })
+      await personalWorkload.prepare()
+    } else {
+      const identities = await Promise.all(bots.map(bot => playerCommand(bot, '/genesis factory identity', '你的 UUID', 'status')))
+      const memberIds = identities.map(({ message }) => message.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0])
+      if (memberIds.some(id => !id) || new Set(memberIds).size !== 4) throw new Error('Could not collect four distinct offline player UUIDs')
+      const orgName = `p11_${options.kind}`
+      await playerCommand(bots[0], `/genesis factory org create ${orgName}`, `组织 ${orgName} 已创建`, 'status')
+      for (const memberId of memberIds.slice(1)) {
+        await playerCommand(bots[0], `/genesis factory org add ${memberId}`, `已将 ${memberId} 加入组织`, 'status')
+      }
+      await playerCommand(bots[0], '/genesis factory create', '四人虚拟工厂已创建并保存', 'status')
     }
-    await playerCommand(bots[0], '/genesis factory create', '四人虚拟工厂已创建并保存', 'status')
 
     benchmarkStarted = Date.now()
     result.benchmark_started_at = new Date(benchmarkStarted).toISOString()
@@ -873,15 +894,19 @@ async function main() {
         nextProcessPoll = Date.now() + 5000
       }
       if (now >= nextWork) {
-        await Promise.all(bots.map(bot => playerCommand(bot, '/genesis factory status', '虚拟工厂 factory-main', 'status')))
-        result.workload.status_commands += bots.length
-        if (currentTick < 72_000) {
-          const steps = Math.min(options.advanceSteps, 72_000 - currentTick)
-          await playerCommand(bots[sampleIndex % bots.length],
-            `/genesis factory advance ${currentTick} ${steps}`, `当前 tick ${currentTick + steps}`, 'advance')
-          currentTick += steps
-          result.workload.advance_commands++
-          result.workload.simulated_ticks = currentTick
+        if (personalWorkload) {
+          await personalWorkload.round(result.workload.rounds)
+        } else {
+          await Promise.all(bots.map(bot => playerCommand(bot, '/genesis factory status', '虚拟工厂 factory-main', 'status')))
+          result.workload.status_commands += bots.length
+          if (currentTick < 72_000) {
+            const steps = Math.min(options.advanceSteps, 72_000 - currentTick)
+            await playerCommand(bots[sampleIndex % bots.length],
+              `/genesis factory advance ${currentTick} ${steps}`, `当前 tick ${currentTick + steps}`, 'advance')
+            currentTick += steps
+            result.workload.advance_commands++
+            result.workload.simulated_ticks = currentTick
+          }
         }
         sampleIndex++
         nextWork += options.workIntervalSeconds * 1000
@@ -942,13 +967,14 @@ async function main() {
     result.measured_duration_seconds = Math.round((Date.now() - benchmarkStarted) / 1000)
     observeBenchmarkJavaProcesses(result, initialJavaProcesses, server.pid, result.measured_duration_seconds,
       options.jcmd, options.allowConcurrentJava)
+    if (personalWorkload) personalWorkload.finish()
     runCompleted = true
     result.server = serverIdentity
   } catch (error) {
     const primaryFailure = asynchronousFailure ?? error
     result.error = primaryFailure.stack ?? String(primaryFailure)
     result.server = serverIdentity
-    result.workload.total_client_commands = workloadCommands
+    result.workload.total_client_commands = personalWorkload ? result.workload.command_count : workloadCommands
     if (benchmarkStarted !== null)
       result.failed_after_seconds = Math.round((Date.now() - benchmarkStarted) / 1000)
     recordNewJavaProcesses(result, initialJavaProcesses, server?.pid,
@@ -966,7 +992,7 @@ async function main() {
     runCompleted = false
   }
   result.lifecycle = 'completed'
-  result.workload.total_client_commands = workloadCommands
+  result.workload.total_client_commands = personalWorkload ? result.workload.command_count : workloadCommands
   result.commands = {
     status_latency_ms: summarize(commandLatencies.status),
     advance_latency_ms: summarize(commandLatencies.advance)
@@ -978,8 +1004,10 @@ async function main() {
   result.server_exit = serverExit
   result.passed = runCompleted
     && result.measured_duration_seconds >= options.durationSeconds
-    && result.workload.connected_clients === 4 && result.workload.status_commands > 0
-    && result.workload.advance_commands > 0 && result.telemetry_complete
+    && result.workload.connected_clients === 4
+    && (personalWorkload ? result.workload.rounds >= 6 && result.workload.transactions === result.workload.rounds * 4
+      : result.workload.status_commands > 0 && result.workload.advance_commands > 0)
+    && result.telemetry_complete
     && result.performance_gate.passed
     && serverExit?.code === 0
   writeBenchmarkResult(options.result, result)

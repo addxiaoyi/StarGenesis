@@ -166,9 +166,36 @@ def audit(raw, gc_lines=None, expected_plugin=None):
         raise ValueError("Server exit must be an object or null")
     normal_exit = type(server_exit.get("code")) is int and server_exit["code"] == 0 and server_exit.get("signal") is None
     no_failure = not any(raw.get(key) for key in ["error", "cleanup_errors", "environment_conflict", "server_spawn_error"])
+    workload_kind = workload.get("kind", "factory")
+    if workload_kind == "personal-storage":
+        rounds, transactions = workload.get("rounds"), workload.get("transactions")
+        workload_complete = (type(rounds) is int and rounds >= 6
+                             and type(transactions) is int and transactions == rounds * 4)
+        domains = ["program", "blueprint", "laboratory", "ecology", "arena", "protocol-chips"]
+        expected_domains = {domain: 0 for domain in domains}
+        if type(rounds) is int and 0 <= rounds <= 100_000:
+            for round_number in range(rounds):
+                for actor in range(4):
+                    expected_domains[domains[(round_number + actor) % 6]] += 1
+        else:
+            issues.append("workload.rounds: expected a bounded nonnegative integer")
+        compare("workload.domains", expected_domains, workload.get("domains"))
+        workload_checks = {
+            "personal_rounds_at_least_360": workload_complete and rounds >= 360,
+            "personal_initial_records": workload.get("prepared_records") == 24,
+            "personal_six_domains": workload.get("domains") == expected_domains and all(expected_domains.values()),
+        }
+    elif workload_kind == "factory":
+        workload_complete = workload.get("status_commands", 0) > 0 and workload.get("advance_commands", 0) > 0
+        workload_checks = {
+            "factory_72000_ticks": workload.get("simulated_ticks") == 72000 and workload.get("advance_commands") == 720,
+            "status_queries": workload.get("status_commands", 0) >= 3500,
+        }
+    else:
+        raise ValueError("Unknown benchmark workload")
     completed_run = (raw.get("lifecycle") == "completed" and no_failure and clean_clients and normal_exit
                      and measured >= duration and workload.get("connected_clients") == 4
-                     and workload.get("status_commands", 0) > 0 and workload.get("advance_commands", 0) > 0
+                     and workload_complete
                      and telemetry and gate["passed"])
     compare("passed", completed_run, raw.get("passed"))
     if expected_plugin is not None:
@@ -178,8 +205,7 @@ def audit(raw, gc_lines=None, expected_plugin=None):
     acceptance = {
         "duration_1800_seconds": duration >= 1800 and measured >= duration,
         "four_clients_complete": clean_clients and workload.get("connected_clients") == 4,
-        "factory_72000_ticks": workload.get("simulated_ticks") == 72000 and workload.get("advance_commands") == 720,
-        "status_queries": workload.get("status_commands", 0) >= 3500,
+        **workload_checks,
         "heap_limit_512_mib": "-Xmx512M" in raw.get("jvm_arguments", []),
         "normal_exit": normal_exit,
         "no_failure": no_failure,
@@ -194,13 +220,14 @@ def audit(raw, gc_lines=None, expected_plugin=None):
         else:
             all_heap = checks["heap_used_mib"]["passed"] and gc["maximum_before_mib_rounded"] <= 480
     return {"evidence_consistent": not issues, "issues": issues, "recorded_run_passed": raw.get("passed"),
-            "plugin_sha256": raw.get("plugin_jar_sha256"), "kind": raw.get("kind"),
+            "plugin_sha256": raw.get("plugin_jar_sha256"), "kind": raw.get("kind"), "workload_kind": workload_kind,
             "measurement_mode": raw.get("runtime_environment", {}).get("measurement_mode"),
             "statistics": stats, "performance_gate": gate,
             "full_workload_checks": acceptance,
             "full_workload_sample_gate_passed": not issues and all(acceptance.values()),
             "all_observed_heap_at_most_480_mib": all_heap, "gc": gc,
-            "scope": "Independent offline recomputation only. No server starts, process termination, hardware certification or human acceptance."}
+            "scope": "Independent offline metric/counter recomputation only; personal record journals require a separate audit. "
+                     "No server starts, process termination, hardware certification or human acceptance."}
 
 
 def read_bounded(path, maximum):

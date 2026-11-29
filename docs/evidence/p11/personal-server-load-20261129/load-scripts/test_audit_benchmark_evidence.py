@@ -1,0 +1,149 @@
+import unittest
+
+from audit_benchmark_evidence import audit, gc_observations
+
+
+def constant(value, count):
+    return dict(count=count, min=value, mean=value, p50=value, p95=value, max=value)
+
+
+def fixture():
+    empty = dict(count=0, min=None, mean=None, p50=None, p95=None, max=None)
+    samples = [dict(elapsed_seconds=i * 15, tps=20, tick_duration_p95_ms=2,
+                    available_memory_bytes=2048 * 2**20, rss_bytes=900 * 2**20,
+                    heap_used_bytes=400 * 2**20) for i in range(1, 121)]
+    statistics = {"tps": constant(20, 120), "tick_duration_mean_ms": empty.copy(),
+                  "tick_duration_median_ms": empty.copy(), "tick_duration_p95_ms": constant(2, 120),
+                  "tick_duration_max_ms": empty.copy(), "cpu_percent_of_one_core": empty.copy(),
+                  "available_memory_mib": constant(2048, 120), "rss_mib": constant(900, 120),
+                  "private_mib": empty.copy(), "heap_used_mib": constant(400, 120)}
+    return {"lifecycle": "completed", "kind": "paper", "passed": True,
+            "plugin_jar_sha256": "a" * 64, "requested_duration_seconds": 1800,
+            "measured_duration_seconds": 1800, "sample_interval_seconds": 15,
+            "memory_sample_interval_seconds": 60, "samples": samples,
+            "benchmark_started_at": "2026-11-25T00:00:00.000Z",
+            "performance": statistics, "telemetry_complete": True,
+            "performance_gate": {"passed": True, "limits": {
+                "minimumTpsP50": 19, "maximumTickDurationP95Milliseconds": 50,
+                "minimumAvailableMemoryMebibytes": 1024, "maximumRssMebibytes": 1536,
+                "maximumHeapUsedMebibytes": 480, "minimumMetricSampleCoverage": 0.8,
+                "minimumHeapSampleCoverage": 0.8}, "checks": {
+                    "metric_sample_coverage": {"passed": True, "actual": {
+                        "tps": 120, "tickDuration": 120, "availableMemory": 120, "rss": 120}, "minimum": 96},
+                    "heap_sample_coverage": {"passed": True, "actual": 120, "minimum": 24},
+                    "median_tps": {"passed": True, "actual": 20, "minimum": 19},
+                    "tick_duration_p95_ms": {"passed": True, "actual": 2, "maximum": 50, "source": "server p95"},
+                    "available_memory_mib": {"passed": True, "actual_minimum": 2048, "minimum": 1024},
+                    "rss_mib": {"passed": True, "actual_maximum": 900, "maximum": 1536},
+                    "heap_used_mib": {"passed": True, "actual_maximum": 400, "maximum": 480}}},
+            "client_diagnostics": {f"client{i}": {"events": [{"event": "end", "reason": "benchmark complete"}]}
+                                   for i in range(4)},
+            "workload": {"connected_clients": 4, "simulated_ticks": 72000, "advance_commands": 720, "status_commands": 3600},
+            "jvm_arguments": ["-Xmx512M"], "cleanup_errors": [], "server_exit": {"code": 0, "signal": None},
+            "runtime_environment": {"measurement_mode": "shared-host"}}
+
+
+class AuditTest(unittest.TestCase):
+    def test_personal_load_is_separate_and_requires_all_six_domains(self):
+        raw = fixture()
+        raw["workload"] = dict(kind="personal-storage", connected_clients=4, rounds=360, transactions=1440,
+                               prepared_records=24, domains={domain: 240 for domain in
+                               ["program", "blueprint", "laboratory", "ecology", "arena", "protocol-chips"]})
+        report = audit(raw)
+        self.assertTrue(report["evidence_consistent"], report["issues"])
+        self.assertTrue(report["full_workload_sample_gate_passed"])
+        self.assertNotIn("factory_72000_ticks", report["full_workload_checks"])
+        raw["workload"]["domains"]["laboratory"] -= 1
+        self.assertFalse(audit(raw)["evidence_consistent"])
+        raw["workload"]["domains"]["laboratory"] += 1
+        raw["workload"]["transactions"] -= 1
+        self.assertFalse(audit(raw)["evidence_consistent"])
+        raw["workload"]["kind"] = "unknown"
+        with self.assertRaises(ValueError):
+            audit(raw)
+
+    def test_sample_pass_is_distinct_from_gc_peak_and_isolation(self):
+        raw = fixture()
+        report = audit(raw, ["[2026-11-25T00:15:00.000+0000][900s][info][gc] GC(1) Pause Young (Normal) 485M->120M(512M) 3.123ms"])
+        self.assertTrue(report["evidence_consistent"])
+        self.assertTrue(report["full_workload_sample_gate_passed"])
+        self.assertFalse(report["all_observed_heap_at_most_480_mib"])
+        self.assertEqual(report["measurement_mode"], "shared-host")
+        self.assertEqual(report["gc"]["maximum_before_mib_rounded"], 485)
+
+    def test_recorded_memory_failure_is_consistent_without_becoming_a_pass(self):
+        raw = fixture()
+        for sample in raw["samples"]:
+            sample["heap_used_bytes"] = 481 * 2**20
+        raw["performance"]["heap_used_mib"] = constant(481, 120)
+        raw["performance_gate"]["checks"]["heap_used_mib"].update(passed=False, actual_maximum=481)
+        raw["performance_gate"]["passed"] = False
+        raw["passed"] = False
+        report = audit(raw)
+        self.assertTrue(report["evidence_consistent"], report["issues"])
+        self.assertFalse(report["recorded_run_passed"])
+        self.assertFalse(report["full_workload_sample_gate_passed"])
+
+    def test_detects_relaxed_limit_forged_summary_or_missing_samples(self):
+        for mutation in [
+            lambda r: r["performance_gate"]["limits"].update(maximumHeapUsedMebibytes=600),
+            lambda r: r["performance"]["heap_used_mib"].update(max=399),
+            lambda r: r["samples"].pop(),
+            lambda r: r.update(lifecycle="running"),
+            lambda r: r.update(telemetry_complete=1),
+            lambda r: r["samples"][1].update(elapsed_seconds=15),
+            lambda r: r["samples"][0].update(tps=True),
+            lambda r: r["client_diagnostics"]["client0"].update(events=[{"event": "error", "message": "disconnected"}]),
+            lambda r: r["server_exit"].update(code=137, signal="SIGKILL"),
+        ]:
+            raw = fixture(); mutation(raw)
+            self.assertFalse(audit(raw)["evidence_consistent"])
+
+    def test_artifact_pin_does_not_accept_another_build(self):
+        self.assertTrue(audit(fixture(), expected_plugin="a" * 64)["evidence_consistent"])
+        self.assertFalse(audit(fixture(), expected_plugin="b" * 64)["evidence_consistent"])
+        with self.assertRaises(ValueError):
+            audit(fixture(), expected_plugin="untrusted")
+
+    def test_full_workload_requires_duration_commands_and_heap_cap(self):
+        raw = fixture()
+        raw["jvm_arguments"] = ["-Xmx1G"]
+        raw["workload"]["simulated_ticks"] = 100
+        report = audit(raw)
+        self.assertTrue(report["evidence_consistent"])
+        self.assertFalse(report["full_workload_sample_gate_passed"])
+        self.assertFalse(report["full_workload_checks"]["heap_limit_512_mib"])
+
+    def test_gc_filter_excludes_startup_and_shutdown_and_rejects_duplicates(self):
+        line = lambda at, count: f"[{at}][900s][info][gc] GC({count}) Pause Full (G1 Compaction Pause) 490M->100M(512M) 5.000ms"
+        events = [line("2026-11-24T23:59:59.999+0000", 1), line("2026-11-25T00:05:00.000+0000", 2),
+                  line("2026-11-25T00:30:00.001+0000", 3)]
+        review = gc_observations(events, fixture()["benchmark_started_at"], 1800)
+        self.assertEqual(review["collection_summaries"], 1)
+        self.assertEqual(review["full_collections"], 1)
+        self.assertEqual(review["events"][0]["elapsed_seconds"], 300)
+        with self.assertRaises(ValueError):
+            gc_observations(events + [events[1]], fixture()["benchmark_started_at"], 1800)
+        self.assertFalse(audit(fixture(), ["unparseable"])["evidence_consistent"])
+
+    def test_invalid_intervals_and_nonfinite_duration_are_rejected(self):
+        for field, value in [("sample_interval_seconds", 0), ("memory_sample_interval_seconds", True),
+                             ("requested_duration_seconds", -1), ("measured_duration_seconds", float("nan"))]:
+            raw = fixture(); raw[field] = value
+            with self.assertRaises(ValueError):
+                audit(raw)
+
+    def test_missing_server_exit_and_invalid_sample_shapes_cannot_pass(self):
+        raw = fixture(); raw["server_exit"] = None; raw["passed"] = False
+        report = audit(raw)
+        self.assertTrue(report["evidence_consistent"])
+        self.assertFalse(report["full_workload_sample_gate_passed"])
+        raw["samples"] = [None]
+        with self.assertRaises(ValueError):
+            audit(raw)
+        with self.assertRaises(ValueError):
+            audit([])
+
+
+if __name__ == "__main__":
+    unittest.main()

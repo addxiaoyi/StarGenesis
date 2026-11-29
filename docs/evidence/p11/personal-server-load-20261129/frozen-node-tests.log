@@ -1,0 +1,184 @@
+TAP version 13
+# Subtest: workload records require the exact owner, domain, checksum and complete payload
+ok 1 - workload records require the exact owner, domain, checksum and complete payload
+  ---
+  duration_ms: 5.008824
+  type: 'test'
+  ...
+# Subtest: personal workload is explicit and factory remains the default
+ok 2 - personal workload is explicit and factory remains the default
+  ---
+  duration_ms: 0.395535
+  type: 'test'
+  ...
+# Subtest: log I/O failure and a throwing bot quit still stop the owned child and save diagnostics
+ok 3 - log I/O failure and a throwing bot quit still stop the owned child and save diagnostics
+  ---
+  duration_ms: 26.12001
+  type: 'test'
+  ...
+# Subtest: an asynchronous stdin EPIPE is captured and cleanup reaps the child
+ok 4 - an asynchronous stdin EPIPE is captured and cleanup reaps the child
+  ---
+  duration_ms: 2.364614
+  type: 'test'
+  ...
+# Subtest: partially connected bots remain available for cleanup and drop their connection listeners
+ok 5 - partially connected bots remain available for cleanup and drop their connection listeners
+  ---
+  duration_ms: 0.669762
+  type: 'test'
+  ...
+# Subtest: an idle benchmark client disconnect aborts the run but intentional cleanup does not
+ok 6 - an idle benchmark client disconnect aborts the run but intentional cleanup does not
+  ---
+  duration_ms: 0.162577
+  type: 'test'
+  ...
+# Subtest: cleanup force-stops a child that ignores the graceful stop request
+ok 7 - cleanup force-stops a child that ignores the graceful stop request
+  ---
+  duration_ms: 53.580033
+  type: 'test'
+  ...
+# Subtest: a worker terminated after its initial snapshot leaves an explicit incomplete result
+ok 8 - a worker terminated after its initial snapshot leaves an explicit incomplete result
+  ---
+  duration_ms: 22.686052
+  type: 'test'
+  ...
+# Subtest: parses the optional benchmark environment note
+ok 9 - parses the optional benchmark environment note
+  ---
+  duration_ms: 0.40881
+  type: 'test'
+  ...
+# Subtest: enables explicitly requested shared-host measurements and records policy
+ok 10 - enables explicitly requested shared-host measurements and records policy
+  ---
+  duration_ms: 0.177494
+  type: 'test'
+  ...
+# Subtest: keeps default GC settings unless bounded G1 reserve tuning is explicit
+ok 11 - keeps default GC settings unless bounded G1 reserve tuning is explicit
+  ---
+  duration_ms: 0.420882
+  type: 'test'
+  ...
+# Subtest: detaches the benchmark worker without forwarding the launcher flag
+ok 12 - detaches the benchmark worker without forwarding the launcher flag
+  ---
+  duration_ms: 0.16977
+  type: 'test'
+  ...
+# Subtest: detached workers outlive the launcher and finish their isolated task
+ok 13 - detached workers outlive the launcher and finish their isolated task
+  ---
+  duration_ms: 26.236589
+  type: 'test'
+  ...
+# Subtest: resolves a relative Java executable before changing the server working directory
+ok 14 - resolves a relative Java executable before changing the server working directory
+  ---
+  duration_ms: 0.182354
+  type: 'test'
+  ...
+# Subtest: parses JVM descriptions, removes duplicate PIDs, and excludes the jcmd probe
+ok 15 - parses JVM descriptions, removes duplicate PIDs, and excludes the jcmd probe
+  ---
+  duration_ms: 0.322257
+  type: 'test'
+  ...
+# Subtest: Linux inventory detects JVMs without perf data and keeps inaccessible command lines
+ok 16 - Linux inventory detects JVMs without perf data and keeps inaccessible command lines
+  ---
+  duration_ms: 0.333298
+  type: 'test'
+  ...
+# Subtest: Linux inventory queries all OS processes without depending on jcmd discovery
+ok 17 - Linux inventory queries all OS processes without depending on jcmd discovery
+  ---
+  duration_ms: 0.154932
+  type: 'test'
+  ...
+# Subtest: parses Windows Java process fallback output as a single record, list or empty result
+ok 18 - parses Windows Java process fallback output as a single record, list or empty result
+  ---
+  duration_ms: 0.100079
+  type: 'test'
+  ...
+# Subtest: uses the Windows process query as the authoritative inventory and fails closed on query errors
+ok 19 - uses the Windows process query as the authoritative inventory and fails closed on query errors
+  ---
+  duration_ms: 0.114526
+  type: 'test'
+  ...
+# Subtest: identifies JVMs that were not present in the benchmark baseline
+ok 20 - identifies JVMs that were not present in the benchmark baseline
+  ---
+  duration_ms: 0.050926
+  type: 'test'
+  ...
+# Subtest: rejects any Java process in the benchmark startup baseline
+ok 21 - rejects any Java process in the benchmark startup baseline
+  ---
+  duration_ms: 0.066405
+  type: 'test'
+  ...
+# Subtest: normalizes unsigned Windows process exit codes and preserves other values
+ok 22 - normalizes unsigned Windows process exit codes and preserves other values
+  ---
+  duration_ms: 0.048612
+  type: 'test'
+  ...
+# Subtest: preserves Java process spawn diagnostics
+ok 23 - preserves Java process spawn diagnostics
+  ---
+  duration_ms: 0.049032
+  type: 'test'
+  ...
+# Subtest: parses colored Paper Spark TPS and tick-duration output
+ok 24 - parses colored Paper Spark TPS and tick-duration output
+  ---
+  duration_ms: 0.576666
+  type: 'test'
+  ...
+# Subtest: parses native Folia TPS and average/minimum/maximum tick-time output
+ok 25 - parses native Folia TPS and average/minimum/maximum tick-time output
+  ---
+  duration_ms: 0.266271
+  type: 'test'
+  ...
+# Subtest: parses Folia health-report median region TPS and highest-utilization MSPT
+ok 26 - parses Folia health-report median region TPS and highest-utilization MSPT
+  ---
+  duration_ms: 0.23862
+  type: 'test'
+  ...
+# Subtest: rejects incomplete or unrelated console output
+ok 27 - rejects incomplete or unrelated console output
+  ---
+  duration_ms: 0.102373
+  type: 'test'
+  ...
+# Subtest: summarizes metrics collected before a benchmark is interrupted
+ok 28 - summarizes metrics collected before a benchmark is interrupted
+  ---
+  duration_ms: 0.275729
+  type: 'test'
+  ...
+# Subtest: requires sample coverage and every TPS, tick-time and memory gate to pass
+ok 29 - requires sample coverage and every TPS, tick-time and memory gate to pass
+  ---
+  duration_ms: 0.307429
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 176.016765

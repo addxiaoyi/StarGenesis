@@ -73,6 +73,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check scripts/server_benchmark.mjs
+      - run: node --check scripts/personal_storage_benchmark.mjs
       - run: node --check scripts/protocol_proxy_smoke.mjs
       - run: node --check scripts/arena_review_sign.mjs
       - run: node --check scripts/arena_recovery_smoke.mjs
@@ -116,6 +117,7 @@ jobs:
       - run: node --check scripts/blueprint_assembly_smoke.mjs
       - run: node --check scripts/organization_signer.mjs
       - run: node --test scripts/server_benchmark.test.mjs
+      - run: node --test scripts/personal_storage_benchmark.test.mjs
       - run: node --test scripts/protocol_proxy_smoke_helpers.test.mjs
       - run: node --test scripts/arena_review_sign.test.mjs
       - run: node --test scripts/design_exchange.test.mjs

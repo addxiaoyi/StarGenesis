@@ -1,0 +1,250 @@
+{
+  "evidence_consistent": true,
+  "issues": [],
+  "recorded_run_passed": true,
+  "plugin_sha256": "1b5bc2e7efe326b8d5aefb8fc651d73aaf6e237f9392ec06bed050ba78d985c6",
+  "kind": "paper",
+  "workload_kind": "personal-storage",
+  "measurement_mode": "shared-host",
+  "statistics": {
+    "tps": {
+      "count": 5,
+      "min": 19.9,
+      "mean": 19.98,
+      "p50": 20.0,
+      "p95": 20.0,
+      "max": 20.0
+    },
+    "tick_duration_mean_ms": {
+      "count": 5,
+      "min": 0.8,
+      "mean": 1.24,
+      "p50": 1.3,
+      "p95": 1.5,
+      "max": 1.5
+    },
+    "tick_duration_median_ms": {
+      "count": 5,
+      "min": 0.7,
+      "mean": 1.04,
+      "p50": 1.1,
+      "p95": 1.3,
+      "max": 1.3
+    },
+    "tick_duration_p95_ms": {
+      "count": 5,
+      "min": 1.2,
+      "mean": 1.8199999999999998,
+      "p50": 1.9,
+      "p95": 2.1,
+      "max": 2.1
+    },
+    "tick_duration_max_ms": {
+      "count": 5,
+      "min": 2.5,
+      "mean": 4.5,
+      "p50": 3.9,
+      "p95": 7.9,
+      "max": 7.9
+    },
+    "cpu_percent_of_one_core": {
+      "count": 4,
+      "min": 12.758356723653993,
+      "mean": 13.347453437649545,
+      "p50": 12.791813239526704,
+      "p95": 13.92079070091181,
+      "max": 13.92079070091181
+    },
+    "available_memory_mib": {
+      "count": 5,
+      "min": 23613.55078125,
+      "mean": 25176.95390625,
+      "p50": 24649.4609375,
+      "p95": 26700.9140625,
+      "max": 26700.9140625
+    },
+    "rss_mib": {
+      "count": 5,
+      "min": 1039.16796875,
+      "mean": 1047.0078125,
+      "p50": 1045.91796875,
+      "p95": 1054.0390625,
+      "max": 1054.0390625
+    },
+    "private_mib": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "heap_used_mib": {
+      "count": 5,
+      "min": 319.5,
+      "mean": 393.1625,
+      "p50": 394.6787109375,
+      "p95": 460.0,
+      "max": 460.0
+    }
+  },
+  "performance_gate": {
+    "passed": true,
+    "limits": {
+      "minimumTpsP50": 19,
+      "maximumTickDurationP95Milliseconds": 50,
+      "minimumAvailableMemoryMebibytes": 1024,
+      "maximumRssMebibytes": 1536,
+      "maximumHeapUsedMebibytes": 480,
+      "minimumMetricSampleCoverage": 0.8,
+      "minimumHeapSampleCoverage": 0.8
+    },
+    "checks": {
+      "metric_sample_coverage": {
+        "passed": true,
+        "actual": {
+          "tps": 5,
+          "tickDuration": 5,
+          "availableMemory": 5,
+          "rss": 5
+        },
+        "minimum": 5
+      },
+      "heap_sample_coverage": {
+        "passed": true,
+        "actual": 5,
+        "minimum": 5
+      },
+      "median_tps": {
+        "passed": true,
+        "actual": 20.0,
+        "minimum": 19
+      },
+      "tick_duration_p95_ms": {
+        "passed": true,
+        "actual": 2.1,
+        "maximum": 50,
+        "source": "server p95"
+      },
+      "available_memory_mib": {
+        "passed": true,
+        "actual_minimum": 23613.55078125,
+        "minimum": 1024
+      },
+      "rss_mib": {
+        "passed": true,
+        "actual_maximum": 1054.0390625,
+        "maximum": 1536
+      },
+      "heap_used_mib": {
+        "passed": true,
+        "actual_maximum": 460.0,
+        "maximum": 480
+      }
+    }
+  },
+  "full_workload_checks": {
+    "duration_1800_seconds": false,
+    "four_clients_complete": true,
+    "personal_rounds_at_least_360": false,
+    "personal_initial_records": true,
+    "personal_six_domains": true,
+    "heap_limit_512_mib": true,
+    "normal_exit": true,
+    "no_failure": true,
+    "periodic_sample_gate": true
+  },
+  "full_workload_sample_gate_passed": false,
+  "all_observed_heap_at_most_480_mib": false,
+  "gc": {
+    "collection_summaries": 8,
+    "full_collections": 0,
+    "maximum_before_mib_rounded": 484,
+    "pause_ms": {
+      "count": 8,
+      "min": 0.152,
+      "mean": 3.93825,
+      "p50": 1.951,
+      "p95": 10.487,
+      "max": 10.487
+    },
+    "events": [
+      {
+        "gc_id": 96,
+        "elapsed_seconds": 14.382,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 472,
+        "after_mib_rounded": 312,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 5.314
+      },
+      {
+        "gc_id": 97,
+        "elapsed_seconds": 14.54,
+        "type": "Pause Remark",
+        "before_mib_rounded": 314,
+        "after_mib_rounded": 303,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 9.318
+      },
+      {
+        "gc_id": 97,
+        "elapsed_seconds": 14.633,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 304,
+        "after_mib_rounded": 304,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.186
+      },
+      {
+        "gc_id": 98,
+        "elapsed_seconds": 30.678,
+        "type": "Pause Young (Prepare Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 467,
+        "after_mib_rounded": 300,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.951
+      },
+      {
+        "gc_id": 99,
+        "elapsed_seconds": 49.485,
+        "type": "Pause Young (Mixed) (G1 Evacuation Pause)",
+        "before_mib_rounded": 481,
+        "after_mib_rounded": 282,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 2.246
+      },
+      {
+        "gc_id": 100,
+        "elapsed_seconds": 69.679,
+        "type": "Pause Young (Concurrent Start) (G1 Evacuation Pause)",
+        "before_mib_rounded": 484,
+        "after_mib_rounded": 283,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 1.852
+      },
+      {
+        "gc_id": 101,
+        "elapsed_seconds": 69.833,
+        "type": "Pause Remark",
+        "before_mib_rounded": 284,
+        "after_mib_rounded": 284,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 10.487
+      },
+      {
+        "gc_id": 101,
+        "elapsed_seconds": 69.92,
+        "type": "Pause Cleanup",
+        "before_mib_rounded": 284,
+        "after_mib_rounded": 284,
+        "capacity_mib_rounded": 512,
+        "pause_ms": 0.152
+      }
+    ],
+    "scope": "Measured workload only; HotSpot MiB values are rounded. GC observations supplement periodic heap samples."
+  },
+  "scope": "Independent offline metric/counter recomputation only; personal record journals require a separate audit. No server starts, process termination, hardware certification or human acceptance.",
+  "result_sha256": "3df0c754d21d27c55a18d744ad718932c9023193983d90837c09fa542cdeef49",
+  "gc_log_sha256": "257a30eccbbd31f0bdf54a53b2d7a26b52742d9ac83259c5d7f08381ac6dd50c"
+}

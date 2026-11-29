@@ -1,0 +1,322 @@
+TAP version 13
+# Subtest: signs the same domain-separated payload consumed by the Java verifier
+ok 1 - signs the same domain-separated payload consumed by the Java verifier
+  ---
+  duration_ms: 3.061325
+  type: 'test'
+  ...
+# Subtest: rejection signatures include the exact reason and cannot be changed
+ok 2 - rejection signatures include the exact reason and cannot be changed
+  ---
+  duration_ms: 0.602762
+  type: 'test'
+  ...
+# Subtest: rejects invalid hashes, outcomes, key types, and rejection text
+ok 3 - rejects invalid hashes, outcomes, key types, and rejection text
+  ---
+  duration_ms: 0.330075
+  type: 'test'
+  ...
+# Subtest: public-key CLI prints the trust-store key format without exposing private material
+ok 4 - public-key CLI prints the trust-store key format without exposing private material
+  ---
+  duration_ms: 25.851941
+  type: 'test'
+  ...
+# Subtest: rejection text rejects unpaired surrogates before UTF-8 encoding
+ok 5 - rejection text rejects unpaired surrogates before UTF-8 encoding
+  ---
+  duration_ms: 0.352818
+  type: 'test'
+  ...
+# Subtest: offline verification binds the statement to an independently expected fingerprint
+ok 6 - offline verification binds the statement to an independently expected fingerprint
+  ---
+  duration_ms: 1.645004
+  type: 'test'
+  ...
+# Subtest: verify CLI needs no private key and exits unsuccessfully for an invalid proof
+ok 7 - verify CLI needs no private key and exits unsuccessfully for an invalid proof
+  ---
+  duration_ms: 65.860693
+  type: 'test'
+  ...
+# Subtest: Java and Node use identical multilingual signature vectors
+ok 8 - Java and Node use identical multilingual signature vectors
+  ---
+  duration_ms: 0.766622
+  type: 'test'
+  ...
+# Subtest: encrypted reviewer keys preserve signatures and reject missing or wrong passphrases
+ok 9 - encrypted reviewer keys preserve signatures and reject missing or wrong passphrases
+  ---
+  duration_ms: 3.046858
+  type: 'test'
+  ...
+# Subtest: offline encrypted key generation and backup recovery work with the reviewer CLI
+ok 10 - offline encrypted key generation and backup recovery work with the reviewer CLI
+  ---
+  duration_ms: 686.87595
+  type: 'test'
+  ...
+# Subtest: reviewer CLI bounds key files and enforces private POSIX permissions
+ok 11 - reviewer CLI bounds key files and enforces private POSIX permissions
+  ---
+  duration_ms: 79.776467
+  type: 'test'
+  ...
+# Subtest: independent Node verifier accepts six Java-generated formats including Unicode
+ok 12 - independent Node verifier accepts six Java-generated formats including Unicode
+  ---
+  duration_ms: 1.85967
+  type: 'test'
+  ...
+# Subtest: author and key pins are required and a changed signature is rejected
+ok 13 - author and key pins are required and a changed signature is rejected
+  ---
+  duration_ms: 0.657185
+  type: 'test'
+  ...
+# Subtest: rejects truncated, trailing, oversized and malformed binary encodings
+ok 14 - rejects truncated, trailing, oversized and malformed binary encodings
+  ---
+  duration_ms: 0.371955
+  type: 'test'
+  ...
+# Subtest: only Ed25519 keys are accepted
+ok 15 - only Ed25519 keys are accepted
+  ---
+  duration_ms: 0.219776
+  type: 'test'
+  ...
+# Subtest: publishes complete new files without overwriting and enforces bounded reads
+ok 16 - publishes complete new files without overwriting and enforces bounded reads
+  ---
+  duration_ms: 6.744197
+  type: 'test'
+  ...
+# Subtest: a named pipe without a writer is rejected before a bounded read can block
+ok 17 - a named pipe without a writer is rejected before a bounded read can block
+  ---
+  duration_ms: 19.975537
+  type: 'test'
+  ...
+# Subtest: generates encrypted PKCS8 keys, derives only public information and rejects wrong passphrases
+ok 18 - generates encrypted PKCS8 keys, derives only public information and rejects wrong passphrases
+  ---
+  duration_ms: 517.040017
+  type: 'test'
+  ...
+# Subtest: rejects duplicate options and never accepts a command-line passphrase
+ok 19 - rejects duplicate options and never accepts a command-line passphrase
+  ---
+  duration_ms: 0.237049
+  type: 'test'
+  ...
+# Subtest: workload records require the exact owner, domain, checksum and complete payload
+ok 20 - workload records require the exact owner, domain, checksum and complete payload
+  ---
+  duration_ms: 5.121486
+  type: 'test'
+  ...
+# Subtest: personal workload is explicit and factory remains the default
+ok 21 - personal workload is explicit and factory remains the default
+  ---
+  duration_ms: 0.403063
+  type: 'test'
+  ...
+# Subtest: computes the standard deterministic offline player UUID
+ok 22 - computes the standard deterministic offline player UUID
+  ---
+  duration_ms: 0.643518
+  type: 'test'
+  ...
+# Subtest: reads plain and serialized chat components
+ok 23 - reads plain and serialized chat components
+  ---
+  duration_ms: 0.129085
+  type: 'test'
+  ...
+# Subtest: extracts inventory labels and lore from Mineflayer item metadata
+ok 24 - extracts inventory labels and lore from Mineflayer item metadata
+  ---
+  duration_ms: 0.171044
+  type: 'test'
+  ...
+# Subtest: extracts payload lore encoded in nested Minecraft NBT
+ok 25 - extracts payload lore encoded in nested Minecraft NBT
+  ---
+  duration_ms: 0.092996
+  type: 'test'
+  ...
+# Subtest: log I/O failure and a throwing bot quit still stop the owned child and save diagnostics
+ok 26 - log I/O failure and a throwing bot quit still stop the owned child and save diagnostics
+  ---
+  duration_ms: 18.129822
+  type: 'test'
+  ...
+# Subtest: an asynchronous stdin EPIPE is captured and cleanup reaps the child
+ok 27 - an asynchronous stdin EPIPE is captured and cleanup reaps the child
+  ---
+  duration_ms: 2.501626
+  type: 'test'
+  ...
+# Subtest: partially connected bots remain available for cleanup and drop their connection listeners
+ok 28 - partially connected bots remain available for cleanup and drop their connection listeners
+  ---
+  duration_ms: 1.075185
+  type: 'test'
+  ...
+# Subtest: an idle benchmark client disconnect aborts the run but intentional cleanup does not
+ok 29 - an idle benchmark client disconnect aborts the run but intentional cleanup does not
+  ---
+  duration_ms: 0.19056
+  type: 'test'
+  ...
+# Subtest: cleanup force-stops a child that ignores the graceful stop request
+ok 30 - cleanup force-stops a child that ignores the graceful stop request
+  ---
+  duration_ms: 53.913716
+  type: 'test'
+  ...
+# Subtest: a worker terminated after its initial snapshot leaves an explicit incomplete result
+ok 31 - a worker terminated after its initial snapshot leaves an explicit incomplete result
+  ---
+  duration_ms: 20.098489
+  type: 'test'
+  ...
+# Subtest: parses the optional benchmark environment note
+ok 32 - parses the optional benchmark environment note
+  ---
+  duration_ms: 0.397502
+  type: 'test'
+  ...
+# Subtest: enables explicitly requested shared-host measurements and records policy
+ok 33 - enables explicitly requested shared-host measurements and records policy
+  ---
+  duration_ms: 0.197063
+  type: 'test'
+  ...
+# Subtest: keeps default GC settings unless bounded G1 reserve tuning is explicit
+ok 34 - keeps default GC settings unless bounded G1 reserve tuning is explicit
+  ---
+  duration_ms: 0.380901
+  type: 'test'
+  ...
+# Subtest: detaches the benchmark worker without forwarding the launcher flag
+ok 35 - detaches the benchmark worker without forwarding the launcher flag
+  ---
+  duration_ms: 0.175633
+  type: 'test'
+  ...
+# Subtest: detached workers outlive the launcher and finish their isolated task
+ok 36 - detached workers outlive the launcher and finish their isolated task
+  ---
+  duration_ms: 27.456519
+  type: 'test'
+  ...
+# Subtest: resolves a relative Java executable before changing the server working directory
+ok 37 - resolves a relative Java executable before changing the server working directory
+  ---
+  duration_ms: 0.259852
+  type: 'test'
+  ...
+# Subtest: parses JVM descriptions, removes duplicate PIDs, and excludes the jcmd probe
+ok 38 - parses JVM descriptions, removes duplicate PIDs, and excludes the jcmd probe
+  ---
+  duration_ms: 0.352046
+  type: 'test'
+  ...
+# Subtest: Linux inventory detects JVMs without perf data and keeps inaccessible command lines
+ok 39 - Linux inventory detects JVMs without perf data and keeps inaccessible command lines
+  ---
+  duration_ms: 0.361204
+  type: 'test'
+  ...
+# Subtest: Linux inventory queries all OS processes without depending on jcmd discovery
+ok 40 - Linux inventory queries all OS processes without depending on jcmd discovery
+  ---
+  duration_ms: 0.16382
+  type: 'test'
+  ...
+# Subtest: parses Windows Java process fallback output as a single record, list or empty result
+ok 41 - parses Windows Java process fallback output as a single record, list or empty result
+  ---
+  duration_ms: 0.11125
+  type: 'test'
+  ...
+# Subtest: uses the Windows process query as the authoritative inventory and fails closed on query errors
+ok 42 - uses the Windows process query as the authoritative inventory and fails closed on query errors
+  ---
+  duration_ms: 0.113334
+  type: 'test'
+  ...
+# Subtest: identifies JVMs that were not present in the benchmark baseline
+ok 43 - identifies JVMs that were not present in the benchmark baseline
+  ---
+  duration_ms: 0.051498
+  type: 'test'
+  ...
+# Subtest: rejects any Java process in the benchmark startup baseline
+ok 44 - rejects any Java process in the benchmark startup baseline
+  ---
+  duration_ms: 0.082717
+  type: 'test'
+  ...
+# Subtest: normalizes unsigned Windows process exit codes and preserves other values
+ok 45 - normalizes unsigned Windows process exit codes and preserves other values
+  ---
+  duration_ms: 0.057148
+  type: 'test'
+  ...
+# Subtest: preserves Java process spawn diagnostics
+ok 46 - preserves Java process spawn diagnostics
+  ---
+  duration_ms: 0.061597
+  type: 'test'
+  ...
+# Subtest: parses colored Paper Spark TPS and tick-duration output
+ok 47 - parses colored Paper Spark TPS and tick-duration output
+  ---
+  duration_ms: 0.627097
+  type: 'test'
+  ...
+# Subtest: parses native Folia TPS and average/minimum/maximum tick-time output
+ok 48 - parses native Folia TPS and average/minimum/maximum tick-time output
+  ---
+  duration_ms: 0.266695
+  type: 'test'
+  ...
+# Subtest: parses Folia health-report median region TPS and highest-utilization MSPT
+ok 49 - parses Folia health-report median region TPS and highest-utilization MSPT
+  ---
+  duration_ms: 0.278988
+  type: 'test'
+  ...
+# Subtest: rejects incomplete or unrelated console output
+ok 50 - rejects incomplete or unrelated console output
+  ---
+  duration_ms: 0.093317
+  type: 'test'
+  ...
+# Subtest: summarizes metrics collected before a benchmark is interrupted
+ok 51 - summarizes metrics collected before a benchmark is interrupted
+  ---
+  duration_ms: 0.729862
+  type: 'test'
+  ...
+# Subtest: requires sample coverage and every TPS, tick-time and memory gate to pass
+ok 52 - requires sample coverage and every TPS, tick-time and memory gate to pass
+  ---
+  duration_ms: 0.315918
+  type: 'test'
+  ...
+1..52
+# tests 52
+# suites 0
+# pass 52
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 911.293493

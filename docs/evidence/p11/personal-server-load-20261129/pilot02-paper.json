@@ -1,0 +1,611 @@
+{
+  "phase": "P11 Paper/Folia runtime load and memory benchmark",
+  "worker_pid": 3009903,
+  "lifecycle": "completed",
+  "passed": false,
+  "kind": "paper",
+  "benchmark_script_sha256": "a3be85e0d4b827eecc13d69c5041a328bfc09354f1539ce9152c7d5829e9d301",
+  "requested_duration_seconds": 90,
+  "sample_interval_seconds": 15,
+  "work_interval_seconds": 2,
+  "advance_steps_per_write": 100,
+  "memory_sample_interval_seconds": 15,
+  "g1_reserve_percent": null,
+  "gc_log": "/home/add/stargenesis/.work/personal-server-load-20261129/pilot02-paper/benchmark-gc.log",
+  "jvm_arguments": [
+    "-Xms128M",
+    "-Xmx512M",
+    "-XX:ActiveProcessorCount=4",
+    "-XX:+UseG1GC",
+    "-Xlog:gc*:file=benchmark-gc.log:time,uptime,level,tags:filecount=0",
+    "-jar",
+    "/home/add/StarGenesis/.work/server-artifacts/paper-1.21.11-132.jar",
+    "--nogui"
+  ],
+  "server_jar_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba",
+  "backend_jar_sha256": null,
+  "plugin_jar_sha256": "1b5bc2e7efe326b8d5aefb8fc651d73aaf6e237f9392ec06bed050ba78d985c6",
+  "server_log": "/home/add/stargenesis/.work/personal-server-load-20261129/pilot02-paper/benchmark-server.log",
+  "server_process": {
+    "pid": 3009930,
+    "spawned_at": "2026-11-29T00:49:29.133Z"
+  },
+  "samples": [
+    {
+      "elapsed_seconds": 15,
+      "tps": 20,
+      "tps_window": "1m",
+      "tick_duration_mean_ms": 0.9,
+      "tick_duration_min_ms": 0.4,
+      "tick_duration_median_ms": 0.8,
+      "tick_duration_p95_ms": 1.5,
+      "tick_duration_max_ms": 8.8,
+      "tick_duration_window": "10s",
+      "tick_metric": "spark tick-duration distribution",
+      "performance_lines": [
+        "[00:50:00 INFO]: TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0",
+        "[00:50:00 INFO]: [⚡] TPS from last 5s, 10s, 1m, 5m, 15m:",
+        "[00:50:00 INFO]: [⚡]  *20.0, *20.0, *20.0, *20.0, *20.0",
+        "[00:50:00 INFO]: [⚡]",
+        "[00:50:00 INFO]: [⚡] Tick durations (min/med/95%ile/max ms) from last 10s, 1m:",
+        "[00:50:00 INFO]: Server tick times (avg/min/max) from last 5s, 10s, 1m:",
+        "[00:50:00 INFO]: ◴ 0.9/0.4/2.1, 1.0/0.4/8.8, 2.6/0.4/301.2",
+        "[00:50:00 INFO]: [⚡]  0.4/0.8/1.5/8.8;  0.4/0.9/4.5/52.2",
+        "[00:50:00 INFO]: [⚡]",
+        "[00:50:00 INFO]: [⚡] CPU usage from last 10s, 1m, 15m:",
+        "[00:50:00 INFO]: [⚡]  2%, 2%, 2%  (system)",
+        "[00:50:00 INFO]: [⚡]  0%, 0%, 0%  (process)"
+      ],
+      "cpu_percent_of_one_core": null,
+      "available_memory_bytes": 29948977152,
+      "rss_bytes": 1092341760,
+      "private_bytes": null,
+      "heap_used_bytes": 413138944
+    },
+    {
+      "elapsed_seconds": 32,
+      "tps": 20,
+      "tps_window": "5s",
+      "tick_duration_mean_ms": 1,
+      "tick_duration_min_ms": 0.4,
+      "tick_duration_median_ms": 0.9,
+      "tick_duration_p95_ms": 1.4,
+      "tick_duration_max_ms": 2,
+      "tick_duration_window": "10s",
+      "tick_metric": "spark tick-duration distribution",
+      "performance_lines": [
+        "[00:50:17 INFO]: [⚡] TPS from last 5s, 10s, 1m, 5m, 15m:",
+        "[00:50:17 INFO]: TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0",
+        "[00:50:17 INFO]: [⚡]  20.0, 20.0, *20.0, *20.0, *20.0",
+        "[00:50:17 INFO]: [⚡]",
+        "[00:50:17 INFO]: [⚡] Tick durations (min/med/95%ile/max ms) from last 10s, 1m:",
+        "[00:50:17 INFO]: Server tick times (avg/min/max) from last 5s, 10s, 1m:",
+        "[00:50:17 INFO]: ◴ 1.0/0.5/1.7, 1.0/0.4/4.0, 1.9/0.3/301.2",
+        "[00:50:17 INFO]: [⚡]  0.4/0.9/1.4/2.0;  0.3/0.8/3.1/52.2",
+        "[00:50:17 INFO]: [⚡]",
+        "[00:50:17 INFO]: [⚡] CPU usage from last 10s, 1m, 15m:",
+        "[00:50:17 INFO]: [⚡]  6%, 3%, 3%  (system)",
+        "[00:50:17 INFO]: [⚡]  0%, 0%, 0%  (process)"
+      ],
+      "cpu_percent_of_one_core": 12.09262954229397,
+      "available_memory_bytes": 29525180416,
+      "rss_bytes": 1096470528,
+      "private_bytes": null,
+      "heap_used_bytes": 401403904
+    },
+    {
+      "elapsed_seconds": 46,
+      "tps": 20,
+      "tps_window": "5s",
+      "tick_duration_mean_ms": 0.9,
+      "tick_duration_min_ms": 0.3,
+      "tick_duration_median_ms": 0.8,
+      "tick_duration_p95_ms": 1.2,
+      "tick_duration_max_ms": 1.9,
+      "tick_duration_window": "10s",
+      "tick_metric": "spark tick-duration distribution",
+      "performance_lines": [
+        "[00:50:31 INFO]: [⚡] TPS from last 5s, 10s, 1m, 5m, 15m:",
+        "[00:50:31 INFO]: TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0",
+        "[00:50:31 INFO]: [⚡]  20.0, 20.0, *20.0, *20.0, *20.0",
+        "[00:50:31 INFO]: [⚡]",
+        "[00:50:31 INFO]: [⚡] Tick durations (min/med/95%ile/max ms) from last 10s, 1m:",
+        "[00:50:31 INFO]: Server tick times (avg/min/max) from last 5s, 10s, 1m:",
+        "[00:50:31 INFO]: ◴ 0.9/0.4/1.9, 0.9/0.3/1.9, 1.6/0.3/301.2",
+        "[00:50:31 INFO]: [⚡]  0.3/0.8/1.2/1.9;  0.3/0.8/2.4/52.2",
+        "[00:50:31 INFO]: [⚡]",
+        "[00:50:31 INFO]: [⚡] CPU usage from last 10s, 1m, 15m:",
+        "[00:50:31 INFO]: [⚡]  9%, 5%, 5%  (system)",
+        "[00:50:31 INFO]: [⚡]  0%, 0%, 0%  (process)"
+      ],
+      "cpu_percent_of_one_core": 7.142857142857143,
+      "available_memory_bytes": 29591617536,
+      "rss_bytes": 1097465856,
+      "private_bytes": null,
+      "heap_used_bytes": 366745600
+    }
+  ],
+  "workload": {
+    "kind": "personal-storage",
+    "connected_clients": 4,
+    "rounds": 28,
+    "transactions": 115,
+    "domains": {
+      "ecology": 20,
+      "laboratory": 19,
+      "blueprint": 18,
+      "program": 19,
+      "arena": 20,
+      "protocol-chips": 19
+    },
+    "journal": "personal-transactions.jsonl",
+    "checkpoints": "personal-checkpoints",
+    "owners": [
+      "7be83b6b-c57f-3e65-89c9-600c72b187f8",
+      "4648a85f-3674-329b-9bf6-8306371c138a",
+      "9f7b32c8-5525-3d51-bfea-ad66a81f6516",
+      "04c2204c-44d2-33ca-ad3b-494b7ca852e8"
+    ],
+    "actions": 251,
+    "record_bytes": 249231,
+    "prepared_records": 24,
+    "total_client_commands": 19
+  },
+  "runtime_environment": {
+    "os": "linux 7.0.0-28-generic",
+    "architecture": "x64",
+    "logical_processors": 32,
+    "total_memory_bytes": 98710425600,
+    "available_memory_bytes_at_start": 31196975104,
+    "other_server_workload": "Shared development host; four offline clients, no task-owned concurrent build/server; pilot validates the new personal workload only.",
+    "library_mode": "copied runtime",
+    "java_processes_at_start": [
+      {
+        "pid": 198314,
+        "description": "/opt/java/zulu21/bin/java -Xms2G -Xmx4G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 2015054,
+        "description": "java -Dlog4j2.formatMsgNoLookup @user_jvm_args.txt -jar server.jar --installer-force --installer 21.1.250 nogui"
+      },
+      {
+        "pid": 3009189,
+        "description": "/usr/bin/java --enable-native-access=ALL-UNNAMED -classpath /home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/boot/plexus-classworlds-2.11.0.jar -Dclassworlds.conf=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/bin/m2.conf -Dmaven.home=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f -Dlibrary.jansi.path=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/lib/jansi-native -Dmaven.multiModuleProjectDirectory=/home/add/starcore org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true clean verify"
+      },
+      {
+        "pid": 3009635,
+        "description": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -javaagent:/home/add/.m2/repository/org/jacoco/org.jacoco.agent/0.8.14/org.jacoco.agent-0.8.14-runtime.jar=destfile=target/jacoco.exec -javaagent:/home/add/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED -jar /home/add/starcore/target/surefire/surefirebooter-20261129004920143_3.jar /home/add/starcore/target/surefire 2026-11-29T00-49-20_056-jvmRun1 surefire-20261129004920143_1tmp surefire_0-20261129004920143_2tmp"
+      },
+      {
+        "pid": 3948563,
+        "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+      },
+      {
+        "pid": 3948568,
+        "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+      },
+      {
+        "pid": 3974911,
+        "description": "/opt/java/zulu21/bin/java -Xms2524M -Xmx2524M -XX:MaxDirectMemorySize=4G -XX:+AlwaysPreTouch -XX:+ParallelRefProcEnabled -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:MaxInlineLevel=15 -Dvelocity.max-known-packs=250 -Djava.net.preferIPv4Stack=true -jar server.jar"
+      },
+      {
+        "pid": 3975849,
+        "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar"
+      },
+      {
+        "pid": 4135029,
+        "description": "/opt/java/zulu21/bin/java -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 4135544,
+        "description": "/opt/java/zulu25/bin/java -Xms8024M -Xmx8024M -Dfile.encoding=UTF-8 -Dconsole.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true -Dpaper.disableChannelWarning=true -jar server.jar"
+      },
+      {
+        "pid": 4135876,
+        "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 4136206,
+        "description": "/opt/java/zulu21/bin/java -Xms1G -Xmx2G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+      },
+      {
+        "pid": 4136532,
+        "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms2G -Xmx4G -Xbootclasspath/a:/data/minecraft/zombie/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar paper-1.21.11-132.jar nogui"
+      }
+    ],
+    "java_processes_started_during_run": [
+      {
+        "pid": 3010718,
+        "jvm": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -Xmx192m -cp /home/add/starcore/target/test-classes:/home/add/starcore/target/classes:/home/add/.m2/repository/io/papermc/paper/paper-api/1.21.11-R0.1-SNAPSHOT/paper-api-1.21.11-R0.1-SNAPSHOT.jar:/home/add/.m2/repository/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.jar:/home/add/.m2/repository/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar:/home/add/.m2/repository/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar:/home/add/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar:/home/add/.m2/repository/com/google/j2objc/j2objc-annotations/3.0.0/j2objc-annotations-3.0.0.jar:/home/add/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/home/add/.m2/repository/org/joml/joml/1.10.8/joml-1.10.8.jar:/home/add/.m2/repository/it/unimi/dsi/fastutil/8.5.15/fastutil-8.5.15.jar:/home/add/.m2/repository/org/apache/logging/log4j/log4j-api/2.24.1/log4j-api-2.24.1.jar:/home/add/.m2/repository/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar:/home/add/.m2/repository/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar:/home/add/.m2/repository/net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar:/home/add/.m2/repository/org/apache/maven/maven-resolver-provider/3.9.6/maven-resolver-provider-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model/3.9.6/maven-model-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model-builder/3.9.6/maven-model-builder-3.9.6.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-interpolation/1.26/plexus-interpolation-1.26.jar:/home/add/.m2/repository/org/apache/maven/maven-artifact/3.9.6/maven-artifact-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-builder-support/3.9.6/maven-builder-support-3.9.6.jar:/home/add/.m2/repository/org/eclipse/sisu/org.eclipse.sisu.inject/0.9.0.M2/org.eclipse.sisu.inject-0.9.0.M2.jar:/home/add/.m2/repository/org/apache/maven/maven-repository-metadata/3.9.6/maven-repository-metadata-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-api/1.9.18/maven-resolver-api-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-spi/1.9.18/maven-resolver-spi-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-util/1.9.18/maven-resolver-util-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-impl/1.9.18/maven-resolver-impl-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-named-locks/1.9.18/maven-resolver-named-locks-1.9.18.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-utils/3.5.1/plexus-utils-3.5.1.jar:/home/add/.m2/repository/javax/inject/javax.inject/1/javax.inject-1.jar:/home/add/.m2/repository/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/home/add/.m2/repository/net/kyori/adventure-api/4.26.1/adventure-api-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-minimessage/4.26.1/adventure-text-minimessage-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson/4.26.1/adventure-text-serializer-gson-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-json/4.26.1/adventure-text-serializer-json-4.26.1.jar:/home/add/.m2/repository/net/kyori/option/1.1.0/option-1.1.0.jar:/home/add/.m2/repository/com/google/auto/service/auto-service-annotations/1.1.1/auto-service-annotations-1.1.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-commons/4.26.1/adventure-text-serializer-commons-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-legacy/4.26.1/adventure-text-serializer-legacy-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-plain/4.26.1/adventure-text-serializer-plain-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-logger-slf4j/4.26.1/adventure-text-logger-slf4j-4.26.1.jar:/home/add/.m2/repository/org/checkerframework/checker-qual/3.49.2/checker-qual-3.49.2.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-connector-basic/1.9.18/maven-resolver-connector-basic-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-transport-http/1.9.18/maven-resolver-transport-http-1.9.18.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.jar:/home/add/.m2/repository/commons-codec/commons-codec/1.16.0/commons-codec-1.16.0.jar:/home/add/.m2/repository/org/slf4j/jcl-over-slf4j/1.7.36/jcl-over-slf4j-1.7.36.jar:/home/add/.m2/repository/com/zaxxer/HikariCP/7.0.2/HikariCP-7.0.2.jar:/home/add/.m2/repository/org/xerial/sqlite-jdbc/3.53.2.0/sqlite-jdbc-3.53.2.0.jar:/home/add/.m2/repository/com/mysql/mysql-connector-j/9.7.0/mysql-connector-j-9.7.0.jar:/home/add/.m2/repository/net/milkbowl/vault/VaultAPI/1.7/VaultAPI-1.7.jar:/home/add/.m2/repository/com/github/ben-manes/caffeine/caffeine/3.1.8/caffeine-3.1.8.jar:/home/add/.m2/repository/com/google/errorprone/error_prone_annotations/2.21.1/error_prone_annotations-2.21.1.jar:/home/add/.m2/repository/redis/clients/jedis/5.1.0/jedis-5.1.0.jar:/home/add/.m2/repository/org/apache/commons/commons-pool2/2.12.0/commons-pool2-2.12.0.jar:/home/add/.m2/repository/org/json/json/20231013/json-20231013.jar:/home/add/.m2/repository/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar:/home/add/.m2/repository/me/clip/placeholderapi/2.11.5/placeholderapi-2.11.5.jar:/home/add/.m2/repository/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar:/home/add/.m2/repository/org/bstats/bstats-bukkit/3.0.1/bstats-bukkit-3.0.1.jar:/home/add/.m2/repository/org/bstats/bstats-base/3.0.1/bstats-base-3.0.1.jar:/home/add/.m2/repository/net/citizensnpcs/citizens-main/2.0.33-SNAPSHOT/citizens-main-2.0.33-SNAPSHOT.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-spigot/2.5.0/packetevents-spigot-2.5.0.jar:/home/add/.m2/repository/net/kyori/adventure-key/4.17.0/adventure-key-4.17.0.jar:/home/add/.m2/repository/net/kyori/examination-api/1.3.0/examination-api-1.3.0.jar:/home/add/.m2/repository/net/kyori/examination-string/1.3.0/examination-string-1.3.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-api/2.5.0/packetevents-api-2.5.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-netty-common/2.5.0/packetevents-netty-common-2.5.0.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter/5.11.4/junit-jupiter-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.4/junit-jupiter-api-5.11.4.jar:/home/add/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-commons/1.11.4/junit-platform-commons-1.11.4.jar:/home/add/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.11.4/junit-jupiter-params-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.4/junit-jupiter-engine-5.11.4.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-engine/1.11.4/junit-platform-engine-1.11.4.jar:/home/add/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy/1.17.7/byte-buddy-1.17.7.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.7/byte-buddy-agent-1.17.7.jar:/home/add/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/add/.m2/repository/org/mockito/mockito-junit-jupiter/5.23.0/mockito-junit-jupiter-5.23.0.jar:/home/add/.m2/repository/org/flywaydb/flyway-core/12.10.0/flyway-core-12.10.0.jar:/home/add/.m2/repository/tools/jackson/core/jackson-databind/3.1.4/jackson-databind-3.1.4.jar:/home/add/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.21/jackson-annotations-2.21.jar:/home/add/.m2/repository/tools/jackson/core/jackson-core/3.1.4/jackson-core-3.1.4.jar:/home/add/.m2/repository/org/flywaydb/flyway-mysql/12.10.0/flyway-mysql-12.10.0.jar:/home/add/.m2/repository/dev/triumphteam/triumph-gui/3.1.10/triumph-gui-3.1.10.jar:/home/add/.m2/repository/net/kyori/adventure-platform-bukkit/4.3.3/adventure-platform-bukkit-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-api/4.3.3/adventure-platform-api-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-bungeecord/4.3.3/adventure-text-serializer-bungeecord-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson-legacy-impl/4.13.1/adventure-text-serializer-gson-legacy-impl-4.13.1.jar:/home/add/.m2/repository/net/kyori/adventure-platform-facet/4.3.3/adventure-platform-facet-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-viaversion/4.3.3/adventure-platform-viaversion-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-nbt/4.17.0/adventure-nbt-4.17.0.jar:/home/add/.m2/repository/com/comphenix/protocol/ProtocolLib/5.3.0/ProtocolLib-5.3.0.jar:/home/add/.m2/repository/org/assertj/assertj-core/3.26.3/assertj-core-3.26.3.jar:/home/add/.m2/repository/com/h2database/h2/2.3.232/h2-2.3.232.jar:/home/add/.m2/repository/org/testcontainers/testcontainers/1.20.4/testcontainers-1.20.4.jar:/home/add/.m2/repository/junit/junit/4.13.2/junit-4.13.2.jar:/home/add/.m2/repository/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar:/home/add/.m2/repository/org/apache/commons/commons-compress/1.24.0/commons-compress-1.24.0.jar:/home/add/.m2/repository/org/rnorth/duct-tape/duct-tape/1.0.8/duct-tape-1.0.8.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-api/3.4.0/docker-java-api-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport-zerodep/3.4.0/docker-java-transport-zerodep-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport/3.4.0/docker-java-transport-3.4.0.jar:/home/add/.m2/repository/net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar:/home/add/.m2/repository/org/testcontainers/junit-jupiter/1.20.4/junit-jupiter-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/mysql/1.20.4/mysql-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/jdbc/1.20.4/jdbc-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/database-commons/1.20.4/database-commons-1.20.4.jar:/home/add/.m2/repository/org/projectlombok/lombok/1.18.36/lombok-1.18.36.jar:/home/add/.m2/repository/org/slf4j/slf4j-simple/2.0.16/slf4j-simple-2.0.16.jar:/home/add/.m2/repository/org/skyscreamer/jsonassert/1.5.3/jsonassert-1.5.3.jar:/home/add/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar:/home/add/.m2/repository/org/jacoco/org.jacoco.agent/0.8.14/org.jacoco.agent-0.8.14-runtime.jar:/home/add/.m2/repository/io/rest-assured/rest-assured/5.5.0/rest-assured-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy/4.0.22/groovy-4.0.22.jar:/home/add/.m2/repository/org/apache/groovy/groovy-xml/4.0.22/groovy-xml-4.0.22.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13.jar:/home/add/.m2/repository/commons-logging/commons-logging/1.2/commons-logging-1.2.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpmime/4.5.13/httpmime-4.5.13.jar:/home/add/.m2/repository/org/hamcrest/hamcrest/2.2/hamcrest-2.2.jar:/home/add/.m2/repository/org/ccil/cowan/tagsoup/tagsoup/1.2.1/tagsoup-1.2.1.jar:/home/add/.m2/repository/io/rest-assured/json-path/5.5.0/json-path-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy-json/4.0.22/groovy-json-4.0.22.jar:/home/add/.m2/repository/io/rest-assured/rest-assured-common/5.5.0/rest-assured-common-5.5.0.jar:/home/add/.m2/repository/io/rest-assured/xml-path/5.5.0/xml-path-5.5.0.jar:/home/add/.m2/repository/org/apache/commons/commons-lang3/3.11/commons-lang3-3.11.jar:/home/add/.m2/repository/jakarta/xml/bind/jakarta.xml.bind-api/4.0.2/jakarta.xml.bind-api-4.0.2.jar:/home/add/.m2/repository/jakarta/activation/jakarta.activation-api/2.1.3/jakarta.activation-api-2.1.3.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-runtime/4.0.5/jaxb-runtime-4.0.5.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-core/4.0.5/jaxb-core-4.0.5.jar:/home/add/.m2/repository/org/eclipse/angus/angus-activation/2.0.2/angus-activation-2.0.2.jar:/home/add/.m2/repository/org/glassfish/jaxb/txw2/4.0.5/txw2-4.0.5.jar:/home/add/.m2/repository/com/sun/istack/istack-commons-runtime/4.1.2/istack-commons-runtime-4.1.2.jar: dev.starcore.starcore.module.resource.ProcessingProcessTest$Probe /tmp/junit-5569138141177533056 recover file-build-before",
+        "first_observed_elapsed_seconds": 24
+      },
+      {
+        "pid": 3011437,
+        "jvm": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -Xmx192m -cp /home/add/starcore/target/test-classes:/home/add/starcore/target/classes:/home/add/.m2/repository/io/papermc/paper/paper-api/1.21.11-R0.1-SNAPSHOT/paper-api-1.21.11-R0.1-SNAPSHOT.jar:/home/add/.m2/repository/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.jar:/home/add/.m2/repository/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar:/home/add/.m2/repository/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar:/home/add/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar:/home/add/.m2/repository/com/google/j2objc/j2objc-annotations/3.0.0/j2objc-annotations-3.0.0.jar:/home/add/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/home/add/.m2/repository/org/joml/joml/1.10.8/joml-1.10.8.jar:/home/add/.m2/repository/it/unimi/dsi/fastutil/8.5.15/fastutil-8.5.15.jar:/home/add/.m2/repository/org/apache/logging/log4j/log4j-api/2.24.1/log4j-api-2.24.1.jar:/home/add/.m2/repository/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar:/home/add/.m2/repository/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar:/home/add/.m2/repository/net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar:/home/add/.m2/repository/org/apache/maven/maven-resolver-provider/3.9.6/maven-resolver-provider-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model/3.9.6/maven-model-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model-builder/3.9.6/maven-model-builder-3.9.6.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-interpolation/1.26/plexus-interpolation-1.26.jar:/home/add/.m2/repository/org/apache/maven/maven-artifact/3.9.6/maven-artifact-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-builder-support/3.9.6/maven-builder-support-3.9.6.jar:/home/add/.m2/repository/org/eclipse/sisu/org.eclipse.sisu.inject/0.9.0.M2/org.eclipse.sisu.inject-0.9.0.M2.jar:/home/add/.m2/repository/org/apache/maven/maven-repository-metadata/3.9.6/maven-repository-metadata-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-api/1.9.18/maven-resolver-api-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-spi/1.9.18/maven-resolver-spi-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-util/1.9.18/maven-resolver-util-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-impl/1.9.18/maven-resolver-impl-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-named-locks/1.9.18/maven-resolver-named-locks-1.9.18.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-utils/3.5.1/plexus-utils-3.5.1.jar:/home/add/.m2/repository/javax/inject/javax.inject/1/javax.inject-1.jar:/home/add/.m2/repository/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/home/add/.m2/repository/net/kyori/adventure-api/4.26.1/adventure-api-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-minimessage/4.26.1/adventure-text-minimessage-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson/4.26.1/adventure-text-serializer-gson-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-json/4.26.1/adventure-text-serializer-json-4.26.1.jar:/home/add/.m2/repository/net/kyori/option/1.1.0/option-1.1.0.jar:/home/add/.m2/repository/com/google/auto/service/auto-service-annotations/1.1.1/auto-service-annotations-1.1.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-commons/4.26.1/adventure-text-serializer-commons-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-legacy/4.26.1/adventure-text-serializer-legacy-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-plain/4.26.1/adventure-text-serializer-plain-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-logger-slf4j/4.26.1/adventure-text-logger-slf4j-4.26.1.jar:/home/add/.m2/repository/org/checkerframework/checker-qual/3.49.2/checker-qual-3.49.2.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-connector-basic/1.9.18/maven-resolver-connector-basic-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-transport-http/1.9.18/maven-resolver-transport-http-1.9.18.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.jar:/home/add/.m2/repository/commons-codec/commons-codec/1.16.0/commons-codec-1.16.0.jar:/home/add/.m2/repository/org/slf4j/jcl-over-slf4j/1.7.36/jcl-over-slf4j-1.7.36.jar:/home/add/.m2/repository/com/zaxxer/HikariCP/7.0.2/HikariCP-7.0.2.jar:/home/add/.m2/repository/org/xerial/sqlite-jdbc/3.53.2.0/sqlite-jdbc-3.53.2.0.jar:/home/add/.m2/repository/com/mysql/mysql-connector-j/9.7.0/mysql-connector-j-9.7.0.jar:/home/add/.m2/repository/net/milkbowl/vault/VaultAPI/1.7/VaultAPI-1.7.jar:/home/add/.m2/repository/com/github/ben-manes/caffeine/caffeine/3.1.8/caffeine-3.1.8.jar:/home/add/.m2/repository/com/google/errorprone/error_prone_annotations/2.21.1/error_prone_annotations-2.21.1.jar:/home/add/.m2/repository/redis/clients/jedis/5.1.0/jedis-5.1.0.jar:/home/add/.m2/repository/org/apache/commons/commons-pool2/2.12.0/commons-pool2-2.12.0.jar:/home/add/.m2/repository/org/json/json/20231013/json-20231013.jar:/home/add/.m2/repository/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar:/home/add/.m2/repository/me/clip/placeholderapi/2.11.5/placeholderapi-2.11.5.jar:/home/add/.m2/repository/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar:/home/add/.m2/repository/org/bstats/bstats-bukkit/3.0.1/bstats-bukkit-3.0.1.jar:/home/add/.m2/repository/org/bstats/bstats-base/3.0.1/bstats-base-3.0.1.jar:/home/add/.m2/repository/net/citizensnpcs/citizens-main/2.0.33-SNAPSHOT/citizens-main-2.0.33-SNAPSHOT.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-spigot/2.5.0/packetevents-spigot-2.5.0.jar:/home/add/.m2/repository/net/kyori/adventure-key/4.17.0/adventure-key-4.17.0.jar:/home/add/.m2/repository/net/kyori/examination-api/1.3.0/examination-api-1.3.0.jar:/home/add/.m2/repository/net/kyori/examination-string/1.3.0/examination-string-1.3.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-api/2.5.0/packetevents-api-2.5.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-netty-common/2.5.0/packetevents-netty-common-2.5.0.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter/5.11.4/junit-jupiter-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.4/junit-jupiter-api-5.11.4.jar:/home/add/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-commons/1.11.4/junit-platform-commons-1.11.4.jar:/home/add/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.11.4/junit-jupiter-params-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.4/junit-jupiter-engine-5.11.4.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-engine/1.11.4/junit-platform-engine-1.11.4.jar:/home/add/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy/1.17.7/byte-buddy-1.17.7.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.7/byte-buddy-agent-1.17.7.jar:/home/add/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/add/.m2/repository/org/mockito/mockito-junit-jupiter/5.23.0/mockito-junit-jupiter-5.23.0.jar:/home/add/.m2/repository/org/flywaydb/flyway-core/12.10.0/flyway-core-12.10.0.jar:/home/add/.m2/repository/tools/jackson/core/jackson-databind/3.1.4/jackson-databind-3.1.4.jar:/home/add/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.21/jackson-annotations-2.21.jar:/home/add/.m2/repository/tools/jackson/core/jackson-core/3.1.4/jackson-core-3.1.4.jar:/home/add/.m2/repository/org/flywaydb/flyway-mysql/12.10.0/flyway-mysql-12.10.0.jar:/home/add/.m2/repository/dev/triumphteam/triumph-gui/3.1.10/triumph-gui-3.1.10.jar:/home/add/.m2/repository/net/kyori/adventure-platform-bukkit/4.3.3/adventure-platform-bukkit-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-api/4.3.3/adventure-platform-api-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-bungeecord/4.3.3/adventure-text-serializer-bungeecord-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson-legacy-impl/4.13.1/adventure-text-serializer-gson-legacy-impl-4.13.1.jar:/home/add/.m2/repository/net/kyori/adventure-platform-facet/4.3.3/adventure-platform-facet-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-viaversion/4.3.3/adventure-platform-viaversion-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-nbt/4.17.0/adventure-nbt-4.17.0.jar:/home/add/.m2/repository/com/comphenix/protocol/ProtocolLib/5.3.0/ProtocolLib-5.3.0.jar:/home/add/.m2/repository/org/assertj/assertj-core/3.26.3/assertj-core-3.26.3.jar:/home/add/.m2/repository/com/h2database/h2/2.3.232/h2-2.3.232.jar:/home/add/.m2/repository/org/testcontainers/testcontainers/1.20.4/testcontainers-1.20.4.jar:/home/add/.m2/repository/junit/junit/4.13.2/junit-4.13.2.jar:/home/add/.m2/repository/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar:/home/add/.m2/repository/org/apache/commons/commons-compress/1.24.0/commons-compress-1.24.0.jar:/home/add/.m2/repository/org/rnorth/duct-tape/duct-tape/1.0.8/duct-tape-1.0.8.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-api/3.4.0/docker-java-api-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport-zerodep/3.4.0/docker-java-transport-zerodep-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport/3.4.0/docker-java-transport-3.4.0.jar:/home/add/.m2/repository/net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar:/home/add/.m2/repository/org/testcontainers/junit-jupiter/1.20.4/junit-jupiter-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/mysql/1.20.4/mysql-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/jdbc/1.20.4/jdbc-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/database-commons/1.20.4/database-commons-1.20.4.jar:/home/add/.m2/repository/org/projectlombok/lombok/1.18.36/lombok-1.18.36.jar:/home/add/.m2/repository/org/slf4j/slf4j-simple/2.0.16/slf4j-simple-2.0.16.jar:/home/add/.m2/repository/org/skyscreamer/jsonassert/1.5.3/jsonassert-1.5.3.jar:/home/add/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar:/home/add/.m2/repository/org/jacoco/org.jacoco.agent/0.8.14/org.jacoco.agent-0.8.14-runtime.jar:/home/add/.m2/repository/io/rest-assured/rest-assured/5.5.0/rest-assured-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy/4.0.22/groovy-4.0.22.jar:/home/add/.m2/repository/org/apache/groovy/groovy-xml/4.0.22/groovy-xml-4.0.22.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13.jar:/home/add/.m2/repository/commons-logging/commons-logging/1.2/commons-logging-1.2.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpmime/4.5.13/httpmime-4.5.13.jar:/home/add/.m2/repository/org/hamcrest/hamcrest/2.2/hamcrest-2.2.jar:/home/add/.m2/repository/org/ccil/cowan/tagsoup/tagsoup/1.2.1/tagsoup-1.2.1.jar:/home/add/.m2/repository/io/rest-assured/json-path/5.5.0/json-path-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy-json/4.0.22/groovy-json-4.0.22.jar:/home/add/.m2/repository/io/rest-assured/rest-assured-common/5.5.0/rest-assured-common-5.5.0.jar:/home/add/.m2/repository/io/rest-assured/xml-path/5.5.0/xml-path-5.5.0.jar:/home/add/.m2/repository/org/apache/commons/commons-lang3/3.11/commons-lang3-3.11.jar:/home/add/.m2/repository/jakarta/xml/bind/jakarta.xml.bind-api/4.0.2/jakarta.xml.bind-api-4.0.2.jar:/home/add/.m2/repository/jakarta/activation/jakarta.activation-api/2.1.3/jakarta.activation-api-2.1.3.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-runtime/4.0.5/jaxb-runtime-4.0.5.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-core/4.0.5/jaxb-core-4.0.5.jar:/home/add/.m2/repository/org/eclipse/angus/angus-activation/2.0.2/angus-activation-2.0.2.jar:/home/add/.m2/repository/org/glassfish/jaxb/txw2/4.0.5/txw2-4.0.5.jar:/home/add/.m2/repository/com/sun/istack/istack-commons-runtime/4.1.2/istack-commons-runtime-4.1.2.jar: dev.starcore.starcore.module.resource.ProcessingProcessTest$Probe /tmp/junit-14913140648761660023 recover file-auto-after",
+        "first_observed_elapsed_seconds": 29
+      },
+      {
+        "pid": 3012178,
+        "jvm": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -Xmx192m -cp /home/add/starcore/target/test-classes:/home/add/starcore/target/classes:/home/add/.m2/repository/io/papermc/paper/paper-api/1.21.11-R0.1-SNAPSHOT/paper-api-1.21.11-R0.1-SNAPSHOT.jar:/home/add/.m2/repository/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.jar:/home/add/.m2/repository/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar:/home/add/.m2/repository/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar:/home/add/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar:/home/add/.m2/repository/com/google/j2objc/j2objc-annotations/3.0.0/j2objc-annotations-3.0.0.jar:/home/add/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/home/add/.m2/repository/org/joml/joml/1.10.8/joml-1.10.8.jar:/home/add/.m2/repository/it/unimi/dsi/fastutil/8.5.15/fastutil-8.5.15.jar:/home/add/.m2/repository/org/apache/logging/log4j/log4j-api/2.24.1/log4j-api-2.24.1.jar:/home/add/.m2/repository/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar:/home/add/.m2/repository/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar:/home/add/.m2/repository/net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar:/home/add/.m2/repository/org/apache/maven/maven-resolver-provider/3.9.6/maven-resolver-provider-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model/3.9.6/maven-model-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model-builder/3.9.6/maven-model-builder-3.9.6.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-interpolation/1.26/plexus-interpolation-1.26.jar:/home/add/.m2/repository/org/apache/maven/maven-artifact/3.9.6/maven-artifact-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-builder-support/3.9.6/maven-builder-support-3.9.6.jar:/home/add/.m2/repository/org/eclipse/sisu/org.eclipse.sisu.inject/0.9.0.M2/org.eclipse.sisu.inject-0.9.0.M2.jar:/home/add/.m2/repository/org/apache/maven/maven-repository-metadata/3.9.6/maven-repository-metadata-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-api/1.9.18/maven-resolver-api-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-spi/1.9.18/maven-resolver-spi-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-util/1.9.18/maven-resolver-util-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-impl/1.9.18/maven-resolver-impl-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-named-locks/1.9.18/maven-resolver-named-locks-1.9.18.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-utils/3.5.1/plexus-utils-3.5.1.jar:/home/add/.m2/repository/javax/inject/javax.inject/1/javax.inject-1.jar:/home/add/.m2/repository/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/home/add/.m2/repository/net/kyori/adventure-api/4.26.1/adventure-api-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-minimessage/4.26.1/adventure-text-minimessage-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson/4.26.1/adventure-text-serializer-gson-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-json/4.26.1/adventure-text-serializer-json-4.26.1.jar:/home/add/.m2/repository/net/kyori/option/1.1.0/option-1.1.0.jar:/home/add/.m2/repository/com/google/auto/service/auto-service-annotations/1.1.1/auto-service-annotations-1.1.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-commons/4.26.1/adventure-text-serializer-commons-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-legacy/4.26.1/adventure-text-serializer-legacy-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-plain/4.26.1/adventure-text-serializer-plain-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-logger-slf4j/4.26.1/adventure-text-logger-slf4j-4.26.1.jar:/home/add/.m2/repository/org/checkerframework/checker-qual/3.49.2/checker-qual-3.49.2.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-connector-basic/1.9.18/maven-resolver-connector-basic-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-transport-http/1.9.18/maven-resolver-transport-http-1.9.18.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.jar:/home/add/.m2/repository/commons-codec/commons-codec/1.16.0/commons-codec-1.16.0.jar:/home/add/.m2/repository/org/slf4j/jcl-over-slf4j/1.7.36/jcl-over-slf4j-1.7.36.jar:/home/add/.m2/repository/com/zaxxer/HikariCP/7.0.2/HikariCP-7.0.2.jar:/home/add/.m2/repository/org/xerial/sqlite-jdbc/3.53.2.0/sqlite-jdbc-3.53.2.0.jar:/home/add/.m2/repository/com/mysql/mysql-connector-j/9.7.0/mysql-connector-j-9.7.0.jar:/home/add/.m2/repository/net/milkbowl/vault/VaultAPI/1.7/VaultAPI-1.7.jar:/home/add/.m2/repository/com/github/ben-manes/caffeine/caffeine/3.1.8/caffeine-3.1.8.jar:/home/add/.m2/repository/com/google/errorprone/error_prone_annotations/2.21.1/error_prone_annotations-2.21.1.jar:/home/add/.m2/repository/redis/clients/jedis/5.1.0/jedis-5.1.0.jar:/home/add/.m2/repository/org/apache/commons/commons-pool2/2.12.0/commons-pool2-2.12.0.jar:/home/add/.m2/repository/org/json/json/20231013/json-20231013.jar:/home/add/.m2/repository/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar:/home/add/.m2/repository/me/clip/placeholderapi/2.11.5/placeholderapi-2.11.5.jar:/home/add/.m2/repository/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar:/home/add/.m2/repository/org/bstats/bstats-bukkit/3.0.1/bstats-bukkit-3.0.1.jar:/home/add/.m2/repository/org/bstats/bstats-base/3.0.1/bstats-base-3.0.1.jar:/home/add/.m2/repository/net/citizensnpcs/citizens-main/2.0.33-SNAPSHOT/citizens-main-2.0.33-SNAPSHOT.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-spigot/2.5.0/packetevents-spigot-2.5.0.jar:/home/add/.m2/repository/net/kyori/adventure-key/4.17.0/adventure-key-4.17.0.jar:/home/add/.m2/repository/net/kyori/examination-api/1.3.0/examination-api-1.3.0.jar:/home/add/.m2/repository/net/kyori/examination-string/1.3.0/examination-string-1.3.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-api/2.5.0/packetevents-api-2.5.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-netty-common/2.5.0/packetevents-netty-common-2.5.0.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter/5.11.4/junit-jupiter-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.4/junit-jupiter-api-5.11.4.jar:/home/add/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-commons/1.11.4/junit-platform-commons-1.11.4.jar:/home/add/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.11.4/junit-jupiter-params-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.4/junit-jupiter-engine-5.11.4.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-engine/1.11.4/junit-platform-engine-1.11.4.jar:/home/add/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy/1.17.7/byte-buddy-1.17.7.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.7/byte-buddy-agent-1.17.7.jar:/home/add/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/add/.m2/repository/org/mockito/mockito-junit-jupiter/5.23.0/mockito-junit-jupiter-5.23.0.jar:/home/add/.m2/repository/org/flywaydb/flyway-core/12.10.0/flyway-core-12.10.0.jar:/home/add/.m2/repository/tools/jackson/core/jackson-databind/3.1.4/jackson-databind-3.1.4.jar:/home/add/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.21/jackson-annotations-2.21.jar:/home/add/.m2/repository/tools/jackson/core/jackson-core/3.1.4/jackson-core-3.1.4.jar:/home/add/.m2/repository/org/flywaydb/flyway-mysql/12.10.0/flyway-mysql-12.10.0.jar:/home/add/.m2/repository/dev/triumphteam/triumph-gui/3.1.10/triumph-gui-3.1.10.jar:/home/add/.m2/repository/net/kyori/adventure-platform-bukkit/4.3.3/adventure-platform-bukkit-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-api/4.3.3/adventure-platform-api-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-bungeecord/4.3.3/adventure-text-serializer-bungeecord-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson-legacy-impl/4.13.1/adventure-text-serializer-gson-legacy-impl-4.13.1.jar:/home/add/.m2/repository/net/kyori/adventure-platform-facet/4.3.3/adventure-platform-facet-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-viaversion/4.3.3/adventure-platform-viaversion-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-nbt/4.17.0/adventure-nbt-4.17.0.jar:/home/add/.m2/repository/com/comphenix/protocol/ProtocolLib/5.3.0/ProtocolLib-5.3.0.jar:/home/add/.m2/repository/org/assertj/assertj-core/3.26.3/assertj-core-3.26.3.jar:/home/add/.m2/repository/com/h2database/h2/2.3.232/h2-2.3.232.jar:/home/add/.m2/repository/org/testcontainers/testcontainers/1.20.4/testcontainers-1.20.4.jar:/home/add/.m2/repository/junit/junit/4.13.2/junit-4.13.2.jar:/home/add/.m2/repository/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar:/home/add/.m2/repository/org/apache/commons/commons-compress/1.24.0/commons-compress-1.24.0.jar:/home/add/.m2/repository/org/rnorth/duct-tape/duct-tape/1.0.8/duct-tape-1.0.8.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-api/3.4.0/docker-java-api-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport-zerodep/3.4.0/docker-java-transport-zerodep-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport/3.4.0/docker-java-transport-3.4.0.jar:/home/add/.m2/repository/net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar:/home/add/.m2/repository/org/testcontainers/junit-jupiter/1.20.4/junit-jupiter-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/mysql/1.20.4/mysql-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/jdbc/1.20.4/jdbc-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/database-commons/1.20.4/database-commons-1.20.4.jar:/home/add/.m2/repository/org/projectlombok/lombok/1.18.36/lombok-1.18.36.jar:/home/add/.m2/repository/org/slf4j/slf4j-simple/2.0.16/slf4j-simple-2.0.16.jar:/home/add/.m2/repository/org/skyscreamer/jsonassert/1.5.3/jsonassert-1.5.3.jar:/home/add/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar:/home/add/.m2/repository/org/jacoco/org.jacoco.agent/0.8.14/org.jacoco.agent-0.8.14-runtime.jar:/home/add/.m2/repository/io/rest-assured/rest-assured/5.5.0/rest-assured-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy/4.0.22/groovy-4.0.22.jar:/home/add/.m2/repository/org/apache/groovy/groovy-xml/4.0.22/groovy-xml-4.0.22.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13.jar:/home/add/.m2/repository/commons-logging/commons-logging/1.2/commons-logging-1.2.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpmime/4.5.13/httpmime-4.5.13.jar:/home/add/.m2/repository/org/hamcrest/hamcrest/2.2/hamcrest-2.2.jar:/home/add/.m2/repository/org/ccil/cowan/tagsoup/tagsoup/1.2.1/tagsoup-1.2.1.jar:/home/add/.m2/repository/io/rest-assured/json-path/5.5.0/json-path-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy-json/4.0.22/groovy-json-4.0.22.jar:/home/add/.m2/repository/io/rest-assured/rest-assured-common/5.5.0/rest-assured-common-5.5.0.jar:/home/add/.m2/repository/io/rest-assured/xml-path/5.5.0/xml-path-5.5.0.jar:/home/add/.m2/repository/org/apache/commons/commons-lang3/3.11/commons-lang3-3.11.jar:/home/add/.m2/repository/jakarta/xml/bind/jakarta.xml.bind-api/4.0.2/jakarta.xml.bind-api-4.0.2.jar:/home/add/.m2/repository/jakarta/activation/jakarta.activation-api/2.1.3/jakarta.activation-api-2.1.3.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-runtime/4.0.5/jaxb-runtime-4.0.5.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-core/4.0.5/jaxb-core-4.0.5.jar:/home/add/.m2/repository/org/eclipse/angus/angus-activation/2.0.2/angus-activation-2.0.2.jar:/home/add/.m2/repository/org/glassfish/jaxb/txw2/4.0.5/txw2-4.0.5.jar:/home/add/.m2/repository/com/sun/istack/istack-commons-runtime/4.1.2/istack-commons-runtime-4.1.2.jar: dev.starcore.starcore.module.resource.ProcessingProcessTest$Probe /tmp/junit-13606812470565717024 recover sql-upgrade-before",
+        "first_observed_elapsed_seconds": 36
+      },
+      {
+        "pid": 3012674,
+        "jvm": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -Xmx192m -cp /home/add/starcore/target/test-classes:/home/add/starcore/target/classes:/home/add/.m2/repository/io/papermc/paper/paper-api/1.21.11-R0.1-SNAPSHOT/paper-api-1.21.11-R0.1-SNAPSHOT.jar:/home/add/.m2/repository/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.jar:/home/add/.m2/repository/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar:/home/add/.m2/repository/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar:/home/add/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar:/home/add/.m2/repository/com/google/j2objc/j2objc-annotations/3.0.0/j2objc-annotations-3.0.0.jar:/home/add/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/home/add/.m2/repository/org/joml/joml/1.10.8/joml-1.10.8.jar:/home/add/.m2/repository/it/unimi/dsi/fastutil/8.5.15/fastutil-8.5.15.jar:/home/add/.m2/repository/org/apache/logging/log4j/log4j-api/2.24.1/log4j-api-2.24.1.jar:/home/add/.m2/repository/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar:/home/add/.m2/repository/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar:/home/add/.m2/repository/net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar:/home/add/.m2/repository/org/apache/maven/maven-resolver-provider/3.9.6/maven-resolver-provider-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model/3.9.6/maven-model-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model-builder/3.9.6/maven-model-builder-3.9.6.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-interpolation/1.26/plexus-interpolation-1.26.jar:/home/add/.m2/repository/org/apache/maven/maven-artifact/3.9.6/maven-artifact-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-builder-support/3.9.6/maven-builder-support-3.9.6.jar:/home/add/.m2/repository/org/eclipse/sisu/org.eclipse.sisu.inject/0.9.0.M2/org.eclipse.sisu.inject-0.9.0.M2.jar:/home/add/.m2/repository/org/apache/maven/maven-repository-metadata/3.9.6/maven-repository-metadata-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-api/1.9.18/maven-resolver-api-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-spi/1.9.18/maven-resolver-spi-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-util/1.9.18/maven-resolver-util-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-impl/1.9.18/maven-resolver-impl-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-named-locks/1.9.18/maven-resolver-named-locks-1.9.18.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-utils/3.5.1/plexus-utils-3.5.1.jar:/home/add/.m2/repository/javax/inject/javax.inject/1/javax.inject-1.jar:/home/add/.m2/repository/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/home/add/.m2/repository/net/kyori/adventure-api/4.26.1/adventure-api-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-minimessage/4.26.1/adventure-text-minimessage-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson/4.26.1/adventure-text-serializer-gson-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-json/4.26.1/adventure-text-serializer-json-4.26.1.jar:/home/add/.m2/repository/net/kyori/option/1.1.0/option-1.1.0.jar:/home/add/.m2/repository/com/google/auto/service/auto-service-annotations/1.1.1/auto-service-annotations-1.1.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-commons/4.26.1/adventure-text-serializer-commons-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-legacy/4.26.1/adventure-text-serializer-legacy-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-plain/4.26.1/adventure-text-serializer-plain-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-logger-slf4j/4.26.1/adventure-text-logger-slf4j-4.26.1.jar:/home/add/.m2/repository/org/checkerframework/checker-qual/3.49.2/checker-qual-3.49.2.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-connector-basic/1.9.18/maven-resolver-connector-basic-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-transport-http/1.9.18/maven-resolver-transport-http-1.9.18.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.jar:/home/add/.m2/repository/commons-codec/commons-codec/1.16.0/commons-codec-1.16.0.jar:/home/add/.m2/repository/org/slf4j/jcl-over-slf4j/1.7.36/jcl-over-slf4j-1.7.36.jar:/home/add/.m2/repository/com/zaxxer/HikariCP/7.0.2/HikariCP-7.0.2.jar:/home/add/.m2/repository/org/xerial/sqlite-jdbc/3.53.2.0/sqlite-jdbc-3.53.2.0.jar:/home/add/.m2/repository/com/mysql/mysql-connector-j/9.7.0/mysql-connector-j-9.7.0.jar:/home/add/.m2/repository/net/milkbowl/vault/VaultAPI/1.7/VaultAPI-1.7.jar:/home/add/.m2/repository/com/github/ben-manes/caffeine/caffeine/3.1.8/caffeine-3.1.8.jar:/home/add/.m2/repository/com/google/errorprone/error_prone_annotations/2.21.1/error_prone_annotations-2.21.1.jar:/home/add/.m2/repository/redis/clients/jedis/5.1.0/jedis-5.1.0.jar:/home/add/.m2/repository/org/apache/commons/commons-pool2/2.12.0/commons-pool2-2.12.0.jar:/home/add/.m2/repository/org/json/json/20231013/json-20231013.jar:/home/add/.m2/repository/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar:/home/add/.m2/repository/me/clip/placeholderapi/2.11.5/placeholderapi-2.11.5.jar:/home/add/.m2/repository/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar:/home/add/.m2/repository/org/bstats/bstats-bukkit/3.0.1/bstats-bukkit-3.0.1.jar:/home/add/.m2/repository/org/bstats/bstats-base/3.0.1/bstats-base-3.0.1.jar:/home/add/.m2/repository/net/citizensnpcs/citizens-main/2.0.33-SNAPSHOT/citizens-main-2.0.33-SNAPSHOT.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-spigot/2.5.0/packetevents-spigot-2.5.0.jar:/home/add/.m2/repository/net/kyori/adventure-key/4.17.0/adventure-key-4.17.0.jar:/home/add/.m2/repository/net/kyori/examination-api/1.3.0/examination-api-1.3.0.jar:/home/add/.m2/repository/net/kyori/examination-string/1.3.0/examination-string-1.3.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-api/2.5.0/packetevents-api-2.5.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-netty-common/2.5.0/packetevents-netty-common-2.5.0.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter/5.11.4/junit-jupiter-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.4/junit-jupiter-api-5.11.4.jar:/home/add/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-commons/1.11.4/junit-platform-commons-1.11.4.jar:/home/add/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.11.4/junit-jupiter-params-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.4/junit-jupiter-engine-5.11.4.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-engine/1.11.4/junit-platform-engine-1.11.4.jar:/home/add/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy/1.17.7/byte-buddy-1.17.7.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.7/byte-buddy-agent-1.17.7.jar:/home/add/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/add/.m2/repository/org/mockito/mockito-junit-jupiter/5.23.0/mockito-junit-jupiter-5.23.0.jar:/home/add/.m2/repository/org/flywaydb/flyway-core/12.10.0/flyway-core-12.10.0.jar:/home/add/.m2/repository/tools/jackson/core/jackson-databind/3.1.4/jackson-databind-3.1.4.jar:/home/add/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.21/jackson-annotations-2.21.jar:/home/add/.m2/repository/tools/jackson/core/jackson-core/3.1.4/jackson-core-3.1.4.jar:/home/add/.m2/repository/org/flywaydb/flyway-mysql/12.10.0/flyway-mysql-12.10.0.jar:/home/add/.m2/repository/dev/triumphteam/triumph-gui/3.1.10/triumph-gui-3.1.10.jar:/home/add/.m2/repository/net/kyori/adventure-platform-bukkit/4.3.3/adventure-platform-bukkit-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-api/4.3.3/adventure-platform-api-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-bungeecord/4.3.3/adventure-text-serializer-bungeecord-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson-legacy-impl/4.13.1/adventure-text-serializer-gson-legacy-impl-4.13.1.jar:/home/add/.m2/repository/net/kyori/adventure-platform-facet/4.3.3/adventure-platform-facet-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-viaversion/4.3.3/adventure-platform-viaversion-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-nbt/4.17.0/adventure-nbt-4.17.0.jar:/home/add/.m2/repository/com/comphenix/protocol/ProtocolLib/5.3.0/ProtocolLib-5.3.0.jar:/home/add/.m2/repository/org/assertj/assertj-core/3.26.3/assertj-core-3.26.3.jar:/home/add/.m2/repository/com/h2database/h2/2.3.232/h2-2.3.232.jar:/home/add/.m2/repository/org/testcontainers/testcontainers/1.20.4/testcontainers-1.20.4.jar:/home/add/.m2/repository/junit/junit/4.13.2/junit-4.13.2.jar:/home/add/.m2/repository/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar:/home/add/.m2/repository/org/apache/commons/commons-compress/1.24.0/commons-compress-1.24.0.jar:/home/add/.m2/repository/org/rnorth/duct-tape/duct-tape/1.0.8/duct-tape-1.0.8.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-api/3.4.0/docker-java-api-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport-zerodep/3.4.0/docker-java-transport-zerodep-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport/3.4.0/docker-java-transport-3.4.0.jar:/home/add/.m2/repository/net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar:/home/add/.m2/repository/org/testcontainers/junit-jupiter/1.20.4/junit-jupiter-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/mysql/1.20.4/mysql-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/jdbc/1.20.4/jdbc-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/database-commons/1.20.4/database-commons-1.20.4.jar:/home/add/.m2/repository/org/projectlombok/lombok/1.18.36/lombok-1.18.36.jar:/home/add/.m2/repository/org/slf4j/slf4j-simple/2.0.16/slf4j-simple-2.0.16.jar:/home/add/.m2/repository/org/skyscreamer/jsonassert/1.5.3/jsonassert-1.5.3.jar:/home/add/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar:/home/add/.m2/repository/org/jacoco/org.jacoco.agent/0.8.14/org.jacoco.agent-0.8.14-runtime.jar:/home/add/.m2/repository/io/rest-assured/rest-assured/5.5.0/rest-assured-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy/4.0.22/groovy-4.0.22.jar:/home/add/.m2/repository/org/apache/groovy/groovy-xml/4.0.22/groovy-xml-4.0.22.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13.jar:/home/add/.m2/repository/commons-logging/commons-logging/1.2/commons-logging-1.2.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpmime/4.5.13/httpmime-4.5.13.jar:/home/add/.m2/repository/org/hamcrest/hamcrest/2.2/hamcrest-2.2.jar:/home/add/.m2/repository/org/ccil/cowan/tagsoup/tagsoup/1.2.1/tagsoup-1.2.1.jar:/home/add/.m2/repository/io/rest-assured/json-path/5.5.0/json-path-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy-json/4.0.22/groovy-json-4.0.22.jar:/home/add/.m2/repository/io/rest-assured/rest-assured-common/5.5.0/rest-assured-common-5.5.0.jar:/home/add/.m2/repository/io/rest-assured/xml-path/5.5.0/xml-path-5.5.0.jar:/home/add/.m2/repository/org/apache/commons/commons-lang3/3.11/commons-lang3-3.11.jar:/home/add/.m2/repository/jakarta/xml/bind/jakarta.xml.bind-api/4.0.2/jakarta.xml.bind-api-4.0.2.jar:/home/add/.m2/repository/jakarta/activation/jakarta.activation-api/2.1.3/jakarta.activation-api-2.1.3.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-runtime/4.0.5/jaxb-runtime-4.0.5.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-core/4.0.5/jaxb-core-4.0.5.jar:/home/add/.m2/repository/org/eclipse/angus/angus-activation/2.0.2/angus-activation-2.0.2.jar:/home/add/.m2/repository/org/glassfish/jaxb/txw2/4.0.5/txw2-4.0.5.jar:/home/add/.m2/repository/com/sun/istack/istack-commons-runtime/4.1.2/istack-commons-runtime-4.1.2.jar: dev.starcore.starcore.module.resource.ProcessingProcessTest$Probe /tmp/junit-4550018388292119450 verify sql-start-before",
+        "first_observed_elapsed_seconds": 41
+      },
+      {
+        "pid": 3012697,
+        "jvm": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -Dnet.bytebuddy.agent.attacher.dump= -cp /home/add/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.7/byte-buddy-agent-1.17.7.jar net.bytebuddy.agent.Attacher com.sun.tools.attach.VirtualMachine 3012674 /home/add/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.7/byte-buddy-agent-1.17.7.jar false",
+        "first_observed_elapsed_seconds": 41
+      },
+      {
+        "pid": 3013250,
+        "jvm": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -Xmx192m -cp /home/add/starcore/target/test-classes:/home/add/starcore/target/classes:/home/add/.m2/repository/io/papermc/paper/paper-api/1.21.11-R0.1-SNAPSHOT/paper-api-1.21.11-R0.1-SNAPSHOT.jar:/home/add/.m2/repository/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.jar:/home/add/.m2/repository/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar:/home/add/.m2/repository/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar:/home/add/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar:/home/add/.m2/repository/com/google/j2objc/j2objc-annotations/3.0.0/j2objc-annotations-3.0.0.jar:/home/add/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/home/add/.m2/repository/org/joml/joml/1.10.8/joml-1.10.8.jar:/home/add/.m2/repository/it/unimi/dsi/fastutil/8.5.15/fastutil-8.5.15.jar:/home/add/.m2/repository/org/apache/logging/log4j/log4j-api/2.24.1/log4j-api-2.24.1.jar:/home/add/.m2/repository/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar:/home/add/.m2/repository/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar:/home/add/.m2/repository/net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar:/home/add/.m2/repository/org/apache/maven/maven-resolver-provider/3.9.6/maven-resolver-provider-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model/3.9.6/maven-model-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model-builder/3.9.6/maven-model-builder-3.9.6.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-interpolation/1.26/plexus-interpolation-1.26.jar:/home/add/.m2/repository/org/apache/maven/maven-artifact/3.9.6/maven-artifact-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-builder-support/3.9.6/maven-builder-support-3.9.6.jar:/home/add/.m2/repository/org/eclipse/sisu/org.eclipse.sisu.inject/0.9.0.M2/org.eclipse.sisu.inject-0.9.0.M2.jar:/home/add/.m2/repository/org/apache/maven/maven-repository-metadata/3.9.6/maven-repository-metadata-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-api/1.9.18/maven-resolver-api-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-spi/1.9.18/maven-resolver-spi-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-util/1.9.18/maven-resolver-util-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-impl/1.9.18/maven-resolver-impl-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-named-locks/1.9.18/maven-resolver-named-locks-1.9.18.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-utils/3.5.1/plexus-utils-3.5.1.jar:/home/add/.m2/repository/javax/inject/javax.inject/1/javax.inject-1.jar:/home/add/.m2/repository/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/home/add/.m2/repository/net/kyori/adventure-api/4.26.1/adventure-api-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-minimessage/4.26.1/adventure-text-minimessage-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson/4.26.1/adventure-text-serializer-gson-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-json/4.26.1/adventure-text-serializer-json-4.26.1.jar:/home/add/.m2/repository/net/kyori/option/1.1.0/option-1.1.0.jar:/home/add/.m2/repository/com/google/auto/service/auto-service-annotations/1.1.1/auto-service-annotations-1.1.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-commons/4.26.1/adventure-text-serializer-commons-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-legacy/4.26.1/adventure-text-serializer-legacy-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-plain/4.26.1/adventure-text-serializer-plain-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-logger-slf4j/4.26.1/adventure-text-logger-slf4j-4.26.1.jar:/home/add/.m2/repository/org/checkerframework/checker-qual/3.49.2/checker-qual-3.49.2.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-connector-basic/1.9.18/maven-resolver-connector-basic-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-transport-http/1.9.18/maven-resolver-transport-http-1.9.18.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.jar:/home/add/.m2/repository/commons-codec/commons-codec/1.16.0/commons-codec-1.16.0.jar:/home/add/.m2/repository/org/slf4j/jcl-over-slf4j/1.7.36/jcl-over-slf4j-1.7.36.jar:/home/add/.m2/repository/com/zaxxer/HikariCP/7.0.2/HikariCP-7.0.2.jar:/home/add/.m2/repository/org/xerial/sqlite-jdbc/3.53.2.0/sqlite-jdbc-3.53.2.0.jar:/home/add/.m2/repository/com/mysql/mysql-connector-j/9.7.0/mysql-connector-j-9.7.0.jar:/home/add/.m2/repository/net/milkbowl/vault/VaultAPI/1.7/VaultAPI-1.7.jar:/home/add/.m2/repository/com/github/ben-manes/caffeine/caffeine/3.1.8/caffeine-3.1.8.jar:/home/add/.m2/repository/com/google/errorprone/error_prone_annotations/2.21.1/error_prone_annotations-2.21.1.jar:/home/add/.m2/repository/redis/clients/jedis/5.1.0/jedis-5.1.0.jar:/home/add/.m2/repository/org/apache/commons/commons-pool2/2.12.0/commons-pool2-2.12.0.jar:/home/add/.m2/repository/org/json/json/20231013/json-20231013.jar:/home/add/.m2/repository/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar:/home/add/.m2/repository/me/clip/placeholderapi/2.11.5/placeholderapi-2.11.5.jar:/home/add/.m2/repository/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar:/home/add/.m2/repository/org/bstats/bstats-bukkit/3.0.1/bstats-bukkit-3.0.1.jar:/home/add/.m2/repository/org/bstats/bstats-base/3.0.1/bstats-base-3.0.1.jar:/home/add/.m2/repository/net/citizensnpcs/citizens-main/2.0.33-SNAPSHOT/citizens-main-2.0.33-SNAPSHOT.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-spigot/2.5.0/packetevents-spigot-2.5.0.jar:/home/add/.m2/repository/net/kyori/adventure-key/4.17.0/adventure-key-4.17.0.jar:/home/add/.m2/repository/net/kyori/examination-api/1.3.0/examination-api-1.3.0.jar:/home/add/.m2/repository/net/kyori/examination-string/1.3.0/examination-string-1.3.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-api/2.5.0/packetevents-api-2.5.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-netty-common/2.5.0/packetevents-netty-common-2.5.0.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter/5.11.4/junit-jupiter-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.4/junit-jupiter-api-5.11.4.jar:/home/add/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-commons/1.11.4/junit-platform-commons-1.11.4.jar:/home/add/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.11.4/junit-jupiter-params-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.4/junit-jupiter-engine-5.11.4.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-engine/1.11.4/junit-platform-engine-1.11.4.jar:/home/add/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy/1.17.7/byte-buddy-1.17.7.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.7/byte-buddy-agent-1.17.7.jar:/home/add/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/add/.m2/repository/org/mockito/mockito-junit-jupiter/5.23.0/mockito-junit-jupiter-5.23.0.jar:/home/add/.m2/repository/org/flywaydb/flyway-core/12.10.0/flyway-core-12.10.0.jar:/home/add/.m2/repository/tools/jackson/core/jackson-databind/3.1.4/jackson-databind-3.1.4.jar:/home/add/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.21/jackson-annotations-2.21.jar:/home/add/.m2/repository/tools/jackson/core/jackson-core/3.1.4/jackson-core-3.1.4.jar:/home/add/.m2/repository/org/flywaydb/flyway-mysql/12.10.0/flyway-mysql-12.10.0.jar:/home/add/.m2/repository/dev/triumphteam/triumph-gui/3.1.10/triumph-gui-3.1.10.jar:/home/add/.m2/repository/net/kyori/adventure-platform-bukkit/4.3.3/adventure-platform-bukkit-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-api/4.3.3/adventure-platform-api-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-bungeecord/4.3.3/adventure-text-serializer-bungeecord-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson-legacy-impl/4.13.1/adventure-text-serializer-gson-legacy-impl-4.13.1.jar:/home/add/.m2/repository/net/kyori/adventure-platform-facet/4.3.3/adventure-platform-facet-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-viaversion/4.3.3/adventure-platform-viaversion-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-nbt/4.17.0/adventure-nbt-4.17.0.jar:/home/add/.m2/repository/com/comphenix/protocol/ProtocolLib/5.3.0/ProtocolLib-5.3.0.jar:/home/add/.m2/repository/org/assertj/assertj-core/3.26.3/assertj-core-3.26.3.jar:/home/add/.m2/repository/com/h2database/h2/2.3.232/h2-2.3.232.jar:/home/add/.m2/repository/org/testcontainers/testcontainers/1.20.4/testcontainers-1.20.4.jar:/home/add/.m2/repository/junit/junit/4.13.2/junit-4.13.2.jar:/home/add/.m2/repository/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar:/home/add/.m2/repository/org/apache/commons/commons-compress/1.24.0/commons-compress-1.24.0.jar:/home/add/.m2/repository/org/rnorth/duct-tape/duct-tape/1.0.8/duct-tape-1.0.8.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-api/3.4.0/docker-java-api-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport-zerodep/3.4.0/docker-java-transport-zerodep-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport/3.4.0/docker-java-transport-3.4.0.jar:/home/add/.m2/repository/net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar:/home/add/.m2/repository/org/testcontainers/junit-jupiter/1.20.4/junit-jupiter-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/mysql/1.20.4/mysql-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/jdbc/1.20.4/jdbc-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/database-commons/1.20.4/database-commons-1.20.4.jar:/home/add/.m2/repository/org/projectlombok/lombok/1.18.36/lombok-1.18.36.jar:/home/add/.m2/repository/org/slf4j/slf4j-simple/2.0.16/slf4j-simple-2.0.16.jar:/home/add/.m2/repository/org/skyscreamer/jsonassert/1.5.3/jsonassert-1.5.3.jar:/home/add/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar:/home/add/.m2/repository/org/jacoco/org.jacoco.agent/0.8.14/org.jacoco.agent-0.8.14-runtime.jar:/home/add/.m2/repository/io/rest-assured/rest-assured/5.5.0/rest-assured-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy/4.0.22/groovy-4.0.22.jar:/home/add/.m2/repository/org/apache/groovy/groovy-xml/4.0.22/groovy-xml-4.0.22.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13.jar:/home/add/.m2/repository/commons-logging/commons-logging/1.2/commons-logging-1.2.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpmime/4.5.13/httpmime-4.5.13.jar:/home/add/.m2/repository/org/hamcrest/hamcrest/2.2/hamcrest-2.2.jar:/home/add/.m2/repository/org/ccil/cowan/tagsoup/tagsoup/1.2.1/tagsoup-1.2.1.jar:/home/add/.m2/repository/io/rest-assured/json-path/5.5.0/json-path-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy-json/4.0.22/groovy-json-4.0.22.jar:/home/add/.m2/repository/io/rest-assured/rest-assured-common/5.5.0/rest-assured-common-5.5.0.jar:/home/add/.m2/repository/io/rest-assured/xml-path/5.5.0/xml-path-5.5.0.jar:/home/add/.m2/repository/org/apache/commons/commons-lang3/3.11/commons-lang3-3.11.jar:/home/add/.m2/repository/jakarta/xml/bind/jakarta.xml.bind-api/4.0.2/jakarta.xml.bind-api-4.0.2.jar:/home/add/.m2/repository/jakarta/activation/jakarta.activation-api/2.1.3/jakarta.activation-api-2.1.3.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-runtime/4.0.5/jaxb-runtime-4.0.5.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-core/4.0.5/jaxb-core-4.0.5.jar:/home/add/.m2/repository/org/eclipse/angus/angus-activation/2.0.2/angus-activation-2.0.2.jar:/home/add/.m2/repository/org/glassfish/jaxb/txw2/4.0.5/txw2-4.0.5.jar:/home/add/.m2/repository/com/sun/istack/istack-commons-runtime/4.1.2/istack-commons-runtime-4.1.2.jar: dev.starcore.starcore.module.resource.ProcessingProcessTest$Probe /tmp/junit-8617252223374334196 recover sql-finish-after",
+        "first_observed_elapsed_seconds": 48
+      },
+      {
+        "pid": 3013666,
+        "jvm": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -Xmx192m -cp /home/add/starcore/target/test-classes:/home/add/starcore/target/classes:/home/add/.m2/repository/io/papermc/paper/paper-api/1.21.11-R0.1-SNAPSHOT/paper-api-1.21.11-R0.1-SNAPSHOT.jar:/home/add/.m2/repository/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.jar:/home/add/.m2/repository/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar:/home/add/.m2/repository/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar:/home/add/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar:/home/add/.m2/repository/com/google/j2objc/j2objc-annotations/3.0.0/j2objc-annotations-3.0.0.jar:/home/add/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/home/add/.m2/repository/org/joml/joml/1.10.8/joml-1.10.8.jar:/home/add/.m2/repository/it/unimi/dsi/fastutil/8.5.15/fastutil-8.5.15.jar:/home/add/.m2/repository/org/apache/logging/log4j/log4j-api/2.24.1/log4j-api-2.24.1.jar:/home/add/.m2/repository/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar:/home/add/.m2/repository/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar:/home/add/.m2/repository/net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar:/home/add/.m2/repository/org/apache/maven/maven-resolver-provider/3.9.6/maven-resolver-provider-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model/3.9.6/maven-model-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-model-builder/3.9.6/maven-model-builder-3.9.6.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-interpolation/1.26/plexus-interpolation-1.26.jar:/home/add/.m2/repository/org/apache/maven/maven-artifact/3.9.6/maven-artifact-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/maven-builder-support/3.9.6/maven-builder-support-3.9.6.jar:/home/add/.m2/repository/org/eclipse/sisu/org.eclipse.sisu.inject/0.9.0.M2/org.eclipse.sisu.inject-0.9.0.M2.jar:/home/add/.m2/repository/org/apache/maven/maven-repository-metadata/3.9.6/maven-repository-metadata-3.9.6.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-api/1.9.18/maven-resolver-api-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-spi/1.9.18/maven-resolver-spi-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-util/1.9.18/maven-resolver-util-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-impl/1.9.18/maven-resolver-impl-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-named-locks/1.9.18/maven-resolver-named-locks-1.9.18.jar:/home/add/.m2/repository/org/codehaus/plexus/plexus-utils/3.5.1/plexus-utils-3.5.1.jar:/home/add/.m2/repository/javax/inject/javax.inject/1/javax.inject-1.jar:/home/add/.m2/repository/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/home/add/.m2/repository/net/kyori/adventure-api/4.26.1/adventure-api-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-minimessage/4.26.1/adventure-text-minimessage-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson/4.26.1/adventure-text-serializer-gson-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-json/4.26.1/adventure-text-serializer-json-4.26.1.jar:/home/add/.m2/repository/net/kyori/option/1.1.0/option-1.1.0.jar:/home/add/.m2/repository/com/google/auto/service/auto-service-annotations/1.1.1/auto-service-annotations-1.1.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-commons/4.26.1/adventure-text-serializer-commons-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-legacy/4.26.1/adventure-text-serializer-legacy-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-plain/4.26.1/adventure-text-serializer-plain-4.26.1.jar:/home/add/.m2/repository/net/kyori/adventure-text-logger-slf4j/4.26.1/adventure-text-logger-slf4j-4.26.1.jar:/home/add/.m2/repository/org/checkerframework/checker-qual/3.49.2/checker-qual-3.49.2.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-connector-basic/1.9.18/maven-resolver-connector-basic-1.9.18.jar:/home/add/.m2/repository/org/apache/maven/resolver/maven-resolver-transport-http/1.9.18/maven-resolver-transport-http-1.9.18.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.jar:/home/add/.m2/repository/commons-codec/commons-codec/1.16.0/commons-codec-1.16.0.jar:/home/add/.m2/repository/org/slf4j/jcl-over-slf4j/1.7.36/jcl-over-slf4j-1.7.36.jar:/home/add/.m2/repository/com/zaxxer/HikariCP/7.0.2/HikariCP-7.0.2.jar:/home/add/.m2/repository/org/xerial/sqlite-jdbc/3.53.2.0/sqlite-jdbc-3.53.2.0.jar:/home/add/.m2/repository/com/mysql/mysql-connector-j/9.7.0/mysql-connector-j-9.7.0.jar:/home/add/.m2/repository/net/milkbowl/vault/VaultAPI/1.7/VaultAPI-1.7.jar:/home/add/.m2/repository/com/github/ben-manes/caffeine/caffeine/3.1.8/caffeine-3.1.8.jar:/home/add/.m2/repository/com/google/errorprone/error_prone_annotations/2.21.1/error_prone_annotations-2.21.1.jar:/home/add/.m2/repository/redis/clients/jedis/5.1.0/jedis-5.1.0.jar:/home/add/.m2/repository/org/apache/commons/commons-pool2/2.12.0/commons-pool2-2.12.0.jar:/home/add/.m2/repository/org/json/json/20231013/json-20231013.jar:/home/add/.m2/repository/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar:/home/add/.m2/repository/me/clip/placeholderapi/2.11.5/placeholderapi-2.11.5.jar:/home/add/.m2/repository/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar:/home/add/.m2/repository/org/bstats/bstats-bukkit/3.0.1/bstats-bukkit-3.0.1.jar:/home/add/.m2/repository/org/bstats/bstats-base/3.0.1/bstats-base-3.0.1.jar:/home/add/.m2/repository/net/citizensnpcs/citizens-main/2.0.33-SNAPSHOT/citizens-main-2.0.33-SNAPSHOT.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-spigot/2.5.0/packetevents-spigot-2.5.0.jar:/home/add/.m2/repository/net/kyori/adventure-key/4.17.0/adventure-key-4.17.0.jar:/home/add/.m2/repository/net/kyori/examination-api/1.3.0/examination-api-1.3.0.jar:/home/add/.m2/repository/net/kyori/examination-string/1.3.0/examination-string-1.3.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-api/2.5.0/packetevents-api-2.5.0.jar:/home/add/.m2/repository/com/github/retrooper/packetevents-netty-common/2.5.0/packetevents-netty-common-2.5.0.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter/5.11.4/junit-jupiter-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.4/junit-jupiter-api-5.11.4.jar:/home/add/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-commons/1.11.4/junit-platform-commons-1.11.4.jar:/home/add/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.11.4/junit-jupiter-params-5.11.4.jar:/home/add/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.4/junit-jupiter-engine-5.11.4.jar:/home/add/.m2/repository/org/junit/platform/junit-platform-engine/1.11.4/junit-platform-engine-1.11.4.jar:/home/add/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy/1.17.7/byte-buddy-1.17.7.jar:/home/add/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.7/byte-buddy-agent-1.17.7.jar:/home/add/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/add/.m2/repository/org/mockito/mockito-junit-jupiter/5.23.0/mockito-junit-jupiter-5.23.0.jar:/home/add/.m2/repository/org/flywaydb/flyway-core/12.10.0/flyway-core-12.10.0.jar:/home/add/.m2/repository/tools/jackson/core/jackson-databind/3.1.4/jackson-databind-3.1.4.jar:/home/add/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.21/jackson-annotations-2.21.jar:/home/add/.m2/repository/tools/jackson/core/jackson-core/3.1.4/jackson-core-3.1.4.jar:/home/add/.m2/repository/org/flywaydb/flyway-mysql/12.10.0/flyway-mysql-12.10.0.jar:/home/add/.m2/repository/dev/triumphteam/triumph-gui/3.1.10/triumph-gui-3.1.10.jar:/home/add/.m2/repository/net/kyori/adventure-platform-bukkit/4.3.3/adventure-platform-bukkit-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-api/4.3.3/adventure-platform-api-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-bungeecord/4.3.3/adventure-text-serializer-bungeecord-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-text-serializer-gson-legacy-impl/4.13.1/adventure-text-serializer-gson-legacy-impl-4.13.1.jar:/home/add/.m2/repository/net/kyori/adventure-platform-facet/4.3.3/adventure-platform-facet-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-platform-viaversion/4.3.3/adventure-platform-viaversion-4.3.3.jar:/home/add/.m2/repository/net/kyori/adventure-nbt/4.17.0/adventure-nbt-4.17.0.jar:/home/add/.m2/repository/com/comphenix/protocol/ProtocolLib/5.3.0/ProtocolLib-5.3.0.jar:/home/add/.m2/repository/org/assertj/assertj-core/3.26.3/assertj-core-3.26.3.jar:/home/add/.m2/repository/com/h2database/h2/2.3.232/h2-2.3.232.jar:/home/add/.m2/repository/org/testcontainers/testcontainers/1.20.4/testcontainers-1.20.4.jar:/home/add/.m2/repository/junit/junit/4.13.2/junit-4.13.2.jar:/home/add/.m2/repository/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar:/home/add/.m2/repository/org/apache/commons/commons-compress/1.24.0/commons-compress-1.24.0.jar:/home/add/.m2/repository/org/rnorth/duct-tape/duct-tape/1.0.8/duct-tape-1.0.8.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-api/3.4.0/docker-java-api-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport-zerodep/3.4.0/docker-java-transport-zerodep-3.4.0.jar:/home/add/.m2/repository/com/github/docker-java/docker-java-transport/3.4.0/docker-java-transport-3.4.0.jar:/home/add/.m2/repository/net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar:/home/add/.m2/repository/org/testcontainers/junit-jupiter/1.20.4/junit-jupiter-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/mysql/1.20.4/mysql-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/jdbc/1.20.4/jdbc-1.20.4.jar:/home/add/.m2/repository/org/testcontainers/database-commons/1.20.4/database-commons-1.20.4.jar:/home/add/.m2/repository/org/projectlombok/lombok/1.18.36/lombok-1.18.36.jar:/home/add/.m2/repository/org/slf4j/slf4j-simple/2.0.16/slf4j-simple-2.0.16.jar:/home/add/.m2/repository/org/skyscreamer/jsonassert/1.5.3/jsonassert-1.5.3.jar:/home/add/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar:/home/add/.m2/repository/org/jacoco/org.jacoco.agent/0.8.14/org.jacoco.agent-0.8.14-runtime.jar:/home/add/.m2/repository/io/rest-assured/rest-assured/5.5.0/rest-assured-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy/4.0.22/groovy-4.0.22.jar:/home/add/.m2/repository/org/apache/groovy/groovy-xml/4.0.22/groovy-xml-4.0.22.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13.jar:/home/add/.m2/repository/commons-logging/commons-logging/1.2/commons-logging-1.2.jar:/home/add/.m2/repository/org/apache/httpcomponents/httpmime/4.5.13/httpmime-4.5.13.jar:/home/add/.m2/repository/org/hamcrest/hamcrest/2.2/hamcrest-2.2.jar:/home/add/.m2/repository/org/ccil/cowan/tagsoup/tagsoup/1.2.1/tagsoup-1.2.1.jar:/home/add/.m2/repository/io/rest-assured/json-path/5.5.0/json-path-5.5.0.jar:/home/add/.m2/repository/org/apache/groovy/groovy-json/4.0.22/groovy-json-4.0.22.jar:/home/add/.m2/repository/io/rest-assured/rest-assured-common/5.5.0/rest-assured-common-5.5.0.jar:/home/add/.m2/repository/io/rest-assured/xml-path/5.5.0/xml-path-5.5.0.jar:/home/add/.m2/repository/org/apache/commons/commons-lang3/3.11/commons-lang3-3.11.jar:/home/add/.m2/repository/jakarta/xml/bind/jakarta.xml.bind-api/4.0.2/jakarta.xml.bind-api-4.0.2.jar:/home/add/.m2/repository/jakarta/activation/jakarta.activation-api/2.1.3/jakarta.activation-api-2.1.3.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-runtime/4.0.5/jaxb-runtime-4.0.5.jar:/home/add/.m2/repository/org/glassfish/jaxb/jaxb-core/4.0.5/jaxb-core-4.0.5.jar:/home/add/.m2/repository/org/eclipse/angus/angus-activation/2.0.2/angus-activation-2.0.2.jar:/home/add/.m2/repository/org/glassfish/jaxb/txw2/4.0.5/txw2-4.0.5.jar:/home/add/.m2/repository/com/sun/istack/istack-commons-runtime/4.1.2/istack-commons-runtime-4.1.2.jar: dev.starcore.starcore.module.resource.ProcessingProcessTest$Probe /tmp/junit-17142615032386587792 recover sql-auto-after",
+        "first_observed_elapsed_seconds": 53
+      },
+      {
+        "pid": 3014393,
+        "jvm": "/usr/bin/java --enable-native-access=ALL-UNNAMED -classpath /home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/boot/plexus-classworlds-2.11.0.jar -Dclassworlds.conf=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/bin/m2.conf -Dmaven.home=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f -Dlibrary.jansi.path=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/lib/jansi-native -Dmaven.multiModuleProjectDirectory=/home/add/helsteramob org.codehaus.plexus.classworlds.launcher.Launcher -B -ntp -o -pl helstera-ai -am test -Dtest=SkillExecutionOwnershipTest,NativeCooldownTest,SkillNestingTest,SkillServiceTest -Dsurefire.failIfNoSpecifiedTests=false",
+        "first_observed_elapsed_seconds": 77
+      }
+    ],
+    "java_process_probe_errors": [],
+    "java_process_observations": [
+      {
+        "elapsed_seconds": 5,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 0
+      },
+      {
+        "elapsed_seconds": 12,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 0
+      },
+      {
+        "elapsed_seconds": 17,
+        "newly_observed_count": 0,
+        "java_processes_started_during_run_count": 0
+      },
+      {
+        "elapsed_seconds": 24,
+        "newly_observed_count": 1,
+        "java_processes_started_during_run_count": 1
+      },
+      {
+        "elapsed_seconds": 29,
+        "newly_observed_count": 1,
+        "java_processes_started_during_run_count": 2
+      },
+      {
+        "elapsed_seconds": 36,
+        "newly_observed_count": 1,
+        "java_processes_started_during_run_count": 3
+      },
+      {
+        "elapsed_seconds": 41,
+        "newly_observed_count": 2,
+        "java_processes_started_during_run_count": 5
+      },
+      {
+        "elapsed_seconds": 48,
+        "newly_observed_count": 1,
+        "java_processes_started_during_run_count": 6
+      },
+      {
+        "elapsed_seconds": 53,
+        "newly_observed_count": 1,
+        "java_processes_started_during_run_count": 7
+      }
+    ],
+    "measurement_mode": "shared-host"
+  },
+  "scope": "Four offline Mineflayer clients rotate real program, blueprint, laboratory, ecology, arena-draft and protocol-chip menus. Each transaction verifies its persisted record and client feedback. No fixture plugin, real settlement, human or target-hardware acceptance. Shared host; concurrent JVMs are recorded.",
+  "personal_workload_script_sha256": "23684b83d36245a453abe089a0dd4d43a490e401cfe75cf862ac83963d0ef1c0",
+  "java": "openjdk version \"21.0.10\" 2026-01-20\nOpenJDK Runtime Environment (build 21.0.10+7-Ubuntu-124.04)\nOpenJDK 64-Bit Server VM (build 21.0.10+7-Ubuntu-124.04, mixed mode, sharing)",
+  "concurrent_java_processes_at_start": [
+    {
+      "pid": 198314,
+      "description": "/opt/java/zulu21/bin/java -Xms2G -Xmx4G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 2015054,
+      "description": "java -Dlog4j2.formatMsgNoLookup @user_jvm_args.txt -jar server.jar --installer-force --installer 21.1.250 nogui"
+    },
+    {
+      "pid": 3009189,
+      "description": "/usr/bin/java --enable-native-access=ALL-UNNAMED -classpath /home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/boot/plexus-classworlds-2.11.0.jar -Dclassworlds.conf=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/bin/m2.conf -Dmaven.home=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f -Dlibrary.jansi.path=/home/add/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/lib/jansi-native -Dmaven.multiModuleProjectDirectory=/home/add/starcore org.codehaus.plexus.classworlds.launcher.Launcher -o -B -ntp -Dcyclonedx.skip=true clean verify"
+    },
+    {
+      "pid": 3009635,
+      "description": "/usr/lib/jvm/java-21-openjdk-amd64/bin/java -javaagent:/home/add/.m2/repository/org/jacoco/org.jacoco.agent/0.8.14/org.jacoco.agent-0.8.14-runtime.jar=destfile=target/jacoco.exec -javaagent:/home/add/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED -jar /home/add/starcore/target/surefire/surefirebooter-20261129004920143_3.jar /home/add/starcore/target/surefire 2026-11-29T00-49-20_056-jvmRun1 surefire-20261129004920143_1tmp surefire_0-20261129004920143_2tmp"
+    },
+    {
+      "pid": 3948563,
+      "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+    },
+    {
+      "pid": 3948568,
+      "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar nogui"
+    },
+    {
+      "pid": 3974911,
+      "description": "/opt/java/zulu21/bin/java -Xms2524M -Xmx2524M -XX:MaxDirectMemorySize=4G -XX:+AlwaysPreTouch -XX:+ParallelRefProcEnabled -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:MaxInlineLevel=15 -Dvelocity.max-known-packs=250 -Djava.net.preferIPv4Stack=true -jar server.jar"
+    },
+    {
+      "pid": 3975849,
+      "description": "/opt/java/zulu21/bin/java -Xms256m -Xmx1G -Dterminal.jline=false -javaagent:/data/minecraft/auth-entry/assets/authlib-injector.jar=https://star-web.top/api/yggdrasil/ -jar server.jar"
+    },
+    {
+      "pid": 4135029,
+      "description": "/opt/java/zulu21/bin/java -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 4135544,
+      "description": "/opt/java/zulu25/bin/java -Xms8024M -Xmx8024M -Dfile.encoding=UTF-8 -Dconsole.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true -Dpaper.disableChannelWarning=true -jar server.jar"
+    },
+    {
+      "pid": 4135876,
+      "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 4136206,
+      "description": "/opt/java/zulu21/bin/java -Xms1G -Xmx2G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar server.jar nogui"
+    },
+    {
+      "pid": 4136532,
+      "description": "/opt/java/zulu21/bin/java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Xms2G -Xmx4G -Xbootclasspath/a:/data/minecraft/zombie/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=50 -XX:G1HeapWastePercent=5 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch -jar paper-1.21.11-132.jar nogui"
+    }
+  ],
+  "benchmark_started_at": "2026-11-29T00:49:45.674Z",
+  "measured_duration_seconds": 46,
+  "error": "AggregateError: Error: Personal workload timed out: slot 52 for SgPersonal4\n    at until (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot02-scripts/personal_storage_benchmark.mjs:88:49)\n    at async click (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot02-scripts/personal_storage_benchmark.mjs:143:7)\n    at async save (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot02-scripts/personal_storage_benchmark.mjs:158:5)\n    at async transaction (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot02-scripts/personal_storage_benchmark.mjs:201:21)\n    at async Promise.allSettled (index 3)\n    at async all (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot02-scripts/personal_storage_benchmark.mjs:166:20)\n    at async Object.round (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot02-scripts/personal_storage_benchmark.mjs:230:36)\n    at async main (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot02-scripts/server_benchmark.mjs:898:11)\n    at all (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot02-scripts/personal_storage_benchmark.mjs:168:30)\n    at async Object.round (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot02-scripts/personal_storage_benchmark.mjs:230:36)\n    at async main (file:///home/add/stargenesis/.work/personal-server-load-20261129/pilot02-scripts/server_benchmark.mjs:898:11)",
+  "server": {
+    "kind": "paper",
+    "build": "1.21.11-132-ver/1.21.11@c5eb079"
+  },
+  "failed_after_seconds": 77,
+  "cleanup_errors": [],
+  "client_diagnostics": {
+    "SgPersonal1": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。",
+        "蓝图预览 可保存 | 模块 1 | 质量 8/256 | 能量 4/192 | 耐久 100",
+        "能力 {STRUCTURE=1, CORE_CONTROL=1} | 形态 12cea0a93d37a70b",
+        "形态变化 +0 -0 ~1 | 连接 +0 -0",
+        "蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。",
+        "实验步 5，完成",
+        "规则预览 可保存 | 格点 256 | 可达格点 254 | 估算工作 1228800/16777216",
+        "竞技规则集已保存到玩家数据。"
+      ]
+    },
+    "SgPersonal2": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "蓝图预览 可保存 | 模块 1 | 质量 8/256 | 能量 4/192 | 耐久 100",
+        "能力 {STRUCTURE=1, CORE_CONTROL=1} | 形态 12cea0a93d37a70b",
+        "形态变化 +0 -0 ~1 | 连接 +0 -0",
+        "蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。",
+        "实验步 5，完成",
+        "规则预览 可保存 | 格点 256 | 可达格点 254 | 估算工作 1228800/16777216",
+        "竞技规则集已保存到玩家数据。",
+        "已卸下协议芯片。"
+      ]
+    },
+    "SgPersonal3": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "竞技规则集已保存到玩家数据。",
+        "已卸下协议芯片。",
+        "行为图草稿已更新：node_1。可撤销；在 /genesis program 中编译并保存后用于运行。",
+        "编译成功 | typed IR 指令 3 | 每步上限 64",
+        "node_1 CONSTANT NONE → INTEGER",
+        "sense_resource SENSE NONE → RESOURCE",
+        "harvest HARVEST RESOURCE → NONE",
+        "行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。"
+      ]
+    },
+    "SgPersonal4": {
+      "events": [
+        {
+          "event": "end",
+          "reason": "benchmark complete"
+        }
+      ],
+      "recent_messages": [
+        "竞技规则集已保存到玩家数据。",
+        "已卸下协议芯片。",
+        "行为图草稿已更新：node_1。可撤销；在 /genesis program 中编译并保存后用于运行。",
+        "编译成功 | typed IR 指令 3 | 每步上限 64",
+        "node_1 CONSTANT NONE → INTEGER",
+        "sense_resource SENSE NONE → RESOURCE",
+        "harvest HARVEST RESOURCE → NONE",
+        "行为图已编译验证并保存。使用 /genesis program run 在私人实验室运行。"
+      ]
+    }
+  },
+  "commands": {
+    "status_latency_ms": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "advance_latency_ms": {
+      "count": 19,
+      "min": 40.16511900000114,
+      "mean": 56.338191736843186,
+      "p50": 54.430538000000524,
+      "p95": 104.72719000000507,
+      "max": 104.72719000000507
+    }
+  },
+  "performance": {
+    "tps": {
+      "count": 3,
+      "min": 20,
+      "mean": 20,
+      "p50": 20,
+      "p95": 20,
+      "max": 20
+    },
+    "tick_duration_mean_ms": {
+      "count": 3,
+      "min": 0.9,
+      "mean": 0.9333333333333332,
+      "p50": 0.9,
+      "p95": 1,
+      "max": 1
+    },
+    "tick_duration_median_ms": {
+      "count": 3,
+      "min": 0.8,
+      "mean": 0.8333333333333334,
+      "p50": 0.8,
+      "p95": 0.9,
+      "max": 0.9
+    },
+    "tick_duration_p95_ms": {
+      "count": 3,
+      "min": 1.2,
+      "mean": 1.3666666666666665,
+      "p50": 1.4,
+      "p95": 1.5,
+      "max": 1.5
+    },
+    "tick_duration_max_ms": {
+      "count": 3,
+      "min": 1.9,
+      "mean": 4.233333333333333,
+      "p50": 2,
+      "p95": 8.8,
+      "max": 8.8
+    },
+    "cpu_percent_of_one_core": {
+      "count": 2,
+      "min": 7.142857142857143,
+      "mean": 9.617743342575556,
+      "p50": 7.142857142857143,
+      "p95": 12.09262954229397,
+      "max": 12.09262954229397
+    },
+    "available_memory_mib": {
+      "count": 3,
+      "min": 28157.40625,
+      "mean": 28313.247395833332,
+      "p50": 28220.765625,
+      "p95": 28561.5703125,
+      "max": 28561.5703125
+    },
+    "rss_mib": {
+      "count": 3,
+      "min": 1041.73828125,
+      "mean": 1044.6796875,
+      "p50": 1045.67578125,
+      "p95": 1046.625,
+      "max": 1046.625
+    },
+    "private_mib": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "heap_used_mib": {
+      "count": 3,
+      "min": 349.755859375,
+      "mean": 375.521484375,
+      "p50": 382.80859375,
+      "p95": 394,
+      "max": 394
+    }
+  },
+  "telemetry_complete": true,
+  "performance_gate": {
+    "passed": false,
+    "limits": {
+      "minimumTpsP50": 19,
+      "maximumTickDurationP95Milliseconds": 50,
+      "minimumAvailableMemoryMebibytes": 1024,
+      "maximumRssMebibytes": 1536,
+      "maximumHeapUsedMebibytes": 480,
+      "minimumMetricSampleCoverage": 0.8,
+      "minimumHeapSampleCoverage": 0.8
+    },
+    "checks": {
+      "metric_sample_coverage": {
+        "passed": false,
+        "actual": {
+          "tps": 3,
+          "tickDuration": 3,
+          "availableMemory": 3,
+          "rss": 3
+        },
+        "minimum": 5
+      },
+      "heap_sample_coverage": {
+        "passed": false,
+        "actual": 3,
+        "minimum": 5
+      },
+      "median_tps": {
+        "passed": true,
+        "actual": 20,
+        "minimum": 19
+      },
+      "tick_duration_p95_ms": {
+        "passed": true,
+        "actual": 1.5,
+        "maximum": 50,
+        "source": "server p95"
+      },
+      "available_memory_mib": {
+        "passed": true,
+        "actual_minimum": 28157.40625,
+        "minimum": 1024
+      },
+      "rss_mib": {
+        "passed": true,
+        "actual_maximum": 1046.625,
+        "maximum": 1536
+      },
+      "heap_used_mib": {
+        "passed": true,
+        "actual_maximum": 394,
+        "maximum": 480
+      }
+    }
+  },
+  "server_exit": {
+    "process_id": 3009930,
+    "code": 0,
+    "signal": null,
+    "observed_at": "2026-11-29T00:51:03.073Z",
+    "elapsed_seconds": 77
+  }
+}
