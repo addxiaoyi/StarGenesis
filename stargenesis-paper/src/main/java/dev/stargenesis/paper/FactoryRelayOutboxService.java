@@ -8,8 +8,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -170,15 +170,12 @@ final class FactoryRelayOutboxService {
     }
 
     private FactoryRelayPacket decodePending(FactoryRelayOutboxStore.PendingRequest record) {
-        for (String target : settings.trustedServers()) {
-            try {
-                FactoryRelayPacket packet = FactoryRelayPacketCodec.decode(record.packet(), settings.secretFor(target),
-                        target, Set.of(settings.serverId()));
-                if (!packet.requestId().equals(record.requestId()) || packet.kind() != FactoryRelayPacket.Kind.REQUEST)
-                    throw new IllegalArgumentException("Factory relay outbox identity does not match its packet");
-                return packet;
-            } catch (IllegalArgumentException ignored) { /* Retain records that no configured peer can authenticate. */ }
-        }
+        try {
+            FactoryRelayPacket packet = RelayPacketAuthentication.factoryOutgoing(record.packet(), settings);
+            if (!packet.requestId().equals(record.requestId()) || packet.kind() != FactoryRelayPacket.Kind.REQUEST)
+                throw new IllegalArgumentException("Factory relay outbox identity does not match its packet");
+            return packet;
+        } catch (IllegalArgumentException ignored) { /* Retain records that no configured peer can authenticate. */ }
         throw new IllegalArgumentException("No configured peer authenticates the pending factory request");
     }
 

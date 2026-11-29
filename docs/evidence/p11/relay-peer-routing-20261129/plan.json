@@ -1,0 +1,21 @@
+{
+  "baseline": "24eb1692fbdd946332b1f14a95b84614458456a8",
+  "created_utc": "2026-11-29T10:29:08.643900+00:00",
+  "baseline_plugin_sha256": "0a6bd6a2ce79977c0e56dedcecd62a9244ca936b847b5df812b2609c22c1b0c0",
+  "change": "Select the configured peer key from bounded untrusted routing fields, then use the existing complete authenticated decoder. Replace peer-by-peer verification loops in protocol/factory/arena ingress and outbox retries.",
+  "invariants": [
+    "Wire formats and signature algorithms unchanged",
+    "Claimed route grants no authority before full HMAC and decoder verification",
+    "Unknown, mistargeted, malformed, expired and wrong-key packets remain rejected",
+    "Outbox identity, response digest, authority and persistence checks retained"
+  ],
+  "validation": [
+    "Differential full-decoder acceptance, all routing formats, signed malformed headers, truncations and byte mutations",
+    "Focused and dual-JDK clean verification",
+    "Alternating JVM decode measurements with 1, 8 and 32 peers, successful and rejected packets",
+    "Paper/Folia protocol/factory/arena relay and cluster regression"
+  ],
+  "scope": "Shared host, no external acceptance, no real settlement, no release",
+  "candidate": "Single-peer fast path after first-candidate measurement regression",
+  "first_candidate": ".."
+}

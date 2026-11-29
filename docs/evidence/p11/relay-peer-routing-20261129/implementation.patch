@@ -1,0 +1,676 @@
+diff --git a/scripts/peer_response_binding_scenario.mjs b/scripts/peer_response_binding_scenario.mjs
+index 1830a8cf..5c3ff2d1 100644
+--- a/scripts/peer_response_binding_scenario.mjs
++++ b/scripts/peer_response_binding_scenario.mjs
+@@ -86,7 +86,13 @@ export async function testPeerResponseBinding({ options, result, children, sourc
+     check('valid_response_finishes_original', !existsSync(path))
+     evidence.after = capture('after')
+     check('queries_preserve_state', evidence.after.sha256 === evidence.before.sha256)
+-    for (const match of result.servers.hub_a.output.matchAll(/SGPEER PACKET ([A-Za-z0-9+/=]+)/g)) {
++    // Console output and player feedback arrive on independent streams. Wait for the exact
++    // authenticated response to reach the observer before taking the wire-evidence snapshot.
++    const matchesOriginal = bytes => bytes.readInt32BE(4) === (factory ? 2 : 4)
++      && bytes.includes(uuid(id)) && bytes.includes(Buffer.from(evidence.request_digest, 'hex'))
++    await waitFor(() => [...result.servers.hub_a.output.matchAll(/SGPEER PACKET ([A-Za-z0-9+/=]+)\r?\n/g)]
++      .some(match => matchesOriginal(Buffer.from(match[1], 'base64'))), 5000, 'bound response observer')
++    for (const match of result.servers.hub_a.output.matchAll(/SGPEER PACKET ([A-Za-z0-9+/=]+)\r?\n/g)) {
+       const bytes = Buffer.from(match[1], 'base64')
+       if (bytes.includes(uuid(id))) evidence.wire_responses.push(match[1])
+     }
+diff --git a/scripts/protocol_proxy_smoke.mjs b/scripts/protocol_proxy_smoke.mjs
+index c3432e10..9c95b7d7 100644
+--- a/scripts/protocol_proxy_smoke.mjs
++++ b/scripts/protocol_proxy_smoke.mjs
+@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
+ import { basename, delimiter, dirname, join, resolve } from 'node:path'
+ import { createHash, randomBytes } from 'node:crypto'
+ import net from 'node:net'
+-import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
++import { capturedFactoryRequest, inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
+ import { buildArenaOutboxFixture, testArenaOutboxWorker } from './arena_outbox_worker_scenario.mjs'
+ import { buildProtocolPlayerFixture } from './protocol_player_worker_fixture.mjs'
+ import { testProtocolPlayerRelayWorker } from './protocol_player_relay_worker_scenario.mjs'
+@@ -249,7 +249,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
+     copyFileSync(result.factory_outbox_fixture.path, join(plugins, 'SgFactoryOutboxFixture.jar'))
+   if (options.factoryWorker && serverId === 'hub_b')
+     copyFileSync(result.factory_worker_fixture.path, join(plugins, 'SgFactoryWorkerFixture.jar'))
+-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding)
++  if (options.arenaAdmission || options.arenaQueryViews || options.factoryOnly || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding)
+     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
+   mkdirSync(pluginData, { recursive: true })
+   const defaultPluginConfig = readFileSync('stargenesis-paper/src/main/resources/config.yml', 'utf8')
+@@ -495,13 +495,22 @@ async function commandReply(bot, command, expected) {
+ }
+ 
+ async function factoryRelayCommand(bot, arguments_, expected, outbox) {
++  // Re-enable after a target restart as well; the console acknowledgement precedes this command.
++  const observerStart = result.servers.hub_b.output.length
++  children.get('hub_b').stdin.write('peerresponseobserve\n')
++  await waitFor(() => result.servers.hub_b.output.slice(observerStart).includes('SGPEER observing packets'),
++    5000, 'factory request observer')
++  const observedFrom = result.servers.hub_b.output.length
+   const response = waitForMessage(bot, message => message.includes(expected), arguments_)
+   const queued = waitForMessage(bot, message => message.includes('跨服工厂请求已持久排队'), 'factory request identity')
+-    .then(message => {
++    .then(async message => {
+       const id = message.match(/requestId=([0-9a-f-]{36})/)?.[1]
+       if (!id) throw new Error('Missing factory relay request ID')
+       const path = join(outbox, `${id}.bin`)
+-      return { path, packet: readFileSync(path) }
++      let packet
++      await waitFor(() => (packet = capturedFactoryRequest(result.servers.hub_b.output.slice(observedFrom), id)) != null,
++        5000, 'original factory wire request')
++      return { path, packet }
+     })
+   bot.chat(`/genesis factory remote hub_b ${arguments_}`)
+   const [, request] = await Promise.all([response, queued])
+@@ -1402,7 +1411,7 @@ async function main() {
+   }
+   if (options.protocolPlayerWorker || options.protocolReceiptState || options.protocolRequestBinding) result.protocol_player_fixture = buildProtocolPlayerFixture({
+     java: options.java, pluginJar: options.pluginJar, runtime: options.runtimeDirectory, directory: options.directory })
+-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding) {
++  if (options.arenaAdmission || options.arenaQueryViews || options.factoryOnly || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding) {
+     const sources = resolve('scripts/fixtures/arena-input')
+     const classes = join(options.directory, 'arena-input-fixture-classes')
+     mkdirSync(classes)
+diff --git a/scripts/protocol_proxy_smoke_helpers.mjs b/scripts/protocol_proxy_smoke_helpers.mjs
+index 4a673db6..3f199556 100644
+--- a/scripts/protocol_proxy_smoke_helpers.mjs
++++ b/scripts/protocol_proxy_smoke_helpers.mjs
+@@ -1,5 +1,26 @@
+ import { createHash } from 'node:crypto'
+ 
++/** Diagnostic capture only; authentication is performed by the production receiver. */
++export function capturedFactoryRequest(output, requestId) {
++  const identity = Buffer.from(requestId.replaceAll('-', ''), 'hex')
++  if (identity.length !== 16) throw new Error('Invalid factory request identity')
++  for (const match of output.matchAll(/SGPEER PACKET ([A-Za-z0-9+/=]+)\r?\n/g)) {
++    const packet = Buffer.from(match[1], 'base64')
++    if (packet.length < 64 || packet.readUInt32BE(0) !== 0x53474643
++      || packet.readUInt32BE(4) !== 1 || packet[8] !== 0) continue
++    let offset = 9
++    for (let field = 0; field < 2; field++) {
++      if (offset + 2 > packet.length - 32) { offset = -1; break }
++      const length = packet.readUInt16BE(offset)
++      if (length < 1 || length > 32 || offset + 2 + length > packet.length - 32) { offset = -1; break }
++      offset += 2 + length
++    }
++    if (offset >= 0 && offset + 16 <= packet.length - 32
++      && packet.subarray(offset, offset + 16).equals(identity)) return packet
++  }
++  return null
++}
++
+ export function offlinePlayerUuid(username) {
+   const bytes = createHash('md5').update(`OfflinePlayer:${username}`, 'utf8').digest()
+   bytes[6] = (bytes[6] & 0x0f) | 0x30
+diff --git a/scripts/protocol_proxy_smoke_helpers.test.mjs b/scripts/protocol_proxy_smoke_helpers.test.mjs
+index 48f93a12..e577273b 100644
+--- a/scripts/protocol_proxy_smoke_helpers.test.mjs
++++ b/scripts/protocol_proxy_smoke_helpers.test.mjs
+@@ -1,6 +1,27 @@
+ import assert from 'node:assert/strict'
+ import test from 'node:test'
+-import { componentText, inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
++import { capturedFactoryRequest, componentText, inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
++
++test('captures the original factory request after its outbox has already been acknowledged', () => {
++  const id = '12345678-1234-1234-1234-123456789abc'
++  const identity = Buffer.from(id.replaceAll('-', ''), 'hex')
++  const packet = Buffer.alloc(95)
++  packet.writeUInt32BE(0x53474643); packet.writeUInt32BE(1, 4)
++  packet.writeUInt16BE(5, 9); packet.write('hub_a', 11)
++  packet.writeUInt16BE(5, 16); packet.write('hub_b', 18)
++  identity.copy(packet, 23)
++  const response = Buffer.from(packet); response[8] = 1
++  const other = Buffer.from(packet); other[23] ^= 1; identity.copy(other, 39)
++  const malformed = Buffer.from(packet); malformed.writeUInt16BE(65535, 16)
++  const prefix = [response, other, malformed].map(p => `SGPEER PACKET ${p.toString('base64')}\n`).join('')
++  assert.equal(capturedFactoryRequest(prefix, id), null)
++  assert.equal(capturedFactoryRequest(`${prefix}SGPEER PACKET ${packet.subarray(0, 40).toString('base64')}\n`, id), null)
++  const line = `SGPEER PACKET ${packet.toString('base64')}\r\n`
++  for (let offset = 0; offset < line.length; offset++)
++    assert.equal(capturedFactoryRequest(prefix + line.slice(0, offset), id), null)
++  assert.deepEqual(capturedFactoryRequest(prefix + line, id), packet)
++  assert.deepEqual(capturedFactoryRequest(`${prefix}SGPEER PACKET ${packet.toString('base64')}\n`, id), packet)
++})
+ 
+ test('computes the standard deterministic offline player UUID', () => {
+   assert.equal(offlinePlayerUuid('SgRelaySource'), 'ed72fb90-7439-3e52-94a4-639a0a05eff3')
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaCommandRelayService.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaCommandRelayService.java
+index da167229..bcb98d6f 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaCommandRelayService.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaCommandRelayService.java
+@@ -5,7 +5,6 @@ import org.bukkit.plugin.java.JavaPlugin;
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+-import java.util.Set;
+ import java.util.UUID;
+ import java.util.function.Consumer;
+ 
+@@ -80,14 +79,11 @@ final class ArenaCommandRelayService {
+ 
+     void receive(byte[] encoded) {
+         if (closing || !enabled || !ArenaRelayPacketCodec.isPacket(encoded)) return;
+-        ArenaRelayPacket packet = null;
+-        for (String peer : settings.trustedServers()) {
+-            try {
+-                packet = ArenaRelayPacketCodec.decode(encoded, settings.secretFor(peer), settings.serverId(), Set.of(peer));
+-                break;
+-            } catch (IllegalArgumentException ignored) { }
++        final ArenaRelayPacket packet;
++        try { packet = RelayPacketAuthentication.arenaIncoming(encoded, settings); }
++        catch (IllegalArgumentException rejected) {
++            transport.warnRejectedRelay("Rejected unauthenticated arena relay packet"); return;
+         }
+-        if (packet == null) { transport.warnRejectedRelay("Rejected unauthenticated arena relay packet"); return; }
+         if (packet.kind() != ArenaRelayPacket.Kind.REQUEST) {
+             try { networkPolicy.requirePacket(packet); }
+             catch (IllegalArgumentException | IllegalStateException ignored) { return; }
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayOutboxService.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayOutboxService.java
+index 4ced9d0a..bf1711b6 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayOutboxService.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ArenaRelayOutboxService.java
+@@ -8,8 +8,8 @@ import java.util.HashMap;
+ import java.util.HashSet;
+ import java.util.List;
+ import java.util.Map;
+-import java.util.Objects;
+ import java.util.Set;
++import java.util.Objects;
+ import java.util.UUID;
+ import java.util.concurrent.ArrayBlockingQueue;
+ import java.util.concurrent.ConcurrentHashMap;
+@@ -247,17 +247,15 @@ final class ArenaRelayOutboxService {
+     }
+ 
+     private ArenaRelayPacket decodePending(PeerCommandOutboxStore.PendingRequest stored) {
+-        for (String peer : settings.trustedServers()) {
+-            try {
+-                ArenaRelayPacket packet = ArenaRelayPacketCodec.decode(stored.packet(), settings.secretFor(peer), peer, Set.of(settings.serverId()));
+-                if (!packet.requestId().equals(stored.requestId()) || packet.kind() != ArenaRelayPacket.Kind.REQUEST
+-                        || packet.clustered() != policy.clustered() || !packet.authorityServer().equals(policy.authorityServer()))
+-                    throw new IllegalArgumentException("Arena relay outbox identity or authority mismatch");
+-                policy.requireTarget(peer);
+-                ArenaRelayCommand.parse(packet.arguments());
+-                return packet;
+-            } catch (IllegalArgumentException ignored) { /* Retain requests that current configuration cannot authenticate. */ }
+-        }
++        try {
++            ArenaRelayPacket packet = RelayPacketAuthentication.arenaOutgoing(stored.packet(), settings);
++            if (!packet.requestId().equals(stored.requestId()) || packet.kind() != ArenaRelayPacket.Kind.REQUEST
++                    || packet.clustered() != policy.clustered() || !packet.authorityServer().equals(policy.authorityServer()))
++                throw new IllegalArgumentException("Arena relay outbox identity or authority mismatch");
++            policy.requireTarget(packet.targetServer());
++            ArenaRelayCommand.parse(packet.arguments());
++            return packet;
++        } catch (IllegalArgumentException ignored) { /* Retain requests that current configuration cannot authenticate. */ }
+         throw new IllegalArgumentException("No configured peer authenticates this arena request");
+     }
+ 
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryCommandRelayService.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryCommandRelayService.java
+index d0d5aef3..165e3b49 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryCommandRelayService.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryCommandRelayService.java
+@@ -120,15 +120,10 @@ final class FactoryCommandRelayService {
+     }
+ 
+     private AuthenticatedPacket authenticate(byte[] encoded) {
+-        for (String peer : settings.trustedServers()) {
+-            try {
+-                FactoryRelayPacket packet = FactoryRelayPacketCodec.decode(encoded, settings.secretFor(peer),
+-                        settings.serverId(), Set.of(peer));
+-                return new AuthenticatedPacket(peer, packet);
+-            } catch (IllegalArgumentException rejectedForThisPeer) {
+-                // The packet must authenticate as exactly one configured server peer.
+-            }
+-        }
++        try {
++            FactoryRelayPacket packet = RelayPacketAuthentication.factoryIncoming(encoded, settings);
++            return new AuthenticatedPacket(packet.sourceServer(), packet);
++        } catch (IllegalArgumentException rejected) { /* Claims alone never authenticate a peer. */ }
+         throw new IllegalArgumentException("No configured peer authenticated the factory relay packet");
+     }
+ 
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayOutboxService.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayOutboxService.java
+index 62398f1a..5f21e15d 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayOutboxService.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/FactoryRelayOutboxService.java
+@@ -8,8 +8,8 @@ import java.util.HashMap;
+ import java.util.HashSet;
+ import java.util.List;
+ import java.util.Map;
+-import java.util.Objects;
+ import java.util.Set;
++import java.util.Objects;
+ import java.util.UUID;
+ import java.util.concurrent.ArrayBlockingQueue;
+ import java.util.concurrent.ConcurrentHashMap;
+@@ -170,15 +170,12 @@ final class FactoryRelayOutboxService {
+     }
+ 
+     private FactoryRelayPacket decodePending(FactoryRelayOutboxStore.PendingRequest record) {
+-        for (String target : settings.trustedServers()) {
+-            try {
+-                FactoryRelayPacket packet = FactoryRelayPacketCodec.decode(record.packet(), settings.secretFor(target),
+-                        target, Set.of(settings.serverId()));
+-                if (!packet.requestId().equals(record.requestId()) || packet.kind() != FactoryRelayPacket.Kind.REQUEST)
+-                    throw new IllegalArgumentException("Factory relay outbox identity does not match its packet");
+-                return packet;
+-            } catch (IllegalArgumentException ignored) { /* Retain records that no configured peer can authenticate. */ }
+-        }
++        try {
++            FactoryRelayPacket packet = RelayPacketAuthentication.factoryOutgoing(record.packet(), settings);
++            if (!packet.requestId().equals(record.requestId()) || packet.kind() != FactoryRelayPacket.Kind.REQUEST)
++                throw new IllegalArgumentException("Factory relay outbox identity does not match its packet");
++            return packet;
++        } catch (IllegalArgumentException ignored) { /* Retain records that no configured peer can authenticate. */ }
+         throw new IllegalArgumentException("No configured peer authenticates the pending factory request");
+     }
+ 
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolNetworkService.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolNetworkService.java
+index c95507d7..448776d4 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolNetworkService.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolNetworkService.java
+@@ -334,26 +334,14 @@ final class ProtocolNetworkService implements PluginMessageListener {
+     }
+ 
+     private ProtocolRelayPacket decodeFromTrustedPeer(byte[] encoded, long nowMillis) {
+-        for (String peer : relaySettings.trustedServers()) {
+-            try {
+-                return ProtocolRelayPacketCodec.decode(encoded, relaySettings.secretFor(peer),
+-                        relaySettings.serverId(), Set.of(peer), nowMillis);
+-            } catch (IllegalArgumentException rejectedForThisPeer) {
+-                // The authenticated packet must match exactly one configured peer key.
+-            }
+-        }
++        try { return RelayPacketAuthentication.protocolIncoming(encoded, relaySettings, nowMillis); }
++        catch (IllegalArgumentException rejected) { /* Claims alone never authenticate a peer. */ }
+         throw new IllegalArgumentException("No configured peer authenticated the relay packet");
+     }
+ 
+     private ProtocolRelayAcknowledgement decodeAcknowledgementFromTrustedPeer(byte[] encoded, long nowMillis) {
+-        for (String peer : relaySettings.trustedServers()) {
+-            try {
+-                return ProtocolRelayAcknowledgementCodec.decode(encoded, relaySettings.secretFor(peer),
+-                        relaySettings.serverId(), Set.of(peer), nowMillis);
+-            } catch (IllegalArgumentException rejectedForThisPeer) {
+-                // The authenticated acknowledgement must match exactly one configured peer key.
+-            }
+-        }
++        try { return RelayPacketAuthentication.acknowledgement(encoded, relaySettings, nowMillis); }
++        catch (IllegalArgumentException rejected) { /* Claims alone never authenticate a peer. */ }
+         throw new IllegalArgumentException("No configured peer authenticated the relay acknowledgement");
+     }
+ 
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayOutboxService.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayOutboxService.java
+index cf8cd7b1..2d92ae98 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayOutboxService.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/ProtocolRelayOutboxService.java
+@@ -8,8 +8,8 @@ import java.util.HashMap;
+ import java.util.HashSet;
+ import java.util.List;
+ import java.util.Map;
+-import java.util.Objects;
+ import java.util.Set;
++import java.util.Objects;
+ import java.util.UUID;
+ import java.util.concurrent.ArrayBlockingQueue;
+ import java.util.concurrent.ConcurrentHashMap;
+@@ -165,14 +165,11 @@ final class ProtocolRelayOutboxService {
+     }
+ 
+     private ProtocolRelayPacket decodePending(ProtocolRelayOutboxStore.PendingRelay record) {
+-        for (String target : settings.trustedServers()) {
+-            try {
+-                ProtocolRelayPacket packet = ProtocolRelayPacketCodec.decode(record.packet(), settings.secretFor(target),
+-                        target, Set.of(settings.serverId()), millis.getAsLong());
+-                if (!packet.messageId().equals(record.messageId())) throw new IllegalArgumentException("Outbox identity does not match its signed packet");
+-                return packet;
+-            } catch (IllegalArgumentException ignored) { /* Invalid/expired ordinary records keep the existing cleanup semantics. */ }
+-        }
++        try {
++            ProtocolRelayPacket packet = RelayPacketAuthentication.protocolOutgoing(record.packet(), settings, millis.getAsLong());
++            if (!packet.messageId().equals(record.messageId())) throw new IllegalArgumentException("Outbox identity does not match its signed packet");
++            return packet;
++        } catch (IllegalArgumentException ignored) { /* Invalid/expired ordinary records keep the existing cleanup semantics. */ }
+         throw new IllegalArgumentException("Relay packet is invalid or expired");
+     }
+     private boolean submit(PlayerRequestGate.Permit permit, Supplier<Runnable> work,
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/RelayPacketAuthentication.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/RelayPacketAuthentication.java
+new file mode 100644
+index 00000000..05ccfd51
+--- /dev/null
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/RelayPacketAuthentication.java
+@@ -0,0 +1,90 @@
++package dev.stargenesis.paper;
++
++import java.nio.charset.StandardCharsets;
++import java.util.Set;
++
++/** Selects a candidate key only. Authority comes exclusively from the complete authenticated decoder. */
++final class RelayPacketAuthentication {
++    private RelayPacketAuthentication() { }
++
++    static ProtocolRelayPacket protocolIncoming(byte[] encoded, ProtocolRelaySettings settings, long now) {
++        String peer = peer(encoded, settings, Format.PROTOCOL, false);
++        return ProtocolRelayPacketCodec.decode(encoded, settings.secretFor(peer), settings.serverId(), Set.of(peer), now);
++    }
++
++    static ProtocolRelayPacket protocolOutgoing(byte[] encoded, ProtocolRelaySettings settings, long now) {
++        String peer = peer(encoded, settings, Format.PROTOCOL, true);
++        return ProtocolRelayPacketCodec.decode(encoded, settings.secretFor(peer), peer, Set.of(settings.serverId()), now);
++    }
++
++    static ProtocolRelayAcknowledgement acknowledgement(byte[] encoded, ProtocolRelaySettings settings, long now) {
++        String peer = peer(encoded, settings, Format.ACKNOWLEDGEMENT, false);
++        return ProtocolRelayAcknowledgementCodec.decode(encoded, settings.secretFor(peer), settings.serverId(), Set.of(peer), now);
++    }
++
++    static FactoryRelayPacket factoryIncoming(byte[] encoded, ProtocolRelaySettings settings) {
++        String peer = peer(encoded, settings, Format.FACTORY, false);
++        return FactoryRelayPacketCodec.decode(encoded, settings.secretFor(peer), settings.serverId(), Set.of(peer));
++    }
++
++    static FactoryRelayPacket factoryOutgoing(byte[] encoded, ProtocolRelaySettings settings) {
++        String peer = peer(encoded, settings, Format.FACTORY, true);
++        return FactoryRelayPacketCodec.decode(encoded, settings.secretFor(peer), peer, Set.of(settings.serverId()));
++    }
++
++    static ArenaRelayPacket arenaIncoming(byte[] encoded, ProtocolRelaySettings settings) {
++        String peer = peer(encoded, settings, Format.ARENA, false);
++        return ArenaRelayPacketCodec.decode(encoded, settings.secretFor(peer), settings.serverId(), Set.of(peer));
++    }
++
++    static ArenaRelayPacket arenaOutgoing(byte[] encoded, ProtocolRelaySettings settings) {
++        String peer = peer(encoded, settings, Format.ARENA, true);
++        return ArenaRelayPacketCodec.decode(encoded, settings.secretFor(peer), peer, Set.of(settings.serverId()));
++    }
++
++    private static String peer(byte[] encoded, ProtocolRelaySettings settings, Format format, boolean outgoing) {
++        Set<String> peers = settings.trustedServers();
++        // With one key there is nothing to select. The full decoder still authenticates both route fields.
++        if (peers.size() == 1) return peers.iterator().next();
++        if (encoded == null || encoded.length < format.minimum || encoded.length > format.maximum)
++            throw new IllegalArgumentException("Relay packet size is outside the allowed range");
++        int offset = format.offset;
++        // Arena response v4 adds a routing-version byte before the original source/target fields.
++        if (format == Format.ARENA && encoded[4] == 0 && encoded[5] == 0 && encoded[6] == 0 && encoded[7] == 4)
++            offset++;
++        int sourceLength = length(encoded, offset, format.prefixBytes);
++        String source = new String(encoded, offset + format.prefixBytes, sourceLength, StandardCharsets.US_ASCII);
++        offset += format.prefixBytes + sourceLength;
++        int targetLength = length(encoded, offset, format.prefixBytes);
++        String target = new String(encoded, offset + format.prefixBytes, targetLength, StandardCharsets.US_ASCII);
++        String local = outgoing ? source : target, remote = outgoing ? target : source;
++        // Configured server IDs are ASCII. Non-ASCII or malformed claims cannot select another identity.
++        if (!local.equals(settings.serverId()) || !peers.contains(remote))
++            throw new IllegalArgumentException("Relay route does not match a configured peer and local server");
++        return remote;
++    }
++
++    private static int length(byte[] encoded, int offset, int prefixBytes) {
++        int bodyEnd = encoded.length - 32; // Routing fields must not overlap the HMAC.
++        if (offset > bodyEnd - prefixBytes)
++            throw new IllegalArgumentException("Truncated relay routing fields");
++        int length = Byte.toUnsignedInt(encoded[offset]);
++        if (prefixBytes == 2) length = (length << 8) | Byte.toUnsignedInt(encoded[offset + 1]);
++        if (length < 1 || length > 32 || length > bodyEnd - offset - prefixBytes)
++            throw new IllegalArgumentException("Invalid relay server identity length");
++        return length;
++    }
++
++    private enum Format {
++        PROTOCOL(100, ProtocolRelayPacketCodec.MAX_PACKET_BYTES, 8, 2),
++        ACKNOWLEDGEMENT(101, 256, 8, 1),
++        FACTORY(64, FactoryRelayPacketCodec.MAX_PACKET_BYTES, 9, 2),
++        ARENA(64, ArenaRelayPacketCodec.MAX_PACKET_BYTES, 9, 2);
++
++        private final int minimum, maximum, offset, prefixBytes;
++
++        Format(int minimum, int maximum, int offset, int prefixBytes) {
++            this.minimum = minimum; this.maximum = maximum; this.offset = offset; this.prefixBytes = prefixBytes;
++        }
++    }
++}
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/RelayPacketAuthenticationTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/RelayPacketAuthenticationTest.java
+new file mode 100644
+index 00000000..9384d1ed
+--- /dev/null
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/RelayPacketAuthenticationTest.java
+@@ -0,0 +1,234 @@
++package dev.stargenesis.paper;
++
++import org.junit.jupiter.api.Test;
++
++import javax.crypto.Mac;
++import javax.crypto.spec.SecretKeySpec;
++import java.nio.ByteBuffer;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Set;
++import java.util.UUID;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++class RelayPacketAuthenticationTest {
++    private static final long NOW = 1_800_000_000_000L;
++    private static final UUID ID = new UUID(0, 1), ACTOR = new UUID(0, 2), RECIPIENT = new UUID(0, 3);
++
++    @Test void allPeersDirectionsAndRoutingVersionsMatchTheOriginalAuthenticatedDecoders() {
++        for (int count : new int[] {1, 8, 32}) {
++            var settings = settings(count, false);
++            for (String peer : settings.trustedServers()) {
++                for (Sample sample : samples(settings, peer)) {
++                    Object decoded = reference(sample, settings, sample.bytes);
++                    assertEquals(decoded, selected(sample, settings, sample.bytes), sample.name);
++                }
++            }
++        }
++    }
++
++    @Test void everyChangedByteAndEveryTruncationHasTheSameAcceptanceAsFullPeerSearch() {
++        var settings = settings(2, false);
++        for (Sample sample : samples(settings, "peer_0")) {
++            for (int index = 0; index < sample.bytes.length; index++) {
++                byte[] changed = sample.bytes.clone(); changed[index] ^= 1;
++                equivalentRejection(sample, settings, changed);
++                equivalentRejection(sample, settings, Arrays.copyOf(sample.bytes, index));
++            }
++            equivalentRejection(sample, settings, null);
++            equivalentRejection(sample, settings, new byte[8193]);
++            equivalentRejection(sample, settings, Arrays.copyOf(sample.bytes, sample.bytes.length + 1));
++        }
++    }
++
++    @Test void signedMalformedHeadersCannotBypassTheCompleteDecoder() throws Exception {
++        var settings = settings(2, false); byte[] secret = settings.secretFor("peer_0");
++        for (Sample sample : samples(settings, "peer_0")) {
++            for (int version : new int[] {-1, 0, 5, Integer.MAX_VALUE}) {
++                byte[] changed = sample.bytes.clone(); ByteBuffer.wrap(changed).putInt(4, version);
++                equivalentRejection(sample, settings, signed(changed, secret));
++            }
++            byte[] magic = sample.bytes.clone(); magic[0] ^= 1;
++            equivalentRejection(sample, settings, signed(magic, secret));
++            int prefixBytes = sample.kind == Kind.ACK ? 1 : 2;
++            int sourceOffset = sample.headerOffset();
++            int sourceLength = prefixBytes == 1 ? Byte.toUnsignedInt(sample.bytes[sourceOffset])
++                    : Short.toUnsignedInt(ByteBuffer.wrap(sample.bytes).getShort(sourceOffset));
++            for (int offset : new int[] {sourceOffset, sourceOffset + prefixBytes + sourceLength}) {
++                for (int length : new int[] {0, 33, 255, 65535}) {
++                    byte[] changed = sample.bytes.clone();
++                    if (prefixBytes == 1) changed[offset] = (byte) length;
++                    else ByteBuffer.wrap(changed).putShort(offset, (short) length);
++                    equivalentRejection(sample, settings, signed(changed, secret));
++                }
++                for (byte first : new byte[] {(byte) 0x80, (byte) 0xff, 'P'}) {
++                    byte[] changed = sample.bytes.clone(); changed[offset + prefixBytes] = first;
++                    equivalentRejection(sample, settings, signed(changed, secret));
++                }
++            }
++            if (sample.kind == Kind.FACTORY || sample.kind == Kind.ARENA) {
++                byte[] kind = sample.bytes.clone(); kind[8] = (byte) 255;
++                equivalentRejection(sample, settings, signed(kind, secret));
++                if (sample.kind == Kind.ARENA && ByteBuffer.wrap(sample.bytes).getInt(4) == 4) {
++                    byte[] routing = sample.bytes.clone(); routing[9] = 4;
++                    equivalentRejection(sample, settings, signed(routing, secret));
++                }
++            }
++        }
++    }
++
++    @Test void aClaimedPeerNeverBorrowsAnotherPeersKeyAndSharedKeysStillRequireTheExactRoute() throws Exception {
++        for (boolean shared : new boolean[] {false, true}) {
++            var settings = settings(2, shared);
++            for (Sample sample : samples(settings, "peer_1")) {
++                byte[] wrongKey = signed(sample.bytes, settings.secretFor("peer_0"));
++                if (shared) assertEquals(reference(sample, settings, wrongKey), selected(sample, settings, wrongKey));
++                else equivalentRejection(sample, settings, wrongKey);
++                var missing = new ProtocolRelaySettings(true, "local", Map.of("peer_0", settings.secretFor("peer_0")));
++                equivalentRejection(sample, missing, sample.bytes);
++                var wrongLocal = new ProtocolRelaySettings(true, "other", settings.peerSecrets());
++                equivalentRejection(sample, wrongLocal, sample.bytes);
++            }
++        }
++    }
++
++    @Test void protocolDeadlineAndAcknowledgementWindowsAreStillChecked() {
++        var settings = settings(1, false); byte[] secret = settings.secretFor("peer_0");
++        var packet = protocol("peer_0", "local"); byte[] encoded = ProtocolRelayPacketCodec.encode(packet, secret);
++        assertEquals(packet, RelayPacketAuthentication.protocolIncoming(encoded, settings, NOW + 119_999));
++        assertThrows(IllegalArgumentException.class, () -> RelayPacketAuthentication.protocolIncoming(encoded, settings, NOW + 120_000));
++        assertThrows(IllegalArgumentException.class, () -> RelayPacketAuthentication.protocolIncoming(encoded, settings, NOW - 30_001));
++        var acknowledgement = new ProtocolRelayAcknowledgement("peer_0", "local", ID,
++                ProtocolRelayPacketCodec.requestDigest(packet), true, NOW);
++        byte[] ack = ProtocolRelayAcknowledgementCodec.encode(acknowledgement, secret);
++        assertEquals(acknowledgement, RelayPacketAuthentication.acknowledgement(ack, settings, NOW + 150_000));
++        assertThrows(IllegalArgumentException.class, () -> RelayPacketAuthentication.acknowledgement(ack, settings, NOW + 150_001));
++    }
++
++    @Test void maximumServerIdsAndPayloadsRemainAccepted() {
++        String local = "l".repeat(32), peer = "p".repeat(32);
++        var settings = new ProtocolRelaySettings(true, local, Map.of(peer, new byte[128]));
++        var packet = new ProtocolRelayPacket(peer, local, ID, ACTOR, "Player", RECIPIENT,
++                "genesis:protocol", "🚀".repeat(1024), NOW, NOW + 120_000);
++        assertEquals(packet, RelayPacketAuthentication.protocolIncoming(
++                ProtocolRelayPacketCodec.encode(packet, new byte[128]), settings, NOW));
++        var request = FactoryRelayPacket.request(peer, local, ID, ACTOR, List.of("status"));
++        var response = FactoryRelayPacket.response(FactoryRelayPacket.request(local, peer, ID, ACTOR, List.of("status")),
++                "a".repeat(FactoryRelayPacket.MAX_RESPONSE_BYTES));
++        assertEquals(request, RelayPacketAuthentication.factoryIncoming(FactoryRelayPacketCodec.encode(request, new byte[128]), settings));
++        assertEquals(response, RelayPacketAuthentication.factoryIncoming(FactoryRelayPacketCodec.encode(response, new byte[128]), settings));
++    }
++
++    @Test void shortestAndLongestRoutesWorkInBothDirectionsWithEveryRoutingFormat() {
++        for (int localLength : new int[] {1, 32}) {
++            for (int peerLength = 1; peerLength <= 32; peerLength++) {
++                String local = "l".repeat(localLength), peer = "p".repeat(peerLength);
++                var settings = new ProtocolRelaySettings(true, local, Map.of(peer, new byte[32]));
++                for (Sample sample : samples(settings, peer))
++                    assertEquals(reference(sample, settings, sample.bytes), selected(sample, settings, sample.bytes), sample.name);
++            }
++        }
++    }
++
++    private static ProtocolRelaySettings settings(int count, boolean shared) {
++        Map<String, byte[]> peers = new LinkedHashMap<>();
++        for (int index = 0; index < count; index++) {
++            byte[] secret = new byte[32]; Arrays.fill(secret, (byte) (shared ? 1 : index + 1));
++            peers.put("peer_" + index, secret);
++        }
++        return new ProtocolRelaySettings(true, "local", peers);
++    }
++
++    private static List<Sample> samples(ProtocolRelaySettings settings, String peer) {
++        List<Sample> result = new ArrayList<>(); byte[] secret = settings.secretFor(peer);
++        for (boolean outgoing : new boolean[] {false, true}) {
++            String source = outgoing ? settings.serverId() : peer, target = outgoing ? peer : settings.serverId();
++            var protocol = protocol(source, target);
++            result.add(new Sample("protocol/" + outgoing, Kind.PROTOCOL, outgoing, ProtocolRelayPacketCodec.encode(protocol, secret)));
++            if (!outgoing) result.add(new Sample("ack", Kind.ACK, false, ProtocolRelayAcknowledgementCodec.encode(
++                    new ProtocolRelayAcknowledgement(source, target, ID, ProtocolRelayPacketCodec.requestDigest(protocol), true, NOW), secret)));
++            var request = FactoryRelayPacket.request(source, target, ID, ACTOR, List.of("status"));
++            result.add(new Sample("factory-request/" + outgoing, Kind.FACTORY, outgoing, FactoryRelayPacketCodec.encode(request, secret)));
++            var reverse = FactoryRelayPacket.request(target, source, ID, ACTOR, List.of("status"));
++            result.add(new Sample("factory-bound/" + outgoing, Kind.FACTORY, outgoing,
++                    FactoryRelayPacketCodec.encode(FactoryRelayPacket.response(reverse, "response"), secret)));
++            result.add(new Sample("factory-legacy/" + outgoing, Kind.FACTORY, outgoing,
++                    FactoryRelayPacketCodec.encode(FactoryRelayPacket.response(source, target, ID, ACTOR, "legacy"), secret)));
++            for (int route = 1; route <= 3; route++) {
++                var arena = arena(source, target, route);
++                result.add(new Sample("arena-request/" + route + "/" + outgoing, Kind.ARENA, outgoing, ArenaRelayPacketCodec.encode(arena, secret)));
++                result.add(new Sample("arena-bound/" + route + "/" + outgoing, Kind.ARENA, outgoing,
++                        ArenaRelayPacketCodec.encode(ArenaRelayPacket.response(arena(target, source, route), "response"), secret)));
++                var notice = new ArenaRelayPacket(ArenaRelayPacket.Kind.NOTICE, source, target, ID, ACTOR,
++                        List.of(), "notice", NOW, NOW + ArenaRelayPacket.MAX_LIFETIME_MILLIS);
++                notice = route == 3 ? notice.inCluster("cluster") : route == 2 ? notice.coordinatedBy(source) : notice;
++                result.add(new Sample("arena-notice/" + route + "/" + outgoing, Kind.ARENA, outgoing, ArenaRelayPacketCodec.encode(notice, secret)));
++                var legacy = ArenaRelayPacket.response(source, target, ID, ACTOR, "legacy", NOW,
++                        NOW + ArenaRelayPacket.MAX_LIFETIME_MILLIS);
++                legacy = route == 3 ? legacy.inCluster("cluster") : route == 2 ? legacy.coordinatedBy(source) : legacy;
++                result.add(new Sample("arena-legacy/" + route + "/" + outgoing, Kind.ARENA, outgoing, ArenaRelayPacketCodec.encode(legacy, secret)));
++            }
++        }
++        return result;
++    }
++
++    private static ProtocolRelayPacket protocol(String source, String target) {
++        return new ProtocolRelayPacket(source, target, ID, ACTOR, "Player", RECIPIENT,
++                "genesis:protocol", "8:sequence=1:7", NOW, NOW + 120_000);
++    }
++
++    private static ArenaRelayPacket arena(String source, String target, int route) {
++        var packet = ArenaRelayPacket.request(source, target, ID, ACTOR, List.of("list"), NOW,
++                NOW + ArenaRelayPacket.MAX_LIFETIME_MILLIS);
++        return route == 3 ? packet.inCluster("cluster") : route == 2 ? packet.coordinatedBy(target) : packet;
++    }
++
++    private static Object selected(Sample sample, ProtocolRelaySettings settings, byte[] bytes) {
++        return switch (sample.kind) {
++            case PROTOCOL -> sample.outgoing ? RelayPacketAuthentication.protocolOutgoing(bytes, settings, NOW)
++                    : RelayPacketAuthentication.protocolIncoming(bytes, settings, NOW);
++            case ACK -> RelayPacketAuthentication.acknowledgement(bytes, settings, NOW);
++            case FACTORY -> sample.outgoing ? RelayPacketAuthentication.factoryOutgoing(bytes, settings)
++                    : RelayPacketAuthentication.factoryIncoming(bytes, settings);
++            case ARENA -> sample.outgoing ? RelayPacketAuthentication.arenaOutgoing(bytes, settings)
++                    : RelayPacketAuthentication.arenaIncoming(bytes, settings);
++        };
++    }
++
++    private static Object reference(Sample sample, ProtocolRelaySettings settings, byte[] bytes) {
++        for (String peer : settings.trustedServers()) {
++            String target = sample.outgoing ? peer : settings.serverId();
++            Set<String> sources = Set.of(sample.outgoing ? settings.serverId() : peer);
++            try {
++                return switch (sample.kind) {
++                    case PROTOCOL -> ProtocolRelayPacketCodec.decode(bytes, settings.secretFor(peer), target, sources, NOW);
++                    case ACK -> ProtocolRelayAcknowledgementCodec.decode(bytes, settings.secretFor(peer), target, sources, NOW);
++                    case FACTORY -> FactoryRelayPacketCodec.decode(bytes, settings.secretFor(peer), target, sources);
++                    case ARENA -> ArenaRelayPacketCodec.decode(bytes, settings.secretFor(peer), target, sources);
++                };
++            } catch (IllegalArgumentException rejected) { }
++        }
++        throw new IllegalArgumentException("No configured peer authenticated packet");
++    }
++
++    private static void equivalentRejection(Sample sample, ProtocolRelaySettings settings, byte[] bytes) {
++        assertThrows(IllegalArgumentException.class, () -> reference(sample, settings, bytes), sample.name);
++        assertThrows(IllegalArgumentException.class, () -> selected(sample, settings, bytes), sample.name);
++    }
++
++    private static byte[] signed(byte[] bytes, byte[] secret) throws Exception {
++        byte[] result = bytes.clone(); Mac mac = Mac.getInstance("HmacSHA256");
++        mac.init(new SecretKeySpec(secret, "HmacSHA256")); mac.update(result, 0, result.length - 32);
++        System.arraycopy(mac.doFinal(), 0, result, result.length - 32, 32); return result;
++    }
++
++    private enum Kind { PROTOCOL, ACK, FACTORY, ARENA }
++    private record Sample(String name, Kind kind, boolean outgoing, byte[] bytes) {
++        int headerOffset() { return kind == Kind.PROTOCOL || kind == Kind.ACK ? 8
++                : kind == Kind.ARENA && ByteBuffer.wrap(bytes).getInt(4) == 4 ? 10 : 9; }
++    }
++}

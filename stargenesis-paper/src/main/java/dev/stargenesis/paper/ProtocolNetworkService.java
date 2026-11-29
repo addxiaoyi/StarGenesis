@@ -334,26 +334,14 @@ final class ProtocolNetworkService implements PluginMessageListener {
     }
 
     private ProtocolRelayPacket decodeFromTrustedPeer(byte[] encoded, long nowMillis) {
-        for (String peer : relaySettings.trustedServers()) {
-            try {
-                return ProtocolRelayPacketCodec.decode(encoded, relaySettings.secretFor(peer),
-                        relaySettings.serverId(), Set.of(peer), nowMillis);
-            } catch (IllegalArgumentException rejectedForThisPeer) {
-                // The authenticated packet must match exactly one configured peer key.
-            }
-        }
+        try { return RelayPacketAuthentication.protocolIncoming(encoded, relaySettings, nowMillis); }
+        catch (IllegalArgumentException rejected) { /* Claims alone never authenticate a peer. */ }
         throw new IllegalArgumentException("No configured peer authenticated the relay packet");
     }
 
     private ProtocolRelayAcknowledgement decodeAcknowledgementFromTrustedPeer(byte[] encoded, long nowMillis) {
-        for (String peer : relaySettings.trustedServers()) {
-            try {
-                return ProtocolRelayAcknowledgementCodec.decode(encoded, relaySettings.secretFor(peer),
-                        relaySettings.serverId(), Set.of(peer), nowMillis);
-            } catch (IllegalArgumentException rejectedForThisPeer) {
-                // The authenticated acknowledgement must match exactly one configured peer key.
-            }
-        }
+        try { return RelayPacketAuthentication.acknowledgement(encoded, relaySettings, nowMillis); }
+        catch (IllegalArgumentException rejected) { /* Claims alone never authenticate a peer. */ }
         throw new IllegalArgumentException("No configured peer authenticated the relay acknowledgement");
     }
 

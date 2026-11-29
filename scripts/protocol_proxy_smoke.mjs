@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import net from 'node:net'
-import { inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
+import { capturedFactoryRequest, inventoryItemText, offlinePlayerUuid } from './protocol_proxy_smoke_helpers.mjs'
 import { buildArenaOutboxFixture, testArenaOutboxWorker } from './arena_outbox_worker_scenario.mjs'
 import { buildProtocolPlayerFixture } from './protocol_player_worker_fixture.mjs'
 import { testProtocolPlayerRelayWorker } from './protocol_player_relay_worker_scenario.mjs'
@@ -249,7 +249,7 @@ function prepareBackend(serverId, peerId, port, relaySecret) {
     copyFileSync(result.factory_outbox_fixture.path, join(plugins, 'SgFactoryOutboxFixture.jar'))
   if (options.factoryWorker && serverId === 'hub_b')
     copyFileSync(result.factory_worker_fixture.path, join(plugins, 'SgFactoryWorkerFixture.jar'))
-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding)
+  if (options.arenaAdmission || options.arenaQueryViews || options.factoryOnly || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding)
     copyFileSync(join(options.directory, 'SgArenaInputFixture.jar'), join(plugins, 'SgArenaInputFixture.jar'))
   mkdirSync(pluginData, { recursive: true })
   const defaultPluginConfig = readFileSync('stargenesis-paper/src/main/resources/config.yml', 'utf8')
@@ -495,13 +495,22 @@ async function commandReply(bot, command, expected) {
 }
 
 async function factoryRelayCommand(bot, arguments_, expected, outbox) {
+  // Re-enable after a target restart as well; the console acknowledgement precedes this command.
+  const observerStart = result.servers.hub_b.output.length
+  children.get('hub_b').stdin.write('peerresponseobserve\n')
+  await waitFor(() => result.servers.hub_b.output.slice(observerStart).includes('SGPEER observing packets'),
+    5000, 'factory request observer')
+  const observedFrom = result.servers.hub_b.output.length
   const response = waitForMessage(bot, message => message.includes(expected), arguments_)
   const queued = waitForMessage(bot, message => message.includes('跨服工厂请求已持久排队'), 'factory request identity')
-    .then(message => {
+    .then(async message => {
       const id = message.match(/requestId=([0-9a-f-]{36})/)?.[1]
       if (!id) throw new Error('Missing factory relay request ID')
       const path = join(outbox, `${id}.bin`)
-      return { path, packet: readFileSync(path) }
+      let packet
+      await waitFor(() => (packet = capturedFactoryRequest(result.servers.hub_b.output.slice(observedFrom), id)) != null,
+        5000, 'original factory wire request')
+      return { path, packet }
     })
   bot.chat(`/genesis factory remote hub_b ${arguments_}`)
   const [, request] = await Promise.all([response, queued])
@@ -1402,7 +1411,7 @@ async function main() {
   }
   if (options.protocolPlayerWorker || options.protocolReceiptState || options.protocolRequestBinding) result.protocol_player_fixture = buildProtocolPlayerFixture({
     java: options.java, pluginJar: options.pluginJar, runtime: options.runtimeDirectory, directory: options.directory })
-  if (options.arenaAdmission || options.arenaQueryViews || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding) {
+  if (options.arenaAdmission || options.arenaQueryViews || options.factoryOnly || options.factoryAdmission || options.relayIngress || options.relaySubmissions || options.protocolTasks || options.relayPathChecks || options.protocolRequestBinding || options.peerResponseBinding) {
     const sources = resolve('scripts/fixtures/arena-input')
     const classes = join(options.directory, 'arena-input-fixture-classes')
     mkdirSync(classes)

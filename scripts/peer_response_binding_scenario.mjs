@@ -86,7 +86,13 @@ export async function testPeerResponseBinding({ options, result, children, sourc
     check('valid_response_finishes_original', !existsSync(path))
     evidence.after = capture('after')
     check('queries_preserve_state', evidence.after.sha256 === evidence.before.sha256)
-    for (const match of result.servers.hub_a.output.matchAll(/SGPEER PACKET ([A-Za-z0-9+/=]+)/g)) {
+    // Console output and player feedback arrive on independent streams. Wait for the exact
+    // authenticated response to reach the observer before taking the wire-evidence snapshot.
+    const matchesOriginal = bytes => bytes.readInt32BE(4) === (factory ? 2 : 4)
+      && bytes.includes(uuid(id)) && bytes.includes(Buffer.from(evidence.request_digest, 'hex'))
+    await waitFor(() => [...result.servers.hub_a.output.matchAll(/SGPEER PACKET ([A-Za-z0-9+/=]+)\r?\n/g)]
+      .some(match => matchesOriginal(Buffer.from(match[1], 'base64'))), 5000, 'bound response observer')
+    for (const match of result.servers.hub_a.output.matchAll(/SGPEER PACKET ([A-Za-z0-9+/=]+)\r?\n/g)) {
       const bytes = Buffer.from(match[1], 'base64')
       if (bytes.includes(uuid(id))) evidence.wire_responses.push(match[1])
     }

@@ -1,5 +1,26 @@
 import { createHash } from 'node:crypto'
 
+/** Diagnostic capture only; authentication is performed by the production receiver. */
+export function capturedFactoryRequest(output, requestId) {
+  const identity = Buffer.from(requestId.replaceAll('-', ''), 'hex')
+  if (identity.length !== 16) throw new Error('Invalid factory request identity')
+  for (const match of output.matchAll(/SGPEER PACKET ([A-Za-z0-9+/=]+)\r?\n/g)) {
+    const packet = Buffer.from(match[1], 'base64')
+    if (packet.length < 64 || packet.readUInt32BE(0) !== 0x53474643
+      || packet.readUInt32BE(4) !== 1 || packet[8] !== 0) continue
+    let offset = 9
+    for (let field = 0; field < 2; field++) {
+      if (offset + 2 > packet.length - 32) { offset = -1; break }
+      const length = packet.readUInt16BE(offset)
+      if (length < 1 || length > 32 || offset + 2 + length > packet.length - 32) { offset = -1; break }
+      offset += 2 + length
+    }
+    if (offset >= 0 && offset + 16 <= packet.length - 32
+      && packet.subarray(offset, offset + 16).equals(identity)) return packet
+  }
+  return null
+}
+
 export function offlinePlayerUuid(username) {
   const bytes = createHash('md5').update(`OfflinePlayer:${username}`, 'utf8').digest()
   bytes[6] = (bytes[6] & 0x0f) | 0x30

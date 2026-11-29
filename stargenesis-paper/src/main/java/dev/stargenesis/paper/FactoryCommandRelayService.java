@@ -120,15 +120,10 @@ final class FactoryCommandRelayService {
     }
 
     private AuthenticatedPacket authenticate(byte[] encoded) {
-        for (String peer : settings.trustedServers()) {
-            try {
-                FactoryRelayPacket packet = FactoryRelayPacketCodec.decode(encoded, settings.secretFor(peer),
-                        settings.serverId(), Set.of(peer));
-                return new AuthenticatedPacket(peer, packet);
-            } catch (IllegalArgumentException rejectedForThisPeer) {
-                // The packet must authenticate as exactly one configured server peer.
-            }
-        }
+        try {
+            FactoryRelayPacket packet = RelayPacketAuthentication.factoryIncoming(encoded, settings);
+            return new AuthenticatedPacket(packet.sourceServer(), packet);
+        } catch (IllegalArgumentException rejected) { /* Claims alone never authenticate a peer. */ }
         throw new IllegalArgumentException("No configured peer authenticated the factory relay packet");
     }
 

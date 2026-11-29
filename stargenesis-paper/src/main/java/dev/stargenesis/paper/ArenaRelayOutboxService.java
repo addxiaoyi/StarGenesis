@@ -8,8 +8,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -247,17 +247,15 @@ final class ArenaRelayOutboxService {
     }
 
     private ArenaRelayPacket decodePending(PeerCommandOutboxStore.PendingRequest stored) {
-        for (String peer : settings.trustedServers()) {
-            try {
-                ArenaRelayPacket packet = ArenaRelayPacketCodec.decode(stored.packet(), settings.secretFor(peer), peer, Set.of(settings.serverId()));
-                if (!packet.requestId().equals(stored.requestId()) || packet.kind() != ArenaRelayPacket.Kind.REQUEST
-                        || packet.clustered() != policy.clustered() || !packet.authorityServer().equals(policy.authorityServer()))
-                    throw new IllegalArgumentException("Arena relay outbox identity or authority mismatch");
-                policy.requireTarget(peer);
-                ArenaRelayCommand.parse(packet.arguments());
-                return packet;
-            } catch (IllegalArgumentException ignored) { /* Retain requests that current configuration cannot authenticate. */ }
-        }
+        try {
+            ArenaRelayPacket packet = RelayPacketAuthentication.arenaOutgoing(stored.packet(), settings);
+            if (!packet.requestId().equals(stored.requestId()) || packet.kind() != ArenaRelayPacket.Kind.REQUEST
+                    || packet.clustered() != policy.clustered() || !packet.authorityServer().equals(policy.authorityServer()))
+                throw new IllegalArgumentException("Arena relay outbox identity or authority mismatch");
+            policy.requireTarget(packet.targetServer());
+            ArenaRelayCommand.parse(packet.arguments());
+            return packet;
+        } catch (IllegalArgumentException ignored) { /* Retain requests that current configuration cannot authenticate. */ }
         throw new IllegalArgumentException("No configured peer authenticates this arena request");
     }
 

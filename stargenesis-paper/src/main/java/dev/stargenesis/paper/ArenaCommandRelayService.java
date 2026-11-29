@@ -5,7 +5,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -80,14 +79,11 @@ final class ArenaCommandRelayService {
 
     void receive(byte[] encoded) {
         if (closing || !enabled || !ArenaRelayPacketCodec.isPacket(encoded)) return;
-        ArenaRelayPacket packet = null;
-        for (String peer : settings.trustedServers()) {
-            try {
-                packet = ArenaRelayPacketCodec.decode(encoded, settings.secretFor(peer), settings.serverId(), Set.of(peer));
-                break;
-            } catch (IllegalArgumentException ignored) { }
+        final ArenaRelayPacket packet;
+        try { packet = RelayPacketAuthentication.arenaIncoming(encoded, settings); }
+        catch (IllegalArgumentException rejected) {
+            transport.warnRejectedRelay("Rejected unauthenticated arena relay packet"); return;
         }
-        if (packet == null) { transport.warnRejectedRelay("Rejected unauthenticated arena relay packet"); return; }
         if (packet.kind() != ArenaRelayPacket.Kind.REQUEST) {
             try { networkPolicy.requirePacket(packet); }
             catch (IllegalArgumentException | IllegalStateException ignored) { return; }

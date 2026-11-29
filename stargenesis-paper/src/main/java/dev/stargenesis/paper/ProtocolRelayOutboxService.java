@@ -8,8 +8,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -165,14 +165,11 @@ final class ProtocolRelayOutboxService {
     }
 
     private ProtocolRelayPacket decodePending(ProtocolRelayOutboxStore.PendingRelay record) {
-        for (String target : settings.trustedServers()) {
-            try {
-                ProtocolRelayPacket packet = ProtocolRelayPacketCodec.decode(record.packet(), settings.secretFor(target),
-                        target, Set.of(settings.serverId()), millis.getAsLong());
-                if (!packet.messageId().equals(record.messageId())) throw new IllegalArgumentException("Outbox identity does not match its signed packet");
-                return packet;
-            } catch (IllegalArgumentException ignored) { /* Invalid/expired ordinary records keep the existing cleanup semantics. */ }
-        }
+        try {
+            ProtocolRelayPacket packet = RelayPacketAuthentication.protocolOutgoing(record.packet(), settings, millis.getAsLong());
+            if (!packet.messageId().equals(record.messageId())) throw new IllegalArgumentException("Outbox identity does not match its signed packet");
+            return packet;
+        } catch (IllegalArgumentException ignored) { /* Invalid/expired ordinary records keep the existing cleanup semantics. */ }
         throw new IllegalArgumentException("Relay packet is invalid or expired");
     }
     private boolean submit(PlayerRequestGate.Permit permit, Supplier<Runnable> work,
