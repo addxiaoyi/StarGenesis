@@ -2,7 +2,42 @@
 
 总目标为“继续开发完所有阶段”。版本 **4.0.0-SNAPSHOT**，分支 `main`，仓库 `addxiaoyi/StarGenesis`。**全部阶段尚未完成**；当前结论和外部验收门槛见 [阶段状态](PHASE_STATUS.md) 与 [验收操作表](ACCEPTANCE_RUNBOOK.md)。
 
-## 当前已完成的工厂与竞技响应绑定修复
+## 当前已完成的玩家状态读取分配优化
+
+工作目录 `.work/player-state-load-20261129`，基线 `bef8ffc2`。此前完整JFR中100条选取事件包含 `PlayerStateStore.load` 的迁移Supplier与嵌套字段流；lambda约32972208字节为抽样权重，不是精确累计分配或保留内存。被分析的包装层源码与本批基线字节相同，profile/source哈希和事件投影保留在 `profile-evidence.json`。
+
+生产只改 `PlayerStateStore`：注册时建立最多8个不同字段名的不可变集合，直接循环检查已有记录和快照提交；玩家接口仍核对完整NamespacedKey。先读实际文件再进入缺失记录的迁移分支，省去已有文件读取的捕获Supplier。没有缓存或省略目录屏障，空记录仍首次提交，未知字段拒绝、异常类/消息/原因和存储不确定暂停规则保持；文件格式、权限与提交边界不变。
+
+两项新增合同测试先在旧实现通过，旧包装层12项、定向31项通过。冻结422份源码/资源/POM，最终Java21/25 clean verify各 **1566项/151套**，无失败/错误/跳过，模块边界通过。Java21成品仅包装层及两个嵌套类共三个条目变化。成品探针只对旧JAR编译一次，同一class运行旧21/新21/新25：每份286案例，含1/2/8字段的全部262种子集、21项拒绝和3项采集后旧PDC变化的迁移。四次权威读共16个目录屏障，零写入、零旧PDC访问；返回数组改变后重读仍恢复磁盘内容。795份合法记录独立解码，字节及异常链均相同。
+
+测量固定旧/新、新/旧、旧/新三轮顺序，18个独立Java21 JVM、270样本，每字段256字节，每操作预热1500毫秒，五个500毫秒样本且每次至少20次。G1/256MiB、两个活跃处理器，ThreadMXBean统计当前线程累计分配，实际文件和目录刷盘包括在内；不含worker或Minecraft。以下为每JVM中位数再跨三JVM取中位数：
+
+| 字段数 / 操作 | 旧 B/op | 新 B/op | 分配减少 | 旧 μs/op | 新 μs/op |
+|---|---:|---:|---:|---:|---:|
+| 1 / read-all | 9256 | 8856 | 4.32% | 516.44 | 22.71 |
+| 1 / read-player | 9256 | 8856 | 4.32% | 23.54 | 18.62 |
+| 1 / read-snapshot | 9256 | 8856 | 4.32% | 558.67 | 19.32 |
+| 2 / read-all | 10168 | 9768 | 3.93% | 42.60 | 391.61 |
+| 2 / read-player | 10176 | 9768 | 4.01% | 210.50 | 63.82 |
+| 2 / read-snapshot | 10168 | 9768 | 3.93% | 41.91 | 70.41 |
+| 8 / read-all | 16208 | 14912 | 8.00% | 51.22 | 493.81 |
+| 8 / read-player | 16232 | 14912 | 8.13% | 247.81 | 39.85 |
+| 8 / read-snapshot | 16208 | 14912 | 8.00% | 41.22 | 381.55 |
+
+共享主机耗时变化很大，2/8字段多组变慢；第二轮2字段三种操作的配对分配分别增加5.35%、1.71%、6.92%。这些样本全部保留，不删除异常点，也不归因为已证明的主机干扰。本批只确认上述所测分配中位数下降，不宣称延迟、整服、常驻或峰值堆改善。
+
+Java21成品Paper/Folia四离线非OP客户端、六域短测，默认G1/512MiB、原480MiB门，无JFR或显式GC。独立核对394份快照、48份最终记录、字段链、实验室动作重放和生态hash/守恒；232次共同事务字节相同，两个服务正常退出。
+
+| 运行 | 毫秒 | 事务 | 快照 | 定期堆峰值 MiB | GC 峰值 MiB | 定期门 / GC 门 |
+|---|---:|---:|---:|---:|---:|---|
+| paper-personal | 120001 | 236 | 198 | 469.980 | 483 | 通过 / 失败 |
+| folia-personal | 120000 | 232 | 196 | 415.813 | 471 | 通过 / 通过 |
+
+125份归档载荷、459份运行文件从cwd `/`首次便携审计通过，见[证据](evidence/p11/player-state-load-20261129.json)、[审计](evidence/p11/player-state-load-20261129-audit.json)、[完成记录](evidence/p11/player-state-load-20261129-completion.json)。只读复核：`python3 -B docs/evidence/p11/player-state-load-20261129/audit_evidence.py docs/evidence/p11/player-state-load-20261129`。39个记录进程均退出，含两个服务JVM；全部会话已收取，**没有运行队列，不重启已完成构建或实服**。
+
+Java21 `0a6bd6a2ce79977c0e56dedcecd62a9244ca936b847b5df812b2609c22c1b0c0`，Java25 `0df57251026d2e6ccb836b94850ea82627afa7db7f5453f8fdc70aedc08067c6`，target恢复Java21。本批没有新30分钟、重启、目标硬件或外部验收；默认完整堆门、P9生产API/adapter/授权、真人/组织及正式发布仍开放。用户已确认外部资源暂缺，不重复索要；真实结算关闭，总目标active，无推送/部署/发布。
+
+## 前一批已完成的工厂与竞技响应绑定修复
 
 工作目录 `.work/peer-response-binding-20261129`，基线 `2da296c8`。旧源端只核对 UUID、玩家和 peer 等头字段；同身份不同命令的成功/拒绝响应会删除原包。两项新回归先在旧生产代码实际触发 `NoSuchFileException`，原源码、失败 XML 和日志保留。已有“读后文件被替换”的保护无法覆盖响应读入前就内容不同的情况。
 
@@ -1034,7 +1069,7 @@ Java 21 成品插件 SHA `89d43807e989ad4d96d68f93fda7481c93217c80afe44285f7e952
 - JDK 21：`/usr/lib/jvm/java-21-openjdk-amd64`；JDK 25：`/opt/java/zulu25`。
 - Paper `paper-1.21.11-132.jar`、Folia `folia-1.21.11-14.jar` 在原有缓存 `server-artifacts/`；运行库为 `workshop-final-console-paper` / `workshop-final-console-folia`，已接受 EULA。
 - Velocity `.work/server-artifacts/velocity-3.5.1-615.jar`；Mineflayer `.work/arena-e2e`；etcd `.work/etcd-tools-validated/etcd` 3.7.4；`strace` 6.8。
-- 最新插件在 `.work/ecology-digest-buffer-20261129/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
+- 最新插件在 `.work/player-state-load-20261129/java21|java25/plugin.jar`，SHA 见本页顶部；历史构件保留在各自工作目录，不能混用结论。
 - 使用 `sh mvnw`；wrapper 无执行位。SDK 模块为 `stargenesis-integrations`。`.work/`、`target/`、运行配置与密钥不随 Git 迁移。
 - 仅操作本任务创建的进程与测试目录，不结束无关服务，不在共享主机做整机断电。离线客户端不是真人，SIGKILL 不是物理断电。
 

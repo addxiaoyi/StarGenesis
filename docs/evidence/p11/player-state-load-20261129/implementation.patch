@@ -1,0 +1,165 @@
+diff --git a/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java b/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java
+index 21306f74..f5aa1e11 100644
+--- a/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java
++++ b/stargenesis-paper/src/main/java/dev/stargenesis/paper/PlayerStateStore.java
+@@ -6,11 +6,12 @@ import org.bukkit.persistence.PersistentDataType;
+ 
+ import java.io.IOException;
+ import java.util.HashMap;
++import java.util.HashSet;
+ import java.util.List;
+ import java.util.Map;
++import java.util.Set;
+ import java.util.UUID;
+ import java.util.function.BiFunction;
+-import java.util.function.Supplier;
+ import java.util.function.Function;
+ import java.util.function.UnaryOperator;
+ 
+@@ -19,14 +20,19 @@ final class PlayerStateStore {
+     private final PlayerStateFileStore files;
+     private final String domain;
+     private final List<NamespacedKey> keys;
++    private final Set<String> fieldNames;
+ 
+     PlayerStateStore(PlayerStateFileStore files, String domain, NamespacedKey... keys) {
+         this.files = files;
+         this.domain = domain;
+         this.keys = List.of(keys);
+-        if (this.keys.isEmpty() || this.keys.size() > PlayerStateFileStore.MAX_FIELDS
+-                || this.keys.stream().map(NamespacedKey::getKey).distinct().count() != this.keys.size())
++        if (this.keys.isEmpty() || this.keys.size() > PlayerStateFileStore.MAX_FIELDS)
+             throw new IllegalArgumentException("Player state keys must be distinct and bounded");
++        Set<String> names = new HashSet<>();
++        for (NamespacedKey key : this.keys) names.add(key.getKey());
++        if (names.size() != this.keys.size())
++            throw new IllegalArgumentException("Player state keys must be distinct and bounded");
++        this.fieldNames = Set.copyOf(names);
+     }
+ 
+     byte[] get(Player player, NamespacedKey key) {
+@@ -55,7 +61,7 @@ final class PlayerStateStore {
+     /** Commit fields already loaded by the same serial transaction, avoiding a second filesystem read. */
+     void set(Snapshot snapshot, Map<String, byte[]> fields) {
+         if (snapshot.store != this) throw new IllegalArgumentException("Player snapshot belongs to another store");
+-        if (fields.keySet().stream().anyMatch(name -> keys.stream().noneMatch(key -> key.getKey().equals(name))))
++        if (!registeredFields(fields))
+             throw new IllegalArgumentException("Unregistered player state key");
+         try { files.save(snapshot.owner, domain, fields); }
+         catch (IOException failure) { throw unavailable(failure); }
+@@ -132,33 +138,41 @@ final class PlayerStateStore {
+ 
+     private Map<String, byte[]> load(Snapshot snapshot) throws IOException {
+         if (snapshot.store != this) throw new IllegalArgumentException("Player snapshot belongs to another store");
+-        return load(snapshot.owner, () -> {
+-            if (snapshot.invalidLegacy) throw new IllegalArgumentException("Legacy player checkpoint exceeds its finite limits");
+-            return snapshot.legacy;
+-        });
++        Map<String, byte[]> existing = loadExisting(snapshot.owner);
++        if (existing != null) return existing;
++        if (snapshot.invalidLegacy) throw new IOException("Invalid legacy player checkpoint",
++                new IllegalArgumentException("Legacy player checkpoint exceeds its finite limits"));
++        return importLegacy(snapshot.owner, snapshot.legacy);
+     }
+ 
+     private Map<String, byte[]> load(Player player) throws IOException {
+-        return load(player.getUniqueId(), () -> {
+-            Map<String, byte[]> imported = new HashMap<>();
++        UUID owner = player.getUniqueId();
++        Map<String, byte[]> existing = loadExisting(owner);
++        if (existing != null) return existing;
++        Map<String, byte[]> imported = new HashMap<>();
++        try {
+             for (NamespacedKey key : keys) {
+                 byte[] encoded = player.getPersistentDataContainer().get(key, PersistentDataType.BYTE_ARRAY);
+                 if (encoded != null) imported.put(key.getKey(), encoded);
+             }
+-            return imported;
+-        });
++        } catch (IllegalArgumentException invalid) { throw new IOException("Invalid legacy player checkpoint", invalid); }
++        return importLegacy(owner, imported);
+     }
+ 
+-    private Map<String, byte[]> load(UUID owner, Supplier<Map<String, byte[]>> legacy) throws IOException {
+-        var existing = files.load(owner, domain);
+-        if (existing.isPresent()) {
+-            if (existing.get().keySet().stream().anyMatch(name -> keys.stream().noneMatch(key -> key.getKey().equals(name))))
+-                throw new IOException("Unknown fields in player state; explicit migration required");
+-            return existing.get();
+-        }
+-        Map<String, byte[]> imported;
+-        try { imported = legacy.get(); }
+-        catch (IllegalArgumentException invalid) { throw new IOException("Invalid legacy player checkpoint", invalid); }
++    private Map<String, byte[]> loadExisting(UUID owner) throws IOException {
++        Map<String, byte[]> existing = files.load(owner, domain).orElse(null);
++        if (existing != null && !registeredFields(existing))
++            throw new IOException("Unknown fields in player state; explicit migration required");
++        return existing;
++    }
++
++    private boolean registeredFields(Map<String, byte[]> fields) {
++        for (String name : fields.keySet())
++            if (name == null || !fieldNames.contains(name)) return false;
++        return true;
++    }
++
++    private Map<String, byte[]> importLegacy(UUID owner, Map<String, byte[]> imported) throws IOException {
+         // Even an empty record prevents stale PDC values from being imported later.
+         files.save(owner, domain, imported);
+         return imported;
+diff --git a/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateStoreTest.java b/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateStoreTest.java
+index 18720e5a..70cfe4c2 100644
+--- a/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateStoreTest.java
++++ b/stargenesis-paper/src/test/java/dev/stargenesis/paper/PlayerStateStoreTest.java
+@@ -174,6 +174,51 @@ class PlayerStateStoreTest {
+         assertArrayEquals(new byte[] {7}, store.get(store.capture(player, 8), draft, (bytes, owner) -> bytes));
+     }
+ 
++    @Test void exactFieldAllowlistAppliesToAuthoritativeReadsAndSnapshotWrites() throws IOException {
++        var files = new PlayerStateFileStore(directory);
++        var store = new PlayerStateStore(files, "program", draft, saved);
++        var player = player(Map.of(draft, new byte[] {90}));
++        var snapshot = store.capture(player, 8);
++        files.save(owner, "program", Map.of("draft", new byte[] {1}, "future-field", new byte[] {2}));
++        byte[] original = Files.readAllBytes(files.path(owner, "program"));
++        var failure = assertThrows(PlayerStateStore.UnavailableException.class, () -> store.get(player, draft));
++        assertEquals("Unknown fields in player state; explicit migration required", failure.getCause().getMessage());
++        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.get(snapshot));
++        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.get(snapshot, draft, (bytes, id) -> bytes));
++        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.set(player, draft, new byte[] {3}));
++        for (String unknown : new String[] {null, "Draft", "stargenesis:draft", "future-field"}) {
++            Map<String, byte[]> changes = new HashMap<>(); changes.put(unknown, new byte[] {4});
++            var invalid = assertThrows(IllegalArgumentException.class, () -> store.set(snapshot, changes));
++            assertEquals("Unregistered player state key", invalid.getMessage());
++        }
++        assertArrayEquals(original, Files.readAllBytes(files.path(owner, "program")));
++        // An explicit migration may replace the whole record after retaining only registered fields.
++        store.set(snapshot, Map.of("draft", new byte[] {5}));
++        assertArrayEquals(new byte[] {5}, store.get(player, draft));
++        assertArrayEquals(new byte[] {5}, store.get(snapshot).get("draft"));
++    }
++
++    @Test void fieldRegistrationRemainsBoundedAndNamespaceAwareAtThePlayerBoundary() {
++        var files = new PlayerStateFileStore(directory);
++        assertThrows(IllegalArgumentException.class, () -> new PlayerStateStore(files, "program"));
++        assertThrows(IllegalArgumentException.class, () -> new PlayerStateStore(files, "program",
++                draft, new NamespacedKey("other", "draft")));
++        var keys = new NamespacedKey[PlayerStateFileStore.MAX_FIELDS];
++        for (int index = 0; index < keys.length; index++) keys[index] = new NamespacedKey("stargenesis", "field-" + index);
++        var store = new PlayerStateStore(files, "program", keys);
++        var player = player(Map.of());
++        var snapshot = store.capture(player, 8);
++        Map<String, byte[]> fields = new HashMap<>();
++        for (int index = 0; index < keys.length; index++) fields.put(keys[index].getKey(), new byte[] {(byte) index});
++        store.set(snapshot, fields);
++        for (int index = 0; index < keys.length; index++)
++            assertArrayEquals(new byte[] {(byte) index}, store.get(player, keys[index]));
++        assertThrows(IllegalArgumentException.class, () -> store.get(player, new NamespacedKey("other", "field-0")));
++        var tooMany = java.util.Arrays.copyOf(keys, keys.length + 1);
++        tooMany[keys.length] = new NamespacedKey("stargenesis", "field-extra");
++        assertThrows(IllegalArgumentException.class, () -> new PlayerStateStore(files, "program", tooMany));
++    }
++
+     private Player player(Map<NamespacedKey, byte[]> legacy) {
+         var pdc = (PersistentDataContainer) Proxy.newProxyInstance(getClass().getClassLoader(),
+                 new Class<?>[] {PersistentDataContainer.class}, (proxy, method, args) -> {

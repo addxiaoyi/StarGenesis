@@ -6,11 +6,12 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
-import java.util.function.Supplier;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
@@ -19,14 +20,19 @@ final class PlayerStateStore {
     private final PlayerStateFileStore files;
     private final String domain;
     private final List<NamespacedKey> keys;
+    private final Set<String> fieldNames;
 
     PlayerStateStore(PlayerStateFileStore files, String domain, NamespacedKey... keys) {
         this.files = files;
         this.domain = domain;
         this.keys = List.of(keys);
-        if (this.keys.isEmpty() || this.keys.size() > PlayerStateFileStore.MAX_FIELDS
-                || this.keys.stream().map(NamespacedKey::getKey).distinct().count() != this.keys.size())
+        if (this.keys.isEmpty() || this.keys.size() > PlayerStateFileStore.MAX_FIELDS)
             throw new IllegalArgumentException("Player state keys must be distinct and bounded");
+        Set<String> names = new HashSet<>();
+        for (NamespacedKey key : this.keys) names.add(key.getKey());
+        if (names.size() != this.keys.size())
+            throw new IllegalArgumentException("Player state keys must be distinct and bounded");
+        this.fieldNames = Set.copyOf(names);
     }
 
     byte[] get(Player player, NamespacedKey key) {
@@ -55,7 +61,7 @@ final class PlayerStateStore {
     /** Commit fields already loaded by the same serial transaction, avoiding a second filesystem read. */
     void set(Snapshot snapshot, Map<String, byte[]> fields) {
         if (snapshot.store != this) throw new IllegalArgumentException("Player snapshot belongs to another store");
-        if (fields.keySet().stream().anyMatch(name -> keys.stream().noneMatch(key -> key.getKey().equals(name))))
+        if (!registeredFields(fields))
             throw new IllegalArgumentException("Unregistered player state key");
         try { files.save(snapshot.owner, domain, fields); }
         catch (IOException failure) { throw unavailable(failure); }
@@ -132,33 +138,41 @@ final class PlayerStateStore {
 
     private Map<String, byte[]> load(Snapshot snapshot) throws IOException {
         if (snapshot.store != this) throw new IllegalArgumentException("Player snapshot belongs to another store");
-        return load(snapshot.owner, () -> {
-            if (snapshot.invalidLegacy) throw new IllegalArgumentException("Legacy player checkpoint exceeds its finite limits");
-            return snapshot.legacy;
-        });
+        Map<String, byte[]> existing = loadExisting(snapshot.owner);
+        if (existing != null) return existing;
+        if (snapshot.invalidLegacy) throw new IOException("Invalid legacy player checkpoint",
+                new IllegalArgumentException("Legacy player checkpoint exceeds its finite limits"));
+        return importLegacy(snapshot.owner, snapshot.legacy);
     }
 
     private Map<String, byte[]> load(Player player) throws IOException {
-        return load(player.getUniqueId(), () -> {
-            Map<String, byte[]> imported = new HashMap<>();
+        UUID owner = player.getUniqueId();
+        Map<String, byte[]> existing = loadExisting(owner);
+        if (existing != null) return existing;
+        Map<String, byte[]> imported = new HashMap<>();
+        try {
             for (NamespacedKey key : keys) {
                 byte[] encoded = player.getPersistentDataContainer().get(key, PersistentDataType.BYTE_ARRAY);
                 if (encoded != null) imported.put(key.getKey(), encoded);
             }
-            return imported;
-        });
+        } catch (IllegalArgumentException invalid) { throw new IOException("Invalid legacy player checkpoint", invalid); }
+        return importLegacy(owner, imported);
     }
 
-    private Map<String, byte[]> load(UUID owner, Supplier<Map<String, byte[]>> legacy) throws IOException {
-        var existing = files.load(owner, domain);
-        if (existing.isPresent()) {
-            if (existing.get().keySet().stream().anyMatch(name -> keys.stream().noneMatch(key -> key.getKey().equals(name))))
-                throw new IOException("Unknown fields in player state; explicit migration required");
-            return existing.get();
-        }
-        Map<String, byte[]> imported;
-        try { imported = legacy.get(); }
-        catch (IllegalArgumentException invalid) { throw new IOException("Invalid legacy player checkpoint", invalid); }
+    private Map<String, byte[]> loadExisting(UUID owner) throws IOException {
+        Map<String, byte[]> existing = files.load(owner, domain).orElse(null);
+        if (existing != null && !registeredFields(existing))
+            throw new IOException("Unknown fields in player state; explicit migration required");
+        return existing;
+    }
+
+    private boolean registeredFields(Map<String, byte[]> fields) {
+        for (String name : fields.keySet())
+            if (name == null || !fieldNames.contains(name)) return false;
+        return true;
+    }
+
+    private Map<String, byte[]> importLegacy(UUID owner, Map<String, byte[]> imported) throws IOException {
         // Even an empty record prevents stale PDC values from being imported later.
         files.save(owner, domain, imported);
         return imported;

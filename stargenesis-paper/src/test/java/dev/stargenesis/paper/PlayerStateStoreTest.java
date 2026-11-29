@@ -174,6 +174,51 @@ class PlayerStateStoreTest {
         assertArrayEquals(new byte[] {7}, store.get(store.capture(player, 8), draft, (bytes, owner) -> bytes));
     }
 
+    @Test void exactFieldAllowlistAppliesToAuthoritativeReadsAndSnapshotWrites() throws IOException {
+        var files = new PlayerStateFileStore(directory);
+        var store = new PlayerStateStore(files, "program", draft, saved);
+        var player = player(Map.of(draft, new byte[] {90}));
+        var snapshot = store.capture(player, 8);
+        files.save(owner, "program", Map.of("draft", new byte[] {1}, "future-field", new byte[] {2}));
+        byte[] original = Files.readAllBytes(files.path(owner, "program"));
+        var failure = assertThrows(PlayerStateStore.UnavailableException.class, () -> store.get(player, draft));
+        assertEquals("Unknown fields in player state; explicit migration required", failure.getCause().getMessage());
+        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.get(snapshot));
+        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.get(snapshot, draft, (bytes, id) -> bytes));
+        assertThrows(PlayerStateStore.UnavailableException.class, () -> store.set(player, draft, new byte[] {3}));
+        for (String unknown : new String[] {null, "Draft", "stargenesis:draft", "future-field"}) {
+            Map<String, byte[]> changes = new HashMap<>(); changes.put(unknown, new byte[] {4});
+            var invalid = assertThrows(IllegalArgumentException.class, () -> store.set(snapshot, changes));
+            assertEquals("Unregistered player state key", invalid.getMessage());
+        }
+        assertArrayEquals(original, Files.readAllBytes(files.path(owner, "program")));
+        // An explicit migration may replace the whole record after retaining only registered fields.
+        store.set(snapshot, Map.of("draft", new byte[] {5}));
+        assertArrayEquals(new byte[] {5}, store.get(player, draft));
+        assertArrayEquals(new byte[] {5}, store.get(snapshot).get("draft"));
+    }
+
+    @Test void fieldRegistrationRemainsBoundedAndNamespaceAwareAtThePlayerBoundary() {
+        var files = new PlayerStateFileStore(directory);
+        assertThrows(IllegalArgumentException.class, () -> new PlayerStateStore(files, "program"));
+        assertThrows(IllegalArgumentException.class, () -> new PlayerStateStore(files, "program",
+                draft, new NamespacedKey("other", "draft")));
+        var keys = new NamespacedKey[PlayerStateFileStore.MAX_FIELDS];
+        for (int index = 0; index < keys.length; index++) keys[index] = new NamespacedKey("stargenesis", "field-" + index);
+        var store = new PlayerStateStore(files, "program", keys);
+        var player = player(Map.of());
+        var snapshot = store.capture(player, 8);
+        Map<String, byte[]> fields = new HashMap<>();
+        for (int index = 0; index < keys.length; index++) fields.put(keys[index].getKey(), new byte[] {(byte) index});
+        store.set(snapshot, fields);
+        for (int index = 0; index < keys.length; index++)
+            assertArrayEquals(new byte[] {(byte) index}, store.get(player, keys[index]));
+        assertThrows(IllegalArgumentException.class, () -> store.get(player, new NamespacedKey("other", "field-0")));
+        var tooMany = java.util.Arrays.copyOf(keys, keys.length + 1);
+        tooMany[keys.length] = new NamespacedKey("stargenesis", "field-extra");
+        assertThrows(IllegalArgumentException.class, () -> new PlayerStateStore(files, "program", tooMany));
+    }
+
     private Player player(Map<NamespacedKey, byte[]> legacy) {
         var pdc = (PersistentDataContainer) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[] {PersistentDataContainer.class}, (proxy, method, args) -> {

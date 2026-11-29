@@ -1,0 +1,35 @@
+{
+  "baseline": "bef8ffc29723b5b875aaf18df38b4bc6f4ee13cb",
+  "created_utc": "2026-11-29T10:02:46.309218+00:00",
+  "baseline_plugin_sha256": "775ef9fdba2c7b2474d6136957231fe9affe78a5c34a3e2fa1fdf192b1ab944e",
+  "change": "Remove per-read legacy Supplier and nested field stream allocations from PlayerStateStore; retain authoritative read, migration, exact field allowlist and failure boundaries.",
+  "validation": "Baseline contract tests, focused tests, dual JDK clean verify, artifact file compatibility probe and alternating actual load measurements, short Paper/Folia personal-storage regression.",
+  "measurement": {
+    "pairs": 3,
+    "order": [
+      "old,new",
+      "new,old",
+      "old,new"
+    ],
+    "inputs": [
+      1,
+      2,
+      8
+    ],
+    "field_bytes": 256,
+    "operations": [
+      "read-player",
+      "read-snapshot",
+      "read-all"
+    ],
+    "warmup_milliseconds": 1500,
+    "samples": 5,
+    "sample_milliseconds": 500,
+    "minimum_operations": 20,
+    "heap_mib": 256,
+    "gc": "G1",
+    "active_processors": 2,
+    "includes_actual_files_and_directory_barriers": true
+  },
+  "scope": "No caches, file-format/permission/expiry changes; shared-host measurements, no new external/default-heap acceptance."
+}
