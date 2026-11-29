@@ -12,25 +12,43 @@ public record Blueprint(DesignMetadata metadata, List<Component> components,
         Checks.range(components.size(), 1, 128, "components");
         Checks.range(connections.size(), 0, 256, "connections");
         Checks.unique(components, Component::id, "component ID");
-        Set<String> ids = new HashSet<>(); Set<String> positions = new HashSet<>();
-        for (Component c : components) {
-            ids.add(c.id());
+        Map<String, Integer> ids = HashMap.newHashMap(components.size());
+        Set<String> positions = new HashSet<>();
+        int[] groups = new int[components.size()];
+        Arrays.fill(groups, -1); // Roots hold negative group sizes; other entries hold parent indexes.
+        int groupCount = components.size();
+        for (int index = 0; index < components.size(); index++) {
+            Component c = components.get(index);
+            ids.put(c.id(), index);
             if (!positions.add(c.x() + ":" + c.y() + ":" + c.z())) Checks.fail("Overlapping components");
         }
         Set<String> pairs = new HashSet<>();
         for (Connection c : connections) {
-            if (!ids.contains(c.from()) || !ids.contains(c.to())) Checks.fail("Unknown connection endpoint");
+            Integer from = ids.get(c.from()), to = ids.get(c.to());
+            if (from == null || to == null) Checks.fail("Unknown connection endpoint");
             String pair = c.from().compareTo(c.to()) < 0 ? c.from()+"/"+c.to() : c.to()+"/"+c.from();
             if (!pairs.add(pair)) Checks.fail("Duplicate connection");
-        }
-        Set<String> reached = new HashSet<>(); reached.add(components.getFirst().id());
-        for (int pass = 0; pass < components.size(); pass++) {
-            for (Connection c : connections) {
-                if (reached.contains(c.from())) reached.add(c.to());
-                if (reached.contains(c.to())) reached.add(c.from());
+            int fromRoot = root(groups, from), toRoot = root(groups, to);
+            if (fromRoot != toRoot) {
+                if (groups[fromRoot] > groups[toRoot]) {
+                    int swap = fromRoot; fromRoot = toRoot; toRoot = swap;
+                }
+                groups[fromRoot] += groups[toRoot];
+                groups[toRoot] = fromRoot;
+                groupCount--;
             }
         }
-        if (reached.size() != components.size()) Checks.fail("Disconnected components");
+        if (groupCount != 1) Checks.fail("Disconnected components");
+    }
+    private static int root(int[] groups, int index) {
+        int root = index;
+        while (groups[root] >= 0) root = groups[root];
+        while (index != root) {
+            int parent = groups[index];
+            groups[index] = root;
+            index = parent;
+        }
+        return root;
     }
     @Override public DesignKind kind() { return DesignKind.BLUEPRINT; }
     public record Component(String id, String type, int x, int y, int z, int rotation) {

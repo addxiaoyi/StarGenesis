@@ -1,0 +1,880 @@
+{
+  "date": "2026-11-29",
+  "phase": "P2 blueprint graph validation and analysis",
+  "baseline": {
+    "baseline_commit": "82ee9e56c56bf53d739f98fd1d00f9d3a8dc5fde",
+    "baseline_jar_sha256": "2e298c510fdaba02ae7343914daced9db2866b8200ef2b14d28bd45db03fa1b9",
+    "production_sources": [
+      "stargenesis-design/src/main/java/dev/stargenesis/design/Blueprint.java",
+      "stargenesis-design/src/main/java/dev/stargenesis/design/BlueprintAnalyzer.java"
+    ]
+  },
+  "work_directory": ".work/blueprint-graph-20261129",
+  "implementation": {
+    "connectivity": "Union by size with path compression; validates every endpoint and undirected pair before final connectivity check. No persistent graph cache.",
+    "analysis": "Build one endpoint map during component analysis, including unknown module types. Empty-edge singleton uses Map.of().",
+    "preserved": [
+      "public record fields and immutable ordered lists",
+      "error ordering and text",
+      "graph and physical limits",
+      "canonical design bytes, content hashes, shape hashes and checkpoint bytes",
+      "permissions, preview invalidation, undo and failed-edit atomicity"
+    ]
+  },
+  "validation": {
+    "baseline_and_current_targeted_tests": 76,
+    "new_contract_tests": 6,
+    "small_graphs": 1099,
+    "order_and_direction_variants_per_graph": 4,
+    "oracle": "Independent breadth-first search",
+    "boundary_cases": "128 components, reverse chain, 256 edges, isolated component, late duplicate/unknown endpoint, ordered unknown-module/budget/range issues, immutable inputs and rejected edit preserving maximum-size preview/history/checkpoint",
+    "builds": {
+      "java21": {
+        "command": [
+          "sh",
+          "mvnw",
+          "-o",
+          "-B",
+          "-ntp",
+          "clean",
+          "verify"
+        ],
+        "java_home": "/usr/lib/jvm/java-21-openjdk-amd64",
+        "exit_code": 0,
+        "started_epoch": 1795956084.4954925,
+        "ended_epoch": 1795956204.5856156,
+        "suites": 155,
+        "tests": 1602,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "jar_sha256": "bdea937e391dea4fddf9ff038deff3597560093958c1ef5ba5a480a21b9cd85d"
+      },
+      "java25": {
+        "command": [
+          "sh",
+          "mvnw",
+          "-o",
+          "-B",
+          "-ntp",
+          "clean",
+          "verify"
+        ],
+        "java_home": "/opt/java/zulu25",
+        "exit_code": 0,
+        "started_epoch": 1795955952.0077531,
+        "ended_epoch": 1795956084.4860516,
+        "suites": 155,
+        "tests": 1602,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "jar_sha256": "5ab956f7d3c16e02dda6b6894fa6eec490baf30aebcb0d7f6460ce6aef8eaddb"
+      }
+    },
+    "boundaries_passed": true,
+    "compatibility": {
+      "artifacts": 3,
+      "cases_per_artifact": 16,
+      "byte_identical_files_per_artifact": 81,
+      "independent_wire_counts": {
+        "documents": 576,
+        "editors": 144,
+        "envelopes": 0,
+        "shape_hashes": 240
+      }
+    },
+    "runtime": {
+      "paper": {
+        "passed": true,
+        "checks": 25,
+        "snapshots": 14,
+        "view_actions_without_writes": 30,
+        "denied_mutation_retries": 9,
+        "lifecycles": [
+          {
+            "pid": 2806434,
+            "ready": true,
+            "exit_code": null,
+            "signal": "SIGKILL"
+          },
+          {
+            "pid": 2810536,
+            "ready": true,
+            "exit_code": 0,
+            "signal": null
+          }
+        ],
+        "plugin_sha256": "bdea937e391dea4fddf9ff038deff3597560093958c1ef5ba5a480a21b9cd85d",
+        "server_sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba"
+      },
+      "folia": {
+        "passed": true,
+        "checks": 25,
+        "snapshots": 14,
+        "view_actions_without_writes": 30,
+        "denied_mutation_retries": 9,
+        "lifecycles": [
+          {
+            "pid": 2806433,
+            "ready": true,
+            "exit_code": null,
+            "signal": "SIGKILL"
+          },
+          {
+            "pid": 2810745,
+            "ready": true,
+            "exit_code": 0,
+            "signal": null
+          }
+        ],
+        "plugin_sha256": "bdea937e391dea4fddf9ff038deff3597560093958c1ef5ba5a480a21b9cd85d",
+        "server_sha256": "f52c408490a0225611e67907a3ca19f7e6da2c6bc899e715d5f46844e7103c39"
+      }
+    },
+    "runtime_audit": {
+      "runs": {
+        "paper": {
+          "checks": 25,
+          "snapshots": 14,
+          "view_actions": 30,
+          "mutation_failures": 9
+        },
+        "folia": {
+          "checks": 25,
+          "snapshots": 14,
+          "view_actions": 30,
+          "mutation_failures": 9
+        }
+      },
+      "independent_wire_counts": {
+        "documents": 124,
+        "editors": 28,
+        "envelopes": 0,
+        "shape_hashes": 6
+      }
+    }
+  },
+  "performance": {
+    "method": "Three paired rounds, baseline/current then current/baseline then baseline/current, four cases, 24 independent Java 21 JVMs, 360 samples. Per-operation 400ms/minimum 128 operations warmup, five 200ms/minimum 64 operation samples. G1, Xms=Xmx=256MiB, ActiveProcessorCount=2, ThreadMXBean current-thread cumulative allocation. Summary is median of each JVM sample median, then median across three JVMs.",
+    "operations": [
+      "constructor",
+      "complete analysis including shape hashing",
+      "restore -> rotate -> preview -> encode checkpoint"
+    ],
+    "results": {
+      "single/construct": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 1000.0,
+            "java21": 784.0,
+            "reduction_percent": 21.599999999999998
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 1000.0,
+            "java21": 784.0,
+            "reduction_percent": 21.599999999999998
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 1000.0,
+            "java21": 808.0,
+            "reduction_percent": 19.199999999999996
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 130.21445051529952,
+            "java21": 122.71527988268427,
+            "reduction_percent": 5.759092483928374
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 107.4462433322929,
+            "java21": 96.34942777753427,
+            "reduction_percent": 10.327783653114919
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 117.75492391859844,
+            "java21": 107.56266813382081,
+            "reduction_percent": 8.655481610113668
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 1000.0,
+          "current_median": 784.0,
+          "reduction_percent": 21.599999999999998
+        },
+        "ns_per_op": {
+          "baseline_median": 117.75492391859844,
+          "current_median": 107.56266813382081,
+          "reduction_percent": 8.655481610113668
+        }
+      },
+      "single/analyze": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 1744.0,
+            "java21": 1824.933262784009,
+            "reduction_percent": -4.6406687376151945
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 1744.0,
+            "java21": 1744.0,
+            "reduction_percent": 0.0
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 1744.0,
+            "java21": 1744.0,
+            "reduction_percent": 0.0
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 507.1530001851105,
+            "java21": 1047.7639967938476,
+            "reduction_percent": -106.59721946067845
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 477.04074160648014,
+            "java21": 488.3992801011961,
+            "reduction_percent": -2.381041597509048
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 498.1942578297227,
+            "java21": 512.10702763325,
+            "reduction_percent": -2.7926395346536736
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 1744.0,
+          "current_median": 1744.0,
+          "reduction_percent": 0.0
+        },
+        "ns_per_op": {
+          "baseline_median": 498.1942578297227,
+          "current_median": 512.10702763325,
+          "reduction_percent": -2.7926395346536736
+        }
+      },
+      "single/restoreRotatePreviewCheckpoint": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 312869.14782608696,
+            "java21": 310270.7534246575,
+            "reduction_percent": 0.8305051551052323
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 312293.6368286445,
+            "java21": 306523.00562429696,
+            "reduction_percent": 1.8478222172403358
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 313794.6950959488,
+            "java21": 308112.55609756097,
+            "reduction_percent": 1.8107823641347442
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 289877.4608695652,
+            "java21": 342560.8852739726,
+            "reduction_percent": -18.174377630592353
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 255917.9232736573,
+            "java21": 240151.37454981994,
+            "reduction_percent": 6.1607833176177795
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 459005.0481651376,
+            "java21": 243990.90609756098,
+            "reduction_percent": 46.843524472571886
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 312869.14782608696,
+          "current_median": 308112.55609756097,
+          "reduction_percent": 1.5203134478347535
+        },
+        "ns_per_op": {
+          "baseline_median": 289877.4608695652,
+          "current_median": 243990.90609756098,
+          "reduction_percent": 15.829638715047112
+        }
+      },
+      "typical-32-64/construct": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 14840.0,
+            "java21": 13208.0,
+            "reduction_percent": 10.997304582210244
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 14840.0,
+            "java21": 13176.0,
+            "reduction_percent": 11.212938005390837
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 14824.0,
+            "java21": 13176.0,
+            "reduction_percent": 11.117107393416081
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 47907.14562874252,
+            "java21": 5817.083037635973,
+            "reduction_percent": 87.85758792077577
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 44354.28314855876,
+            "java21": 4647.900072041087,
+            "reduction_percent": 89.52096676554649
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 47006.37790834313,
+            "java21": 5101.036268108549,
+            "reduction_percent": 89.14820393510225
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 14840.0,
+          "current_median": 13176.0,
+          "reduction_percent": 11.212938005390837
+        },
+        "ns_per_op": {
+          "baseline_median": 47006.37790834313,
+          "current_median": 5101.036268108549,
+          "reduction_percent": 89.14820393510225
+        }
+      },
+      "typical-32-64/analyze": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 51866.32899408284,
+            "java21": 25536.0,
+            "reduction_percent": 50.76574630351558
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 52742.153950262225,
+            "java21": 24681.29821033581,
+            "reduction_percent": 53.20384860729963
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 50121.47612903226,
+            "java21": 25536.0,
+            "reduction_percent": 49.05177985129497
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 29586.091863905327,
+            "java21": 29861.69259480442,
+            "reduction_percent": -0.931521243721023
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 33835.75367958044,
+            "java21": 20108.891514176554,
+            "reduction_percent": 40.569104194915326
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 28677.449462365592,
+            "java21": 25548.69932302976,
+            "reduction_percent": 10.910140887674824
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 51866.32899408284,
+          "current_median": 25536.0,
+          "reduction_percent": 50.76574630351558
+        },
+        "ns_per_op": {
+          "baseline_median": 29586.091863905327,
+          "current_median": 25548.69932302976,
+          "reduction_percent": 13.646251622037099
+        }
+      },
+      "typical-32-64/restoreRotatePreviewCheckpoint": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 3435195.1549295774,
+            "java21": 3298273.75,
+            "reduction_percent": 3.9858406510934974
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 3438081.0,
+            "java21": 3294192.7164179105,
+            "reduction_percent": 4.185133613259529
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 3426326.961038961,
+            "java21": 3298530.0512820515,
+            "reduction_percent": 3.729851564374864
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 2821319.0422535213,
+            "java21": 2899031.492753623,
+            "reduction_percent": -2.754472264080743
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 3038401.1666666665,
+            "java21": 2400713.3333333335,
+            "reduction_percent": 20.987611521783343
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 2257255.8651685393,
+            "java21": 2134899.5531914895,
+            "reduction_percent": 5.420577873563925
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 3435195.1549295774,
+          "current_median": 3298273.75,
+          "reduction_percent": 3.9858406510934974
+        },
+        "ns_per_op": {
+          "baseline_median": 2821319.0422535213,
+          "current_median": 2400713.3333333335,
+          "reduction_percent": 14.908122853919782
+        }
+      },
+      "limit-128-256/construct": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 58456.0,
+            "java21": 51712.0,
+            "reduction_percent": 11.536882441494456
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 58456.0,
+            "java21": 51752.0,
+            "reduction_percent": 11.468454906254276
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 58456.0,
+            "java21": 51712.0,
+            "reduction_percent": 11.536882441494456
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 632476.9022082019,
+            "java21": 15508.442816158797,
+            "reduction_percent": 97.54798273865603
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 606181.7181818181,
+            "java21": 21026.25441547519,
+            "reduction_percent": 96.53136117688581
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 610719.0945121951,
+            "java21": 19188.593207329945,
+            "reduction_percent": 96.85803286981609
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 58456.0,
+          "current_median": 51712.0,
+          "reduction_percent": 11.536882441494456
+        },
+        "ns_per_op": {
+          "baseline_median": 610719.0945121951,
+          "current_median": 19188.593207329945,
+          "reduction_percent": 96.85803286981609
+        }
+      },
+      "limit-128-256/analyze": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 194488.0,
+            "java21": 93655.9879366675,
+            "reduction_percent": 51.844850100434215
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 194490.239460371,
+            "java21": 96344.0,
+            "reduction_percent": 50.46332388334023
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 194475.89894050529,
+            "java21": 96344.0,
+            "reduction_percent": 50.45967108270116
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 163437.5776143791,
+            "java21": 52557.56358381503,
+            "reduction_percent": 67.84242378590474
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 168671.2765598651,
+            "java21": 94848.93646277857,
+            "reduction_percent": 43.76698961597375
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 163037.22901385493,
+            "java21": 92429.26201478743,
+            "reduction_percent": 43.30787969480715
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 194488.0,
+          "current_median": 96344.0,
+          "reduction_percent": 50.46275348607626
+        },
+        "ns_per_op": {
+          "baseline_median": 163437.5776143791,
+          "current_median": 92429.26201478743,
+          "reduction_percent": 43.44674990664106
+        }
+      },
+      "limit-128-256/restoreRotatePreviewCheckpoint": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 13371472.5,
+            "java21": 12831820.75,
+            "reduction_percent": 4.0358438459189845
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 13371437.625,
+            "java21": 12832558.75,
+            "reduction_percent": 4.030074327927768
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 13371461.375,
+            "java21": 12832138.375,
+            "reduction_percent": 4.0333886093284255
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 13681256.953125,
+            "java21": 4121470.34375,
+            "reduction_percent": 69.87506076473042
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 18815498.96875,
+            "java21": 5961331.84375,
+            "reduction_percent": 68.31690802539457
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 17189146.703125,
+            "java21": 4983163.375,
+            "reduction_percent": 71.00982695031594
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 13371461.375,
+          "current_median": 12832138.375,
+          "reduction_percent": 4.0333886093284255
+        },
+        "ns_per_op": {
+          "baseline_median": 17189146.703125,
+          "current_median": 4983163.375,
+          "reduction_percent": 71.00982695031594
+        }
+      },
+      "reverse-chain-128/construct": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 44832.0,
+            "java21": 38128.0,
+            "reduction_percent": 14.953604568165591
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 44832.0,
+            "java21": 38120.0,
+            "reduction_percent": 14.97144896502498
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 44832.0,
+            "java21": 38088.0,
+            "reduction_percent": 15.042826552462529
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 161736.3831851253,
+            "java21": 11781.817507068803,
+            "reduction_percent": 92.71541920559507
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 192170.57252641692,
+            "java21": 16243.304231300252,
+            "reduction_percent": 91.54745494184998
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 183896.375,
+            "java21": 13145.841330353622,
+            "reduction_percent": 92.85149512579918
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 44832.0,
+          "current_median": 38120.0,
+          "reduction_percent": 14.97144896502498
+        },
+        "ns_per_op": {
+          "baseline_median": 183896.375,
+          "current_median": 13145.841330353622,
+          "reduction_percent": 92.85149512579918
+        }
+      },
+      "reverse-chain-128/analyze": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 125321.03783783784,
+            "java21": 74470.25896414343,
+            "reduction_percent": 40.57641059396108
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 121247.5925925926,
+            "java21": 75199.0238023501,
+            "reduction_percent": 37.97895513271886
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 125308.7285546416,
+            "java21": 73272.03923491908,
+            "reduction_percent": 41.52678741531689
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 96052.5741718675,
+            "java21": 49810.37599601594,
+            "reduction_percent": 48.14259125748165
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 115776.01620370371,
+            "java21": 60271.73154564628,
+            "reduction_percent": 47.94109045901151
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 117563.22561692126,
+            "java21": 50054.38913913914,
+            "reduction_percent": 57.42342992336658
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 125308.7285546416,
+          "current_median": 74470.25896414343,
+          "reduction_percent": 40.570573316710146
+        },
+        "ns_per_op": {
+          "baseline_median": 115776.01620370371,
+          "current_median": 50054.38913913914,
+          "reduction_percent": 56.766184586045654
+        }
+      },
+      "reverse-chain-128/restoreRotatePreviewCheckpoint": {
+        "pairs": [
+          {
+            "pair": 1,
+            "metric": "bytes_per_op",
+            "baseline": 9219487.25,
+            "java21": 8879740.5,
+            "reduction_percent": 3.6850937670096617
+          },
+          {
+            "pair": 2,
+            "metric": "bytes_per_op",
+            "baseline": 9203224.875,
+            "java21": 8881448.75,
+            "reduction_percent": 3.496341004054837
+          },
+          {
+            "pair": 3,
+            "metric": "bytes_per_op",
+            "baseline": 9219501.25,
+            "java21": 8880743.75,
+            "reduction_percent": 3.6743581980641316
+          },
+          {
+            "pair": 1,
+            "metric": "ns_per_op",
+            "baseline": 7121392.28125,
+            "java21": 3661806.828125,
+            "reduction_percent": 48.580183712583626
+          },
+          {
+            "pair": 2,
+            "metric": "ns_per_op",
+            "baseline": 7894395.203125,
+            "java21": 4384541.0,
+            "reduction_percent": 44.46007721700609
+          },
+          {
+            "pair": 3,
+            "metric": "ns_per_op",
+            "baseline": 7729275.109375,
+            "java21": 4150756.78125,
+            "reduction_percent": 46.29823984120504
+          }
+        ],
+        "bytes_per_op": {
+          "baseline_median": 9219487.25,
+          "current_median": 8880743.75,
+          "reduction_percent": 3.6742119253974748
+        },
+        "ns_per_op": {
+          "baseline_median": 7729275.109375,
+          "current_median": 4150756.78125,
+          "reduction_percent": 46.29823984120504
+        }
+      }
+    },
+    "caveats": [
+      "Shared host; timing is diagnostic, and all raw samples and paired medians are retained.",
+      "Single-component analyze time median regressed 2.79%; first paired round regressed 106.60%. Single-component lifecycle and 32-component lifecycle also had one slower paired round.",
+      "No whole-server latency, retained memory, peak-heap or long-run performance conclusion.",
+      "Both full builds finished before measurement; runtimes started after all measurement JVMs completed."
+    ]
+  },
+  "artifact_changes": {
+    "changed_classes": [
+      "dev/stargenesis/design/Blueprint$Component.class",
+      "dev/stargenesis/design/Blueprint$Connection.class",
+      "dev/stargenesis/design/Blueprint.class",
+      "dev/stargenesis/design/BlueprintAnalyzer.class"
+    ],
+    "new_classes": 0,
+    "nested_record_instructions_and_constants_unchanged": true,
+    "all_other_Java21_class_bytes_unchanged": true
+  },
+  "evidence": {
+    "directory": "docs/evidence/p2/blueprint-graph-20261129",
+    "raw_archive_sha256": "ecc8962ed3d51d6a189b0c548124120a327e715b77b0c1597bec9264c0f25b43",
+    "portable_audit_command": "python3 -B docs/evidence/p2/blueprint-graph-20261129/audit_evidence.py docs/evidence/p2/blueprint-graph-20261129",
+    "audit_report": "docs/evidence/p2/blueprint-graph-20261129-audit.json",
+    "raw_archived_files": 1076,
+    "includes": [
+      "frozen 429 source/resource/build files",
+      "baseline and final targeted reports",
+      "both complete build reports",
+      "81 compatibility outputs per artifact",
+      "all benchmark samples and launch commands",
+      "server logs, commands, 28 raw player snapshots and lifecycle results",
+      "independent parsers and checksum audit"
+    ]
+  },
+  "remaining": {
+    "all_phases_complete": false,
+    "default_heap_gate": "Still open: 512MiB heap / 480MiB gate unchanged; not rerun in this batch.",
+    "external_acceptance": "No dedicated test hardware, four human players or organization signer available, as already confirmed by user.",
+    "production_integration": "P9 released StarCore atomic transfer API, production adapter and business authorization remain open; real settlement disabled.",
+    "release": "No stable release, deployment or push in this batch."
+  }
+}

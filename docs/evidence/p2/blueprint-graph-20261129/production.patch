@@ -1,0 +1,104 @@
+diff --git a/stargenesis-design/src/main/java/dev/stargenesis/design/Blueprint.java b/stargenesis-design/src/main/java/dev/stargenesis/design/Blueprint.java
+index 290ae637..57bf623d 100644
+--- a/stargenesis-design/src/main/java/dev/stargenesis/design/Blueprint.java
++++ b/stargenesis-design/src/main/java/dev/stargenesis/design/Blueprint.java
+@@ -12,25 +12,43 @@ public record Blueprint(DesignMetadata metadata, List<Component> components,
+         Checks.range(components.size(), 1, 128, "components");
+         Checks.range(connections.size(), 0, 256, "connections");
+         Checks.unique(components, Component::id, "component ID");
+-        Set<String> ids = new HashSet<>(); Set<String> positions = new HashSet<>();
+-        for (Component c : components) {
+-            ids.add(c.id());
++        Map<String, Integer> ids = HashMap.newHashMap(components.size());
++        Set<String> positions = new HashSet<>();
++        int[] groups = new int[components.size()];
++        Arrays.fill(groups, -1); // Roots hold negative group sizes; other entries hold parent indexes.
++        int groupCount = components.size();
++        for (int index = 0; index < components.size(); index++) {
++            Component c = components.get(index);
++            ids.put(c.id(), index);
+             if (!positions.add(c.x() + ":" + c.y() + ":" + c.z())) Checks.fail("Overlapping components");
+         }
+         Set<String> pairs = new HashSet<>();
+         for (Connection c : connections) {
+-            if (!ids.contains(c.from()) || !ids.contains(c.to())) Checks.fail("Unknown connection endpoint");
++            Integer from = ids.get(c.from()), to = ids.get(c.to());
++            if (from == null || to == null) Checks.fail("Unknown connection endpoint");
+             String pair = c.from().compareTo(c.to()) < 0 ? c.from()+"/"+c.to() : c.to()+"/"+c.from();
+             if (!pairs.add(pair)) Checks.fail("Duplicate connection");
+-        }
+-        Set<String> reached = new HashSet<>(); reached.add(components.getFirst().id());
+-        for (int pass = 0; pass < components.size(); pass++) {
+-            for (Connection c : connections) {
+-                if (reached.contains(c.from())) reached.add(c.to());
+-                if (reached.contains(c.to())) reached.add(c.from());
++            int fromRoot = root(groups, from), toRoot = root(groups, to);
++            if (fromRoot != toRoot) {
++                if (groups[fromRoot] > groups[toRoot]) {
++                    int swap = fromRoot; fromRoot = toRoot; toRoot = swap;
++                }
++                groups[fromRoot] += groups[toRoot];
++                groups[toRoot] = fromRoot;
++                groupCount--;
+             }
+         }
+-        if (reached.size() != components.size()) Checks.fail("Disconnected components");
++        if (groupCount != 1) Checks.fail("Disconnected components");
++    }
++    private static int root(int[] groups, int index) {
++        int root = index;
++        while (groups[root] >= 0) root = groups[root];
++        while (index != root) {
++            int parent = groups[index];
++            groups[index] = root;
++            index = parent;
++        }
++        return root;
+     }
+     @Override public DesignKind kind() { return DesignKind.BLUEPRINT; }
+     public record Component(String id, String type, int x, int y, int z, int rotation) {
+diff --git a/stargenesis-design/src/main/java/dev/stargenesis/design/BlueprintAnalyzer.java b/stargenesis-design/src/main/java/dev/stargenesis/design/BlueprintAnalyzer.java
+index f2890cdf..27d07cae 100644
+--- a/stargenesis-design/src/main/java/dev/stargenesis/design/BlueprintAnalyzer.java
++++ b/stargenesis-design/src/main/java/dev/stargenesis/design/BlueprintAnalyzer.java
+@@ -9,6 +9,7 @@ import java.security.NoSuchAlgorithmException;
+ import java.util.ArrayList;
+ import java.util.Comparator;
+ import java.util.EnumMap;
++import java.util.HashMap;
+ import java.util.HexFormat;
+ import java.util.List;
+ import java.util.Map;
+@@ -26,8 +27,11 @@ public final class BlueprintAnalyzer {
+         List<String> issues = new ArrayList<>();
+         Map<String, Integer> moduleCounts = new TreeMap<>();
+         Map<ModuleCapability, Integer> capabilityCounts = new EnumMap<>(ModuleCapability.class);
++        Map<String, Blueprint.Component> endpoints = blueprint.connections().isEmpty()
++                ? Map.of() : HashMap.newHashMap(blueprint.components().size());
+         long mass = 0, energy = 0, durability = 0; int coreCount = 0;
+         for (Blueprint.Component component : blueprint.components()) {
++            if (!blueprint.connections().isEmpty()) endpoints.put(component.id(), component);
+             ModuleDefinition definition;
+             try { definition = catalog.require(component.type()); }
+             catch (IllegalArgumentException unknown) { issues.add("Unknown module type " + component.type()); continue; }
+@@ -43,7 +47,8 @@ public final class BlueprintAnalyzer {
+         if (mass > budget.maximumMass()) issues.add("Mass budget exceeded");
+         if (energy > budget.maximumEnergy()) issues.add("Energy budget exceeded");
+         for (Blueprint.Connection connection : blueprint.connections()) {
+-            Blueprint.Component from = component(blueprint, connection.from()), to = component(blueprint, connection.to());
++            // Blueprint construction guarantees that both endpoints exist, including unknown module types.
++            Blueprint.Component from = endpoints.get(connection.from()), to = endpoints.get(connection.to());
+             try {
+                 int distance = distance(from, to);
+                 if (distance > Math.min(catalog.require(from.type()).connectionRange(), catalog.require(to.type()).connectionRange()))
+@@ -65,10 +70,6 @@ public final class BlueprintAnalyzer {
+         BlueprintAnalysis analysis = analyze(blueprint);
+         if (!analysis.valid()) throw new IllegalArgumentException(String.join("; ", analysis.issues()));
+     }
+-    private static Blueprint.Component component(Blueprint blueprint, String id) {
+-        return blueprint.components().stream().filter(value -> value.id().equals(id)).findFirst()
+-                .orElseThrow(() -> new IllegalArgumentException("Unknown component " + id));
+-    }
+     private static int distance(Blueprint.Component first, Blueprint.Component second) {
+         return Math.abs(first.x() - second.x()) + Math.abs(first.y() - second.y()) + Math.abs(first.z() - second.z());
+     }

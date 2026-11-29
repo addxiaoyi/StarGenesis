@@ -9,6 +9,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -26,8 +27,11 @@ public final class BlueprintAnalyzer {
         List<String> issues = new ArrayList<>();
         Map<String, Integer> moduleCounts = new TreeMap<>();
         Map<ModuleCapability, Integer> capabilityCounts = new EnumMap<>(ModuleCapability.class);
+        Map<String, Blueprint.Component> endpoints = blueprint.connections().isEmpty()
+                ? Map.of() : HashMap.newHashMap(blueprint.components().size());
         long mass = 0, energy = 0, durability = 0; int coreCount = 0;
         for (Blueprint.Component component : blueprint.components()) {
+            if (!blueprint.connections().isEmpty()) endpoints.put(component.id(), component);
             ModuleDefinition definition;
             try { definition = catalog.require(component.type()); }
             catch (IllegalArgumentException unknown) { issues.add("Unknown module type " + component.type()); continue; }
@@ -43,7 +47,8 @@ public final class BlueprintAnalyzer {
         if (mass > budget.maximumMass()) issues.add("Mass budget exceeded");
         if (energy > budget.maximumEnergy()) issues.add("Energy budget exceeded");
         for (Blueprint.Connection connection : blueprint.connections()) {
-            Blueprint.Component from = component(blueprint, connection.from()), to = component(blueprint, connection.to());
+            // Blueprint construction guarantees that both endpoints exist, including unknown module types.
+            Blueprint.Component from = endpoints.get(connection.from()), to = endpoints.get(connection.to());
             try {
                 int distance = distance(from, to);
                 if (distance > Math.min(catalog.require(from.type()).connectionRange(), catalog.require(to.type()).connectionRange()))
@@ -64,10 +69,6 @@ public final class BlueprintAnalyzer {
     public void requireValid(Blueprint blueprint) {
         BlueprintAnalysis analysis = analyze(blueprint);
         if (!analysis.valid()) throw new IllegalArgumentException(String.join("; ", analysis.issues()));
-    }
-    private static Blueprint.Component component(Blueprint blueprint, String id) {
-        return blueprint.components().stream().filter(value -> value.id().equals(id)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown component " + id));
     }
     private static int distance(Blueprint.Component first, Blueprint.Component second) {
         return Math.abs(first.x() - second.x()) + Math.abs(first.y() - second.y()) + Math.abs(first.z() - second.z());
