@@ -27,6 +27,7 @@ public final class LabPersistence {
     public static final int EVIDENCE_VERSION = 1;
     private final Path directory;
     private final ObjectMapper mapper;
+    private final LabEvidenceCapacity capacity;
 
     public LabPersistence(Path directory) throws IOException {
         this.directory = directory.toAbsolutePath().normalize();
@@ -42,6 +43,11 @@ public final class LabPersistence {
                 DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS);
         mapper.disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
         mapper.disable(MapperFeature.ALLOW_COERCION_OF_SCALARS);
+        capacity = new LabEvidenceCapacity(mapper);
+    }
+
+    synchronized void requireFutureCapacity(UUID player, WorldSnapshot snapshot) throws IOException {
+        capacity.verify(player, snapshot);
     }
 
     /** Legacy standalone writers retained for existing host consumers. New sessions use saveEvidence. */
@@ -101,14 +107,15 @@ public final class LabPersistence {
     }
     private void save(Path file, Object value) throws IOException {
         if (value == null) throw new IOException("Missing lab evidence");
-        byte[] data = mapper.writeValueAsBytes(value);
-        if (data.length > MAX_FILE_BYTES) throw new IOException("Lab evidence exceeds 4 MiB; session stopped");
+        byte[] data = LabEvidenceCapacity.encode(mapper, value);
         Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
         if (Files.isSymbolicLink(file) || Files.isSymbolicLink(temporary)) throw new IOException("Symlink evidence path rejected");
         try (var channel = FileChannel.open(temporary, StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            var buffer = java.nio.ByteBuffer.wrap(data);
-            while (buffer.hasRemaining()) channel.write(buffer);
+            for (int offset = 0; offset < data.length; offset += 8192) {
+                var buffer = java.nio.ByteBuffer.wrap(data, offset, Math.min(8192, data.length - offset));
+                while (buffer.hasRemaining()) channel.write(buffer);
+            }
             channel.force(true);
         }
         try { Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }

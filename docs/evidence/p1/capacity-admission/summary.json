@@ -1,0 +1,31 @@
+{
+  "baseCommit": "803b11bcfb85731017dd68a08179f0c8ee578432",
+  "recordedAt": "2026-11-29T06:37:06.148966+00:00",
+  "newTests": 7,
+  "relatedTestsPerJdk": 146,
+  "relatedClassesPerJdk": 6,
+  "previousRelatedCasesPreserved": 139,
+  "sourceInputs": 403,
+  "defaultInputs": 372,
+  "originalReports": 14,
+  "previousDefaultMeasurements": "docs/evidence/p1/default-capacity/measurements.json",
+  "previousDefaultMeasurementsSha256": "30f5d47d69b711ea3d68028da3bd6afbca1fe5d76cc9a6d486681ca87c6d89dd",
+  "sourceSha256": {
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/lab/LabEvidenceCapacity.java": "346c4e828029692a0b354222f85695c6171c2ab8632aa223fad24d45bf935604",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/lab/LabExperiment.java": "7d5c4b23b7584d8eafbc508aa6c35ed694a1df4e1537aef486ecb9f12d85a0d4",
+    "stargenesis-paper/src/main/java/dev/stargenesis/paper/lab/LabPersistence.java": "c7f9a35d66db4cf1166d1bcc47afdbf57bb086fd4206c6588491fd7a651a9264",
+    "stargenesis-paper/src/test/java/dev/stargenesis/paper/lab/LabCapacityAdmissionTest.java": "db3f0a2d5385fee2fbff831f6ce54e7317707d1573b9292d7a1502bd27e9da21"
+  },
+  "compiledFilesPerJdk": {
+    "21": 751,
+    "25": 751
+  },
+  "limits": [
+    "Unmodified committed production reproduced2 admission failures. A valid9x5/4agent/actionInterval1/duration3000/energy100000/nodeStock100000 configuration first fails an actual periodic4MiB save atstep1700;step1600 retains4008325bytes. Old NEW/RESUME paths admit it. Final RESUME regression strengthened its startingcheckpoint fromstep1 to1600 and added exact incremental-byte prediction assertions;both original and final test sources retained.",
+    "New and resumed runs forecast the exact deterministic empty-input continuation on the existing owner worker before publishing initial evidence or advancing saved history. The first forecast snapshot exceeding4MiB rejects the run and preserves prior files;read-only replay remains available. No duration truncation or engine/schema change. Every future tick is checked because stop/shutdown may save between100stepperiods.",
+    "Capacity accounting serializes each immutable replay frame/ledgerattempt once;the small changing header excludes those arrays then includes their exact JSON field/comma/array overhead. Tests compare the first predicted overflow byte count with a full actual JSON serialization and check the preceding tick fits. Forecast clones/replays existing state;its CPU and bounded additional memory delay the same serial worker. It checks interruption before forecast and between future steps;existing restore is not newly made interruptible. No production latency claim.",
+    "Evidence writers now stop serialization at4MiB before opening a temporary file and use8KiB FileChannel chunks to bound native staging. Valid v1 bytes/reader semantics remain compatible. IO save failures retain existing frozen/retry behavior;capacity failure ends admission with an explicit step/limit message.",
+    "Seven new cases cover NEW/RESUME rejection/preservation/exactprediction,near-limit permitted NEW/RESUME without changing configuration,short customrun,read-only replay and interrupted admission. Focused7 first passed;eachJDK then independently compiled8modules and passed146 relatedtests/6classes,retaining139 previous cases including99defaultcapacityscenarios and worker shutdown. Full1556/133inventory is not executed;not Maven verify/package.",
+    "SerialMaven in-process192MiBheap/128MiBmeta/512KiBstack;1000MiBphysical+commit,nootherJava,1024MiBdisk admission;384MiBmemory/128MiBdisk/1200s owned-tree guard. API cache bytes checked;upstream not rebuilt. No other process modified,nohistoricalcleanup/compression,server,candidate,acceptance,release orpush."
+  ]
+}

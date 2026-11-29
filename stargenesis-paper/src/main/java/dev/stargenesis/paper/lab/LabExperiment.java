@@ -75,6 +75,9 @@ final class LabExperiment implements AutoCloseable {
                 if (result.terminal()) save(Phase.FINISHED, result.reason());
                 else if (world.tick() % 100 == 0) save(Phase.RUNNING, "RUNNING");
             }
+        } catch (LabEvidenceCapacity.CapacityExceeded failure) {
+            abort("EVIDENCE_CAPACITY_EXCEEDED_AT_STEP_" + failure.tick() + "_LIMIT_4_MiB");
+            throw failure;
         } catch (IOException failure) {
             if (pending == null) abort("EVIDENCE_LOAD_FAILED:" + failure.getClass().getSimpleName());
             throw failure;
@@ -90,6 +93,7 @@ final class LabExperiment implements AutoCloseable {
             requireCurrentBudget(snapshot.config());
             config = snapshot.config();
             seed = snapshot.seed();
+            persistence.requireFutureCapacity(owner, snapshot);
             world = ResourceSandboxWorld.restore(snapshot);
             established = true;
         } else if (mode == Mode.REPLAY) {
@@ -104,6 +108,7 @@ final class LabExperiment implements AutoCloseable {
             requireCurrentBudget(config);
             world = new ResourceSandboxWorld(newWorldId, seed, config);
             view = world.view();
+            persistence.requireFutureCapacity(owner, world.snapshot());
             save(Phase.RUNNING, "RUNNING");
         }
         view = world.view();
