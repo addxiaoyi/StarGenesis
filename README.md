@@ -84,7 +84,7 @@ Java 21/25 CI同时运行模块边界、Java完整测试、候选构建脚本的
 
 能力报告分别显示插件安装/启用、审计版本、API验证、Paper证据及逐项能力。安装插件不会自动激活未验证桥接；debug每次检查当前服务，失败清理未完成时不报告投影可用。StarCore、helsteraMobs 与 SenLuo/CraftEngine 的具体限制见 [docs/INTEGRATION_AUDIT.md](docs/INTEGRATION_AUDIT.md)。
 
-P1 实验室还提供 `/genesis lab stop`、`replay`、`resume` 和 `status`。Paper 菜单只显示虚拟模拟状态，不会更改真实世界或发放物品；关闭菜单会停止本局。Folia 使用相同的模拟、检查点和回放，通过命令查看状态并控制实验，不打开玩家背包。P1 尚未通过真人客户端验收。
+P1 实验室还提供 `/genesis lab stop`、`replay`、`resume` 和 `status`。Paper 菜单只显示虚拟模拟状态，不会更改真实世界或发放物品；关闭菜单会停止本局。Folia 使用相同的模拟、检查点和回放，通过命令查看状态并控制实验，不打开玩家背包。P1 尚未通过真人客户端验收。命令执行前授权、菜单清理失败重试与关闭边界见[实验室生命周期](docs/LAB_COMMAND_LIFECYCLE.md)。
 
 实验启动时先保存第0步，每100步以及停止/结束时将进度和回放一起保存。保存失败会显示 `SAVING`，暂停推进并自动重试；上次有效存档继续保留。`resume` 会重演历史并核对完整状态，`replay` 只读取和验证，不覆盖记录。重启后可以恢复已保存的进度；异常退出可能回退到最近检查点。新实验使用独立场次 ID，成功保存后替代该玩家的上一局；旧版分开的快照和回放仍可读取。
 

@@ -6,7 +6,6 @@ import dev.stargenesis.sim.SandboxView;
 import dev.stargenesis.sim.Terrain;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -19,13 +18,18 @@ import java.util.List;
 final class LabMenu implements InventoryHolder {
     final LabController.Session session;
     volatile ScheduledTask task;
+    final java.util.concurrent.atomic.AtomicBoolean retired = new java.util.concurrent.atomic.AtomicBoolean();
+    LabPlayerAccess access;
     private final Inventory inventory;
+    private final IconFactory icons;
     private String renderedStamp = "";
 
     LabMenu(LabController.Session session, LabController controller) {
-        this.session = session;
-        inventory = Bukkit.createInventory(this, 54, Component.text("Genesis · 资源试验箱"));
-        render();
+        this(session, holder -> controller.server().createInventory(holder, 54, Component.text("Genesis · 资源试验箱")), LabMenu::createItem);
+    }
+
+    LabMenu(LabController.Session session, java.util.function.Function<InventoryHolder, Inventory> inventories, IconFactory icons) {
+        this.session = session; this.icons = icons; inventory = inventories.apply(this); render();
     }
 
     @Override public Inventory getInventory() { return inventory; }
@@ -73,7 +77,12 @@ final class LabMenu implements InventoryHolder {
 
     private static boolean visible(GridPoint point) { return point.x() >= 0 && point.x() < 9 && point.y() >= 0 && point.y() < 5; }
     private static int slot(GridPoint point) { return point.y() * 9 + point.x(); }
-    private static ItemStack item(Material material, String name, String... lore) {
+    @FunctionalInterface interface IconFactory { ItemStack create(Material material, String name, String... lore); }
+    private ItemStack item(Material material, String name, String... lore) {
+        return icons.create(material, dev.stargenesis.paper.runtime.CommandText.plainLine(name),
+                Arrays.stream(lore).map(dev.stargenesis.paper.runtime.CommandText::plainLine).toArray(String[]::new));
+    }
+    private static ItemStack createItem(Material material, String name, String... lore) {
         ItemStack item = new ItemStack(material);
         var meta = item.getItemMeta();
         meta.displayName(Component.text(name));
