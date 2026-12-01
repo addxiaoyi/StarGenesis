@@ -19,6 +19,19 @@ import java.util.Objects;
 import java.util.UUID;
 
 final class EcologySession {
+    private static final DesignId BIOMASS_ID = new DesignId("ecology:biomass");
+    private static final List<MatterSpecies> DEFAULT_SPECIES = List.of(
+            new MatterSpecies(BIOMASS_ID, 2),
+            new MatterSpecies(new DesignId("ecology:detritus"), 3),
+            new MatterSpecies(new DesignId("ecology:mineral"), 1),
+            new MatterSpecies(EcologyWorld.EDIBLE_MATTER_ID, 1),
+            new MatterSpecies(new DesignId("ecology:toxin"), 1));
+    private static final List<EcologyFounder> DEFAULT_FOUNDERS = List.of(
+            new EcologyFounder(new EcologyGenome(3, 1, 48, 4), 1),
+            new EcologyFounder(new EcologyGenome(2, 1, 72, 6), 1),
+            new EcologyFounder(new EcologyGenome(1, 1, 96, 8), 2));
+    private static final Map<DesignId, Long> INITIAL_REACTION_INVENTORY = Map.of(BIOMASS_ID, 48L);
+
     private final UUID ownerId;
     private EcologyCheckpoint checkpoint;
 
@@ -59,44 +72,58 @@ final class EcologySession {
     }
 
     EcologyStepResult step(UUID caller) {
+        return stepAndEncode(caller).step();
+    }
+
+    StepRun stepAndEncode(UUID caller) {
         requireOwner(caller);
         try (EcologyWorld world = EcologyWorld.restore(checkpoint)) {
             EcologyStepResult result = world.step();
-            EcologyCheckpoint staged = world.checkpoint();
-            EcologyCheckpointCodec.encode(staged);
-            checkpoint = staged;
-            return result;
+            return new StepRun(result, commit(world));
         }
     }
 
     void editGenome(UUID caller, long organismId, int trait, int direction) {
+        editGenomeAndEncode(caller, organismId, trait, direction);
+    }
+
+    byte[] editGenomeAndEncode(UUID caller, long organismId, int trait, int direction) {
         requireOwner(caller);
         try (EcologyWorld world = EcologyWorld.restore(checkpoint)) {
             world.editGenome(organismId, trait, direction);
-            EcologyCheckpoint staged = world.checkpoint();
-            EcologyCheckpointCodec.encode(staged);
-            checkpoint = staged;
+            return commit(world);
         }
     }
 
     void addReaction(UUID caller, MatterReaction reaction) {
+        addReactionAndEncode(caller, reaction);
+    }
+
+    byte[] addReactionAndEncode(UUID caller, MatterReaction reaction) {
         requireOwner(caller);
         try (EcologyWorld world = EcologyWorld.restore(checkpoint)) {
             world.addReaction(reaction);
-            EcologyCheckpoint staged = world.checkpoint();
-            EcologyCheckpointCodec.encode(staged);
-            checkpoint = staged;
+            return commit(world);
         }
     }
 
     void removeReaction(UUID caller, DesignId reactionId) {
+        removeReactionAndEncode(caller, reactionId);
+    }
+
+    byte[] removeReactionAndEncode(UUID caller, DesignId reactionId) {
         requireOwner(caller);
         try (EcologyWorld world = EcologyWorld.restore(checkpoint)) {
             world.removeReaction(reactionId);
-            EcologyCheckpoint staged = world.checkpoint();
-            EcologyCheckpointCodec.encode(staged);
-            checkpoint = staged;
+            return commit(world);
         }
+    }
+
+    private byte[] commit(EcologyWorld world) {
+        EcologyCheckpoint staged = world.checkpoint();
+        byte[] encoded = EcologyCheckpointCodec.encode(staged);
+        checkpoint = staged;
+        return encoded;
     }
 
     byte[] encodeCheckpoint(UUID caller) {
@@ -132,18 +159,8 @@ final class EcologySession {
     }
 
     private static EcologySettings settings(String worldId, long seed) {
-        DesignId biomass = new DesignId("ecology:biomass");
-        List<MatterSpecies> species = List.of(
-                new MatterSpecies(biomass, 2),
-                new MatterSpecies(new DesignId("ecology:detritus"), 3),
-                new MatterSpecies(new DesignId("ecology:mineral"), 1),
-                new MatterSpecies(EcologyWorld.EDIBLE_MATTER_ID, 1),
-                new MatterSpecies(new DesignId("ecology:toxin"), 1));
         return new EcologySettings(worldId, seed, 24, 3_000, 128, 8, 6, 24, 180,
-                List.of(new EcologyFounder(new EcologyGenome(3, 1, 48, 4), 1),
-                        new EcologyFounder(new EcologyGenome(2, 1, 72, 6), 1),
-                        new EcologyFounder(new EcologyGenome(1, 1, 96, 8), 2)),
-                species, List.of(), Map.of(biomass, 48L));
+                DEFAULT_FOUNDERS, DEFAULT_SPECIES, List.of(), INITIAL_REACTION_INVENTORY);
     }
 
     private static boolean isCompatibleSettings(EcologySettings expected, EcologySettings actual) {
@@ -163,4 +180,6 @@ final class EcologySession {
         return samePolicy && (currentCatalog && actual.matterReactions().size() <= MatterReactionNetwork.MAX_REACTIONS
                 || legacyCatalog);
     }
+
+    record StepRun(EcologyStepResult step, byte[] checkpoint) { }
 }

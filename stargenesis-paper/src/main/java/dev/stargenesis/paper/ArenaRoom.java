@@ -37,12 +37,18 @@ final class ArenaRoom {
 
     private ArenaRoom(UUID id, UUID host, ArenaRuleset ruleset, ArenaMatchWorld world,
                       Map<String, UUID> seats, Map<String, Action> pending, boolean started, long deadline, long revision) {
+        this(id, host, ruleset, world, world.checkpoint().positions().keySet(), seats, pending,
+                started, deadline, revision);
+    }
+
+    private ArenaRoom(UUID id, UUID host, ArenaRuleset ruleset, ArenaMatchWorld world, Set<String> slots,
+                      Map<String, UUID> seats, Map<String, Action> pending, boolean started, long deadline, long revision) {
         this.id = id;
         this.host = host;
         this.ruleset = ruleset;
         this.release = reference(ruleset);
         this.world = world;
-        this.slots = new TreeSet<>(world.checkpoint().positions().keySet());
+        this.slots = new TreeSet<>(slots);
         this.seats = new TreeMap<>(seats);
         this.pending = new TreeMap<>(pending);
         this.started = started;
@@ -53,7 +59,7 @@ final class ArenaRoom {
     static ArenaRoom restore(Data data, ArenaRuleset ruleset, long now) {
         if (!data.release().equals(reference(ruleset))) throw new IllegalArgumentException("Arena release mismatch");
         ArenaRoom room = new ArenaRoom(data.id(), data.host(), ruleset, ArenaMatchWorld.restore(ruleset, data.world()),
-                data.seats(), data.pending(), data.started(), now + TURN_NANOS, data.revision());
+                data.world().positions().keySet(), data.seats(), data.pending(), data.started(), now + TURN_NANOS, data.revision());
         if (!room.slots.containsAll(room.seats.keySet()) || new HashSet<>(room.seats.values()).size() != room.seats.size()
                 || !room.seats.keySet().containsAll(room.pending.keySet())
                 || (room.started && (room.seats.size() != room.slots.size() || !room.seats.containsValue(room.host)))
@@ -65,8 +71,11 @@ final class ArenaRoom {
     }
 
     ArenaRoom copy() {
-        return new ArenaRoom(id, host, ruleset, world.copy(), seats, pending, started, deadline, revision);
+        return new ArenaRoom(id, host, ruleset, world.copy(), slots, seats, pending, started, deadline, revision);
     }
+
+    /** Start the recovered turn window after takeover validation completes. */
+    void resetTurnDeadline(long now) { deadline = now + TURN_NANOS; }
 
     void join(UUID player, String unit) {
         requireLobby();
@@ -97,11 +106,6 @@ final class ArenaRoom {
         requireLobby();
         if (seats.size() != slots.size() || !seats.containsValue(host))
             throw new IllegalStateException("All slots, including one for the host, must be filled");
-        Set<String> teams = new HashSet<>();
-        snapshot().units().forEach(unit -> {
-            if (seats.containsKey(unit.id())) teams.add(unit.teamId());
-        });
-        if (teams.size() < 2) throw new IllegalStateException("Each team must have at least one player");
         advanceRevision();
         started = true;
         deadline = now + TURN_NANOS;
@@ -143,8 +147,11 @@ final class ArenaRoom {
     private void advanceRevision() { revision = Math.incrementExact(revision); }
 
     private void advance(long now) {
-        Map<String, Action> actions = new TreeMap<>();
-        for (String unit : slots) actions.put(unit, pending.getOrDefault(unit, Action.WAIT));
+        Map<String, Action> actions = pending;
+        if (pending.size() != slots.size()) {
+            actions = new TreeMap<>();
+            for (String unit : slots) actions.put(unit, pending.getOrDefault(unit, Action.WAIT));
+        }
         world.stepContested(actions);
         pending.clear();
         deadline = now + TURN_NANOS;
@@ -174,6 +181,8 @@ final class ArenaRoom {
     Set<String> slots() { return slots; }
     Set<String> occupied() { return Set.copyOf(seats.keySet()); }
     Map<String, UUID> seats() { return Map.copyOf(seats); }
+    UUID occupant(String slot) { return seats.get(slot); }
+    int seatCount() { return seats.size(); }
     int submittedCount() { return pending.size(); }
     long tick() { return world.tick(); }
     long revision() { return revision; }

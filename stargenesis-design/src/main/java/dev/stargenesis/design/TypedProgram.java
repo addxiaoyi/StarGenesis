@@ -1,10 +1,8 @@
 package dev.stargenesis.design;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.TreeMap;
 
 public record TypedProgram(List<Instruction> instructions, Map<String, Integer> indexes,
@@ -15,18 +13,19 @@ public record TypedProgram(List<Instruction> instructions, Map<String, Integer> 
         if (instructions.isEmpty() || instructions.size() > 256 || maxInstructionsPerStep < 1
                 || maxInstructionsPerStep > 4096 || indexes.size() != instructions.size())
             throw new IllegalArgumentException("Invalid typed program bounds");
-        Set<String> ids = new HashSet<>();
         for (int index = 0; index < instructions.size(); index++) {
             Instruction instruction = Objects.requireNonNull(instructions.get(index), "instruction");
-            if (!ids.add(instruction.id()) || !Integer.valueOf(index).equals(indexes.get(instruction.id())))
+            if (!Integer.valueOf(index).equals(indexes.get(instruction.id())))
                 throw new IllegalArgumentException("Invalid typed program index");
             Program.Node checked = new Program.Node(instruction.id(), instruction.operation(), instruction.inputType(),
                     instruction.outputType(), instruction.parameters());
             ProgramSemantics.validateEdgeCounts(checked, instruction.inputs().size());
-            Set<Integer> uniqueInputs = new HashSet<>();
+            // Validated operations take at most two inputs.
+            int previousDependency = -1;
             for (int dependency : instruction.inputs()) {
                 if (dependency < 0 || dependency >= index) throw new IllegalArgumentException("Typed IR is not in dependency order");
-                if (!uniqueInputs.add(dependency)) throw new IllegalArgumentException("Typed IR contains a duplicate dependency");
+                if (dependency == previousDependency) throw new IllegalArgumentException("Typed IR contains a duplicate dependency");
+                previousDependency = dependency;
                 if (instructions.get(dependency).outputType() != instruction.inputType())
                     throw new IllegalArgumentException("Typed IR dependency type mismatch");
             }

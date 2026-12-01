@@ -14,7 +14,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -73,13 +72,12 @@ final class BlueprintAssemblyMenu implements Listener {
             return;
         }
         if (holder.busy) return;
-        store.cancelView(player);
         if (slot == LAYER_DOWN || slot == LAYER_UP) {
             int layer = Math.clamp(holder.layer + (slot == LAYER_DOWN ? -1 : 1), -16, 16);
-            if (layer != holder.layer) {
-                holder.layer = layer;
-                inventory.setContents(render(holder));
-            }
+            if (layer == holder.layer) return;
+            store.cancelView(player);
+            holder.layer = layer;
+            inventory.setContents(render(holder));
             return;
         }
         if (slot >= CELLS && slot != RESTART) return;
@@ -96,6 +94,7 @@ final class BlueprintAssemblyMenu implements Listener {
                 return;
             }
         }
+        store.cancelView(player);
         holder.busy = true;
         var request = store.beginView(player);
         if (slot == RESTART) {
@@ -113,14 +112,15 @@ final class BlueprintAssemblyMenu implements Listener {
         boolean current = store.takeView(player, request);
         if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
         if (!player.hasPermission("stargenesis.blueprint")) { if (current) player.closeInventory(); return; }
-        if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("装配步骤未完成：", failure)));
-        else {
-            holder.session = state;
-            centerOnNext(holder);
-            player.sendMessage(Component.text(message != null ? message : reset ? "已从蓝图核心重新开始虚拟装配。"
-                    : state.complete() ? "虚拟装配完成，共 " + state.totalComponents() + " 个模块。"
-                    : "已装配 " + state.placedCount() + "/" + state.totalComponents() + "。"));
+        if (failure != null) {
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage("装配步骤未完成：", failure)));
+            return;
         }
+        holder.session = state;
+        centerOnNext(holder);
+        player.sendMessage(Component.text(message != null ? message : reset ? "已从蓝图核心重新开始虚拟装配。"
+                : state.complete() ? "虚拟装配完成，共 " + state.totalComponents() + " 个模块。"
+                : "已装配 " + state.placedCount() + "/" + state.totalComponents() + "。"));
         holder.inventory.setContents(render(holder));
     }
 
@@ -170,9 +170,9 @@ final class BlueprintAssemblyMenu implements Listener {
         contents[RESTART] = item(Material.CLOCK, "从头装配", List.of("依据当前已保存蓝图重置进度"));
         List<String> connections = holder.session.completedConnections().stream().limit(3)
                 .map(connection -> connection.from() + " ↔ " + connection.to()).toList();
-        List<String> blueprintDetails = new ArrayList<>(List.of(blueprint.metadata().id().value(),
+        List<String> blueprintDetails = List.of(blueprint.metadata().id().value(),
                 "形态 " + holder.session.shapeHash().substring(0, 12),
-                "连接端点 " + connections));
+                "连接端点 " + connections);
         contents[52] = item(Material.WRITABLE_BOOK, "已绑定蓝图", blueprintDetails);
         contents[CLOSE] = item(Material.OAK_DOOR, "关闭装配台", List.of("进度已保存到玩家数据"));
         return contents;

@@ -21,7 +21,6 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -121,17 +120,15 @@ final class BlueprintEditorMenu implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE || holder.busy) return;
-        store.cancelView(player);
         if (slot == MODE && event.isRightClick()) {
+            store.cancelView(player);
             openNavigation(player, holder);
             return;
         }
         try {
-            if (handleViewAction(player, holder, slot)) {
-                inventory.setContents(render(holder));
-                return;
-            }
+            if (handleViewAction(player, holder, slot)) return;
             BlueprintPlayerStore.Edit edit = editFor(holder, slot);
+            store.cancelView(player);
             holder.busy = true;
             var request = store.beginView(player);
             store.change(player, holder.editor, edit, (change, failure) -> {
@@ -139,19 +136,20 @@ final class BlueprintEditorMenu implements Listener {
                 boolean current = store.takeView(player, request);
                 if (player.getOpenInventory().getTopInventory() != inventory) return;
                 if (!player.hasPermission("stargenesis.blueprint")) { if (current) player.closeInventory(); return; }
-                if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("蓝图操作未应用：", failure)));
-                else {
-                    holder.editor = change.state();
-                    if (change.message() != null) {
-                        holder.selectedComponent = null;
-                        player.sendMessage(Component.text(change.message()));
-                    } else {
-                        holder.selectedComponent = change.selected();
-                        if (edit.action() == BlueprintPlayerStore.Action.PLACE || edit.action() == BlueprintPlayerStore.Action.MOVE)
-                            holder.viewport = new BlueprintViewport(edit.x(), edit.y(), edit.z());
-                        if (change.preview() != null) showPreview(player, change.preview());
-                        if (change.saved()) player.sendMessage(Component.text("蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。"));
-                    }
+                if (failure != null) {
+                    player.sendMessage(Component.text(PlayerStateStore.failureMessage("蓝图操作未应用：", failure)));
+                    return;
+                }
+                holder.editor = change.state();
+                if (change.message() != null) {
+                    holder.selectedComponent = null;
+                    player.sendMessage(Component.text(change.message()));
+                } else {
+                    holder.selectedComponent = change.selected();
+                    if (edit.action() == BlueprintPlayerStore.Action.PLACE || edit.action() == BlueprintPlayerStore.Action.MOVE)
+                        holder.viewport = new BlueprintViewport(edit.x(), edit.y(), edit.z());
+                    if (change.preview() != null) showPreview(player, change.preview());
+                    if (change.saved()) player.sendMessage(Component.text("蓝图已验证并保存到你的玩家数据。使用 /genesis assemble 开始装配。"));
                 }
                 inventory.setContents(render(holder));
             });
@@ -182,17 +180,22 @@ final class BlueprintEditorMenu implements Listener {
         if (!player.hasPermission("stargenesis.blueprint")) { player.closeInventory(); return; }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= SIZE) return;
-        store.cancelView(player);
+        int index = holder.page * BOARD_CELLS + slot;
+        if (slot < BOARD_CELLS && index >= holder.components.size()) return;
+        int targetPage = holder.page;
+        if (slot == 53) {
+            targetPage = Math.floorMod(holder.page + (event.isRightClick() ? -1 : 1), holder.pages());
+            if (targetPage == holder.page) return;
+        }
         EditorHolder editor = holder.editor;
         if (slot < BOARD_CELLS) {
-            int index = holder.page * BOARD_CELLS + slot;
-            if (index >= holder.components.size()) return;
+            store.cancelView(player);
             Blueprint.Component component = holder.components.get(index);
             editor.viewport = new BlueprintViewport(component.x(), component.y(), component.z());
             showEditor(player, editor);
             return;
         }
-        editor.viewport = switch (slot) {
+        BlueprintViewport viewport = switch (slot) {
             case 45 -> editor.viewport.pan(-4, 0, 0);
             case 46 -> editor.viewport.pan(4, 0, 0);
             case 47 -> editor.viewport.pan(0, -2, 0);
@@ -206,8 +209,11 @@ final class BlueprintEditorMenu implements Listener {
             }
             default -> editor.viewport;
         };
+        if (slot <= 51 && viewport.equals(editor.viewport)) return;
+        store.cancelView(player);
+        editor.viewport = viewport;
         if (slot == 52) { showEditor(player, editor); return; }
-        if (slot == 53) holder.page = Math.floorMod(holder.page + (event.isRightClick() ? -1 : 1), holder.pages());
+        if (slot == 53) holder.page = targetPage;
         renderNavigation(holder);
     }
 
@@ -233,19 +239,25 @@ final class BlueprintEditorMenu implements Listener {
     }
 
     private boolean handleViewAction(Player player, EditorHolder holder, int slot) {
-        if (slot == LAYER_DOWN) {
-            holder.viewport = holder.viewport.pan(0, 0, -1);
-        } else if (slot == LAYER_UP) {
-            holder.viewport = holder.viewport.pan(0, 0, 1);
+        if (slot == LAYER_DOWN || slot == LAYER_UP) {
+            BlueprintViewport viewport = holder.viewport.pan(0, 0, slot == LAYER_DOWN ? -1 : 1);
+            if (viewport.equals(holder.viewport)) return true;
+            store.cancelView(player);
+            holder.viewport = viewport;
         } else if (slot == MODULE) {
+            store.cancelView(player);
             holder.moduleIndex = (holder.moduleIndex + 1) % placeable.size();
         } else if (slot == MODE) {
+            store.cancelView(player);
             holder.mode = EditMode.values()[(holder.mode.ordinal() + 1) % EditMode.values().length];
             holder.selectedComponent = null;
         } else if ((slot == ROTATE || slot == REMOVE) && holder.selectedComponent == null) {
             player.sendMessage(Component.text("先选择一个组件。"));
+            return true;
         } else if (slot == UNDO && !holder.editor.canUndo()) {
             player.sendMessage(Component.text("没有可撤销的编辑。"));
+            if (holder.selectedComponent == null) return true;
+            store.cancelView(player);
             holder.selectedComponent = null;
         } else if (slot < BOARD_CELLS) {
             var cell = holder.viewport.cell(slot);
@@ -254,14 +266,20 @@ final class BlueprintEditorMenu implements Listener {
             Blueprint.Component occupant = occupant(holder, x, y);
             if (occupant != null && (holder.mode == EditMode.PLACE || holder.mode == EditMode.MOVE
                     || holder.selectedComponent == null)) {
+                if (occupant.id().equals(holder.selectedComponent)
+                        && x == holder.viewport.x() && y == holder.viewport.y()) return true;
+                store.cancelView(player);
                 holder.selectedComponent = occupant.id();
                 holder.viewport = new BlueprintViewport(x, y, holder.viewport.z());
             } else if (occupant == null && holder.mode == EditMode.MOVE && holder.selectedComponent == null) {
                 player.sendMessage(Component.text("先选择一个蓝图组件。"));
+                return true;
             } else if (occupant == null && (holder.mode == EditMode.CONNECT || holder.mode == EditMode.DISCONNECT)) {
                 player.sendMessage(Component.text("选择一个蓝图组件。"));
+                return true;
             } else return false;
         } else return false;
+        holder.inventory.setContents(render(holder));
         return true;
     }
 
@@ -347,10 +365,8 @@ final class BlueprintEditorMenu implements Listener {
     private ItemStack renderCell(Blueprint.Component component, int x, int y, EditorHolder holder) {
         if (component == null) return item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "空格", List.of("坐标 " + x + ", " + y + ", " + holder.viewport.z()));
         ModuleDefinition definition = catalog.require(component.type());
-        List<String> lore = new ArrayList<>();
-        lore.add("坐标 " + x + ", " + y + ", " + holder.viewport.z());
-        lore.add("能力 " + definition.capabilities());
-        lore.add("点击选择组件 " + component.id());
+        List<String> lore = List.of("坐标 " + x + ", " + y + ", " + holder.viewport.z(),
+                "能力 " + definition.capabilities(), "点击选择组件 " + component.id());
         String title = definition.type() + (component.id().equals(holder.selectedComponent) ? " [已选择]" : "");
         return item(material(definition), title, lore);
     }

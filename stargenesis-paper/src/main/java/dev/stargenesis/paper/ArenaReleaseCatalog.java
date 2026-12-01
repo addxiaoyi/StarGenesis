@@ -1,10 +1,11 @@
 package dev.stargenesis.paper;
 
+import dev.stargenesis.api.design.DesignDocument;
 import dev.stargenesis.design.ArenaRuleset;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,35 +24,41 @@ final class ArenaReleaseCatalog {
         return page;
     }
 
-    static Page page(List<ArenaRuleset> releases, UUID actor, int page) throws IOException {
+    static Page page(List<? extends DesignDocument> releases, UUID actor, int page) throws IOException {
         requirePage(page);
         if (releases.size() > PublishedDesignStore.MAX_RELEASES)
             throw new IOException("Published release catalog exceeds its finite file budget");
-        List<ArenaRuleset> sorted = releases.stream().sorted(Comparator
+        List<ArenaRuleset> sorted = releases.stream().map(ArenaRuleset.class::cast).sorted(Comparator
                 .comparing((ArenaRuleset rules) -> rules.metadata().id().value())
                 .thenComparing(rules -> rules.metadata().version(),
                         (first, second) -> PublishedDesignStore.compareVersions(second, first))).toList();
-        var latest = new HashMap<String, ArenaRuleset>();
+        ArenaRuleset current = null;
         ArenaRuleset previous = null;
         for (ArenaRuleset rules : sorted) {
             String id = rules.metadata().id().value();
-            ArenaRuleset current = latest.putIfAbsent(id, rules);
-            if (current != null && (!current.metadata().author().equals(rules.metadata().author())
-                    || previous.metadata().version().equals(rules.metadata().version())))
+            if (current == null || !current.metadata().id().value().equals(id)) current = rules;
+            else if (!current.metadata().author().equals(rules.metadata().author())
+                    || previous.metadata().version().equals(rules.metadata().version()))
                 throw new IOException("Published design history has conflicting authors or versions");
             previous = rules;
         }
-        List<Entry> visible = sorted.stream().map(rules -> {
-            ArenaRuleset current = latest.get(rules.metadata().id().value());
-            boolean mayEdit = current.metadata().permissions().mayEdit(actor, current.metadata().author());
-            if (!rules.metadata().permissions().publicRead() && !mayEdit) return null;
-            boolean isLatest = current == rules;
-            return new Entry(rules, isLatest, isLatest && mayEdit);
-        }).filter(java.util.Objects::nonNull).toList();
-        int pages = Math.max(1, Math.ceilDiv(visible.size(), PAGE_SIZE));
-        if (page > pages) throw new IllegalArgumentException("规则目录页码须在 1.." + pages + " 之间。");
         int start = (page - 1) * PAGE_SIZE;
-        return new Page(page, pages, visible.size(), visible.subList(start, Math.min(start + PAGE_SIZE, visible.size())));
+        List<Entry> entries = new ArrayList<>(PAGE_SIZE);
+        int total = 0;
+        current = null;
+        for (ArenaRuleset rules : sorted) {
+            if (current == null || !current.metadata().id().equals(rules.metadata().id())) current = rules;
+            boolean mayEdit = current.metadata().permissions().mayEdit(actor, current.metadata().author());
+            if (!rules.metadata().permissions().publicRead() && !mayEdit) continue;
+            if (total >= start && total < start + PAGE_SIZE) {
+                boolean isLatest = current == rules;
+                entries.add(new Entry(rules, isLatest, isLatest && mayEdit));
+            }
+            total++;
+        }
+        int pages = Math.max(1, Math.ceilDiv(total, PAGE_SIZE));
+        if (page > pages) throw new IllegalArgumentException("规则目录页码须在 1.." + pages + " 之间。");
+        return new Page(page, pages, total, entries);
     }
 
     private static void requirePage(int page) {

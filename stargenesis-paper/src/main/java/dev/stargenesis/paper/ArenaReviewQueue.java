@@ -195,8 +195,7 @@ final class ArenaReviewQueue {
             if (!previous.approved() || !previous.reviewer().equals(reviewer))
                 throw new IOException("This arena candidate already has a review decision");
             if (previous.reviewerSignature().length != 0)
-                requireSameDecisionSignature(hash, reviewer, ArenaReviewSignature.Outcome.APPROVE, "",
-                        signatureBase64, previous);
+                requireSameDecisionSignature(signatureBase64, previous);
             return recoverApproval(hash, previous);
         }
         ReviewerProof proof = trustedProof(hash, reviewer, ArenaReviewSignature.Outcome.APPROVE, "", signatureBase64);
@@ -204,6 +203,8 @@ final class ArenaReviewQueue {
         Submission submission = readSubmission(target);
         if (submission.ruleset().metadata().author().equals(reviewer))
             throw new SecurityException("A design author cannot approve their own arena release");
+        if (submission.submitter().equals(reviewer))
+            throw new SecurityException("An arena submitter must obtain approval from another trusted reviewer");
         releases.validatePublication(submission.ruleset(), submission.submitter());
         writeDecision(hash, new Decision(true, submission.submitter(), reviewer, System.currentTimeMillis(),
                 "", submission.keyFingerprint(), proof.fingerprint(), proof.publicKey(), proof.signature()));
@@ -236,8 +237,7 @@ final class ArenaReviewQueue {
         if (previous != null) {
             if (!previous.approved() && previous.reviewer().equals(reviewer) && previous.reason().equals(reason)) {
                 if (previous.reviewerSignature().length != 0)
-                    requireSameDecisionSignature(hash, reviewer, ArenaReviewSignature.Outcome.REJECT, reason,
-                            signatureBase64, previous);
+                    requireSameDecisionSignature(signatureBase64, previous);
                 removePending(target);
                 return;
             }
@@ -260,7 +260,7 @@ final class ArenaReviewQueue {
             throw new SecurityException("Unsigned legacy approvals require the original reviewer's in-game recovery command");
         if (!previous.reviewer().equals(reviewer))
             throw new SecurityException("Recovery reviewer does not match the immutable arena approval");
-        requireSameDecisionSignature(hash, reviewer, ArenaReviewSignature.Outcome.APPROVE, "", signatureBase64, previous);
+        requireSameDecisionSignature(signatureBase64, previous);
         return recoverApproval(hash, previous);
     }
 
@@ -288,12 +288,10 @@ final class ArenaReviewQueue {
         return new ReviewerProof(DesignExchange.fingerprint(publicKey), publicKey, signature);
     }
 
-    private static void requireSameDecisionSignature(String hash, UUID reviewer, ArenaReviewSignature.Outcome outcome,
-                                                     String reason, String signatureBase64, Decision decision) {
+    /** Reuses the signature verification completed while reading the immutable decision. */
+    private static void requireSameDecisionSignature(String signatureBase64, Decision decision) {
         byte[] signature = decodeSignature(signatureBase64);
-        if (!Arrays.equals(signature, decision.reviewerSignature())
-                || !ArenaReviewSignature.verify(hash, reviewer, outcome, reason,
-                decision.reviewerPublicKey(), signature))
+        if (!Arrays.equals(signature, decision.reviewerSignature()))
             throw new SecurityException("Retry signature does not match the immutable arena review decision");
     }
 

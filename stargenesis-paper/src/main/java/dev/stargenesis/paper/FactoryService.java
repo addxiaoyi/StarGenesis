@@ -1,6 +1,6 @@
 package dev.stargenesis.paper;
 
-import dev.stargenesis.sim.FactoryCheckpoint;
+import dev.stargenesis.sim.FactoryCheckpointCodec;
 import dev.stargenesis.sim.FactorySettings;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -71,9 +71,16 @@ final class FactoryService {
         organizationStore = new FactoryOrganizationStore(storage);
         relayReceipts = new FactoryRelayReceiptStore(storage);
         relayTransactions = new FactoryRelayTransactionStore(storage);
-        relayTransactions.recover(store, relayReceipts);
-        Optional<FactoryCheckpoint> checkpoint = store.load();
-        session = checkpoint.map(FactorySession::restore).orElse(null);
+        Optional<FactoryRelayTransactionStore.RecoveryResult> recovered =
+                relayTransactions.recoverAndEncode(store, relayReceipts);
+        if (recovered.isPresent()) {
+            var result = recovered.orElseThrow();
+            session = FactorySession.restore(result.checkpoint(), result.encodedCheckpoint());
+        } else {
+            Optional<FactoryCheckpointCodec.DecodedCheckpoint> checkpoint = store.loadForEncoding();
+            session = checkpoint.map(decoded -> FactorySession.restore(decoded.checkpoint(), decoded.encode()))
+                    .orElse(null);
+        }
         organization = organizationStore.load().map(FactoryOrganizationSession::restore).orElse(null);
         worker = new java.util.concurrent.ThreadPoolExecutor(1, 1, 0, java.util.concurrent.TimeUnit.MILLISECONDS,
                 new java.util.concurrent.ArrayBlockingQueue<>(PlayerRequestGate.MAX_PENDING),
@@ -134,6 +141,7 @@ final class FactoryService {
             }
             String message;
             FactorySession staged = session;
+            byte[] stagedEncoding = null;
             try {
                 if (session == null || !session.containsMember(request.actorId()))
                     throw new SecurityException("玩家不属于此服务器的工厂四人名册。");
@@ -141,17 +149,17 @@ final class FactoryService {
                 FactoryRelayCommandRules.validate(arguments);
                 FactorySession.CommandResult result = session.command(request.actorId(), arguments);
                 staged = result.session();
+                stagedEncoding = result.encodedCheckpoint();
                 message = result.message();
             } catch (IllegalArgumentException | IllegalStateException | SecurityException | ArithmeticException failure) {
                 message = "工厂操作未完成：" + failure.getMessage();
             }
             message = FactoryCommandRelayService.boundResponse(message);
-            if (session == null) {
-                relayReceipts.begin(request.requestId(), requestDigest);
-                relayReceipts.complete(request.requestId(), requestDigest, message);
+            if (staged == session) {
+                relayReceipts.completeNew(request.requestId(), requestDigest, message);
             } else {
                 relayTransactions.prepare(session.checkpoint(), staged.checkpoint(),
-                        request.requestId(), requestDigest, message);
+                        request.requestId(), requestDigest, message, stagedEncoding);
                 recoverRelayTransaction();
             }
             return message;
@@ -162,8 +170,12 @@ final class FactoryService {
     }
 
     private void recoverRelayTransaction() throws IOException {
-        Optional<FactoryCheckpoint> recovered = relayTransactions.recover(store, relayReceipts);
-        if (recovered.isPresent()) session = FactorySession.restore(recovered.orElseThrow());
+        Optional<FactoryRelayTransactionStore.RecoveryResult> recovered =
+                relayTransactions.recoverAndEncode(store, relayReceipts);
+        if (recovered.isPresent()) {
+            var result = recovered.orElseThrow();
+            session = FactorySession.restore(result.checkpoint(), result.encodedCheckpoint());
+        }
     }
 
     void inspectOrganization(UUID actorId, Consumer<OrganizationView> reply, Consumer<String> rejected) {
@@ -279,7 +291,7 @@ final class FactoryService {
 
         FactorySession.CommandResult result = session.command(actorId, arguments);
         if (result.changed()) {
-            store.save(result.session().checkpoint());
+            store.saveEncoded(result.encodedCheckpoint());
             session = result.session();
         }
         return result.message();
@@ -331,9 +343,9 @@ final class FactoryService {
         } else {
             throw new IllegalArgumentException("Usage: /genesis factory create [uuid-1 uuid-2 uuid-3 uuid-4]");
         }
-        FactorySession staged = FactorySession.start(members);
-        store.save(staged.checkpoint());
-        session = staged;
+        FactorySession.StartResult staged = FactorySession.startAndEncode(members);
+        store.saveEncoded(staged.encodedCheckpoint());
+        session = staged.session();
         return "四人虚拟工厂已创建并保存。使用 /genesis factory status 查看名册。";
     }
 

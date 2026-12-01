@@ -9,10 +9,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 
 /** Deterministic, closed-matter ecology with finite inherited programs and per-step work bounds. */
@@ -57,7 +59,7 @@ public final class EcologyWorld implements AutoCloseable {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.energyBaseline = energyBaseline;
         reactionNetwork = new MatterReactionNetwork(settings.reactionSpecies(), settings.matterReactions());
-        reactionInventory.putAll(reactionNetwork.canonicalInventory(settings.initialReactionInventory()));
+        reactionInventory.putAll(settings.initialReactionInventory());
         conservedReactionMatter = reactionNetwork.matterMass(reactionInventory);
         distributeMatter(settings.initialNutrient(), cellNutrient, settings.seed(), settings.founders().size());
         conservedMatter = Math.addExact(Math.addExact(settings.initialNutrient(), settings.founders().size()),
@@ -77,9 +79,7 @@ public final class EcologyWorld implements AutoCloseable {
             throw new IllegalArgumentException("Ecology checkpoint does not match its settings");
         }
         reactionNetwork = new MatterReactionNetwork(settings.reactionSpecies(), settings.matterReactions());
-        Map<DesignId, Long> initialReactionInventory = reactionNetwork.canonicalInventory(
-                settings.initialReactionInventory());
-        conservedReactionMatter = reactionNetwork.matterMass(initialReactionInventory);
+        conservedReactionMatter = reactionNetwork.matterMass(settings.initialReactionInventory());
         reactionInventory.putAll(reactionNetwork.canonicalInventory(snapshot.reactionInventory()));
         if (!reactionInventory.equals(snapshot.reactionInventory())) {
             throw new IllegalArgumentException("Ecology checkpoint reaction inventory is not canonical");
@@ -111,8 +111,8 @@ public final class EcologyWorld implements AutoCloseable {
         if (snapshot.organisms().size() > settings.maxPopulation()
                 || snapshot.statistics().conservedMatter() != conservedMatter
                 || deaths > nextOrganismId || nextOrganismId - deaths != snapshot.organisms().size()
-                || matterTotal(snapshot.nutrient(), snapshot.waste(), snapshot.organisms().size())
-                + reactionNetwork.matterMass(reactionInventory) != conservedMatter
+                || matterTotal(snapshot.nutrient(), snapshot.waste(), snapshot.organisms().size(),
+                        reactionNetwork.matterMass(reactionInventory)) != conservedMatter
                 || births > stepCounterLimit || deaths > stepCounterLimit || foodConsumed > stepCounterLimit
                 || decomposed > decompositionLimit || births > snapshot.tick() * settings.maxPopulation()
                 || deaths > snapshot.tick() * settings.maxPopulation()
@@ -241,14 +241,20 @@ public final class EcologyWorld implements AutoCloseable {
         List<EcologyEvent> events = new ArrayList<>();
         energyInput = Math.addExact(energyInput, settings.energyInputPerStep());
         availableEnergy = Math.addExact(availableEnergy, settings.energyInputPerStep());
-        MatterReactionStep reactionStep = reactionNetwork.applyStep(reactionInventory);
-        reactionInventory.clear();
-        reactionInventory.putAll(reactionStep.inventory());
+        List<MatterReactionEvent> reactionEvents = List.of();
+        if (!settings.matterReactions().isEmpty()) {
+            MatterReactionStep reactionStep = reactionNetwork.applyStep(reactionInventory);
+            reactionEvents = reactionStep.events();
+            if (!reactionEvents.isEmpty()) {
+                reactionInventory.clear();
+                reactionInventory.putAll(reactionStep.inventory());
+            }
+        }
         absorbEdibleMatter();
         decompose(events);
-        List<MutableOrganism> startingPopulation = new ArrayList<>(organisms.values());
-        TreeMap<Long, MutableOrganism> survivors = new TreeMap<>();
-        for (MutableOrganism organism : startingPopulation) {
+        var population = organisms.values().iterator();
+        while (population.hasNext()) {
+            MutableOrganism organism = population.next();
             int habitatCell = organism.habitatCell;
             long age = Math.addExact(organism.age, 1);
             if (cellNutrient[habitatCell] > 0 && availableEnergy > 0) {
@@ -266,6 +272,7 @@ public final class EcologyWorld implements AutoCloseable {
                 deaths++;
                 cellNutrient[habitatCell]++;
                 events.add(new EcologyEvent(EcologyEvent.Type.STARVED, organism.id, 1));
+                population.remove();
                 continue;
             }
             organism.energy -= organism.genome.maintenanceEnergy();
@@ -276,22 +283,20 @@ public final class EcologyWorld implements AutoCloseable {
                 deaths++;
                 cellNutrient[habitatCell]++;
                 events.add(new EcologyEvent(EcologyEvent.Type.AGED, organism.id, 1));
+                population.remove();
                 continue;
             }
             organism.age = age;
-            survivors.put(organism.id, organism);
         }
-        organisms.clear();
-        organisms.putAll(survivors);
-        reproduce(events);
-        moveOrganisms();
+        int[] populationByCell = reproduce(events);
+        moveOrganisms(populationByCell);
         tick++;
         if (events.size() > MAX_EVENTS_PER_STEP) throw new IllegalStateException("Ecology event budget exceeded");
 
         EcologyStatistics statistics = statisticsInternal();
         String terminalReason = organisms.isEmpty() ? "EXTINCT"
                 : tick >= settings.maxSteps() ? "MAX_STEPS_REACHED" : "";
-        return new EcologyStepResult(tick, events, statistics, reactionStep.events(), stateHashInternal(),
+        return new EcologyStepResult(tick, events, statistics, reactionEvents, stateHashInternal(),
                 !terminalReason.isEmpty(), terminalReason);
     }
 
@@ -345,9 +350,7 @@ public final class EcologyWorld implements AutoCloseable {
         closed = true;
     }
 
-    private void moveOrganisms() {
-        int[] populationByCell = new int[HABITAT_CELL_COUNT];
-        for (MutableOrganism organism : organisms.values()) populationByCell[organism.habitatCell]++;
+    private void moveOrganisms(int[] populationByCell) {
         for (MutableOrganism organism : organisms.values()) {
             int currentCell = organism.habitatCell;
             int selectedCell = currentCell;
@@ -398,14 +401,9 @@ public final class EcologyWorld implements AutoCloseable {
     }
 
     private void absorbEdibleMatter() {
-        MatterSpecies edible = reactionNetwork.species().stream()
-                .filter(species -> species.id().equals(EDIBLE_MATTER_ID)).findFirst().orElse(null);
-        if (edible == null) return;
-        if (edible.massPerUnit() != 1) {
-            throw new IllegalStateException("Ecology nutrient matter must have unit mass");
-        }
-        long amount = reactionInventory.get(EDIBLE_MATTER_ID);
-        if (amount == 0) return;
+        // Canonical inventory contains each configured species; settings validate nutrient unit mass.
+        Long amount = reactionInventory.get(EDIBLE_MATTER_ID);
+        if (amount == null || amount == 0) return;
         reactionInventory.put(EDIBLE_MATTER_ID, 0L);
         int habitatCell = leastNourishedCell();
         cellNutrient[habitatCell] = Math.addExact(cellNutrient[habitatCell], amount);
@@ -422,7 +420,11 @@ public final class EcologyWorld implements AutoCloseable {
     }
 
     private void replaceReactionNetwork(List<MatterReaction> reactions) {
-        replaceReactionNetwork(settings.withMatterReactions(reactions));
+        EcologySettings updatedSettings = settings.withMatterReactions(reactions);
+        MatterReactionNetwork updatedNetwork = new MatterReactionNetwork(
+                updatedSettings.reactionSpecies(), updatedSettings.matterReactions());
+        settings = updatedSettings;
+        reactionNetwork = updatedNetwork;
     }
 
     private void replaceReactionNetwork(EcologySettings updatedSettings) {
@@ -439,10 +441,20 @@ public final class EcologyWorld implements AutoCloseable {
         if (tick >= settings.maxSteps()) throw new IllegalStateException("Ecology step budget exhausted");
     }
 
-    private void reproduce(List<EcologyEvent> events) {
+    private int[] reproduce(List<EcologyEvent> events) {
         int[] populationByCell = new int[HABITAT_CELL_COUNT];
-        for (MutableOrganism organism : organisms.values()) populationByCell[organism.habitatCell]++;
-        for (MutableOrganism parent : new ArrayList<>(organisms.values())) {
+        if (organisms.size() >= settings.maxPopulation()) {
+            for (MutableOrganism organism : organisms.values()) {
+                populationByCell[organism.habitatCell]++;
+            }
+            return populationByCell;
+        }
+        List<MutableOrganism> parents = new ArrayList<>(organisms.size());
+        for (MutableOrganism organism : organisms.values()) {
+            parents.add(organism);
+            populationByCell[organism.habitatCell]++;
+        }
+        for (MutableOrganism parent : parents) {
             int habitatCell = parent.habitatCell;
             if (organisms.size() >= settings.maxPopulation() || cellNutrient[habitatCell] == 0
                     || populationByCell[habitatCell] >= MAX_POPULATION_PER_CELL
@@ -458,6 +470,7 @@ public final class EcologyWorld implements AutoCloseable {
             births++;
             events.add(new EcologyEvent(EcologyEvent.Type.BORN, childId, 1));
         }
+        return populationByCell;
     }
 
     private EcologyGenome mutate(EcologyGenome genome, long parentId) {
@@ -469,22 +482,36 @@ public final class EcologyWorld implements AutoCloseable {
     }
 
     private EcologySnapshot snapshotInternal() {
-        List<EcologyOrganism> views = organisms.entrySet().stream()
-                .map(entry -> new EcologyOrganism(entry.getKey(), entry.getValue().genome,
-                        entry.getValue().age, entry.getValue().energy, entry.getValue().habitatCell)).toList();
-        return new EcologySnapshot(ENGINE_VERSION, settings.worldId(), settings.seed(), tick,
-                totalNutrient(), totalWaste(), views, reactionInventory, habitatSnapshot(),
-                statisticsInternal(), stateHashInternal());
-    }
-
-    private EcologyStatistics statisticsInternal() {
-        int speciesCount = (int) organisms.values().stream().map(organism -> organism.genome).distinct().count();
+        List<EcologyOrganism> views = new ArrayList<>(organisms.size());
+        Set<EcologyGenome> genomes = new HashSet<>();
         long organismEnergy = 0;
         long assimilation = 0;
-        for (MutableOrganism organism : organisms.values()) {
+        for (Map.Entry<Long, MutableOrganism> entry : organisms.entrySet()) {
+            MutableOrganism organism = entry.getValue();
+            views.add(new EcologyOrganism(entry.getKey(), organism.genome,
+                    organism.age, organism.energy, organism.habitatCell));
+            genomes.add(organism.genome);
             organismEnergy = Math.addExact(organismEnergy, organism.energy);
             assimilation = Math.addExact(assimilation, organism.genome.energyPerFood());
         }
+        return new EcologySnapshot(ENGINE_VERSION, settings.worldId(), settings.seed(), tick,
+                totalNutrient(), totalWaste(), views, reactionInventory, habitatSnapshot(),
+                statisticsInternal(genomes.size(), organismEnergy, assimilation), stateHashInternal());
+    }
+
+    private EcologyStatistics statisticsInternal() {
+        Set<EcologyGenome> genomes = new HashSet<>();
+        long organismEnergy = 0;
+        long assimilation = 0;
+        for (MutableOrganism organism : organisms.values()) {
+            genomes.add(organism.genome);
+            organismEnergy = Math.addExact(organismEnergy, organism.energy);
+            assimilation = Math.addExact(assimilation, organism.genome.energyPerFood());
+        }
+        return statisticsInternal(genomes.size(), organismEnergy, assimilation);
+    }
+
+    private EcologyStatistics statisticsInternal(int speciesCount, long organismEnergy, long assimilation) {
         long population = organisms.size();
         long meanEnergy = population == 0 ? 0 : organismEnergy / population;
         int meanAssimilation = population == 0 ? 0 : Math.toIntExact(assimilation * 1_000 / population);
@@ -635,9 +662,9 @@ public final class EcologyWorld implements AutoCloseable {
         return mixed ^ (mixed >>> 31);
     }
 
-    private static long matterTotal(long nutrient, long waste, int population) {
+    private static long matterTotal(long nutrient, long waste, int population, long reactionMatter) {
         try {
-            return Math.addExact(Math.addExact(nutrient, waste), population);
+            return Math.addExact(Math.addExact(Math.addExact(nutrient, waste), population), reactionMatter);
         } catch (ArithmeticException overflow) {
             return -1;
         }

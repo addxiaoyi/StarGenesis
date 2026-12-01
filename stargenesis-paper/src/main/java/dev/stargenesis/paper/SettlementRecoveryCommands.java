@@ -107,6 +107,7 @@ final class SettlementRecoveryCommands {
             if (after.equals(before)) reply.accept("Provider evidence remains UNKNOWN; no state changed.");
             else reply.accept("Settlement reconciled | saga=" + id + " | state=" + after.state()
                     + " | revision=" + after.revision() + " | decision=" + receipt[0]
+                    + (after.compensationAttempt() == 0 ? "" : " | compensation-attempt=" + after.compensationAttempt())
                     + " | external-transfers=0");
         } catch (IllegalArgumentException failure) {
             reply.accept(failure instanceof NumberFormatException ? "Invalid settlement revision or UUID." : failure.getMessage());

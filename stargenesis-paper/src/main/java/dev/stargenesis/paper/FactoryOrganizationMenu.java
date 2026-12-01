@@ -86,9 +86,10 @@ final class FactoryOrganizationMenu implements Listener {
         }
         if (holder.busy) return;
         if (slot == PREVIOUS_PAGE_SLOT) {
-            if (holder.page > 0) open(player, holder.view, holder.page - 1);
+            if (holder.page > 0) open(player, holder.view, holder.page - 1, holder.candidates);
         } else if (slot == NEXT_PAGE_SLOT) {
-            if (holder.page + 1 < pageCount(candidates(holder).size())) open(player, holder.view, holder.page + 1);
+            if (holder.page + 1 < pageCount(holder.candidates.size()))
+                open(player, holder.view, holder.page + 1, holder.candidates);
         } else if (slot >= FIRST_MEMBER_SLOT && slot < FIRST_MEMBER_SLOT + MEMBER_SLOTS) {
             removeMember(player, holder, slot - FIRST_MEMBER_SLOT);
         } else if (slot >= FIRST_ONLINE_SLOT && slot < FIRST_ONLINE_SLOT + ONLINE_SLOTS) {
@@ -115,10 +116,9 @@ final class FactoryOrganizationMenu implements Listener {
 
     private void addMember(Player player, OrganizationHolder holder, int candidateIndex) {
         if (!canEdit(player, holder)) return;
-        List<FactoryService.OnlineMember> candidates = candidates(holder);
         int index = holder.page * ONLINE_SLOTS + candidateIndex;
-        if (index >= candidates.size()) return;
-        mutate(player, holder, "add", candidates.get(index).id());
+        if (index >= holder.candidates.size()) return;
+        mutate(player, holder, "add", holder.candidates.get(index).id());
     }
 
     private boolean canEdit(Player player, OrganizationHolder holder) {
@@ -155,8 +155,17 @@ final class FactoryOrganizationMenu implements Listener {
 
     private void open(Player player, FactoryService.OrganizationView view, int page) {
         FactoryOrganization organization = view.organization();
+        List<FactoryService.OnlineMember> candidates = view.onlineMembers().stream()
+                .filter(member -> organization == null || !organization.members().contains(member.id()))
+                .toList();
+        open(player, view, page, candidates);
+    }
+
+    private void open(Player player, FactoryService.OrganizationView view, int page,
+                      List<FactoryService.OnlineMember> candidates) {
+        FactoryOrganization organization = view.organization();
         String title = organization == null ? "工厂组织名册" : "工厂组织 · " + organization.name();
-        OrganizationHolder holder = new OrganizationHolder(player.getUniqueId(), view, page);
+        OrganizationHolder holder = new OrganizationHolder(player.getUniqueId(), view, page, candidates);
         Inventory inventory = Bukkit.createInventory(holder, SIZE, Component.text(title));
         holder.inventory = inventory;
         inventory.setContents(render(holder));
@@ -189,7 +198,7 @@ final class FactoryOrganizationMenu implements Listener {
             }
         }
 
-        List<FactoryService.OnlineMember> candidates = candidates(holder);
+        List<FactoryService.OnlineMember> candidates = holder.candidates;
         int firstCandidate = holder.page * ONLINE_SLOTS;
         for (int index = 0; index < ONLINE_SLOTS && firstCandidate + index < candidates.size(); index++) {
             FactoryService.OnlineMember candidate = candidates.get(firstCandidate + index);
@@ -202,13 +211,6 @@ final class FactoryOrganizationMenu implements Listener {
         contents[NEXT_PAGE_SLOT] = item(Material.ARROW, "下一页",
                 List.of("第 " + (holder.page + 1) + "/" + pageCount(candidates.size()) + " 页"));
         return contents;
-    }
-
-    private static List<FactoryService.OnlineMember> candidates(OrganizationHolder holder) {
-        FactoryOrganization organization = holder.view.organization();
-        return holder.view.onlineMembers().stream()
-                .filter(member -> organization == null || !organization.members().contains(member.id()))
-                .toList();
     }
 
     private static String playerName(UUID id, List<FactoryService.OnlineMember> onlineMembers) {
@@ -232,13 +234,16 @@ final class FactoryOrganizationMenu implements Listener {
         private final UUID playerId;
         private final FactoryService.OrganizationView view;
         private final int page;
+        private final List<FactoryService.OnlineMember> candidates;
         private Inventory inventory;
         private boolean busy;
 
-        private OrganizationHolder(UUID playerId, FactoryService.OrganizationView view, int page) {
+        private OrganizationHolder(UUID playerId, FactoryService.OrganizationView view, int page,
+                                   List<FactoryService.OnlineMember> candidates) {
             this.playerId = playerId;
             this.view = view;
             this.page = page;
+            this.candidates = candidates;
         }
 
         @Override

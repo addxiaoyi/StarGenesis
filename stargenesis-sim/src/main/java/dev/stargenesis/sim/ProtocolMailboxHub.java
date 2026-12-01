@@ -57,7 +57,7 @@ public final class ProtocolMailboxHub {
                 throw new IllegalArgumentException("Invalid participant protocol permissions");
             copiedPermissions.put(agent, Set.copyOf(protocols));
         });
-        this.protocolPermissions = new HashMap<>(copiedPermissions);
+        this.protocolPermissions = copiedPermissions;
     }
 
     public void register(AgentId participant, Set<String> protocols) {
@@ -68,7 +68,9 @@ public final class ProtocolMailboxHub {
             throw new IllegalArgumentException("Invalid participant protocol permissions");
         if (!participants.contains(participant) && participants.size() >= 256)
             throw new IllegalStateException("Protocol participant budget exhausted");
-        Set<String> merged = new HashSet<>(protocolPermissions.getOrDefault(participant, Set.of()));
+        Set<String> current = protocolPermissions.get(participant);
+        if (current != null && current.containsAll(protocols)) return;
+        Set<String> merged = new HashSet<>(current == null ? Set.of() : current);
         merged.addAll(protocols);
         if (merged.size() > 64)
             throw new IllegalArgumentException("Invalid participant protocol permissions");
@@ -116,10 +118,10 @@ public final class ProtocolMailboxHub {
     public boolean retireIfIdle(AgentId participant) {
         owner.check();
         if (!participants.contains(participant)) return true;
-        boolean isRecipient = pending.containsKey(participant);
+        if (pending.containsKey(participant) || nextSequenceBySender.containsKey(participant)) return false;
         boolean isSender = pending.values().stream().flatMap(java.util.Collection::stream)
                 .anyMatch(message -> message.sender().equals(participant));
-        if (isRecipient || isSender || nextSequenceBySender.containsKey(participant)) return false;
+        if (isSender) return false;
         participants.remove(participant);
         protocolPermissions.remove(participant);
         return true;

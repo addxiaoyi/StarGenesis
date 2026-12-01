@@ -13,6 +13,8 @@ import dev.stargenesis.integrations.InstalledPlugin;
 import dev.stargenesis.integrations.IntegrationAdapter;
 import dev.stargenesis.integrations.IntegrationExtension;
 import dev.stargenesis.integrations.IntegrationStatus;
+import dev.stargenesis.integrations.SettlementExecutionExtension;
+import dev.stargenesis.integrations.SettlementExecutionGateway;
 import dev.stargenesis.integrations.SettlementObserver;
 import dev.stargenesis.integrations.SettlementRecoveryExtension;
 import net.kyori.adventure.text.Component;
@@ -43,6 +45,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.nio.charset.StandardCharsets;
@@ -95,6 +98,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
     private ArenaMatchService arenaMatches;
     private SettlementJournalCommands settlementJournal;
     private SettlementRecoveryCommands settlementRecovery;
+    private SettlementPrepareCommands settlementPrepare;
+    private SettlementCancelCommands settlementCancel;
+    private SettlementAdvanceCommands settlementAdvance;
     private SettlementCommandExecutor settlementExecutor;
     private DesignSigningTrustFileStore designTrust;
     private ArenaReviewTrustFileStore arenaReviewTrust;
@@ -106,9 +112,14 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         try {
             saveDefaultConfig();
             if (getConfig().getInt("config-version", -1) != 1) throw new IllegalArgumentException("Unsupported config-version; migrate explicitly");
-            if (getConfig().getBoolean("integrations.allow-real-settlement"))
-                throw new IllegalArgumentException("No verified settlement adapter is available; set integrations.allow-real-settlement=false");
             extensionGrants = loadExtensionGrants();
+            if (getConfig().getBoolean("integrations.allow-real-settlement")) {
+                if (!ProtocolRelayPacket.validServerId(getConfig().getString("integrations.settlement-authority-server", ""))
+                        || !ProtocolRelayPacket.validServerId(getConfig().getString("protocol-relay.server-id", "")))
+                    throw new IllegalArgumentException("Real settlement requires valid settlement-authority-server and protocol-relay.server-id values");
+                if (extensionGrants.stream().noneMatch(grant -> grant.capabilities().contains("settlement.execute")))
+                    throw new IllegalArgumentException("Real settlement requires an explicit settlement.execute extension grant");
+            }
             budget = new SimulationBudget(getConfig().getInt("simulation.nodes-per-agent-step"), getConfig().getInt("simulation.max-agents"),
                     getConfig().getInt("simulation.path-requests-per-step"), getConfig().getLong("simulation.max-steps"),
                     getConfig().getInt("simulation.sensor-radius"), getConfig().getInt("simulation.messages-per-step"));
@@ -178,16 +189,22 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             SettlementSagaFileStore settlementSagas = new SettlementSagaFileStore(settlementStorage);
             SettlementRecoveryAuditStore settlementAudit = new SettlementRecoveryAuditStore(settlementStorage);
             settlementJournal = new SettlementJournalCommands(settlementSagas, settlementAudit);
-            getLogger().info(settlementJournal.startupReport());
+            getLogger().info(settlementJournal.startupReport(getConfig().getBoolean("integrations.allow-real-settlement")));
             settlementRecovery = new SettlementRecoveryCommands(settlementSagas, settlementAudit, this::settlementObserver);
+            settlementPrepare = new SettlementPrepareCommands(settlementSagas);
+            settlementCancel = new SettlementCancelCommands(settlementSagas);
+            settlementAdvance = new SettlementAdvanceCommands(settlementSagas);
             settlementExecutor = new SettlementCommandExecutor(
-                    work -> getServer().getGlobalRegionScheduler().execute(this, work), this::settlementObserver);
+                    work -> getServer().getGlobalRegionScheduler().execute(this, work), this::settlementObserver,
+                    this::settlementExecutionProvider,
+                    () -> getConfig().getBoolean("integrations.allow-real-settlement"), this::isSettlementAuthority);
             designTrust = new DesignSigningTrustFileStore(getDataFolder().toPath());
             arenaReviewTrust = new ArenaReviewTrustFileStore(getDataFolder().toPath());
             designExchange = new DesignExchange(new DesignCodec());
             importedDesigns = new SignedDesignArchiveStore(getDataFolder().toPath(), designExchange);
             designCommands = new DesignCommandWorker(this);
             getServer().getPluginManager().registerEvents(designCommands, this);
+            getServer().getOnlinePlayers().forEach(designCommands::connected);
             designLibrary = new DesignLibraryCommands(new DesignLibraryCatalog(importedDesigns, designTrust));
             designCloneMenu = new DesignCloneMenu(
                     new DesignCloneService(importedDesigns, designTrust, budget.nodesPerAgentStep()), blueprintEditor, programEditor);
@@ -305,11 +322,33 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                     if (args.length == 2 && args[0].equalsIgnoreCase("settlement")) options = List.of("list", "inspect", "reviews");
                 }
                 if (sender.hasPermission(SettlementRecoveryCommands.PERMISSION)) {
+                    if (args.length == 1) options = java.util.stream.Stream.concat(options.stream(), java.util.stream.Stream.of("settlement")).toList();
                     if (args.length == 2 && args[0].equalsIgnoreCase("settlement"))
                         options = java.util.stream.Stream.concat(options.stream(), java.util.stream.Stream.of("reconcile")).toList();
                     if (args.length == 5 && args[0].equalsIgnoreCase("settlement") && args[1].equalsIgnoreCase("reconcile"))
                         options = extensionGrants.stream().filter(grant -> grant.capabilities().contains("settlement.observe"))
                                 .map(ExtensionGrant::id).toList();
+                }
+                if (sender.hasPermission(SettlementAdvanceCommands.PERMISSION)) {
+                    if (args.length == 1) options = java.util.stream.Stream.concat(options.stream(), java.util.stream.Stream.of("settlement")).toList();
+                    if (args.length == 2 && args[0].equalsIgnoreCase("settlement"))
+                        options = java.util.stream.Stream.concat(options.stream(), java.util.stream.Stream.of("advance")).toList();
+                    if (args.length == 5 && args[0].equalsIgnoreCase("settlement") && args[1].equalsIgnoreCase("advance"))
+                        options = extensionGrants.stream().filter(grant -> grant.capabilities().contains("settlement.execute"))
+                                .map(ExtensionGrant::id).toList();
+                }
+                if (sender.hasPermission(SettlementPrepareCommands.PERMISSION) && sender instanceof Player) {
+                    if (args.length == 1) options = java.util.stream.Stream.concat(options.stream(), java.util.stream.Stream.of("settlement")).toList();
+                    if (args.length == 2 && args[0].equalsIgnoreCase("settlement"))
+                        options = java.util.stream.Stream.concat(options.stream(), java.util.stream.Stream.of("prepare")).toList();
+                    if (args.length == 4 && args[0].equalsIgnoreCase("settlement") && args[1].equalsIgnoreCase("prepare"))
+                        options = extensionGrants.stream().filter(grant -> grant.capabilities().contains("settlement.execute"))
+                                .map(ExtensionGrant::id).toList();
+                }
+                if (sender.hasPermission(SettlementCancelCommands.PERMISSION) && sender instanceof Player) {
+                    if (args.length == 1) options = java.util.stream.Stream.concat(options.stream(), java.util.stream.Stream.of("settlement")).toList();
+                    if (args.length == 2 && args[0].equalsIgnoreCase("settlement"))
+                        options = java.util.stream.Stream.concat(options.stream(), java.util.stream.Stream.of("cancel")).toList();
                 }
                 if (sender.hasPermission("stargenesis.design.admin")) {
                     if (args.length == 1) options = java.util.stream.Stream.concat(options.stream(), java.util.stream.Stream.of("design")).toList();
@@ -357,7 +396,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                             .mapToObj(Integer::toString).toList();
                 if (args.length == 3 && args[0].equalsIgnoreCase("arena")
                         && args[1].equalsIgnoreCase("rooms") && sender.hasPermission("stargenesis.arena"))
-                    options = java.util.stream.IntStream.rangeClosed(1, (ArenaRoomStore.MAX_ROOMS + 19) / 20)
+                    options = java.util.stream.IntStream.rangeClosed(1, ArenaMatchService.MAX_ROOM_PAGES)
                             .mapToObj(Integer::toString).toList();
                 if (args.length == 3 && args[0].equalsIgnoreCase("arena")
                         && args[1].equalsIgnoreCase("join") && sender.hasPermission("stargenesis.arena"))
@@ -379,7 +418,7 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 return options.stream().filter(s -> s.startsWith(prefix)).toList();
             });
             getLogger().info("StarGenesis ready | phases=P1-P10 development | api=1 | engine=" + SimulationWorld.ENGINE_VERSION
-                    + " | real-settlement=disabled");
+                    + " | " + settlementConfigurationStatus());
             statuses.forEach(s -> getLogger().info(s.toString()));
         } catch (RuntimeException failure) {
             getLogger().severe("StarGenesis startup rejected: " + failure.getMessage());
@@ -574,6 +613,83 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
 
     private record RegisteredExtensionProvider(Plugin plugin, IntegrationExtension extension) { }
 
+    private boolean isSettlementAuthority() {
+        String authority = getConfig().getString("integrations.settlement-authority-server", "");
+        String serverId = getConfig().getString("protocol-relay.server-id", "");
+        return ProtocolRelayPacket.validServerId(authority) && authority.equals(serverId);
+    }
+
+    private String settlementConfigurationStatus() {
+        String authority = getConfig().getString("integrations.settlement-authority-server", "");
+        return "real-settlement=" + (getConfig().getBoolean("integrations.allow-real-settlement") ? "enabled" : "disabled")
+                + " | settlement-authority=" + (authority == null || authority.isBlank() ? "unconfigured" : authority)
+                + " | local-settlement-authority=" + isSettlementAuthority();
+    }
+
+    private SettlementAdvanceCommands.Provider settlementExecutionProvider(String extensionId) {
+        reconcileTrustedExtensions();
+        refreshIntegrationStatuses();
+        ExtensionGrant grant = extensionGrants.stream().filter(value -> value.id().equals(extensionId)
+                && value.capabilities().contains("settlement.execute")).findFirst().orElse(null);
+        RegisteredExtensionProvider active = activeExtensionOwners.get(extensionId);
+        if (grant == null || active == null || !(active.extension() instanceof SettlementExecutionExtension extension)
+                || statuses.stream().noneMatch(status -> status.id().equals(extensionId)
+                    && Boolean.TRUE.equals(status.capabilities().get("settlement.execute")))) return null;
+        long generation = extensionServiceGeneration.get();
+        SettlementExecutionGateway gateway = Objects.requireNonNull(extension.settlementGateway(), "settlement gateway");
+        return new SettlementAdvanceCommands.Provider(grant, new SettlementExecutionGateway() {
+            private void requireCurrent() {
+                var registrations = getServer().getServicesManager().getRegistrations(IntegrationExtension.class);
+                long matching = registrations.stream().filter(registration -> registration.getPlugin() == active.plugin()
+                        && extensionId.equals(registration.getProvider().integrationId())).count();
+                boolean selected = registrations.stream().anyMatch(registration -> registration.getPlugin() == active.plugin()
+                        && registration.getProvider() == active.extension());
+                if (extensionServiceGeneration.get() != generation || !active.plugin().isEnabled()
+                        || activeExtensionOwners.get(extensionId) != active
+                        || registrations.size() > 128 || matching != 1 || !selected)
+                    throw new IllegalStateException("Settlement execution service was withdrawn or replaced");
+            }
+            @Override public String providerId() {
+                requireCurrent();
+                String providerId = gateway.providerId();
+                requireCurrent();
+                return providerId;
+            }
+            @Override public void validatePlan(dev.stargenesis.integrations.SettlementPlan plan) {
+                requireCurrent();
+                gateway.validatePlan(plan);
+                requireCurrent();
+            }
+            @Override public Observation observe(String key, dev.stargenesis.integrations.SettlementTransfer transfer,
+                                                 Operation operation) {
+                throw new IllegalStateException("Settlement execution requires the saved initiator");
+            }
+            @Override public Result transfer(String key, dev.stargenesis.integrations.SettlementTransfer transfer) {
+                throw new IllegalStateException("Settlement execution requires the saved initiator");
+            }
+            @Override public Result compensate(String key, dev.stargenesis.integrations.SettlementTransfer transfer) {
+                throw new IllegalStateException("Settlement execution requires the saved initiator");
+            }
+            @Override public Observation observe(UUID initiator, String key,
+                    dev.stargenesis.integrations.SettlementTransfer transfer, Operation operation) throws Exception {
+                requireCurrent();
+                Observation observation = gateway.observe(initiator, key, transfer, operation);
+                requireCurrent();
+                return observation;
+            }
+            @Override public Result transfer(UUID initiator, String key,
+                    dev.stargenesis.integrations.SettlementTransfer transfer) throws Exception {
+                requireCurrent();
+                return gateway.transfer(initiator, key, transfer);
+            }
+            @Override public Result compensate(UUID initiator, String key,
+                    dev.stargenesis.integrations.SettlementTransfer transfer) throws Exception {
+                requireCurrent();
+                return gateway.compensate(initiator, key, transfer);
+            }
+        });
+    }
+
     private SettlementRecoveryCommands.Provider settlementObserver(String extensionId) {
         reconcileTrustedExtensions();
         refreshIntegrationStatuses();
@@ -597,12 +713,25 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                         || registrations.size() > 128 || matching != 1 || !selected)
                     throw new IllegalStateException("Settlement observer service was withdrawn or replaced");
             }
-            @Override public String providerId() { requireCurrent(); return observer.providerId(); }
+            @Override public String providerId() {
+                requireCurrent();
+                String providerId = observer.providerId();
+                requireCurrent();
+                return providerId;
+            }
             @Override public dev.stargenesis.integrations.SettlementGateway.Observation observe(String key,
                     dev.stargenesis.integrations.SettlementTransfer transfer,
                     dev.stargenesis.integrations.SettlementGateway.Operation operation) throws Exception {
                 requireCurrent();
                 var observation = observer.observe(key, transfer, operation);
+                requireCurrent();
+                return observation;
+            }
+            @Override public dev.stargenesis.integrations.SettlementGateway.Observation observe(UUID initiator,
+                    String key, dev.stargenesis.integrations.SettlementTransfer transfer,
+                    dev.stargenesis.integrations.SettlementGateway.Operation operation) throws Exception {
+                requireCurrent();
+                var observation = observer.observe(initiator, key, transfer, operation);
                 requireCurrent();
                 return observation;
             }
@@ -648,31 +777,53 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 : sub.equals("program") ? "program" : sub.equals("protocol") ? "protocol"
                 : sub.equals("ecosystem") ? "ecosystem" : sub.equals("factory") ? "factory"
                 : sub.equals("arena") ? "arena" : sub.equals("settlement")
-                ? (args.length >= 2 && args[1].equalsIgnoreCase("reconcile") ? "settlement.reconcile" : "settlement.review")
+                ? (args.length >= 2 && args[1].equalsIgnoreCase("cancel") ? "settlement.cancel"
+                    : args.length >= 2 && args[1].equalsIgnoreCase("prepare") ? "settlement.prepare"
+                    : args.length >= 2 && args[1].equalsIgnoreCase("advance") ? "settlement.advance"
+                    : args.length >= 2 && args[1].equalsIgnoreCase("reconcile") ? "settlement.reconcile" : "settlement.review")
                 : sub.equals("design") ? "design.admin" : "help");
         if (!sender.hasPermission(permission)) { sender.sendMessage("StarGenesis: permission denied (" + permission + ")"); return true; }
         if (sub.equals("design")) {
             designCommands.messages(sender, permission, args, designAdmin::execute);
         } else if (sub.equals("settlement")) {
+            boolean prepare = args.length >= 2 && args[1].equalsIgnoreCase("prepare");
+            boolean cancel = args.length >= 2 && args[1].equalsIgnoreCase("cancel");
             boolean reconcile = args.length >= 2 && args[1].equalsIgnoreCase("reconcile");
+            boolean advance = args.length >= 2 && args[1].equalsIgnoreCase("advance");
+            if ((prepare || cancel) && !(sender instanceof Player)) {
+                sender.sendMessage(Component.text("Settlement preparation and cancellation require the initiating player to act on their own plan."));
+                return true;
+            }
             String reviewer = sender instanceof Player player ? player.getUniqueId().toString()
                     : sender instanceof ConsoleCommandSender ? "CONSOLE" : null;
-            if (reconcile && reviewer == null) {
-                sender.sendMessage(Component.text("Settlement reconciliation requires a player or server console identity."));
+            if ((reconcile || advance) && reviewer == null) {
+                sender.sendMessage(Component.text("Settlement changes require a player or server console identity."));
                 return true;
             }
             String[] request = args.clone();
             SettlementJournalCommands journal = settlementJournal;
             SettlementRecoveryCommands recovery = settlementRecovery;
+            SettlementPrepareCommands preparation = settlementPrepare;
+            SettlementCancelCommands cancellation = settlementCancel;
+            SettlementAdvanceCommands advancement = settlementAdvance;
+            BooleanSupplier currentSession = sender instanceof Player player
+                    ? () -> player.isOnline() && getServer().getPlayer(player.getUniqueId()) == player : () -> true;
             if (settlementExecutor == null || !settlementExecutor.submit(permission,
-                    () -> isEnabled() && sender.hasPermission(permission), work -> {
+                    () -> isEnabled() && currentSession.getAsBoolean() && sender.hasPermission(permission), work -> {
                         List<String> messages = new java.util.ArrayList<>();
-                        if (reconcile) recovery.executeAuthorized(reviewer, request, work::provider, work, messages::add);
+                        if (prepare) preparation.executeAuthorized(UUID.fromString(reviewer), request,
+                                work::executionEnabled, work::executionAuthority,
+                                work::executionProvider, work::commitExecution, messages::add);
+                        else if (cancel) cancellation.executeAuthorized(UUID.fromString(reviewer), request,
+                                work::executionAuthority, work::commitCancellation, messages::add);
+                        else if (advance) advancement.executeAuthorized(request, work::executionEnabled, work::executionAuthority,
+                                work::executionProvider, work::commitExecution, messages::add);
+                        else if (reconcile) recovery.executeAuthorized(reviewer, request, work::provider, work, messages::add);
                         else journal.execute(messages::add, request);
                         return messages;
                     }, messages -> {
                         Runnable deliver = () -> {
-                            if (!isEnabled()) return;
+                            if (!isEnabled() || !currentSession.getAsBoolean()) return;
                             if (!sender.hasPermission(permission)) {
                                 sender.sendMessage(Component.text("StarGenesis: permission denied (" + permission + ")"));
                                 return;
@@ -694,9 +845,13 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             } else if (args.length >= 2 && args[1].equalsIgnoreCase("remote")) {
                 if (args.length < 4) player.sendMessage(Component.text(
                         "Usage: /genesis arena remote <server-id> " + ArenaRelayCommand.usage()));
-                else arenaCommandRelay.execute(player.getUniqueId(), args[2],
+                else arenaCommandRelay.execute(new ArenaCommandActor(player.getUniqueId(),
+                                designCommands.authorization(player, "stargenesis.arena")), args[2],
                         java.util.Arrays.copyOfRange(args, 3, args.length), message ->
-                                player.getScheduler().execute(this, () -> player.sendMessage(Component.text(message)), () -> { }, 1L));
+                                player.getScheduler().execute(this, () -> {
+                                    if (player.hasPermission("stargenesis.arena"))
+                                        player.sendMessage(Component.text(message));
+                                }, () -> { }, 1L));
             } else if (args.length == 1) {
                 arenaRulesetMenu.open(player, false);
             } else if (args.length == 2 && args[1].equalsIgnoreCase("reset")) {
@@ -933,7 +1088,8 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
             }
         } else if (sub.equals("status") && args.length == 1) {
             sender.sendMessage("StarGenesis " + getPluginMeta().getVersion() + " | phase=P1-P10 development | engine=" + SimulationWorld.ENGINE_VERSION);
-            sender.sendMessage("Grid=grid/1 | player-checkpoints=atomic-files | arena-room=2 | real-settlement=disabled | integrations=" + statuses.size());
+            sender.sendMessage("Grid=grid/1 | player-checkpoints=atomic-files | arena-room=2 | " + settlementConfigurationStatus()
+                    + " | integrations=" + statuses.size());
             sender.sendMessage("P1-P10 tools are under development; P11 remains outstanding.");
         } else if (sub.equals("debug") && args.length == 2 && args[1].equalsIgnoreCase("capabilities")) {
             sender.sendMessage("StarGenesis capabilities (latest lifecycle snapshot; installed != active):");
@@ -968,6 +1124,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
                 sender.sendMessage("/genesis settlement list [page] | inspect <saga-uuid> | reviews <saga-uuid> [page] - review the settlement journal");
             if (sender.hasPermission(SettlementRecoveryCommands.PERMISSION))
                 sender.sendMessage("/genesis settlement reconcile <saga-uuid> <revision> <extension-id> - recheck provider evidence");
+            if (sender.hasPermission(SettlementAdvanceCommands.PERMISSION))
+                sender.sendMessage("/genesis settlement advance <saga-uuid> <revision> <extension-id> - advance one step on the settlement authority");
+            if (sender instanceof Player && sender.hasPermission(SettlementPrepareCommands.PERMISSION))
+                sender.sendMessage(SettlementPrepareCommands.USAGE);
+            if (sender instanceof Player && sender.hasPermission(SettlementCancelCommands.PERMISSION))
+                sender.sendMessage(SettlementCancelCommands.USAGE);
             sender.sendMessage("/genesis help - this help. Laboratory resources never enter real inventory.");
         }
         return true;
@@ -1002,10 +1164,12 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         boolean laboratoryStopped = laboratory == null || laboratory.close();
         protocolNetwork = null;
         factoryCommandRelay = null;
+        boolean integrationsStopped = true;
         if (capabilityRegistry != null) {
             try {
                 capabilityRegistry.close();
             } catch (RuntimeException failure) {
+                integrationsStopped = false;
                 getLogger().severe("Integration adapter cleanup failed: " + failure.getMessage());
             }
         }
@@ -1019,6 +1183,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         factoryService = null;
         settlementJournal = null;
         settlementRecovery = null;
+        settlementPrepare = null;
+        settlementCancel = null;
+        settlementAdvance = null;
         designTrust = null;
         designExchange = null;
         importedDesigns = null;
@@ -1027,9 +1194,9 @@ public final class StarGenesisPlugin extends JavaPlugin implements Listener {
         boolean arenaStopped = arenaMatches == null || arenaMatches.closeAll();
         arenaMatches = null;
         arenaRulesetMenu = null;
-        if (settlementStopped && designCommandsStopped && arenaPlayersStopped && arenaStopped && ecologyStopped && personalEcologyStopped && laboratoryStopped && blueprintStopped && programStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped)
+        if (settlementStopped && designCommandsStopped && arenaPlayersStopped && arenaStopped && ecologyStopped && personalEcologyStopped && laboratoryStopped && blueprintStopped && programStopped && factoryStopped && factoryRelayStopped && protocolStopped && protocolPlayersStopped && arenaRelayStopped && integrationsStopped)
             getLogger().info("StarGenesis stopped cleanly; no workers, entity projections or settlement jobs remain.");
-        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, design commands, arena, shared ecology, personal ecology, laboratory, blueprint storage, program storage, arena player storage, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit was not confirmed.");
+        else getLogger().severe("StarGenesis shutdown is incomplete: settlement, design commands, arena, shared ecology, personal ecology, laboratory, blueprint storage, program storage, arena player storage, factory storage, factory outbox, protocol outbox, protocol player storage or arena outbox worker/callback exit, or integration adapter cleanup was not confirmed.");
     }
 
     private static UUID parseArenaRoomId(String value) {

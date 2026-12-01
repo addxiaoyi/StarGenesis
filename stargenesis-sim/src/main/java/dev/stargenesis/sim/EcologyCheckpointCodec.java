@@ -373,14 +373,13 @@ public final class EcologyCheckpointCodec {
         EcologyStatistics statistics = state.statistics();
         MatterReactionNetwork network = new MatterReactionNetwork(
                 settings.reactionSpecies(), settings.matterReactions());
-        Map<DesignId, Long> initialInventory = network.canonicalInventory(settings.initialReactionInventory());
         Map<DesignId, Long> reactionInventory = network.canonicalInventory(state.reactionInventory());
         if (!reactionInventory.equals(state.reactionInventory())) {
             throw new IllegalArgumentException("V3 ecology reaction inventory is not canonical");
         }
         long conservedMatter = Math.addExact(
                 Math.addExact(settings.initialNutrient(), settings.founders().size()),
-                network.matterMass(initialInventory));
+                network.matterMass(settings.initialReactionInventory()));
         long stepCounterLimit = Math.multiplyExact(settings.maxPopulation(), settings.maxSteps());
         long decompositionLimit = Math.multiplyExact(settings.decompositionPerStep(), settings.maxSteps());
         long nextOrganismId;
@@ -396,8 +395,8 @@ public final class EcologyCheckpointCodec {
                 || state.organisms().size() > settings.maxPopulation()
                 || statistics.population() != state.organisms().size()
                 || statistics.conservedMatter() != conservedMatter
-                || matterTotal(state.nutrient(), state.waste(), state.organisms().size())
-                + network.matterMass(reactionInventory) != conservedMatter
+                || matterTotal(state.nutrient(), state.waste(), state.organisms().size(),
+                        network.matterMass(reactionInventory)) != conservedMatter
                 || statistics.deaths() > nextOrganismId
                 || nextOrganismId - statistics.deaths() != state.organisms().size()
                 || statistics.births() > stepCounterLimit || statistics.deaths() > stepCounterLimit
@@ -593,7 +592,7 @@ public final class EcologyCheckpointCodec {
                 || nutrient < 0 || waste < 0 || organisms.size() > settings.maxPopulation()
                 || statistics.population() != organisms.size()
                 || statistics.conservedMatter() != conservedMatter
-                || matterTotal(nutrient, waste, organisms.size()) != conservedMatter
+                || matterTotal(nutrient, waste, organisms.size(), 0) != conservedMatter
                 || statistics.deaths() > nextOrganismId
                 || nextOrganismId - statistics.deaths() != organisms.size()
                 || statistics.births() > stepCounterLimit || statistics.deaths() > stepCounterLimit
@@ -745,7 +744,7 @@ public final class EcologyCheckpointCodec {
                 || statistics.decomposed() < 0 || statistics.deaths() > expectedNextId
                 || expectedNextId - statistics.deaths() != organisms.size()
                 || statistics.conservedMatter() != initialMatter
-                || matterTotal(nutrient, waste, organisms.size()) != initialMatter
+                || matterTotal(nutrient, waste, organisms.size(), 0) != initialMatter
                 || statistics.births() > stepCounterLimit || statistics.deaths() > stepCounterLimit
                 || statistics.foodConsumed() > stepCounterLimit
                 || statistics.births() > tick * settings.maxPopulation()
@@ -821,9 +820,9 @@ public final class EcologyCheckpointCodec {
         }
     }
 
-    private static long matterTotal(long nutrient, long waste, int population) {
+    private static long matterTotal(long nutrient, long waste, int population, long reactionMatter) {
         try {
-            return Math.addExact(Math.addExact(nutrient, waste), population);
+            return Math.addExact(Math.addExact(Math.addExact(nutrient, waste), population), reactionMatter);
         } catch (ArithmeticException overflow) {
             return -1;
         }

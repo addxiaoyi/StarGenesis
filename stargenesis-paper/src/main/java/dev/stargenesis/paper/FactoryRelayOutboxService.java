@@ -95,14 +95,17 @@ final class FactoryRelayOutboxService {
             Set<UUID> present = new HashSet<>();
             for (var record : stored) {
                 present.add(record.requestId());
-                try { forwards.add(new Forward(record.requestId(), decodePending(record).targetServer(), record.packet())); }
-                catch (IllegalArgumentException invalid) {
+                try {
+                    byte[] encoded = record.packet();
+                    forwards.add(new Forward(record.requestId(), decodePending(record, encoded).targetServer(), encoded,
+                            RelayRetryTiming.age(previousAttempts.get(record.requestId()), orderingNanos)));
+                } catch (IllegalArgumentException invalid) {
                     warning.accept("Retained an invalid factory relay outbox record " + record.requestId() + ": " + invalid.getMessage(), invalid);
                 }
             }
             // A saturated carrier must not repeatedly serve the first UUIDs while starving later records.
-            forwards.sort(Comparator.comparingLong((Forward value) -> RelayRetryTiming.age(previousAttempts.get(value.id()), orderingNanos)).reversed()
-                    .thenComparing(value -> value.id().toString()));
+            forwards.sort(Comparator.comparingLong(Forward::retryAge).reversed()
+                    .thenComparing(Forward::id, RelayRetryTiming::compareIds));
             return () -> {
                 lastDispatchNanos.keySet().retainAll(present);
                 long now = nanos.getAsLong();
@@ -124,11 +127,12 @@ final class FactoryRelayOutboxService {
         AtomicInteger phases = new AtomicInteger(1);
         Runnable settled = () -> { if (phases.decrementAndGet() == 0) responding.remove(response.requestId()); };
         if (!submit(null, () -> {
-            final FactoryRelayOutboxStore.PendingRequest stored;
+            final byte[] encoded;
             try {
-                stored = outbox.load(response.requestId()).orElse(null);
+                var stored = outbox.load(response.requestId()).orElse(null);
                 if (stored == null) return () -> { };
-                FactoryRelayPacket request = decodePending(stored);
+                encoded = stored.packet();
+                FactoryRelayPacket request = decodePending(stored, encoded);
                 if (!request.targetServer().equals(peer) || !response.sourceServer().equals(peer)
                         || !response.targetServer().equals(settings.serverId())
                         || !response.actorId().equals(request.actorId())
@@ -141,24 +145,24 @@ final class FactoryRelayOutboxService {
             return () -> {
                 if (!transport.online(response.actorId())) return;
                 phases.incrementAndGet();
-                if (!submit(null, () -> removeAcknowledged(stored, response, transport), () -> { }, () -> { }, settled)) settled.run();
+                if (!submit(null, () -> removeAcknowledged(response.requestId(), encoded, response, transport), () -> { }, () -> { }, settled)) settled.run();
             };
         }, () -> { }, () -> { }, settled)) settled.run();
     }
 
-    private Runnable removeAcknowledged(FactoryRelayOutboxStore.PendingRequest expected,
+    private Runnable removeAcknowledged(UUID requestId, byte[] expected,
                                         FactoryRelayPacket response, Transport transport) {
         try {
             // This is a thread-safe connection snapshot, never a Bukkit call from the file worker.
             if (!transport.stillConnected(response.actorId())) return () -> { };
-            var current = outbox.load(expected.requestId()).orElse(null);
+            var current = outbox.load(requestId).orElse(null);
             if (current == null) return () -> { };
-            if (!Arrays.equals(current.packet(), expected.packet()))
+            if (!Arrays.equals(current.packet(), expected))
                 throw new IOException("Factory relay outbox changed before acknowledgement deletion");
             if (!transport.stillConnected(response.actorId())) return () -> { };
-            if (!outbox.remove(expected.requestId())) return () -> { };
+            if (!outbox.remove(requestId)) return () -> { };
             return () -> {
-                lastDispatchNanos.remove(expected.requestId());
+                lastDispatchNanos.remove(requestId);
                 transport.feedback(response.actorId(), response.response());
             };
         } catch (IOException | IllegalArgumentException failure) {
@@ -169,8 +173,12 @@ final class FactoryRelayOutboxService {
     }
 
     private FactoryRelayPacket decodePending(FactoryRelayOutboxStore.PendingRequest record) {
+        return decodePending(record, record.packet());
+    }
+
+    private FactoryRelayPacket decodePending(FactoryRelayOutboxStore.PendingRequest record, byte[] encoded) {
         try {
-            FactoryRelayPacket packet = RelayPacketAuthentication.factoryOutgoing(record.packet(), settings);
+            FactoryRelayPacket packet = RelayPacketAuthentication.factoryOutgoing(encoded, settings);
             if (!packet.requestId().equals(record.requestId()) || packet.kind() != FactoryRelayPacket.Kind.REQUEST)
                 throw new IllegalArgumentException("Factory relay outbox identity does not match its packet");
             return packet;
@@ -273,7 +281,7 @@ final class FactoryRelayOutboxService {
         void feedback(UUID actor, String message);
     }
 
-    private record Forward(UUID id, String target, byte[] packet) { }
+    private record Forward(UUID id, String target, byte[] packet, long retryAge) { }
     private final class Job {
         final PlayerRequestGate.Permit permit;
         final Runnable settled;

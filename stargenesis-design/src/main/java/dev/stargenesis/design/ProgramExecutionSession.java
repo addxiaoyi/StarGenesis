@@ -11,9 +11,13 @@ import java.util.Set;
 
 public final class ProgramExecutionSession {
     public static final int MAX_EMITTED_COMMANDS = 1024;
+    private static final ProgramValue.None NONE = new ProgramValue.None();
+    private static final ProgramValue.BooleanValue TRUE = new ProgramValue.BooleanValue(true);
+    private static final ProgramValue.BooleanValue FALSE = new ProgramValue.BooleanValue(false);
     private final TypedProgram program;
     private final ProgramWorldView snapshot;
     private final AgentId actor;
+    private final ProgramWorldView.Agent sensedActor;
     // TypedProgram validates that every input points to an earlier instruction of the required type.
     private final ProgramValue[] values;
     private final List<StepInput.Command> commands = new ArrayList<>();
@@ -31,7 +35,8 @@ public final class ProgramExecutionSession {
         values = new ProgramValue[program.instructions().size()];
         this.snapshot = java.util.Objects.requireNonNull(snapshot, "snapshot");
         this.actor = java.util.Objects.requireNonNull(actor, "actor");
-        if (!snapshot.agents().containsKey(actor))
+        sensedActor = snapshot.agents().get(actor);
+        if (sensedActor == null)
             throw new IllegalArgumentException("Program actor is not present in the world snapshot");
     }
 
@@ -76,14 +81,15 @@ public final class ProgramExecutionSession {
         if (executed >= program.maxInstructionsPerStep()) return fail("INSTRUCTION_BUDGET_EXHAUSTED");
         if (nextInstruction >= program.instructions().size()) return finish();
         TypedProgram.Instruction instruction = program.instructions().get(nextInstruction);
-        List<StepInput.Command> emitted = new ArrayList<>(1);
+        int commandCount = commands.size();
         try {
-            ProgramValue output = evaluate(instruction, emitted);
+            ProgramValue output = evaluate(instruction);
             if (instruction.outputType() != Program.ValueType.NONE) values[nextInstruction] = output;
-            commands.addAll(emitted);
             int index = nextInstruction++;
             executed++;
             String rendered = output instanceof ProgramValue.None ? "" : output.toString();
+            List<StepInput.Command> emitted = commands.size() == commandCount
+                    ? List.of() : List.of(commands.getLast());
             ProgramDebugEvent event = event(index, instruction.id(), instruction.operation().name(), rendered,
                     emitted, "EXECUTED");
             trace.add(event);
@@ -97,7 +103,7 @@ public final class ProgramExecutionSession {
         }
     }
 
-    private ProgramValue evaluate(TypedProgram.Instruction instruction, List<StepInput.Command> emitted) {
+    private ProgramValue evaluate(TypedProgram.Instruction instruction) {
         List<Integer> inputs = instruction.inputs();
         ProgramValue first = inputs.isEmpty() ? null : values[inputs.getFirst()];
         ProgramValue second = inputs.size() < 2 ? null : values[inputs.get(1)];
@@ -109,11 +115,11 @@ public final class ProgramExecutionSession {
             case VECTOR -> new ProgramValue.VectorValue(integerParameter(instruction, "dx"), integerParameter(instruction, "dy"));
             case VECTOR_SELECT -> vectorSelect(instruction, first);
             case COMPARE -> compare(instruction, integer(first));
-            case AND -> new ProgramValue.BooleanValue(bool(first) && bool(second));
-            case OR -> new ProgramValue.BooleanValue(bool(first) || bool(second));
-            case XOR -> new ProgramValue.BooleanValue(bool(first) ^ bool(second));
-            case NOT -> new ProgramValue.BooleanValue(!bool(first));
-            case EQUAL -> new ProgramValue.BooleanValue(first.equals(second));
+            case AND -> booleanValue(bool(first) && bool(second));
+            case OR -> booleanValue(bool(first) || bool(second));
+            case XOR -> booleanValue(bool(first) ^ bool(second));
+            case NOT -> booleanValue(!bool(first));
+            case EQUAL -> booleanValue(first.equals(second));
             case ADD -> new ProgramValue.IntegerValue(Math.addExact(integer(first), integer(second)));
             case SUBTRACT -> new ProgramValue.IntegerValue(Math.subtractExact(integer(first), integer(second)));
             case MULTIPLY -> new ProgramValue.IntegerValue(Math.multiplyExact(integer(first), integer(second)));
@@ -129,45 +135,44 @@ public final class ProgramExecutionSession {
                     ? integer(instruction, "true_value") : integer(instruction, "false_value"));
             case MOVE -> {
                 ProgramValue.VectorValue direction = vector(first);
-                emit(instruction, emitted, "move", Map.of("dx", (long) direction.dx(), "dy", (long) direction.dy()));
-                yield new ProgramValue.None();
+                emit("move", Map.of("dx", (long) direction.dx(), "dy", (long) direction.dy()));
+                yield NONE;
             }
             case HARVEST -> {
-                if (resource(first) > 0) emit(instruction, emitted, "gather", Map.of());
-                yield new ProgramValue.None();
+                if (resource(first) > 0) emit("gather", Map.of());
+                yield NONE;
             }
             case DEPOSIT -> {
                 long amount = resource(first);
-                if (amount > 0) emit(instruction, emitted, "deposit", Map.of("amount", amount));
-                yield new ProgramValue.None();
+                if (amount > 0) emit("deposit", Map.of("amount", amount));
+                yield NONE;
             }
             case WAIT -> {
-                emit(instruction, emitted, "wait", Map.of());
-                yield new ProgramValue.None();
+                emit("wait", Map.of());
+                yield NONE;
             }
         };
     }
 
     private ProgramValue sense(String field) {
-        ProgramWorldView.Agent agent = snapshot.agents().get(actor);
-        int x = agent.x();
-        int y = agent.y();
+        int x = sensedActor.x();
+        int y = sensedActor.y();
         return switch (field) {
             case "x" -> new ProgramValue.IntegerValue(x);
             case "y" -> new ProgramValue.IntegerValue(y);
             case "tick" -> new ProgramValue.IntegerValue(snapshot.tick());
-            case "inventory" -> new ProgramValue.ResourceValue(agent.inventory());
+            case "inventory" -> new ProgramValue.ResourceValue(sensedActor.inventory());
             case "shared_stock" -> new ProgramValue.ResourceValue(snapshot.sharedStock());
             case "resource_here" -> new ProgramValue.ResourceValue(cell(x, y).resourceUnits());
             case "resource_north" -> new ProgramValue.ResourceValue(cell(x, y - 1).resourceUnits());
             case "resource_east" -> new ProgramValue.ResourceValue(cell(x + 1, y).resourceUnits());
             case "resource_south" -> new ProgramValue.ResourceValue(cell(x, y + 1).resourceUnits());
             case "resource_west" -> new ProgramValue.ResourceValue(cell(x - 1, y).resourceUnits());
-            case "blocked_here" -> new ProgramValue.BooleanValue(cell(x, y).blocked());
-            case "blocked_north" -> new ProgramValue.BooleanValue(cell(x, y - 1).blocked());
-            case "blocked_east" -> new ProgramValue.BooleanValue(cell(x + 1, y).blocked());
-            case "blocked_south" -> new ProgramValue.BooleanValue(cell(x, y + 1).blocked());
-            case "blocked_west" -> new ProgramValue.BooleanValue(cell(x - 1, y).blocked());
+            case "blocked_here" -> booleanValue(cell(x, y).blocked());
+            case "blocked_north" -> booleanValue(cell(x, y - 1).blocked());
+            case "blocked_east" -> booleanValue(cell(x + 1, y).blocked());
+            case "blocked_south" -> booleanValue(cell(x, y + 1).blocked());
+            case "blocked_west" -> booleanValue(cell(x - 1, y).blocked());
             default -> throw new IllegalArgumentException("Unknown sensor field");
         };
     }
@@ -178,14 +183,14 @@ public final class ProgramExecutionSession {
         return switch (type) {
             case INTEGER -> new ProgramValue.IntegerValue(Long.parseLong(value));
             case RESOURCE -> new ProgramValue.ResourceValue(Long.parseLong(value));
-            case BOOLEAN -> new ProgramValue.BooleanValue(Boolean.parseBoolean(value));
+            case BOOLEAN -> booleanValue(Boolean.parseBoolean(value));
             default -> throw new IllegalArgumentException("Unsupported constant type");
         };
     }
 
     private static ProgramValue compare(TypedProgram.Instruction instruction, long value) {
         long expected = integer(instruction, "value");
-        return new ProgramValue.BooleanValue(switch (instruction.parameters().get("operator")) {
+        return booleanValue(switch (instruction.parameters().get("operator")) {
             case "EQ" -> value == expected;
             case "NE" -> value != expected;
             case "LT" -> value < expected;
@@ -198,9 +203,11 @@ public final class ProgramExecutionSession {
 
     private static ProgramValue vectorSelect(TypedProgram.Instruction instruction, ProgramValue value) {
         boolean selected = bool(value);
-        String prefix = selected ? "true" : "false";
-        return new ProgramValue.VectorValue(integerParameter(instruction, prefix + "_dx"), integerParameter(instruction, prefix + "_dy"));
+        return new ProgramValue.VectorValue(integerParameter(instruction, selected ? "true_dx" : "false_dx"),
+                integerParameter(instruction, selected ? "true_dy" : "false_dy"));
     }
+
+    private static ProgramValue.BooleanValue booleanValue(boolean value) { return value ? TRUE : FALSE; }
 
     private static ProgramValue divide(ProgramValue first, ProgramValue second) {
         long divisor = integer(second);
@@ -215,11 +222,10 @@ public final class ProgramExecutionSession {
         return new ProgramValue.IntegerValue(Math.floorMod(integer(first), divisor));
     }
 
-    private void emit(TypedProgram.Instruction instruction, List<StepInput.Command> emitted, String action,
-                      Map<String, Long> arguments) {
-        if (commands.size() + emitted.size() >= MAX_EMITTED_COMMANDS)
+    private void emit(String action, Map<String, Long> arguments) {
+        if (commands.size() >= MAX_EMITTED_COMMANDS)
             throw new IllegalArgumentException("PROGRAM_COMMAND_BUDGET_EXHAUSTED");
-        emitted.add(new StepInput.Command(actor, commands.size() + emitted.size(), action, arguments));
+        commands.add(new StepInput.Command(actor, commands.size(), action, arguments));
     }
 
     private ProgramDebugEvent fail(String reason) {

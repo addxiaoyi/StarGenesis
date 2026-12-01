@@ -74,13 +74,12 @@ public final class GridSimulationWorld implements SimulationWorld {
         resources = new long[blocked.length];
         initializeConfiguredGrid();
         scenarioResourceTotal = sumResources();
-        long[] initialResources = resources.clone();
         for (GridWorldSnapshot.Cell cell : snapshot.cells()) {
             int index = index(cell.x(), cell.y());
             if (cell.blocked() != blocked[index]) {
                 throw new IllegalArgumentException("Checkpoint changes generated terrain");
             }
-            if (cell.resourceUnits() > initialResources[index]) {
+            if (cell.resourceUnits() > resources[index]) {
                 throw new IllegalArgumentException("Checkpoint adds generated resources");
             }
             if (cell.blocked() && cell.resourceUnits() != 0) {
@@ -107,7 +106,7 @@ public final class GridSimulationWorld implements SimulationWorld {
         if (!snapshot.stateHash().equals(stateHashInternal())) {
             throw new IllegalArgumentException("Checkpoint state hash mismatch");
         }
-        replayBaseline = createCheckpoint();
+        replayBaseline = checkpoint;
     }
 
     public static GridSimulationWorld restore(GridWorldCheckpoint checkpoint) {
@@ -150,8 +149,8 @@ public final class GridSimulationWorld implements SimulationWorld {
         cachedStateHash = null;
         for (int i = 0; i < input.commands().size(); i++) {
             StepInput.Command command = input.commands().get(i);
-            ActionOutcome outcome = apply(command);
             AgentState agent = agents.get(command.agent());
+            ActionOutcome outcome = apply(command, agent);
             String x = agent == null ? "-1" : Integer.toString(agent.x);
             String y = agent == null ? "-1" : Integer.toString(agent.y);
             Map<String, String> details = Map.of(
@@ -196,8 +195,7 @@ public final class GridSimulationWorld implements SimulationWorld {
         closed = true;
     }
 
-    private ActionOutcome apply(StepInput.Command command) {
-        AgentState actor = agents.get(command.agent());
+    private ActionOutcome apply(StepInput.Command command, AgentState actor) {
         if (actor == null) return ActionOutcome.rejected("unknown_agent");
         return switch (command.action()) {
             case "move" -> move(actor, command.arguments());
@@ -209,7 +207,8 @@ public final class GridSimulationWorld implements SimulationWorld {
     }
 
     private ActionOutcome move(AgentState actor, Map<String, Long> arguments) {
-        if (!arguments.keySet().equals(java.util.Set.of("dx", "dy"))) return ActionOutcome.rejected("invalid_arguments");
+        if (arguments.size() != 2 || !arguments.containsKey("dx") || !arguments.containsKey("dy"))
+            return ActionOutcome.rejected("invalid_arguments");
         long dx = arguments.get("dx");
         long dy = arguments.get("dy");
         boolean cardinal = (dx == -1 || dx == 1) && dy == 0 || (dy == -1 || dy == 1) && dx == 0;
@@ -222,8 +221,9 @@ public final class GridSimulationWorld implements SimulationWorld {
         int x = (int) targetX;
         int y = (int) targetY;
         if (blocked[index(x, y)]) return ActionOutcome.rejected("blocked");
-        if (agents.values().stream().anyMatch(other -> other != actor && other.x == x && other.y == y)) {
-            return ActionOutcome.rejected("occupied");
+        for (AgentState other : agents.values()) {
+            if (other != actor && other.x == x && other.y == y)
+                return ActionOutcome.rejected("occupied");
         }
         actor.x = x;
         actor.y = y;
@@ -241,7 +241,8 @@ public final class GridSimulationWorld implements SimulationWorld {
     }
 
     private ActionOutcome deposit(AgentState actor, Map<String, Long> arguments) {
-        if (!arguments.keySet().equals(java.util.Set.of("amount"))) return ActionOutcome.rejected("invalid_arguments");
+        if (arguments.size() != 1 || !arguments.containsKey("amount"))
+            return ActionOutcome.rejected("invalid_arguments");
         long amount = arguments.get("amount");
         if (amount <= 0) return ActionOutcome.rejected("invalid_amount");
         if (actor.inventory < amount) return ActionOutcome.rejected("insufficient_inventory");
@@ -392,7 +393,9 @@ public final class GridSimulationWorld implements SimulationWorld {
     }
 
     private record ActionOutcome(boolean applied, String reason) {
-        static ActionOutcome ok() { return new ActionOutcome(true, ""); }
+        private static final ActionOutcome OK = new ActionOutcome(true, "");
+
+        static ActionOutcome ok() { return OK; }
         static ActionOutcome rejected(String reason) { return new ActionOutcome(false, reason); }
     }
 

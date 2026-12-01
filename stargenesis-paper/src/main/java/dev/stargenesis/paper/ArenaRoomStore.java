@@ -50,7 +50,7 @@ final class ArenaRoomStore {
             throw failure.getCause();
         }
         if (paths.size() > MAX_ROOMS) throw new IOException("Arena match directory exceeds its finite room limit");
-        return paths.stream().map(this::read).sorted(Comparator.comparing(data -> data.id().toString())).toList();
+        return paths.stream().map(this::read).toList();
     }
 
     synchronized void save(ArenaRoom.Data room) throws IOException {

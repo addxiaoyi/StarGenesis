@@ -94,23 +94,34 @@ final class LaboratorySession {
     }
 
     StepResult act(String action, Map<String, Long> arguments) {
+        return actAndEncode(action, arguments).step();
+    }
+
+    ActionRun actAndEncode(String action, Map<String, Long> arguments) {
         try (GridSimulationWorld world = GridSimulationWorld.restore(checkpoint)) {
             StepInput.Command command = new StepInput.Command(new AgentId(ownerId), 0, action, arguments);
             StepInput input = new StepInput(world.tick(), List.of(command));
             StepResult result = world.step(input);
-            commit(world, input);
-            return result;
+            byte[] encoded = commit(world, input);
+            return new ActionRun(result, encoded);
         }
     }
 
     ProgramRun run(Program program) {
-        ProgramDebugSession debug = debug(program);
+        DebugStart start = debugAndEncode(program);
+        ProgramDebugSession debug = start.debug();
         debug.continueExecution();
-        if (!debug.canApply()) return new ProgramRun(debug.result(), null, encodeCheckpoint());
-        return apply(debug, ignored -> { });
+        if (!debug.canApply()) return new ProgramRun(debug.result(), null, start.checkpoint());
+        ProgramRun run = apply(debug.prepareApplication(ownerId), start.checkpoint(), ignored -> { });
+        debug.markApplied();
+        return run;
     }
 
     ProgramDebugSession debug(Program program) {
+        return debugAndEncode(program).debug();
+    }
+
+    DebugStart debugAndEncode(Program program) {
         Objects.requireNonNull(program, "program");
         DesignPermissions permissions = program.metadata().permissions();
         if (!program.metadata().author().equals(ownerId)
@@ -125,8 +136,10 @@ final class LaboratorySession {
         TypedProgram compiled = new ProgramCompiler().compile(executable);
         if (compiled.maxInstructionsPerStep() > checkpoint.settings().budget().nodesPerAgentStep())
             throw new IllegalArgumentException("Program instruction budget exceeds the player's simulation budget");
-        return new ProgramDebugSession(ownerId, executable.metadata().hash(), encodeCheckpoint(), snapshot,
+        byte[] encoded = encodeCheckpoint();
+        ProgramDebugSession debug = new ProgramDebugSession(ownerId, executable.metadata().hash(), encoded, snapshot,
                 compiled, new ProgramExecutionSession(compiled, view(snapshot), new AgentId(ownerId)));
+        return new DebugStart(debug, encoded);
     }
 
     /** The preview remains retryable until the complete next replay has been durably accepted. */
@@ -139,7 +152,12 @@ final class LaboratorySession {
     /** Immutable input allows persistence on a worker without sharing debugger execution state. */
     ProgramRun apply(ProgramDebugSession.Application application, java.util.function.Consumer<byte[]> persist) {
         Objects.requireNonNull(persist, "persist");
-        application.requireApplicable(ownerId, encodeCheckpoint());
+        return apply(application, encodeCheckpoint(), persist);
+    }
+
+    private ProgramRun apply(ProgramDebugSession.Application application, byte[] current,
+                             java.util.function.Consumer<byte[]> persist) {
+        application.requireApplicable(ownerId, current);
         ProgramExecutionResult result = application.result();
         try (GridSimulationWorld world = GridSimulationWorld.restore(checkpoint)) {
             StepInput input = new StepInput(world.tick(), result.commands());
@@ -167,17 +185,19 @@ final class LaboratorySession {
     }
 
     private LaboratorySession stage(GridSimulationWorld world, StepInput input) {
-        List<StepInput> nextReplay = new ArrayList<>(replayInputs);
+        List<StepInput> nextReplay = new ArrayList<>(replayInputs.size() + 1);
+        nextReplay.addAll(replayInputs);
         nextReplay.add(input);
         GridWorldCheckpoint nextCheckpoint = world.checkpoint();
         return new LaboratorySession(ownerId, baseline, nextCheckpoint, nextReplay);
     }
 
-    private void commit(GridSimulationWorld world, StepInput input) {
+    private byte[] commit(GridSimulationWorld world, StepInput input) {
         LaboratorySession staged = stage(world, input);
-        GridWorldReplayCheckpointCodec.encode(new GridWorldReplayCheckpoint(baseline, staged.checkpoint, staged.replayInputs));
+        byte[] encoded = staged.encodeCheckpoint();
         replayInputs = staged.replayInputs;
         checkpoint = staged.checkpoint;
+        return encoded;
     }
 
     private static GridWorldSettings expectedSettings(UUID ownerId, SimulationBudget budget, long stepDurationMillis) {
@@ -186,6 +206,9 @@ final class LaboratorySession {
         return new GridWorldSettings(worldId, seed, WIDTH, HEIGHT, stepDurationMillis, budget,
                 List.of(new GridAgentStart(new AgentId(ownerId), SPAWN_X, SPAWN_Y)));
     }
+
+    record ActionRun(StepResult step, byte[] checkpoint) { }
+    record DebugStart(ProgramDebugSession debug, byte[] checkpoint) { }
 
     record ProgramRun(ProgramExecutionResult execution, StepResult step, byte[] checkpoint) {
         ProgramRun { checkpoint = checkpoint.clone(); }

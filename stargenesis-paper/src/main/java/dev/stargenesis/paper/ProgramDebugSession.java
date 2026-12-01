@@ -42,14 +42,18 @@ final class ProgramDebugSession {
     boolean applied() { return applied; }
     boolean canApply() { return !applied && execution.complete() && result().status().equals("COMPLETED"); }
 
-    void step() {
+    boolean step() {
         requireUnapplied();
-        if (!execution.complete()) lastEvent = execution.stepInstruction();
+        if (execution.complete()) return false;
+        lastEvent = execution.stepInstruction();
+        return true;
     }
 
-    void continueExecution() {
+    boolean continueExecution() {
         requireUnapplied();
-        if (!execution.complete()) lastEvent = execution.continueUntilPause();
+        if (execution.complete()) return false;
+        lastEvent = execution.continueUntilPause();
+        return true;
     }
 
     void toggleBreakpoint(String node) {
@@ -63,10 +67,12 @@ final class ProgramDebugSession {
         }
     }
 
-    void clearBreakpoints() {
+    boolean clearBreakpoints() {
         requireUnapplied();
+        if (breakpoints.isEmpty()) return false;
         breakpoints.forEach(execution::removeBreakpoint);
         breakpoints.clear();
+        return true;
     }
 
     void requireApplicable(UUID actor, byte[] current) {
@@ -94,7 +100,7 @@ final class ProgramDebugSession {
 
         private Application(UUID owner, byte[] baseline, ProgramExecutionResult result) {
             this.owner = owner;
-            this.baseline = baseline.clone();
+            this.baseline = baseline;
             this.result = result;
         }
 

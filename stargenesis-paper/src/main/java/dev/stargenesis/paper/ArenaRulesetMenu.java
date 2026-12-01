@@ -226,11 +226,15 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     private void showMap(Player player, ArenaHolder holder) {
+        showMap(player, holder, ArenaMapTool.all(holder.session.draft()));
+    }
+
+    private void showMap(Player player, ArenaHolder holder, List<ArenaMapTool> tools) {
         holder.mapMode = true;
         holder.toolMode = false;
         Inventory inventory = Bukkit.createInventory(holder, 45, Component.text("竞技地图编辑器"));
         holder.inventory = inventory;
-        inventory.setContents(render(holder));
+        inventory.setContents(render(holder, tools));
         player.openInventory(inventory);
     }
 
@@ -382,7 +386,7 @@ final class ArenaRulesetMenu implements Listener {
             if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("无法开始竞技对局：", failure)));
             else if (ruleset == null) player.sendMessage(Component.text("请先保存 schema 2 竞技规则集"));
             else if (ruleset.layout() == null) player.sendMessage(Component.text("请先把规则集升级到 schema 2 并保存地图"));
-            else matches.createRoom(player.getUniqueId(), ArenaRoom.reference(ruleset), reply(player));
+            else matches.createRoom(actor(player), ArenaRoom.reference(ruleset), reply(player));
         });
     }
 
@@ -390,7 +394,6 @@ final class ArenaRulesetMenu implements Listener {
         final String[] request;
         try { request = DesignCommandWorker.capture(new String[]{designId, version}); }
         catch (IllegalArgumentException failure) { player.sendMessage(Component.text(failure.getMessage())); return; }
-        UUID actor = player.getUniqueId();
         commands.submit(player, "stargenesis.arena", 2 * (designId.length() + version.length()), () -> {
             DesignId requestedId = new DesignId(request[0]);
             ArenaRuleset ruleset = releases.list(DesignKind.ARENA_RULESET).stream()
@@ -401,43 +404,50 @@ final class ArenaRulesetMenu implements Listener {
             return ArenaRoom.reference(ruleset);
         }, (reference, failure) -> {
             if (failure != null) player.sendMessage(Component.text("无法开始竞技对局：" + failure.getMessage()));
-            else matches.createRoom(actor, reference, reply(player));
+            else matches.createRoom(actor(player), reference, reply(player));
         });
     }
 
-    void listMatches(Player player, int page) { matches.listRooms(player.getUniqueId(), page, reply(player)); }
+    void listMatches(Player player, int page) { matches.listRooms(actor(player), page, reply(player)); }
 
     void joinMatch(Player player, UUID roomId, String slot) {
-        matches.join(roomId, player.getUniqueId(), slot, reply(player));
+        matches.join(roomId, actor(player), slot, reply(player));
     }
 
-    void leaveMatch(Player player, UUID roomId) { matches.leave(roomId, player.getUniqueId(), reply(player)); }
+    void leaveMatch(Player player, UUID roomId) { matches.leave(roomId, actor(player), reply(player)); }
 
-    void startMatch(Player player, UUID roomId) { matches.startRoom(roomId, player.getUniqueId(), reply(player)); }
+    void startMatch(Player player, UUID roomId) { matches.startRoom(roomId, actor(player), reply(player)); }
 
     void actMatch(Player player, UUID roomId, long tick, ArenaMatchWorld.Action action) {
-        matches.act(roomId, player.getUniqueId(), tick, action, reply(player));
+        matches.act(roomId, actor(player), tick, action, reply(player));
     }
 
-    void matchStatus(Player player, UUID roomId) { matches.status(roomId, player.getUniqueId(), reply(player)); }
+    void matchStatus(Player player, UUID roomId) { matches.status(roomId, actor(player), reply(player)); }
 
-    void matchRoster(Player player, UUID roomId, int page) { matches.roster(roomId, player.getUniqueId(), page, reply(player)); }
+    void matchRoster(Player player, UUID roomId, int page) { matches.roster(roomId, actor(player), page, reply(player)); }
 
-    void spectateMatch(Player player, UUID roomId) { matches.spectate(roomId, player.getUniqueId(), reply(player)); }
+    void spectateMatch(Player player, UUID roomId) { matches.spectate(roomId, actor(player), reply(player)); }
 
     void spectateMatch(Player player, UUID roomId, int x, int y) {
-        matches.spectate(roomId, player.getUniqueId(), x, y, reply(player));
+        matches.spectate(roomId, actor(player), x, y, reply(player));
     }
 
-    void stopMatch(Player player, UUID roomId) { matches.stop(roomId, player.getUniqueId(), reply(player)); }
+    void stopMatch(Player player, UUID roomId) { matches.stop(roomId, actor(player), reply(player)); }
 
     void kickMatch(Player player, UUID roomId, UUID target) {
-        matches.kick(roomId, player.getUniqueId(), target, reply(player));
+        matches.kick(roomId, actor(player), target, reply(player));
+    }
+
+    private ArenaCommandActor actor(Player player) {
+        return new ArenaCommandActor(player.getUniqueId(), commands.authorization(player, "stargenesis.arena"));
     }
 
     private java.util.function.Consumer<String> reply(Player player) {
         return message -> player.getScheduler().run(plugin,
-                task -> player.sendMessage(Component.text(message)), () -> { });
+                task -> {
+                    if (player.hasPermission("stargenesis.arena"))
+                        player.sendMessage(Component.text(message));
+                }, () -> { });
     }
 
     @EventHandler
@@ -463,10 +473,10 @@ final class ArenaRulesetMenu implements Listener {
             player.closeInventory(); return;
         }
         if (holder.busy) return;
-        store.cancelView(player);
         try {
             if (navigate(player, holder, slot)) return;
             ArenaPlayerStore.Edit edit = editFor(holder, slot);
+            store.cancelView(player);
             Inventory origin = holder.inventory;
             holder.busy = true;
             var request = store.beginView(player);
@@ -474,17 +484,18 @@ final class ArenaRulesetMenu implements Listener {
                 holder.busy = false;
                 if (!store.takeView(player, request) || player.getOpenInventory().getTopInventory() != origin) return;
                 if (!player.hasPermission("stargenesis.arena")) { player.closeInventory(); return; }
-                if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技规则集操作未应用：", failure)));
-                else {
-                    holder.session = change.state();
-                    if (change.message() != null) player.sendMessage(Component.text(change.message()));
-                    if (change.preview() != null) showPreview(player, change.preview());
-                    if (change.saved()) player.sendMessage(Component.text("竞技规则集已保存到玩家数据。"));
-                    if (change.submitted() != null) submitted(player, change.submitted());
-                    if (change.reviewFailure() != null) player.sendMessage(Component.text(
-                            PlayerStateStore.failureMessage("规则集已保存，但提交审核失败：", change.reviewFailure())
-                                    + "。可再次点击提交审核或使用 /genesis arena publish 重试。"));
+                if (failure != null) {
+                    player.sendMessage(Component.text(PlayerStateStore.failureMessage("竞技规则集操作未应用：", failure)));
+                    return;
                 }
+                holder.session = change.state();
+                if (change.message() != null) player.sendMessage(Component.text(change.message()));
+                if (change.preview() != null) showPreview(player, change.preview());
+                if (change.saved()) player.sendMessage(Component.text("竞技规则集已保存到玩家数据。"));
+                if (change.submitted() != null) submitted(player, change.submitted());
+                if (change.reviewFailure() != null) player.sendMessage(Component.text(
+                        PlayerStateStore.failureMessage("规则集已保存，但提交审核失败：", change.reviewFailure())
+                                + "。可再次点击提交审核或使用 /genesis arena publish 重试。"));
                 if (holder.mapMode && holder.session.draft().layout() == null) navigate(player, holder, MAP_BACK);
                 else origin.setContents(render(holder));
             });
@@ -497,20 +508,25 @@ final class ArenaRulesetMenu implements Listener {
     /** View and tool selection do not consume undo history, clear preview, or write player storage. */
     private boolean navigate(Player player, ArenaHolder holder, int slot) {
         if (holder.toolMode) {
+            if (slot == TOOLS_BACK) { store.cancelView(player); showMap(player, holder); return true; }
+            if (slot == TOOLS_HELP) { showSpawnCommands(player, holder); return true; }
+            if (slot >= ArenaMapTool.PAGE_SIZE && slot != TOOLS_PREVIOUS && slot != TOOLS_NEXT) return true;
             List<ArenaMapTool> tools = ArenaMapTool.all(holder.session.draft());
-            if (slot == TOOLS_BACK) showMap(player, holder);
-            else if (slot == TOOLS_HELP) showSpawnCommands(player, holder);
-            else if (slot == TOOLS_PREVIOUS || slot == TOOLS_NEXT) {
-                holder.toolPage = Math.clamp(holder.toolPage + (slot == TOOLS_PREVIOUS ? -1 : 1),
+            if (slot == TOOLS_PREVIOUS || slot == TOOLS_NEXT) {
+                int page = Math.clamp(holder.toolPage + (slot == TOOLS_PREVIOUS ? -1 : 1),
                         0, (tools.size() - 1) / ArenaMapTool.PAGE_SIZE);
-                holder.inventory.setContents(render(holder));
+                if (page == holder.toolPage) return true;
+                store.cancelView(player);
+                holder.toolPage = page;
+                holder.inventory.setContents(render(holder, tools));
             } else if (slot < ArenaMapTool.PAGE_SIZE) {
                 int index = holder.toolPage * ArenaMapTool.PAGE_SIZE + slot;
                 if (index < tools.size()) {
+                    store.cancelView(player);
                     holder.tool = tools.get(index);
                     Cell cell = holder.tool.existingCell(holder.session.draft());
                     if (cell != null) { holder.viewX = cell.x(); holder.viewY = cell.y(); }
-                    showMap(player, holder);
+                    showMap(player, holder, tools);
                 }
             }
             return true;
@@ -518,6 +534,7 @@ final class ArenaRulesetMenu implements Listener {
         if (!holder.mapMode) {
             if (slot == CLOSE) { player.closeInventory(); return true; }
             if (slot == MAP && holder.session.draft().layout() != null) {
+                store.cancelView(player);
                 openMap(player, holder); return true;
             }
             if (slot == UNDO && !holder.session.canUndo()) {
@@ -529,11 +546,20 @@ final class ArenaRulesetMenu implements Listener {
                         UNITS_DOWN, UNITS_UP, PREVIEW, UNDO, VERSION, SAVE, PUBLISH -> false;
                 case PUBLIC_READ, ALLOW_CLONE -> !holder.session.draft().metadata().author().equals(holder.playerId);
                 case UPGRADE -> holder.session.draft().layout() != null;
-                case 6, 7, 8, 9, 18 -> holder.session.draft().victory() == null;
+                case 6 -> holder.session.draft().victory() == null;
+                case 7, 8 -> holder.session.draft().victory() == null
+                        || victoryThreshold(holder.session.draft(), Metric.CONTROLLED_OBJECTIVES)
+                        == ArenaPlayerStore.adjustedVictoryThreshold(holder.session.draft(), Metric.CONTROLLED_OBJECTIVES,
+                                slot == 7 ? -1 : 1);
+                case 9, 18 -> holder.session.draft().victory() == null
+                        || victoryThreshold(holder.session.draft(), Metric.OBJECTIVE_POINTS)
+                        == ArenaPlayerStore.adjustedVictoryThreshold(holder.session.draft(), Metric.OBJECTIVE_POINTS,
+                                slot == 9 ? -25 : 25);
                 default -> true;
             };
         }
         if (slot == MAP_BACK) {
+            store.cancelView(player);
             holder.mapMode = false;
             holder.inventory = Bukkit.createInventory(holder, SIZE, Component.text("竞技规则集编辑器"));
             holder.inventory.setContents(render(holder));
@@ -542,20 +568,28 @@ final class ArenaRulesetMenu implements Listener {
         }
         if (slot == MAP_CLOSE) { player.closeInventory(); return true; }
         if (slot == MAP_TOOLS || slot == 4) {
+            store.cancelView(player);
             holder.toolMode = true;
             holder.inventory = Bukkit.createInventory(holder, 54, Component.text("竞技地图元素"));
             holder.inventory.setContents(render(holder));
             player.openInventory(holder.inventory);
             return true;
         }
-        if (slot == X_PREVIOUS) holder.viewX = Math.max(0, holder.viewX - 1);
-        else if (slot == X_NEXT) holder.viewX = Math.min(holder.session.draft().width() - 1, holder.viewX + 1);
-        else if (slot == Y_PREVIOUS) holder.viewY = Math.max(0, holder.viewY - 1);
-        else if (slot == Y_NEXT) holder.viewY = Math.min(holder.session.draft().height() - 1, holder.viewY + 1);
+        int viewX = holder.viewX;
+        int viewY = holder.viewY;
+        if (slot == X_PREVIOUS) viewX = Math.max(0, holder.viewX - 1);
+        else if (slot == X_NEXT) viewX = Math.min(holder.session.draft().width() - 1, holder.viewX + 1);
+        else if (slot == Y_PREVIOUS) viewY = Math.max(0, holder.viewY - 1);
+        else if (slot == Y_NEXT) viewY = Math.min(holder.session.draft().height() - 1, holder.viewY + 1);
         else if (slot == MODE_PREVIOUS || slot == MODE_NEXT) {
             List<ArenaMapTool> tools = ArenaMapTool.all(holder.session.draft());
             int index = Math.max(0, tools.indexOf(holder.tool));
-            holder.tool = tools.get(Math.floorMod(index + (slot == MODE_PREVIOUS ? -1 : 1), tools.size()));
+            ArenaMapTool tool = tools.get(Math.floorMod(index + (slot == MODE_PREVIOUS ? -1 : 1), tools.size()));
+            if (tool.equals(holder.tool)) return true;
+            store.cancelView(player);
+            holder.tool = tool;
+            holder.inventory.setContents(render(holder, tools));
+            return true;
         } else {
             if (slot == MAP_UNDO && !holder.session.canUndo()) {
                 player.sendMessage(Component.text("没有可撤销的规则集编辑。"));
@@ -565,6 +599,10 @@ final class ArenaRulesetMenu implements Listener {
             Cell cell = mapCell(holder, slot);
             return cell == null || cell.equals(holder.tool.existingCell(holder.session.draft()));
         }
+        if (viewX == holder.viewX && viewY == holder.viewY) return true;
+        store.cancelView(player);
+        holder.viewX = viewX;
+        holder.viewY = viewY;
         holder.inventory.setContents(render(holder));
         return true;
     }
@@ -641,10 +679,10 @@ final class ArenaRulesetMenu implements Listener {
     }
 
     private ItemStack[] render(ArenaHolder holder) {
-        if (holder.toolMode) return renderTools(holder);
+        if (holder.toolMode || holder.mapMode) return render(holder, ArenaMapTool.all(holder.session.draft()));
         ArenaRuleset ruleset = holder.session.draft();
-        ItemStack[] contents = new ItemStack[holder.mapMode ? 45 : SIZE];
-        if (!holder.mapMode && ruleset.metadata().author().equals(holder.playerId)) {
+        ItemStack[] contents = new ItemStack[SIZE];
+        if (ruleset.metadata().author().equals(holder.playerId)) {
             var permissions = ruleset.metadata().permissions();
             contents[PUBLIC_READ] = item(Material.ENDER_EYE, permissions.publicRead() ? "公开读取：开" : "公开读取：关",
                     List.of("启用并通过审核后，此版本可用于公开房间", "后续关闭不撤回历史版本的公开许可"));
@@ -686,7 +724,13 @@ final class ArenaRulesetMenu implements Listener {
                 "版本 " + ruleset.metadata().version(), ruleset.victory() == null ? "胜利条件 未设置"
                         : "胜利 " + ruleset.victory().combination() + " | 控点 " + victoryThreshold(ruleset, Metric.CONTROLLED_OBJECTIVES)
                         + " | 积分 " + victoryThreshold(ruleset, Metric.OBJECTIVE_POINTS)));
-        if (holder.mapMode) renderMap(holder, contents);
+        return contents;
+    }
+
+    private ItemStack[] render(ArenaHolder holder, List<ArenaMapTool> tools) {
+        if (holder.toolMode) return renderTools(holder, tools);
+        ItemStack[] contents = new ItemStack[45];
+        renderMap(holder, contents, tools);
         return contents;
     }
 
@@ -696,10 +740,8 @@ final class ArenaRulesetMenu implements Listener {
                 .mapToInt(condition -> condition.threshold()).findFirst().orElse(0);
     }
 
-    private void renderMap(ArenaHolder holder, ItemStack[] contents) {
+    private void renderMap(ArenaHolder holder, ItemStack[] contents, List<ArenaMapTool> tools) {
         ArenaRuleset ruleset = holder.session.draft();
-        java.util.Arrays.fill(contents, null);
-        List<ArenaMapTool> tools = ArenaMapTool.all(ruleset);
         if (!tools.contains(holder.tool)) holder.tool = ArenaMapTool.OBSTACLE;
         int selected = tools.indexOf(holder.tool);
         holder.viewX = Math.clamp(holder.viewX, 0, ruleset.width() - 1);
@@ -728,9 +770,8 @@ final class ArenaRulesetMenu implements Listener {
         }
     }
 
-    private ItemStack[] renderTools(ArenaHolder holder) {
+    private ItemStack[] renderTools(ArenaHolder holder, List<ArenaMapTool> tools) {
         ArenaRuleset ruleset = holder.session.draft();
-        List<ArenaMapTool> tools = ArenaMapTool.all(ruleset);
         int pages = (tools.size() + ArenaMapTool.PAGE_SIZE - 1) / ArenaMapTool.PAGE_SIZE;
         holder.toolPage = Math.clamp(holder.toolPage, 0, pages - 1);
         ItemStack[] contents = new ItemStack[54];

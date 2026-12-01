@@ -19,6 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /** Bounded checksummed journal for adapter-backed settlement sagas. */
@@ -27,7 +28,8 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
     static final int MAX_FILE_BYTES = 20 * 1_024;
     private static final int MAGIC = 0x53475331;
     private static final int LEGACY_FORMAT = 1;
-    private static final int FORMAT = 2;
+    private static final int STABLE_STATE_FORMAT = 2;
+    private static final int FORMAT = 3;
     private static final int CHECKSUM_BYTES = 32;
     private final Path directory;
     private final SettlementStorage storage;
@@ -55,6 +57,17 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
 
     @Override
     public synchronized List<SettlementCheckpoint> loadAll() throws IOException {
+        List<Path> files = files();
+        List<SettlementCheckpoint> checkpoints = new ArrayList<>(files.size());
+        for (Path file : files) checkpoints.add(read(file));
+        return List.copyOf(checkpoints);
+    }
+
+    synchronized void scan(Consumer<SettlementCheckpoint> consumer) throws IOException {
+        for (Path file : files()) consumer.accept(read(file));
+    }
+
+    private List<Path> files() throws IOException {
         if (!storage.checkDirectory(directory, false)) return List.of();
         List<Path> files;
         try (Stream<Path> entries = Files.list(directory)) {
@@ -62,14 +75,7 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
                     .limit(MAX_RECORDS + 1L).sorted(Comparator.comparing(Path::toString)).toList();
         }
         if (files.size() > MAX_RECORDS) throw new IOException("Settlement saga journal exceeds its finite record limit");
-        List<SettlementCheckpoint> checkpoints = new ArrayList<>(files.size());
-        for (Path file : files) {
-            SettlementCheckpoint checkpoint = read(file);
-            if (!file.getFileName().toString().equals(checkpoint.plan().id() + ".saga"))
-                throw new IOException("Saga checkpoint identity does not match its path");
-            checkpoints.add(checkpoint);
-        }
-        return List.copyOf(checkpoints);
+        return files;
     }
 
     @Override
@@ -113,7 +119,8 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
         var state = previous.state();
         var target = next.state();
         boolean valid = switch (state) {
-            case PREPARED -> target == SettlementCheckpoint.State.APPLYING && cursor == 0;
+            case PREPARED -> (target == SettlementCheckpoint.State.APPLYING
+                    || target == SettlementCheckpoint.State.ABORTED) && cursor == 0;
             case APPLYING -> (target == SettlementCheckpoint.State.APPLYING && cursor == prior + 1)
                     || (target == SettlementCheckpoint.State.COMMITTED && prior == previous.plan().transfers().size()
                     && cursor == prior)
@@ -133,6 +140,20 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
                     || (target == SettlementCheckpoint.State.COMPENSATION_REVIEW && cursor == prior);
             case COMMITTED, ABORTED -> false;
         };
+        boolean sameCompensation = cursor == prior
+                && (state == SettlementCheckpoint.State.COMPENSATING
+                    || state == SettlementCheckpoint.State.COMPENSATION_REVIEW)
+                && (target == SettlementCheckpoint.State.COMPENSATING
+                    || target == SettlementCheckpoint.State.COMPENSATION_REVIEW);
+        if (sameCompensation) {
+            // Retaining an attempt also preserves recovery decisions written by formats 1 and 2.
+            valid &= next.compensationAttempt() == previous.compensationAttempt()
+                    || (state == SettlementCheckpoint.State.COMPENSATION_REVIEW
+                        && target == SettlementCheckpoint.State.COMPENSATING
+                        && next.compensationAttempt() == (long) previous.compensationAttempt() + 1);
+        } else {
+            valid &= next.compensationAttempt() == 0;
+        }
         if (!valid) throw new IOException("Invalid settlement saga state transition");
     }
 
@@ -140,7 +161,10 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
         byte[] encoded = BoundedFileReader.readIfPresent(path, 64, MAX_FILE_BYTES,
                 "Settlement saga checkpoint").orElseThrow(
                 () -> new IOException("Settlement saga checkpoint disappeared during listing"));
-        return decode(encoded);
+        SettlementCheckpoint checkpoint = decode(encoded);
+        if (!path.getFileName().toString().equals(checkpoint.plan().id() + ".saga"))
+            throw new IOException("Saga checkpoint identity does not match its path");
+        return checkpoint;
     }
 
     static byte[] encode(SettlementCheckpoint checkpoint) {
@@ -163,6 +187,7 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
                 output.writeInt(checkpoint.cursor());
                 output.writeLong(checkpoint.revision());
                 output.writeUTF(checkpoint.diagnostic());
+                output.writeInt(checkpoint.compensationAttempt());
             }
             byte[] body = bodyBytes.toByteArray();
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(body);
@@ -192,7 +217,7 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(body))) {
             int magic = input.readInt();
             int format = input.readInt();
-            if (magic != MAGIC || (format != LEGACY_FORMAT && format != FORMAT))
+            if (magic != MAGIC || (format != LEGACY_FORMAT && format != STABLE_STATE_FORMAT && format != FORMAT))
                 throw new IOException("Unknown settlement saga checkpoint format");
             UUID id = readUuid(input);
             UUID initiator = readUuid(input);
@@ -210,9 +235,10 @@ final class SettlementSagaFileStore implements SettlementSagaStore {
             int cursor = input.readInt();
             long revision = input.readLong();
             String diagnostic = input.readUTF();
+            int compensationAttempt = format == FORMAT ? input.readInt() : 0;
             if (input.available() != 0) throw new IOException("Settlement saga checkpoint has trailing data");
             return new SettlementCheckpoint(new SettlementPlan(id, initiator, providerId, transfers),
-                    state, cursor, revision, diagnostic);
+                    state, cursor, revision, diagnostic, compensationAttempt);
         } catch (IllegalArgumentException failure) {
             throw new IOException("Settlement saga checkpoint failed validation", failure);
         }

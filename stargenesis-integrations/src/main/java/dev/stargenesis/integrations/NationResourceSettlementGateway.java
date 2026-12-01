@@ -12,7 +12,7 @@ import java.util.UUID;
  * This is not a registered StarCore integration: a pinned upstream adapter must supply
  * durable, atomic, parameter-bound idempotency and the query guarantees below.
  */
-public final class NationResourceSettlementGateway implements SettlementGateway {
+public final class NationResourceSettlementGateway implements SettlementExecutionGateway {
     public static final String PROVIDER_TYPE = "sc.nr.v1";
     private static final String CATEGORY = "OTHER";
 
@@ -41,8 +41,26 @@ public final class NationResourceSettlementGateway implements SettlementGateway 
     @Override public String providerId() { return providerId; }
 
     @Override
+    public void validatePlan(SettlementPlan plan) {
+        for (SettlementTransfer transfer : plan.transfers()) {
+            UUID source = nationId(transfer.sourceAccount());
+            UUID target = nationId(transfer.targetAccount());
+            if (source.equals(target)) throw new IllegalArgumentException("Transfer nations must differ");
+            if (!allowedResources.contains(transfer.assetId()))
+                throw new IllegalArgumentException("Select an allow-listed resource");
+        }
+    }
+
+    @Override
     public Observation observe(String key, SettlementTransfer transfer, Operation operation) throws Exception {
         return observeRequest(request(key, transfer, operation));
+    }
+
+    @Override
+    public Observation observe(UUID initiator, String key, SettlementTransfer transfer, Operation operation)
+            throws Exception {
+        Objects.requireNonNull(initiator, "initiator");
+        return observeRequest(request(initiator, key, transfer, operation));
     }
 
     @Override
@@ -51,8 +69,20 @@ public final class NationResourceSettlementGateway implements SettlementGateway 
     }
 
     @Override
+    public Result transfer(UUID initiator, String key, SettlementTransfer transfer) throws Exception {
+        Objects.requireNonNull(initiator, "initiator");
+        return execute(request(initiator, key, transfer, Operation.APPLY));
+    }
+
+    @Override
     public Result compensate(String key, SettlementTransfer transfer) throws Exception {
         return execute(request(key, transfer, Operation.COMPENSATE));
+    }
+
+    @Override
+    public Result compensate(UUID initiator, String key, SettlementTransfer transfer) throws Exception {
+        Objects.requireNonNull(initiator, "initiator");
+        return execute(request(initiator, key, transfer, Operation.COMPENSATE));
     }
 
     private Result execute(Request request) throws Exception {
@@ -80,6 +110,10 @@ public final class NationResourceSettlementGateway implements SettlementGateway 
     }
 
     private Request request(String key, SettlementTransfer transfer, Operation operation) {
+        return request(null, key, transfer, operation);
+    }
+
+    private Request request(UUID initiator, String key, SettlementTransfer transfer, Operation operation) {
         Objects.requireNonNull(transfer, "transfer");
         boolean inverse = Objects.requireNonNull(operation, "operation") == Operation.COMPENSATE;
         UUID source = nationId(inverse ? transfer.targetAccount() : transfer.sourceAccount());
@@ -87,7 +121,7 @@ public final class NationResourceSettlementGateway implements SettlementGateway 
         if (!allowedResources.contains(transfer.assetId()))
             throw new IllegalArgumentException("Resource is not allow-listed");
         return new Request(key, source, target, transfer.assetId(), transfer.amount(),
-                CATEGORY, description(key), authorityDomainId);
+                CATEGORY, description(key), authorityDomainId, initiator, initiator == null ? null : operation);
     }
 
     private static boolean matches(NationResourceReceipt receipt, Request expected) {
@@ -99,7 +133,9 @@ public final class NationResourceSettlementGateway implements SettlementGateway 
                 && receipt.amount() == expected.amount()
                 && Objects.equals(receipt.category(), expected.category())
                 && Objects.equals(receipt.description(), expected.description())
-                && Objects.equals(receipt.authorityDomainId(), expected.authorityDomainId());
+                && Objects.equals(receipt.authorityDomainId(), expected.authorityDomainId())
+                && Objects.equals(receipt.initiator(), expected.initiator())
+                && receipt.operation() == expected.operation();
     }
 
     private boolean domainMatches() { return authorityDomainId.equals(provider.authorityDomainId()); }
@@ -160,8 +196,11 @@ public final class NationResourceSettlementGateway implements SettlementGateway 
      * Transfer and receipt commit atomically and queries are authoritative/linearizable.
      * NOT_APPLIED proves no effect occurred AND no prior attempt can complete later;
      * absent receipts, unavailable storage and pending work alone prove only UNKNOWN.
-     * Requests must recheck authorityDomainId atomically with the write. Caller authorization
-     * is a separate required business boundary; this SPI does not authorize an initiator.
+     * Identified requests carry both initiator and operation. The same atomic write must
+     * authorize that initiator for that operation under the provider's business rules, recheck
+     * authorityDomainId, apply the transfer and persist the full request-bound receipt.
+     * Compensation authorization, including revoked authority, follows those provider rules.
+     * Legacy requests carry null initiator and operation and retain caller-managed authorization.
      */
     public interface NationResourceProvider {
         String authorityDomainId();
@@ -187,7 +226,15 @@ public final class NationResourceSettlementGateway implements SettlementGateway 
 
     public record Request(String idempotencyKey, UUID sourceNation, UUID targetNation,
                           String resourceId, long amount, String category,
-                          String description, String authorityDomainId) {
+                          String description, String authorityDomainId, UUID initiator, Operation operation) {
+        /** Legacy request with caller-managed authorization and an absent identity context. */
+        public Request(String idempotencyKey, UUID sourceNation, UUID targetNation,
+                       String resourceId, long amount, String category,
+                       String description, String authorityDomainId) {
+            this(idempotencyKey, sourceNation, targetNation, resourceId, amount, category, description,
+                    authorityDomainId, null, null);
+        }
+
         public Request {
             requireText(idempotencyKey, "settlement idempotency key");
             Objects.requireNonNull(sourceNation, "source nation");
@@ -198,11 +245,23 @@ public final class NationResourceSettlementGateway implements SettlementGateway 
                     || !NationResourceSettlementGateway.description(idempotencyKey).equals(description)) {
                 throw new IllegalArgumentException("Invalid nation resource request");
             }
+            if ((initiator == null) != (operation == null)) {
+                throw new IllegalArgumentException("Initiator and operation must be supplied together");
+            }
         }
     }
 
     /** Untrusted boundary data: malformed or mismatched fields are observed as UNKNOWN. */
     public record NationResourceReceipt(String idempotencyKey, UUID sourceNation, UUID targetNation,
                                         String resourceId, long amount, NationResourceResult status,
-                                        String category, String description, String authorityDomainId) { }
+                                        String category, String description, String authorityDomainId,
+                                        UUID initiator, Operation operation) {
+        /** Legacy receipt with an absent identity context. */
+        public NationResourceReceipt(String idempotencyKey, UUID sourceNation, UUID targetNation,
+                                     String resourceId, long amount, NationResourceResult status,
+                                     String category, String description, String authorityDomainId) {
+            this(idempotencyKey, sourceNation, targetNation, resourceId, amount, status, category, description,
+                    authorityDomainId, null, null);
+        }
+    }
 }

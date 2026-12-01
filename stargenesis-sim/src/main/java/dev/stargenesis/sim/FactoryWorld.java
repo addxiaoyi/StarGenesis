@@ -36,7 +36,7 @@ public final class FactoryWorld implements AutoCloseable {
     public static final int MAX_BID_ACTIONS = FactorySettings.MAX_ORDERS * FactorySettings.MEMBER_COUNT;
     public static final int MAX_PRODUCTION_ACTIONS = 4_096;
     public static final int MAX_LEDGER_ATTEMPTS = 4_096;
-    public static final long MAX_ACTION_SEQUENCE = 250_000_000L;
+    public static final long MAX_ACTION_SEQUENCE = 250L * 1_000_000;
     static final int INTERNAL_SEQUENCE_BASE = 1_500_000_000;
     private static final long MAX_INTERNAL_SEQUENCE = INTERNAL_SEQUENCE_BASE + MAX_LEDGER_ATTEMPTS;
 
@@ -92,7 +92,7 @@ public final class FactoryWorld implements AutoCloseable {
                 throw new IllegalArgumentException("Duplicate factory production evidence");
             }
         }
-        validateState();
+        validateState(checkpoint.ledger());
         String expectedHash = formatVersion == 1 ? legacyStateHashInternal() : stateHashInternal();
         if (!checkpoint.stateHash().equals(expectedHash)) {
             throw new IllegalArgumentException("Factory checkpoint hash mismatch");
@@ -119,7 +119,7 @@ public final class FactoryWorld implements AutoCloseable {
                 || orders.size() >= settings.maxOrders()) {
             throw new IllegalArgumentException("Factory order ID or order count is outside the bounds");
         }
-        if (requiredComponents < 1 || requiredComponents > totalAvailableMaterialMass()
+        if (requiredComponents < 1 || requiredComponents > scenarioMaterialMass()
                 || rewardCredits < 1 || rewardCredits > settings.initialCredits()
                 || auctionDuration < 1 || auctionDuration > 10_000
                 || deliveryWindow < 1 || deliveryWindow > 10_000) {
@@ -330,25 +330,34 @@ public final class FactoryWorld implements AutoCloseable {
     }
 
     public FactorySnapshot step() {
+        advance();
+        return snapshot();
+    }
+
+    public void advance() {
         requireOpen();
         if (tick >= settings.maxSteps()) throw new IllegalStateException("Factory step budget exhausted");
         long nextTick = tick + 1;
         int automaticTransfers = 0;
+        boolean ordersDue = false;
         for (MutableOrder order : orders.values()) {
-            if (order.status == OrderStatus.OPEN && nextTick >= order.auctionClosesAt && order.bids.isEmpty()) {
-                automaticTransfers++;
+            if (order.status == OrderStatus.OPEN && nextTick >= order.auctionClosesAt) {
+                ordersDue = true;
+                if (order.bids.isEmpty()) automaticTransfers++;
             } else if (order.status == OrderStatus.AWARDED && nextTick >= order.deliveryDeadline) {
+                ordersDue = true;
                 automaticTransfers += 1 + order.contributions.size();
             }
         }
         ensureAutomaticCapacity(automaticTransfers);
         tick++;
-        for (MutableOrder order : orders.values()) {
-            if (order.status == OrderStatus.OPEN && tick >= order.auctionClosesAt) resolveAuction(order);
-            if (order.status == OrderStatus.AWARDED && tick >= order.deliveryDeadline) failOrder(order);
+        if (ordersDue) {
+            for (MutableOrder order : orders.values()) {
+                if (order.status == OrderStatus.OPEN && tick >= order.auctionClosesAt) resolveAuction(order);
+                if (order.status == OrderStatus.AWARDED && tick >= order.deliveryDeadline) failOrder(order);
+            }
         }
         completeStationJobs();
-        return snapshot();
     }
 
     public FactorySnapshot snapshot() {
@@ -392,8 +401,13 @@ public final class FactoryWorld implements AutoCloseable {
             order.status = OrderStatus.CANCELLED;
             return;
         }
-        Bid winner = order.bids.values().stream().min(Comparator.comparingLong(Bid::priceCredits)
-                .thenComparing(Bid::bidder)).orElseThrow();
+        // TreeMap visits bidders in tie-break order, so equal prices retain the first bidder.
+        var bids = order.bids.values().iterator();
+        Bid winner = bids.next();
+        while (bids.hasNext()) {
+            Bid candidate = bids.next();
+            if (candidate.priceCredits() < winner.priceCredits()) winner = candidate;
+        }
         order.winner = winner.bidder();
         order.deliveryDeadline = Math.addExact(tick, order.deliveryWindow);
         order.status = OrderStatus.AWARDED;
@@ -433,12 +447,14 @@ public final class FactoryWorld implements AutoCloseable {
     }
 
     private void completeStationJobs() {
-        List<StationJob> completed = stationJobs.values().stream()
-                .filter(job -> job.completesAt() <= tick).toList();
-        for (StationJob job : completed) {
+        Map<String, Map<String, Long>> balances = null;
+        var jobs = stationJobs.values().iterator();
+        while (jobs.hasNext()) {
+            StationJob job = jobs.next();
+            if (job.completesAt() > tick) continue;
             FactoryRecipe recipe = requireRecipe(job.recipeId());
             String account = workstationAccount(job.owner());
-            Map<String, Map<String, Long>> balances = mutableBalances(ledger.checkpoint().balances());
+            if (balances == null) balances = ledger.copyBalances();
             Map<String, Long> workstation = balances.get(account);
             long ore = recipe.oreFor(job.batches());
             long polymer = recipe.polymerFor(job.batches());
@@ -455,22 +471,9 @@ public final class FactoryWorld implements AutoCloseable {
                 throw new IllegalStateException("Factory workstation output buffer is full");
             }
             workstation.put(COMPONENT_RESOURCE, components);
-            replaceLedgerBalances(balances);
-            stationJobs.remove(job.owner());
+            ledger.replaceBalances(balances);
+            jobs.remove();
         }
-    }
-
-    private static Map<String, Map<String, Long>> mutableBalances(
-            Map<String, Map<String, Long>> balances) {
-        Map<String, Map<String, Long>> mutable = new TreeMap<>();
-        balances.forEach((account, resources) -> mutable.put(account, new TreeMap<>(resources)));
-        return mutable;
-    }
-
-    private void replaceLedgerBalances(Map<String, Map<String, Long>> balances) {
-        ConservingResourceLedger.Checkpoint current = ledger.checkpoint();
-        ledger = ConservingResourceLedger.restore(new ConservingResourceLedger.Checkpoint(
-                balances, current.attempts(), current.maxAttempts()));
     }
 
     private ProductionActionResult recordProductionAction(EvidenceId evidenceId, AgentId member,
@@ -505,18 +508,10 @@ public final class FactoryWorld implements AutoCloseable {
     }
 
     private FactoryRecipe requireRecipe(DesignId recipeId) {
-        return RECIPES.stream().filter(recipe -> recipe.id().equals(recipeId)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown factory production recipe"));
-    }
-
-    private long totalAvailableMaterialMass() {
-        long total = 0;
-        for (Map<String, Long> resources : ledger.snapshot().values()) {
-            total = Math.addExact(total, resources.getOrDefault(COMPONENT_RESOURCE, 0L));
-            total = Math.addExact(total, Math.multiplyExact(2L, resources.getOrDefault(ORE_RESOURCE, 0L)));
-            total = Math.addExact(total, resources.getOrDefault(POLYMER_RESOURCE, 0L));
+        for (FactoryRecipe recipe : RECIPES) {
+            if (recipe.id().equals(recipeId)) return recipe;
         }
-        return total;
+        throw new IllegalArgumentException("Unknown factory production recipe");
     }
 
     private int fulfillmentTransferCount(MutableOrder order) {
@@ -567,8 +562,7 @@ public final class FactoryWorld implements AutoCloseable {
         return orders.values().stream().map(MutableOrder::snapshot).toList();
     }
 
-    private void validateState() {
-        ConservingResourceLedger.Checkpoint ledgerCheckpoint = ledger.checkpoint();
+    private void validateState(ConservingResourceLedger.Checkpoint ledgerCheckpoint) {
         if (tick > settings.maxSteps() || orders.size() > settings.maxOrders()
                 || bidActions.size() > MAX_BID_ACTIONS || productionActions.size() > MAX_PRODUCTION_ACTIONS
                 || nextAutomaticSequence < INTERNAL_SEQUENCE_BASE
@@ -604,6 +598,13 @@ public final class FactoryWorld implements AutoCloseable {
         }
         Set<String> bufferAccounts = new HashSet<>();
         for (MutableOrder order : orders.values()) bufferAccounts.add(bufferAccount(order.id));
+        String[] playerAccounts = new String[FactorySettings.MEMBER_COUNT];
+        String[] workstationAccounts = new String[FactorySettings.MEMBER_COUNT];
+        for (int memberIndex = 0; memberIndex < FactorySettings.MEMBER_COUNT; memberIndex++) {
+            AgentId member = settings.members().get(memberIndex);
+            playerAccounts[memberIndex] = playerAccount(member);
+            workstationAccounts[memberIndex] = workstationAccount(member);
+        }
         for (ConservingResourceLedger.Attempt attempt : ledgerCheckpoint.attempts()) {
             EvidenceId evidence = attempt.key();
             if (!settings.worldId().equals(evidence.world()) || evidence.tick() > tick) {
@@ -615,12 +616,11 @@ public final class FactoryWorld implements AutoCloseable {
             int sequence = evidence.sequence();
             if (sequence <= MAX_ACTION_SEQUENCE * FactorySettings.MEMBER_COUNT + 3) {
                 int memberIndex = sequence % FactorySettings.MEMBER_COUNT;
-                AgentId member = settings.members().get(memberIndex);
-                boolean contribution = playerAccount(member).equals(attempt.source())
+                boolean contribution = playerAccounts[memberIndex].equals(attempt.source())
                         && bufferAccounts.contains(attempt.target())
                         && COMPONENT_RESOURCE.equals(attempt.resource());
-                boolean collection = workstationAccount(member).equals(attempt.source())
-                        && playerAccount(member).equals(attempt.target())
+                boolean collection = workstationAccounts[memberIndex].equals(attempt.source())
+                        && playerAccounts[memberIndex].equals(attempt.target())
                         && COMPONENT_RESOURCE.equals(attempt.resource());
                 if (!contribution && !collection) {
                     throw new IllegalArgumentException("Factory ledger contains invalid member evidence");
@@ -685,6 +685,20 @@ public final class FactoryWorld implements AutoCloseable {
         long materialMass = 0;
         long credits = 0;
         long expectedMass = scenarioMaterialMass();
+        Set<String> allowedAccounts = new HashSet<>();
+        Set<String> workstationAccounts = new HashSet<>();
+        allowedAccounts.add(TREASURY_ACCOUNT);
+        allowedAccounts.add(CUSTOMER_ACCOUNT);
+        for (AgentId member : settings.members()) {
+            allowedAccounts.add(playerAccount(member));
+            String workstation = workstationAccount(member);
+            workstationAccounts.add(workstation);
+            allowedAccounts.add(workstation);
+        }
+        for (MutableOrder order : orders.values()) {
+            allowedAccounts.add(bufferAccount(order.id));
+            allowedAccounts.add(escrowAccount(order.id));
+        }
         for (Map.Entry<String, Map<String, Long>> account : balances.entrySet()) {
             for (Map.Entry<String, Long> resource : account.getValue().entrySet()) {
                 long resourceLimit = CREDIT_RESOURCE.equals(resource.getKey())
@@ -701,7 +715,7 @@ public final class FactoryWorld implements AutoCloseable {
                 }
                 else throw new IllegalArgumentException("Factory checkpoint contains an unknown resource");
             }
-            validateAccount(account.getKey());
+            validateAccount(account.getKey(), allowedAccounts, workstationAccounts);
         }
         if (materialMass != expectedMass || credits != settings.initialCredits()) {
             throw new IllegalArgumentException("Factory checkpoint violates its resource ledger");
@@ -742,17 +756,11 @@ public final class FactoryWorld implements AutoCloseable {
         }
     }
 
-    private void validateAccount(String account) {
-        if (formatVersion == 1 && settings.members().stream()
-                .map(FactoryWorld::workstationAccount).anyMatch(account::equals)) {
+    private void validateAccount(String account, Set<String> allowedAccounts, Set<String> workstationAccounts) {
+        if (formatVersion == 1 && workstationAccounts.contains(account)) {
             throw new IllegalArgumentException("Legacy factory checkpoint contains a workstation account");
         }
-        if (account.equals(TREASURY_ACCOUNT) || account.equals(CUSTOMER_ACCOUNT)
-                || settings.members().stream().map(FactoryWorld::playerAccount).anyMatch(account::equals)
-                || settings.members().stream().map(FactoryWorld::workstationAccount).anyMatch(account::equals)) return;
-        for (MutableOrder order : orders.values()) {
-            if (account.equals(bufferAccount(order.id)) || account.equals(escrowAccount(order.id))) return;
-        }
+        if (allowedAccounts.contains(account)) return;
         throw new IllegalArgumentException("Factory checkpoint contains an unknown ledger account");
     }
 

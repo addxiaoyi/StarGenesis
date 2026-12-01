@@ -82,7 +82,7 @@ final class SharedEcologyMenu implements Listener {
             openGroups(player, holder.view, holder.page - 1);
         } else if (slot == NEXT_PAGE_SLOT && holder.page + 1 < pageCount(holder.view.groups().size(), GROUP_SLOTS)) {
             openGroups(player, holder.view, holder.page + 1);
-        } else if (slot == BACK_SLOT) {
+        } else if (slot == BACK_SLOT || slot == 22 && holder.view.groups().isEmpty()) {
             executeAndRefresh(player, holder, new String[] {"create"}, null);
         } else if (slot >= FIRST_GROUP_SLOT && slot < FIRST_GROUP_SLOT + GROUP_SLOTS) {
             int index = holder.page * GROUP_SLOTS + slot - FIRST_GROUP_SLOT;
@@ -102,9 +102,9 @@ final class SharedEcologyMenu implements Listener {
         if (slot == BACK_SLOT) {
             refresh(player, null, holder.groupListPage, holder);
         } else if (slot == PREVIOUS_PAGE_SLOT && holder.page > 0) {
-            openGroup(player, holder.view, group, holder.groupListPage, holder.page - 1);
-        } else if (slot == NEXT_PAGE_SLOT && holder.page + 1 < pageCount(candidates(holder).size(), INVITE_SLOTS)) {
-            openGroup(player, holder.view, group, holder.groupListPage, holder.page + 1);
+            openGroup(player, holder.view, group, holder.groupListPage, holder.page - 1, holder.candidates);
+        } else if (slot == NEXT_PAGE_SLOT && holder.page + 1 < pageCount(holder.candidates.size(), INVITE_SLOTS)) {
+            openGroup(player, holder.view, group, holder.groupListPage, holder.page + 1, holder.candidates);
         } else if (slot == 22) {
             executeAndRefresh(player, holder, new String[] {"status", group.id().toString()}, group.id());
         } else if (slot == 24) {
@@ -148,10 +148,9 @@ final class SharedEcologyMenu implements Listener {
     private void inviteMember(Player player, SharedHolder holder, EcologyGroupRecord group, int candidateIndex) {
         if (!group.ownerId().equals(player.getUniqueId())
                 || group.members().size() >= EcologyGroupRecord.MAX_MEMBERS) return;
-        List<SharedEcologyService.OnlineMember> candidates = candidates(holder);
         int index = holder.page * INVITE_SLOTS + candidateIndex;
-        if (index >= candidates.size()) return;
-        executeAndRefresh(player, holder, new String[] {"add", group.id().toString(), candidates.get(index).id().toString()}, group.id());
+        if (index >= holder.candidates.size()) return;
+        executeAndRefresh(player, holder, new String[] {"add", group.id().toString(), holder.candidates.get(index).id().toString()}, group.id());
     }
 
     private void executeAndRefresh(Player player, SharedHolder holder, String[] arguments, UUID selectedGroupId) {
@@ -196,23 +195,28 @@ final class SharedEcologyMenu implements Listener {
 
     private void openGroups(Player player, SharedEcologyService.View view, int page) {
         int boundedPage = Math.min(page, pageCount(view.groups().size(), GROUP_SLOTS) - 1);
-        SharedHolder holder = new SharedHolder(player.getUniqueId(), view, Screen.GROUPS, null, boundedPage, boundedPage);
+        SharedHolder holder = new SharedHolder(player.getUniqueId(), view, Screen.GROUPS, null,
+                boundedPage, boundedPage, List.of());
         openInventory(player, holder, "共享生态组");
     }
 
     private void openGroup(Player player, SharedEcologyService.View view, EcologyGroupRecord group,
             int groupListPage, int page) {
-        int candidateCount = candidates(view, group).size();
-        int boundedPage = Math.min(page, pageCount(candidateCount, INVITE_SLOTS) - 1);
+        openGroup(player, view, group, groupListPage, page, candidates(view, group));
+    }
+
+    private void openGroup(Player player, SharedEcologyService.View view, EcologyGroupRecord group,
+            int groupListPage, int page, List<SharedEcologyService.OnlineMember> candidates) {
+        int boundedPage = Math.min(page, pageCount(candidates.size(), INVITE_SLOTS) - 1);
         SharedHolder holder = new SharedHolder(player.getUniqueId(), view, Screen.GROUP, group.id(),
-                boundedPage, groupListPage);
+                boundedPage, groupListPage, candidates);
         openInventory(player, holder, "共享生态详情");
     }
 
     private void openDisbandConfirmation(Player player, SharedEcologyService.View view,
             EcologyGroupRecord group, int groupListPage) {
         SharedHolder holder = new SharedHolder(player.getUniqueId(), view, Screen.CONFIRM_DISBAND,
-                group.id(), 0, groupListPage);
+                group.id(), 0, groupListPage, List.of());
         openInventory(player, holder, "确认解散共享生态");
     }
 
@@ -268,6 +272,7 @@ final class SharedEcologyMenu implements Listener {
         ItemStack[] contents = new ItemStack[SIZE];
         EcologyGroupRecord group = group(holder);
         if (group == null) return contents;
+        List<SharedEcologyService.OnlineMember> candidates = holder.candidates;
         boolean owner = group.ownerId().equals(holder.playerId);
         var snapshot = group.checkpoint().snapshot();
         contents[4] = item(Material.COMPASS, "共享生态 " + shortId(group.id()), List.of(
@@ -284,7 +289,6 @@ final class SharedEcologyMenu implements Listener {
         contents[22] = item(Material.BOOK, "查看共享状态", List.of("状态哈希 " + snapshot.stateHash()));
         contents[24] = item(Material.CLOCK, "共同步进", List.of("从第 " + snapshot.tick() + " 步推进一步",
                 "若其他成员已推进，刷新后再操作"));
-        List<SharedEcologyService.OnlineMember> candidates = candidates(holder);
         int firstCandidate = holder.page * INVITE_SLOTS;
         for (int index = 0; index < INVITE_SLOTS && firstCandidate + index < candidates.size(); index++) {
             SharedEcologyService.OnlineMember candidate = candidates.get(firstCandidate + index);
@@ -316,11 +320,6 @@ final class SharedEcologyMenu implements Listener {
         contents[BACK_SLOT] = item(Material.ARROW, "返回", List.of("保留共享生态组"));
         contents[CLOSE_SLOT] = item(Material.OAK_DOOR, "关闭", List.of());
         return contents;
-    }
-
-    private List<SharedEcologyService.OnlineMember> candidates(SharedHolder holder) {
-        EcologyGroupRecord group = group(holder);
-        return group == null ? List.of() : candidates(holder.view, group);
     }
 
     private static List<SharedEcologyService.OnlineMember> candidates(
@@ -367,17 +366,19 @@ final class SharedEcologyMenu implements Listener {
         private final UUID groupId;
         private final int page;
         private final int groupListPage;
+        private final List<SharedEcologyService.OnlineMember> candidates;
         private Inventory inventory;
         private boolean busy;
 
         private SharedHolder(UUID playerId, SharedEcologyService.View view, Screen screen,
-                UUID groupId, int page, int groupListPage) {
+                UUID groupId, int page, int groupListPage, List<SharedEcologyService.OnlineMember> candidates) {
             this.playerId = playerId;
             this.view = view;
             this.screen = screen;
             this.groupId = groupId;
             this.page = page;
             this.groupListPage = groupListPage;
+            this.candidates = candidates;
         }
 
         @Override

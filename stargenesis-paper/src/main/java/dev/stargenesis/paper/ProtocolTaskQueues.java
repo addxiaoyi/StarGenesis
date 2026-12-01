@@ -20,8 +20,8 @@ final class ProtocolTaskQueues implements AutoCloseable {
     ProtocolTaskQueues(LongSupplier clock) {
         submissions = new PlayerRequestGate(clock);
         recipients = new PlayerRequestGate(clock);
-        forwarding = new PlayerRequestGate(clock, 16, 64, 15_625_000L, 5_000_000_000L);
-        notifications = new PlayerRequestGate(clock, 16, 64, 15_625_000L, 5_000_000_000L);
+        forwarding = new PlayerRequestGate(clock, 16, 64, RelayIngressQueue.CARRIER_TOKEN_NANOS, 5_000_000_000L);
+        notifications = new PlayerRequestGate(clock, 16, 64, RelayIngressQueue.CARRIER_TOKEN_NANOS, 5_000_000_000L);
     }
 
     boolean local(UUID sender, UUID recipient, BiPredicate<Runnable, Runnable> entityScheduler,

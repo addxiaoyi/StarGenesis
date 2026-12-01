@@ -24,7 +24,7 @@ record ProtocolInboxCheckpoint(UUID ownerId, List<ProtocolInboxEntry> entries, M
         Set<MessageIdentity> identities = new HashSet<>();
         for (ProtocolInboxEntry entry : copiedEntries) {
             Objects.requireNonNull(entry, "entry");
-            if (!entry.message().recipient().equals(new AgentId(ownerId)))
+            if (!entry.message().recipient().value().equals(ownerId))
                 throw new IllegalArgumentException("Protocol inbox contains a message for another player");
             if (!identities.add(MessageIdentity.of(entry)))
                 throw new IllegalArgumentException("Protocol inbox contains a duplicate message");
@@ -47,16 +47,20 @@ record ProtocolInboxCheckpoint(UUID ownerId, List<ProtocolInboxEntry> entries, M
 
     ProtocolInboxCheckpoint append(List<ProtocolInboxEntry> incoming) {
         Objects.requireNonNull(incoming, "incoming");
-        List<ProtocolInboxEntry> updated = new ArrayList<>(entries);
+        if (incoming.isEmpty()) return this;
+        List<ProtocolInboxEntry> updated = null;
         Set<MessageIdentity> identities = new HashSet<>();
         entries.forEach(entry -> identities.add(MessageIdentity.of(entry)));
         for (ProtocolInboxEntry entry : incoming) {
             Objects.requireNonNull(entry, "entry");
-            if (!entry.message().recipient().equals(new AgentId(ownerId)))
+            if (!entry.message().recipient().value().equals(ownerId))
                 throw new IllegalArgumentException("Protocol inbox contains a message for another player");
-            if (identities.add(MessageIdentity.of(entry))) updated.add(entry);
+            if (identities.add(MessageIdentity.of(entry))) {
+                if (updated == null) updated = new ArrayList<>(entries);
+                updated.add(entry);
+            }
         }
-        return new ProtocolInboxCheckpoint(ownerId, updated, relayReceipts);
+        return updated == null ? this : new ProtocolInboxCheckpoint(ownerId, updated, relayReceipts);
     }
 
     ProtocolInboxCheckpoint appendRelay(ProtocolRelayPacket packet, long nowMillis) {
@@ -85,18 +89,26 @@ record ProtocolInboxCheckpoint(UUID ownerId, List<ProtocolInboxEntry> entries, M
         var incoming = new ProtocolInboxEntry(new ProtocolMessage(packet.messageId().getLeastSignificantBits() & Long.MAX_VALUE,
                 packet.createdAtMillis(), expiresAtMillis, new AgentId(packet.senderId()), new AgentId(ownerId),
                 packet.protocolId(), packet.payload()), packet.senderName(), packet.messageId());
-        if (entries.stream().anyMatch(entry -> MessageIdentity.of(entry).equals(MessageIdentity.of(incoming))
-                && !entry.equals(incoming)))
-            throw new IllegalArgumentException("Protocol inbox contains a different message with the same identity");
-        ProtocolInboxCheckpoint appended = append(List.of(incoming));
+        MessageIdentity incomingIdentity = MessageIdentity.of(incoming);
+        boolean present = false;
+        for (ProtocolInboxEntry entry : entries) {
+            if (!MessageIdentity.of(entry).equals(incomingIdentity)) continue;
+            if (!entry.equals(incoming))
+                throw new IllegalArgumentException("Protocol inbox contains a different message with the same identity");
+            present = true;
+        }
+        List<ProtocolInboxEntry> updated = new ArrayList<>(entries);
+        if (!present) updated.add(incoming);
+        if (updated.size() > MAX_MESSAGES) throw new IllegalArgumentException("Protocol inbox is full");
         receipts.put(packet.messageId(), new ProtocolRelayReceipt(expiresAtMillis, digest));
-        return new ProtocolInboxCheckpoint(ownerId, appended.entries(), receipts);
+        return new ProtocolInboxCheckpoint(ownerId, updated, receipts);
     }
 
     ProtocolInboxCheckpoint remove(ProtocolInboxEntry selected) {
         Objects.requireNonNull(selected, "selected");
+        MessageIdentity selectedIdentity = MessageIdentity.of(selected);
         List<ProtocolInboxEntry> updated = entries.stream()
-                .filter(entry -> !MessageIdentity.of(entry).equals(MessageIdentity.of(selected)))
+                .filter(entry -> !MessageIdentity.of(entry).equals(selectedIdentity))
                 .toList();
         return updated.size() == entries.size() ? this : new ProtocolInboxCheckpoint(ownerId, updated, relayReceipts);
     }

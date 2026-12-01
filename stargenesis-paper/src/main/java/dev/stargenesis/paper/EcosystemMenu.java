@@ -23,6 +23,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 final class EcosystemMenu implements Listener {
@@ -94,7 +95,9 @@ final class EcosystemMenu implements Listener {
         if (slot >= FIRST_ORGANISM_SLOT && slot < FIRST_GENE_SLOT) {
             List<EcologyOrganism> organisms = holder.state.snapshot().organisms();
             int organismIndex = slot - FIRST_ORGANISM_SLOT;
-            holder.selectedOrganismId = organismIndex < organisms.size() ? organisms.get(organismIndex).id() : null;
+            Long selectedOrganismId = organismIndex < organisms.size() ? organisms.get(organismIndex).id() : null;
+            if (Objects.equals(holder.selectedOrganismId, selectedOrganismId)) return;
+            holder.selectedOrganismId = selectedOrganismId;
             inventory.setContents(render(holder));
             return;
         }
@@ -124,11 +127,12 @@ final class EcosystemMenu implements Listener {
         boolean current = store.takeView(player, request);
         if (player.getOpenInventory().getTopInventory() != inventory) return;
         if (!player.hasPermission("stargenesis.ecosystem")) { if (current) player.closeInventory(); return; }
-        if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage(prefix, failure)));
-        else {
-            holder.state = change.state();
-            if (change.message() != null) player.sendMessage(Component.text(change.message()));
+        if (failure != null) {
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage(prefix, failure)));
+            return;
         }
+        holder.state = change.state();
+        if (change.message() != null) player.sendMessage(Component.text(change.message()));
         inventory.setContents(render(holder));
     }
 
@@ -142,22 +146,19 @@ final class EcosystemMenu implements Listener {
         EcologySettings settings = holder.state.settings();
         ItemStack[] contents = new ItemStack[INVENTORY_SIZE];
         EcologyStatistics statistics = snapshot.statistics();
+        List<EcologyOrganism> organisms = snapshot.organisms();
         int[] populationByCell = new int[EcologyWorld.HABITAT_CELL_COUNT];
-        snapshot.organisms().forEach(organism -> populationByCell[organism.habitatCell()]++);
+        EcologyOrganism selected = null;
+        for (EcologyOrganism organism : organisms) {
+            populationByCell[organism.habitatCell()]++;
+            if (holder.selectedOrganismId != null && holder.selectedOrganismId == organism.id()) selected = organism;
+        }
+        if (selected == null) holder.selectedOrganismId = null;
         int occupiedCells = 0;
         int mostPopulatedCell = 0;
         for (int population : populationByCell) {
             if (population > 0) occupiedCells++;
             mostPopulatedCell = Math.max(mostPopulatedCell, population);
-        }
-        EcologyOrganism selected = null;
-        if (holder.selectedOrganismId != null) {
-            selected = snapshot.organisms().stream().filter(organism -> organism.id() == holder.selectedOrganismId)
-                    .findFirst().orElse(null);
-            if (selected == null) holder.selectedOrganismId = null;
-        }
-        for (int slot = 0; slot < FIRST_ORGANISM_SLOT; slot++) {
-            contents[slot] = item(Material.GRAY_STAINED_GLASS_PANE, "", List.of());
         }
         contents[0] = item(Material.SEA_PICKLE, "生态步 " + snapshot.tick(),
                 List.of("剩余步数 " + Math.max(0, settings.maxSteps() - snapshot.tick()),
@@ -185,13 +186,13 @@ final class EcosystemMenu implements Listener {
                 List.of("总物质 " + statistics.conservedMatter(), "摄取 " + statistics.foodConsumed(),
                         "分解 " + statistics.decomposed(), "出生 " + statistics.births() + " / 死亡 " + statistics.deaths()));
 
-        for (int slot = FIRST_ORGANISM_SLOT; slot < FIRST_ORGANISM_SLOT + ORGANISM_SLOTS; slot++) {
-            contents[slot] = item(Material.BLACK_STAINED_GLASS_PANE, "", List.of());
-        }
-        for (int i = 0; i < snapshot.organisms().size(); i++) {
-            EcologyOrganism organism = snapshot.organisms().get(i);
+        for (int i = 0; i < organisms.size(); i++) {
+            EcologyOrganism organism = organisms.get(i);
             contents[FIRST_ORGANISM_SLOT + i] = renderOrganism(organism,
                     holder.selectedOrganismId != null && holder.selectedOrganismId == organism.id());
+        }
+        for (int slot = FIRST_ORGANISM_SLOT + organisms.size(); slot < FIRST_ORGANISM_SLOT + ORGANISM_SLOTS; slot++) {
+            contents[slot] = item(Material.BLACK_STAINED_GLASS_PANE, "", List.of());
         }
         for (int slot = FIRST_GENE_SLOT; slot < STEP_SLOT; slot++) contents[slot] = renderGene(slot, selected);
         boolean terminal = snapshot.tick() >= settings.maxSteps() || statistics.population() == 0;

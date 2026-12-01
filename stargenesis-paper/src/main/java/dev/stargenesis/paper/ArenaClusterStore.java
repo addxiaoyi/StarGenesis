@@ -32,8 +32,8 @@ final class ArenaClusterStore implements AutoCloseable {
     String owner() { return owner; }
     boolean ownsRooms() { return ready && fence != null; }
 
-    /** Returns a full validated snapshot exactly once per successful takeover. */
-    List<ArenaMatchService.PendingRoom> poll() throws IOException {
+    /** Returns validated rooms once per successful takeover; the service starts their turn clock. */
+    Map<UUID, ArenaRoom> poll() throws IOException {
         try {
             ensureManifest();
             if (fence != null) { guard(); return null; }
@@ -54,7 +54,7 @@ final class ArenaClusterStore implements AutoCloseable {
             fence = EtcdArenaClient.number(result.path("header").path("revision"));
             nextKeepAlive = System.nanoTime() + 5_000_000_000L;
             owner = settings.serverId();
-            List<ArenaMatchService.PendingRoom> snapshot = loadRooms();
+            Map<UUID, ArenaRoom> snapshot = loadRooms();
             guard();
             ready = true;
             return snapshot;
@@ -116,7 +116,7 @@ final class ArenaClusterStore implements AutoCloseable {
         return result;
     }
 
-    private List<ArenaMatchService.PendingRoom> loadRooms() throws IOException {
+    private Map<UUID, ArenaRoom> loadRooms() throws IOException {
         String prefix = key("rooms/");
         ObjectNode keys = JSON.createObjectNode().put("key", b64(prefix))
                 .put("range_end", b64(key("rooms0"))).put("keys_only", true).put("limit", ArenaRoomStore.MAX_ROOMS + 1);
@@ -141,8 +141,7 @@ final class ArenaClusterStore implements AutoCloseable {
             records.put(id, new Stored(room, EtcdArenaClient.number(value.path("mod_revision"))));
             snapshot.add(new ArenaMatchService.PendingRoom(room.data(), room.ruleset()));
         }
-        ArenaMatchService.restoreRooms(snapshot, System.nanoTime()); // Also reject cross-room roster conflicts.
-        return List.copyOf(snapshot);
+        return ArenaMatchService.restoreRooms(snapshot, System.nanoTime()); // Also reject cross-room roster conflicts.
     }
 
     private void ensureManifest() throws IOException {

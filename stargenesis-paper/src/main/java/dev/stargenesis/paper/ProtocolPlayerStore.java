@@ -155,7 +155,7 @@ final class ProtocolPlayerStore {
             var snapshot = inbox.capture(player);
             return new PlayerStorageWorker.Prepared<>(snapshot.bytes(), () -> inbox.update(snapshot, current -> current.append(admission.get())));
         }, value -> result.accept(value, null), failure -> result.accept(null, failure), abandoned))
-            result.accept(null, new IllegalStateException(ProtocolPlayerStore.BUSY));
+            result.accept(null, new IllegalStateException(worker.rejectionMessage()));
     }
 
     /** null is an indeterminate result: the source must retain its original packet for retry. */
@@ -215,7 +215,7 @@ final class ProtocolPlayerStore {
         if (!worker.submit(player.getUniqueId(), connection.active::get, maximumBytes, capture,
                 (work, retired) -> callbacks.execute(player, work, retired),
                 value -> result.accept(value, null), failure -> result.accept(null, failure), abandoned))
-            result.accept(null, new IllegalStateException(ProtocolPlayerStore.BUSY));
+            result.accept(null, new IllegalStateException(worker.rejectionMessage()));
     }
 
     PlayerMenuRequests.Request beginView(Player player) {

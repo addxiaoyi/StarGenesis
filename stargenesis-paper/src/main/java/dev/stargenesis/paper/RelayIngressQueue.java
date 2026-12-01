@@ -14,10 +14,10 @@ final class RelayIngressQueue {
     static final int MAX_CARRIERS = 4096;
     static final int CARRIER_BURST = 64;
     static final int GLOBAL_BURST = 256;
-    static final long CARRIER_TOKEN_NANOS = 15_625_000L;
-    static final long GLOBAL_TOKEN_NANOS = 3_906_250L;
+    static final long CARRIER_TOKEN_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(1) / CARRIER_BURST;
+    static final long GLOBAL_TOKEN_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(1) / GLOBAL_BURST;
     static final long MAX_QUEUE_NANOS = 5_000_000_000L;
-    private static final long MAX_CREDIT = 1_000_000_000L;
+    private static final long MAX_CREDIT = java.util.concurrent.TimeUnit.SECONDS.toNanos(1);
     private static final long IDLE_NANOS = 60_000_000_000L;
     private final LongSupplier clock;
     private final Map<UUID, Carrier> carriers = new HashMap<>();
@@ -66,7 +66,9 @@ final class RelayIngressQueue {
         if (globalCredit < GLOBAL_TOKEN_NANOS) return null;
         Carrier carrier = carriers.get(carrierId);
         if (carrier == null) {
-            carriers.values().removeIf(value -> value.pending == 0 && now - value.lastSeen >= IDLE_NANOS);
+            if (carriers.size() >= MAX_CARRIERS) {
+                carriers.values().removeIf(value -> value.pending == 0 && now - value.lastSeen >= IDLE_NANOS);
+            }
             if (carriers.size() >= MAX_CARRIERS) return null;
             carrier = new Carrier(now);
             carriers.put(carrierId, carrier);

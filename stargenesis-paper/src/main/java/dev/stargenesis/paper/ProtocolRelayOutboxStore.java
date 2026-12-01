@@ -10,10 +10,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 final class ProtocolRelayOutboxStore {
     static final int MAX_PENDING = 4096;
+    private static final Pattern RECORD_NAME = Pattern.compile(
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.bin");
     private final RelayStoragePaths storagePaths;
     private final Path directory;
 
@@ -46,8 +49,7 @@ final class ProtocolRelayOutboxStore {
         ensureDirectory();
         List<Path> paths;
         try (Stream<Path> files = Files.list(directory)) {
-            paths = files.filter(path -> path.getFileName().toString().matches(
-                            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.bin"))
+            paths = files.filter(path -> RECORD_NAME.matcher(path.getFileName().toString()).matches())
                     .limit(MAX_PENDING + 1L)
                     .sorted(Comparator.comparing(path -> path.getFileName().toString())).toList();
         } catch (UncheckedIOException failure) {
@@ -85,8 +87,7 @@ final class ProtocolRelayOutboxStore {
 
     private long count() throws IOException {
         try (Stream<Path> files = Files.list(directory)) {
-            return files.filter(path -> path.getFileName().toString().matches(
-                    "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.bin"))
+            return files.filter(path -> RECORD_NAME.matcher(path.getFileName().toString()).matches())
                     .limit(MAX_PENDING + 1L).count();
         } catch (UncheckedIOException failure) {
             throw failure.getCause();

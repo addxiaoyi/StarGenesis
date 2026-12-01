@@ -18,7 +18,7 @@ import java.util.TreeMap;
 public final class ConservingResourceLedger implements ResourceLedger {
     public static final int DEFAULT_MAX_ATTEMPTS = 16_384;
     private final OwnerThread owner = new OwnerThread();
-    private final Map<String, Map<String, Long>> balances = new TreeMap<>();
+    private Map<String, Map<String, Long>> balances;
     private final Map<EvidenceId, Attempt> attempts = new LinkedHashMap<>();
     private final int maxAttempts;
 
@@ -28,16 +28,17 @@ public final class ConservingResourceLedger implements ResourceLedger {
 
     public ConservingResourceLedger(Map<String, Map<String, Long>> initial, int maxAttempts) {
         this.maxAttempts = checkedCapacity(maxAttempts);
-        balances.putAll(immutableBalances(initial));
-        balances.replaceAll((account, resources) -> new TreeMap<>(resources));
+        balances = copyBalances(initial);
     }
 
     private ConservingResourceLedger(Checkpoint checkpoint) {
-        this(checkpoint.balances(), checkpoint.maxAttempts());
+        maxAttempts = checkpoint.maxAttempts();
+        balances = new TreeMap<>();
+        for (var account : checkpoint.balances().entrySet()) {
+            balances.put(account.getKey(), new TreeMap<>(account.getValue()));
+        }
         for (Attempt attempt : checkpoint.attempts()) {
-            if (attempts.putIfAbsent(attempt.key(), attempt) != null) {
-                throw new IllegalArgumentException("Duplicate checkpoint evidence");
-            }
+            attempts.put(attempt.key(), attempt);
         }
     }
 
@@ -62,12 +63,12 @@ public final class ConservingResourceLedger implements ResourceLedger {
         if (attempts.size() >= maxAttempts) {
             throw new IllegalStateException("Ledger evidence budget exhausted; checkpoint and end scenario");
         }
-        long available = balance(source, resource);
+        long available = balances.getOrDefault(source, Map.of()).getOrDefault(resource, 0L);
         if (available < amount) {
             attempts.put(key, new Attempt(key, source, target, resource, amount, TransferResult.INSUFFICIENT_FUNDS));
             return TransferResult.INSUFFICIENT_FUNDS;
         }
-        long receiving = Math.addExact(balance(target, resource), amount);
+        long receiving = Math.addExact(balances.getOrDefault(target, Map.of()).getOrDefault(resource, 0L), amount);
         // Validate every operation before changing either side.
         if (!balances.containsKey(target) && balances.size() >= 4096) {
             throw new IllegalStateException("Ledger account budget exhausted");
@@ -84,6 +85,20 @@ public final class ConservingResourceLedger implements ResourceLedger {
 
     @Override public Map<String, Map<String, Long>> snapshot() {
         owner.check(); return immutableBalances(balances);
+    }
+
+    Map<String, Map<String, Long>> copyBalances() {
+        owner.check();
+        Map<String, Map<String, Long>> copy = new TreeMap<>();
+        for (var account : balances.entrySet()) {
+            copy.put(account.getKey(), new TreeMap<>(account.getValue()));
+        }
+        return copy;
+    }
+
+    void replaceBalances(Map<String, Map<String, Long>> replacement) {
+        owner.check();
+        balances = copyBalances(replacement);
     }
 
     /** Full in-memory restart value, including failed and successful idempotency history. */
@@ -157,6 +172,12 @@ public final class ConservingResourceLedger implements ResourceLedger {
     }
 
     private static Map<String, Map<String, Long>> immutableBalances(Map<String, Map<String, Long>> source) {
+        Map<String, Map<String, Long>> copy = copyBalances(source);
+        copy.replaceAll((account, resources) -> Collections.unmodifiableMap(resources));
+        return Collections.unmodifiableMap(copy);
+    }
+
+    private static Map<String, Map<String, Long>> copyBalances(Map<String, Map<String, Long>> source) {
         Objects.requireNonNull(source);
         if (source.size() > 4096) throw new IllegalArgumentException("Too many ledger accounts");
         Map<String, Map<String, Long>> copy = new TreeMap<>();
@@ -170,8 +191,8 @@ public final class ConservingResourceLedger implements ResourceLedger {
                 resources.put(item.getKey(), item.getValue());
                 if (++entries > 16_384) throw new IllegalArgumentException("Too many ledger resource entries");
             }
-            copy.put(account.getKey(), Collections.unmodifiableMap(resources));
+            copy.put(account.getKey(), resources);
         }
-        return Collections.unmodifiableMap(copy);
+        return copy;
     }
 }

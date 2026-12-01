@@ -13,8 +13,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -28,6 +28,7 @@ public final class ProgramEditorSession {
     public static final int MAX_CHECKPOINT_BYTES = 1_048_576;
     private static final int CHECKPOINT_MAGIC = 0x53475031;
     private static final int CHECKPOINT_VERSION = 1;
+    private static final List<Program.Operation> OPERATIONS = List.of(Program.Operation.values());
     private static final List<String> SENSORS = List.of("resource_here", "inventory", "shared_stock", "x", "y", "tick",
             "blocked_here", "resource_north", "resource_east", "resource_south", "resource_west",
             "blocked_north", "blocked_east", "blocked_south", "blocked_west");
@@ -125,6 +126,7 @@ public final class ProgramEditorSession {
             for (int index = 0; index < undoCount; index++) history.add(readProgram(input, codec));
             if (input.available() != 0) throw new IllegalArgumentException("Trailing program editor checkpoint data");
             ProgramEditorSession restored = new ProgramEditorSession(actor, saved, draft, history, preview);
+            if (saved.equals(draft)) restored.draft = saved;
             restored.parameterChoice = parameterChoice;
             return restored;
         } catch (IOException failure) {
@@ -147,11 +149,10 @@ public final class ProgramEditorSession {
         };
     }
 
-    public List<Program.Operation> operations() { return List.of(Program.Operation.values()); }
+    public List<Program.Operation> operations() { return OPERATIONS; }
 
     public void cycleParameters() {
         parameterChoice = (parameterChoice + 1) % 24;
-        previewedDocument = null;
     }
 
     public Program.Node append(Program.Operation operation, List<String> inputIds) {
@@ -164,7 +165,8 @@ public final class ProgramEditorSession {
         if (inputIds.size() != inputCount(operation))
             throw new IllegalArgumentException("Select the exact number of typed input nodes for " + operation);
         Map<String, Program.Node> existing = index(draft);
-        List<Program.Edge> edges = new ArrayList<>(draft.edges());
+        List<Program.Edge> edges = new ArrayList<>(draft.edges().size() + inputIds.size());
+        edges.addAll(draft.edges());
         for (String inputId : inputIds) {
             Program.Node input = existing.get(inputId);
             if (input == null || input.outputType() != spec.inputType)
@@ -187,9 +189,9 @@ public final class ProgramEditorSession {
         Map<String, String> parameters = new LinkedHashMap<>(existing.parameters());
         parameters.putAll(changes);
         Program.Node updated = node(existing.id(), existing.operation(), existing.inputType(), existing.outputType(), parameters);
+        if (updated.equals(existing)) return;
         List<Program.Node> nodes = draft.nodes().stream().map(n -> n.id().equals(nodeId) ? updated : n).toList();
         Program candidate = new Program(draft.metadata(), nodes, draft.edges(), draft.maxInstructionsPerStep());
-        compile(candidate);
         accept(candidate);
     }
 
@@ -202,37 +204,71 @@ public final class ProgramEditorSession {
             throw new IllegalArgumentException("Select the exact number of typed input nodes for " + target.operation());
         List<String> previous = draft.edges().stream().filter(e -> e.to().equals(nodeId)).map(Program.Edge::from).toList();
         if (previous.equals(inputIds)) return;
-        List<Program.Edge> edges = new ArrayList<>(draft.edges().stream().filter(e -> !e.to().equals(nodeId)).toList());
+        List<Program.Edge> edges = new ArrayList<>(draft.edges().size());
+        for (Program.Edge edge : draft.edges()) {
+            if (!edge.to().equals(nodeId)) edges.add(edge);
+        }
         inputIds.forEach(id -> edges.add(new Program.Edge(id, nodeId)));
         Program candidate = new Program(draft.metadata(), draft.nodes(), edges, draft.maxInstructionsPerStep());
-        compile(candidate);
         accept(candidate);
     }
 
     private Program.Node requireNode(String nodeId) {
-        Program.Node node = index(draft).get(nodeId);
-        if (node == null) throw new IllegalArgumentException("Unknown program node " + nodeId);
-        return node;
+        for (Program.Node node : draft.nodes()) {
+            if (node.id().equals(nodeId)) return node;
+        }
+        throw new IllegalArgumentException("Unknown program node " + nodeId);
     }
 
     public void remove(String nodeId) {
         requireEditPermission();
-        Map<String, Program.Node> existing = index(draft);
-        if (!existing.containsKey(nodeId)) throw new IllegalArgumentException("Unknown program node " + nodeId);
-        Set<String> removed = new LinkedHashSet<>();
-        removed.add(nodeId);
-        boolean changed;
-        do {
-            changed = false;
-            for (Program.Edge edge : draft.edges()) {
-                if (removed.contains(edge.from()) && removed.add(edge.to())) changed = true;
+        List<Program.Node> originalNodes = draft.nodes();
+        List<Program.Edge> originalEdges = draft.edges();
+        int nodeCount = originalNodes.size();
+        Map<String, Integer> indexes = new LinkedHashMap<>(nodeCount);
+        for (int index = 0; index < nodeCount; index++) indexes.put(originalNodes.get(index).id(), index);
+        Integer root = indexes.get(nodeId);
+        if (root == null) throw new IllegalArgumentException("Unknown program node " + nodeId);
+
+        int edgeCount = originalEdges.size();
+        int[] firstOutgoing = new int[nodeCount];
+        Arrays.fill(firstOutgoing, -1);
+        int[] nextEdge = new int[edgeCount];
+        int[] target = new int[edgeCount];
+        for (int edgeIndex = 0; edgeIndex < edgeCount; edgeIndex++) {
+            Program.Edge edge = originalEdges.get(edgeIndex);
+            int from = indexes.get(edge.from());
+            target[edgeIndex] = indexes.get(edge.to());
+            nextEdge[edgeIndex] = firstOutgoing[from];
+            firstOutgoing[from] = edgeIndex;
+        }
+
+        boolean[] removed = new boolean[nodeCount];
+        int[] pending = new int[nodeCount];
+        int head = 0;
+        int tail = 0;
+        removed[root] = true;
+        pending[tail++] = root;
+        while (head < tail) {
+            int current = pending[head++];
+            for (int edgeIndex = firstOutgoing[current]; edgeIndex >= 0; edgeIndex = nextEdge[edgeIndex]) {
+                int dependent = target[edgeIndex];
+                if (!removed[dependent]) {
+                    removed[dependent] = true;
+                    pending[tail++] = dependent;
+                }
             }
-        } while (changed);
-        if (removed.size() == draft.nodes().size())
+        }
+        if (tail == nodeCount)
             throw new IllegalArgumentException("The editor cannot remove every node");
-        List<Program.Node> nodes = draft.nodes().stream().filter(node -> !removed.contains(node.id())).toList();
-        List<Program.Edge> edges = draft.edges().stream()
-                .filter(edge -> !removed.contains(edge.from()) && !removed.contains(edge.to())).toList();
+
+        List<Program.Node> nodes = new ArrayList<>(nodeCount - tail);
+        for (int index = 0; index < nodeCount; index++) if (!removed[index]) nodes.add(originalNodes.get(index));
+        List<Program.Edge> edges = new ArrayList<>(edgeCount);
+        for (int index = 0; index < edgeCount; index++) {
+            if (!removed[indexes.get(originalEdges.get(index).from())]
+                    && !removed[target[index]]) edges.add(originalEdges.get(index));
+        }
         accept(new Program(draft.metadata(), nodes, edges, draft.maxInstructionsPerStep()));
     }
 
@@ -274,6 +310,11 @@ public final class ProgramEditorSession {
     }
 
     public byte[] encodeCheckpoint(DesignCodec codec) {
+        return encodeCheckpoint(codec, null);
+    }
+
+    // savedDocument is this session's save result in UTF-8, used only within the current synchronous storage-worker transaction.
+    public byte[] encodeCheckpoint(DesignCodec codec, byte[] savedDocument) {
         requireEditPermission();
         Objects.requireNonNull(codec, "codec");
         try {
@@ -285,8 +326,16 @@ public final class ProgramEditorSession {
                 output.writeLong(actor.getLeastSignificantBits());
                 output.writeInt(undo.size());
                 output.writeInt(parameterChoice);
-                writeProgram(output, saved, codec);
-                writeProgram(output, draft, codec);
+                if (saved == draft) {
+                    byte[] document = savedDocument == null
+                            ? encodeSigned(saved, codec).getBytes(StandardCharsets.UTF_8)
+                            : savedDocument;
+                    writeProgram(output, saved, document);
+                    writeProgram(output, draft, document);
+                } else {
+                    writeProgram(output, saved, codec);
+                    writeProgram(output, draft, codec);
+                }
                 output.writeBoolean(previewedDocument != null);
                 if (previewedDocument != null) writeText(output, previewedDocument);
                 for (Program previous : undo) writeProgram(output, previous, codec);
@@ -372,6 +421,10 @@ public final class ProgramEditorSession {
         checkpointBudget.recordSize(program, length);
     }
 
+    private void writeProgram(DataOutputStream output, Program program, byte[] encoded) throws IOException {
+        checkpointBudget.recordSize(program, writeText(output, encoded));
+    }
+
     private void requireEditPermission() { requireAuthorized(draft, actor); }
 
     private static void requireAuthorized(Program program, UUID actor) {
@@ -401,7 +454,10 @@ public final class ProgramEditorSession {
     }
 
     private static int writeText(DataOutputStream output, String text) throws IOException {
-        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        return writeText(output, text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static int writeText(DataOutputStream output, byte[] bytes) throws IOException {
         output.writeInt(bytes.length);
         output.write(bytes);
         return bytes.length;
@@ -425,7 +481,8 @@ public final class ProgramEditorSession {
     }
 
     private static List<Program.Node> append(List<Program.Node> source, Program.Node value) {
-        List<Program.Node> result = new ArrayList<>(source);
+        List<Program.Node> result = new ArrayList<>(source.size() + 1);
+        result.addAll(source);
         result.add(value);
         return List.copyOf(result);
     }

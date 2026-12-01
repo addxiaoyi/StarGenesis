@@ -40,7 +40,7 @@ final class DesignLibraryCatalog {
         // Validate the whole bounded archive before returning any rows, including other pages.
         var imported = archive.list();
         var fingerprints = new HashMap<UUID, Optional<String>>();
-        var visible = new ArrayList<Entry>();
+        var visible = new ArrayList<SignedDesignArchiveStore.ImportedDesign>();
         for (var artifact : imported) {
             var document = artifact.document();
             var metadata = document.metadata();
@@ -51,16 +51,24 @@ final class DesignLibraryCatalog {
                 return DesignExchange.fingerprint(key);
             }));
             if (pinned.isEmpty() || !pinned.get().equals(artifact.keyFingerprint())) continue;
-            visible.add(new Entry(metadata.id().value(), metadata.version(), metadata.author(), metadata.hash(),
-                    artifact.artifactHash(), metadata.permissions().publicRead(), metadata.permissions().allowClone()));
+            visible.add(artifact);
         }
-        visible.sort(Comparator.comparing(Entry::id)
-                .thenComparing(Entry::version, (first, second) -> PublishedDesignStore.compareVersions(second, first))
-                .thenComparing(entry -> entry.author().toString()).thenComparing(Entry::artifactHash));
+        visible.sort(Comparator.comparing((SignedDesignArchiveStore.ImportedDesign artifact) -> artifact.document().metadata().id().value())
+                .thenComparing(artifact -> artifact.document().metadata().version(),
+                        (first, second) -> PublishedDesignStore.compareVersions(second, first))
+                .thenComparing(artifact -> artifact.document().metadata().author().toString())
+                .thenComparing(SignedDesignArchiveStore.ImportedDesign::artifactHash));
         int pages = Math.max(1, Math.ceilDiv(visible.size(), PAGE_SIZE));
         if (number > pages) throw new PageOutOfRangeException(pages);
         int start = (number - 1) * PAGE_SIZE;
-        return new Page(number, pages, visible.size(), visible.subList(start, Math.min(start + PAGE_SIZE, visible.size())));
+        List<Entry> entries = new ArrayList<>(PAGE_SIZE);
+        for (int index = start; index < Math.min(start + PAGE_SIZE, visible.size()); index++) {
+            var artifact = visible.get(index);
+            var metadata = artifact.document().metadata();
+            entries.add(new Entry(metadata.id().value(), metadata.version(), metadata.author(), metadata.hash(),
+                    artifact.artifactHash(), metadata.permissions().publicRead(), metadata.permissions().allowClone()));
+        }
+        return new Page(number, pages, visible.size(), entries);
     }
 
     static String command(DesignKind kind) {

@@ -6,11 +6,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public record GridWorldSettings(String worldId, long seed, int width, int height, long stepDurationMillis,
                                SimulationBudget budget, List<GridAgentStart> agents) {
+    private static final Pattern WORLD_ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,63}");
+
     public GridWorldSettings {
-        if (worldId == null || !worldId.matches("[a-z0-9][a-z0-9_-]{0,63}")) {
+        if (worldId == null || !WORLD_ID.matcher(worldId).matches()) {
             throw new IllegalArgumentException("Invalid world ID");
         }
         if (width < 1 || width > 64 || height < 1 || height > 64 || (long) width * height > 4096) {

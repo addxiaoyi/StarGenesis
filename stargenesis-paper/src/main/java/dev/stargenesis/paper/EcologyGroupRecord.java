@@ -3,7 +3,6 @@ package dev.stargenesis.paper;
 import dev.stargenesis.sim.EcologyCheckpoint;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -25,7 +24,7 @@ record EcologyGroupRecord(UUID id, UUID ownerId, List<UUID> members, EcologyChec
                 || copiedMembers.stream().distinct().count() != copiedMembers.size()
                 || !copiedMembers.contains(ownerId))
             throw new IllegalArgumentException("Ecology group member roster is invalid");
-        copiedMembers.sort(Comparator.comparing(UUID::toString));
+        copiedMembers.sort(RelayRetryTiming::compareIds);
         members = List.copyOf(copiedMembers);
     }
 

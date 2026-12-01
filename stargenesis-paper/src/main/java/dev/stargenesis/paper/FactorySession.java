@@ -25,19 +25,27 @@ final class FactorySession {
     }
 
     static FactorySession start(List<UUID> members) {
+        return startAndEncode(members).session();
+    }
+
+    static StartResult startAndEncode(List<UUID> members) {
         List<AgentId> agents = Objects.requireNonNull(members, "members").stream()
                 .map(AgentId::new).toList();
         FactorySettings settings = new FactorySettings("factory-main", agents, 72_000, 24, 1_000,
                 FactorySettings.MAX_ORDERS);
         try (FactoryWorld world = new FactoryWorld(settings)) {
             FactoryCheckpoint checkpoint = world.checkpoint();
-            FactoryCheckpointCodec.encode(checkpoint);
-            return new FactorySession(checkpoint);
+            byte[] encoded = FactoryCheckpointCodec.encode(checkpoint);
+            return new StartResult(new FactorySession(checkpoint), encoded);
         }
     }
 
     static FactorySession restore(FactoryCheckpoint checkpoint) {
-        byte[] encoded = FactoryCheckpointCodec.encode(checkpoint);
+        return restore(checkpoint, FactoryCheckpointCodec.encode(checkpoint));
+    }
+
+    /** Reuses the complete encoding produced for this checkpoint in the current serial transaction. */
+    static FactorySession restore(FactoryCheckpoint checkpoint, byte[] encoded) {
         // Queries use the validated immutable state, including the current-format hash after migration.
         if (checkpoint.formatVersion() == 1) checkpoint = FactoryCheckpointCodec.decode(encoded);
         return new FactorySession(checkpoint);
@@ -243,7 +251,7 @@ final class FactorySession {
             throw new IllegalArgumentException("每次只能推进 1 到 " + MAX_ADVANCE_PER_COMMAND + " 个逻辑步。");
         }
         return mutate(world -> {
-            for (int index = 0; index < steps; index++) world.step();
+            for (int index = 0; index < steps; index++) world.advance();
             return "工厂已推进 " + steps + " 步，当前 tick " + world.tick() + "。";
         });
     }
@@ -309,9 +317,9 @@ final class FactorySession {
         try (FactoryWorld world = FactoryWorld.restore(checkpoint)) {
             String message = action.apply(world);
             FactoryCheckpoint staged = world.checkpoint();
-            FactoryCheckpointCodec.encode(staged);
             boolean changed = !checkpoint.equals(staged);
-            return new CommandResult(changed ? new FactorySession(staged) : this, message, changed);
+            byte[] encoded = changed ? FactoryCheckpointCodec.encode(staged) : null;
+            return new CommandResult(changed ? new FactorySession(staged) : this, message, changed, encoded);
         }
     }
 
@@ -352,10 +360,12 @@ final class FactorySession {
     }
 
     private CommandResult unchanged(String message) {
-        return new CommandResult(this, message, false);
+        return new CommandResult(this, message, false, null);
     }
 
-    record CommandResult(FactorySession session, String message, boolean changed) {
+    record StartResult(FactorySession session, byte[] encodedCheckpoint) { }
+
+    record CommandResult(FactorySession session, String message, boolean changed, byte[] encodedCheckpoint) {
         CommandResult {
             Objects.requireNonNull(session, "session");
             Objects.requireNonNull(message, "message");

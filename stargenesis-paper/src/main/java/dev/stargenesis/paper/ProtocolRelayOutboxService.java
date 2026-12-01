@@ -102,18 +102,20 @@ final class ProtocolRelayOutboxService {
             for (var record : stored) {
                 if (outbox.isPaused()) break;
                 present.add(record.messageId());
+                byte[] encoded = record.packet();
                 try {
-                    ProtocolRelayPacket packet = decodePending(record);
-                    forwards.add(new Forward(record.messageId(), packet.targetServer(), record.packet(), packet.expiresAtMillis()));
+                    ProtocolRelayPacket packet = decodePending(record, encoded);
+                    forwards.add(new Forward(record.messageId(), packet.targetServer(), encoded, packet.expiresAtMillis(),
+                            RelayRetryTiming.age(previousAttempts.get(record.messageId()), orderingNanos)));
                 } catch (IllegalArgumentException expiredOrInvalid) {
-                    try { if (removeUnchanged(record)) present.remove(record.messageId()); }
+                    try { if (removeUnchanged(record.messageId(), encoded)) present.remove(record.messageId()); }
                     catch (IOException failure) {
                         warning.accept("Could not remove expired relay packet: " + failure.getMessage(), failure);
                     }
                 }
             }
-            forwards.sort(Comparator.comparingLong((Forward value) -> RelayRetryTiming.age(previousAttempts.get(value.id()), orderingNanos)).reversed()
-                    .thenComparing(value -> value.id().toString()));
+            forwards.sort(Comparator.comparingLong(Forward::retryAge).reversed()
+                    .thenComparing(Forward::id, RelayRetryTiming::compareIds));
             return () -> {
                 lastDispatchNanos.keySet().retainAll(present);
                 long now = millis.getAsLong();
@@ -138,11 +140,12 @@ final class ProtocolRelayOutboxService {
             try {
                 var stored = outbox.load(acknowledgement.messageId()).orElse(null);
                 if (stored == null) return () -> { };
-                packet = decodePending(stored);
+                byte[] encoded = stored.packet();
+                packet = decodePending(stored, encoded);
                 if (!packet.sourceServer().equals(acknowledgement.targetServer())
                         || !packet.targetServer().equals(acknowledgement.sourceServer())) return () -> { };
                 if (!ProtocolRelayPacketCodec.requestDigest(packet).equals(acknowledgement.requestDigest())) return () -> { };
-                if (!removeUnchanged(stored)) return () -> { };
+                if (!removeUnchanged(stored.messageId(), encoded)) return () -> { };
                 UUID sender = packet.senderId();
                 return () -> {
                     lastDispatchNanos.remove(acknowledgement.messageId());
@@ -158,16 +161,20 @@ final class ProtocolRelayOutboxService {
         }, () -> { }, () -> { }, settled)) settled.run();
     }
 
-    private boolean removeUnchanged(ProtocolRelayOutboxStore.PendingRelay expected) throws IOException {
-        var current = outbox.load(expected.messageId()).orElse(null);
+    private boolean removeUnchanged(UUID messageId, byte[] expected) throws IOException {
+        var current = outbox.load(messageId).orElse(null);
         if (current == null) return false;
-        if (!Arrays.equals(current.packet(), expected.packet())) throw new IOException("Protocol relay outbox changed before deletion");
-        return outbox.remove(expected.messageId());
+        if (!Arrays.equals(current.packet(), expected)) throw new IOException("Protocol relay outbox changed before deletion");
+        return outbox.remove(messageId);
     }
 
     private ProtocolRelayPacket decodePending(ProtocolRelayOutboxStore.PendingRelay record) {
+        return decodePending(record, record.packet());
+    }
+
+    private ProtocolRelayPacket decodePending(ProtocolRelayOutboxStore.PendingRelay record, byte[] encoded) {
         try {
-            ProtocolRelayPacket packet = RelayPacketAuthentication.protocolOutgoing(record.packet(), settings, millis.getAsLong());
+            ProtocolRelayPacket packet = RelayPacketAuthentication.protocolOutgoing(encoded, settings, millis.getAsLong());
             if (!packet.messageId().equals(record.messageId())) throw new IllegalArgumentException("Outbox identity does not match its signed packet");
             return packet;
         } catch (IllegalArgumentException ignored) { /* Invalid/expired ordinary records keep the existing cleanup semantics. */ }
@@ -268,7 +275,7 @@ final class ProtocolRelayOutboxService {
 
     record Submission(UUID messageId, UUID senderId, String senderName, UUID recipientId,
                       String targetServer, String protocolId, String payload) { }
-    private record Forward(UUID id, String target, byte[] packet, long expiresAt) { }
+    private record Forward(UUID id, String target, byte[] packet, long expiresAt, long retryAge) { }
     private final class Job {
         final PlayerRequestGate.Permit permit;
         final Runnable settled;

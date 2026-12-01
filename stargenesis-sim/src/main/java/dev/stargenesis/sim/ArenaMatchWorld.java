@@ -10,6 +10,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -138,60 +139,100 @@ public final class ArenaMatchWorld {
         TreeMap<String, Action> resolved = new TreeMap<>(actions);
         if (!resolved.keySet().equals(units.keySet()))
             throw new IllegalArgumentException("Every arena unit must provide exactly one action");
-        resolved.forEach(this::validateAction);
-        boolean changed;
-        do {
-            Map<Cell, String> firstArrival = new HashMap<>();
-            Set<String> contested = new HashSet<>();
-            for (UnitState unit : units.values()) {
-                Cell target = destination(unit, resolved.get(unit.id));
-                String first = firstArrival.putIfAbsent(target, unit.id);
-                if (first != null) {
-                    contested.add(first);
-                    contested.add(unit.id);
+        TreeMap<String, Cell> destinations = new TreeMap<>();
+        Map<Cell, List<UnitState>> arrivals = new HashMap<>();
+        for (UnitState unit : units.values()) {
+            Cell target = destination(unit, Objects.requireNonNull(resolved.get(unit.id), "action"));
+            requireWalkable(unit, target);
+            destinations.put(unit.id, target);
+            arrivals.computeIfAbsent(target, ignored -> new ArrayList<>(1)).add(unit);
+        }
+        ArrayDeque<UnitState> waiting = new ArrayDeque<>();
+        // Resolve the entire initial collision set before propagating waits through original arrivals.
+        for (List<UnitState> group : arrivals.values()) {
+            if (group.size() > 1) {
+                for (UnitState unit : group) {
+                    if (resolved.get(unit.id) != Action.WAIT) {
+                        resolved.put(unit.id, Action.WAIT);
+                        destinations.put(unit.id, new Cell(unit.x, unit.y));
+                        waiting.addLast(unit);
+                    }
                 }
             }
-            changed = false;
-            for (String unitId : contested) {
-                changed |= resolved.put(unitId, Action.WAIT) != Action.WAIT;
+        }
+        // Each new waiter blocks original arrivals at its unique starting cell.
+        while (!waiting.isEmpty()) {
+            UnitState stopped = waiting.removeFirst();
+            List<UnitState> incoming = arrivals.get(destinations.get(stopped.id));
+            if (incoming == null) continue;
+            for (UnitState unit : incoming) {
+                if (resolved.get(unit.id) != Action.WAIT) {
+                    resolved.put(unit.id, Action.WAIT);
+                    destinations.put(unit.id, new Cell(unit.x, unit.y));
+                    waiting.addLast(unit);
+                }
             }
-        } while (changed);
-        return step(resolved);
+        }
+        requireStep(resolved);
+        return stepDestinations(destinations);
     }
 
     public StepResult step(Map<String, Action> actions) {
+        requireStep(actions);
+        return stepOrdered(new TreeMap<>(actions));
+    }
+
+    private void requireStep(Map<String, Action> actions) {
         requireOpen();
         if (outcome != Outcome.ACTIVE) throw new IllegalStateException("Arena match has already ended");
         Objects.requireNonNull(actions, "actions");
         if (tick >= ruleset.durationSteps()) throw new IllegalStateException("Arena duration is exhausted");
-        TreeMap<String, Action> orderedActions = new TreeMap<>(actions);
+    }
+
+    private StepResult stepOrdered(Map<String, Action> orderedActions) {
         if (orderedActions.size() != units.size() || !orderedActions.keySet().equals(units.keySet()))
             throw new IllegalArgumentException("Every arena unit must provide exactly one action");
 
         TreeMap<String, Cell> destinations = new TreeMap<>();
-        Set<Long> occupied = new HashSet<>();
+        Map<Cell, String> occupied = new HashMap<>();
         for (UnitState unit : units.values()) {
             Action action = Objects.requireNonNull(orderedActions.get(unit.id), "action");
             Cell destination = destination(unit, action);
             requireWalkable(unit, destination);
-            long position = positionKey(destination);
-            if (!occupied.add(position)) throw new IllegalArgumentException("Arena units cannot occupy the same cell");
+            if (occupied.putIfAbsent(destination, unit.teamId) != null)
+                throw new IllegalArgumentException("Arena units cannot occupy the same cell");
             destinations.put(unit.id, destination);
         }
+        return applyDestinations(destinations, occupied);
+    }
 
+    private StepResult stepDestinations(Map<String, Cell> destinations) {
+        Map<Cell, String> occupied = new HashMap<>();
+        for (UnitState unit : units.values()) {
+            Cell destination = destinations.get(unit.id);
+            requireWalkable(unit, destination);
+            if (occupied.putIfAbsent(destination, unit.teamId) != null)
+                throw new IllegalArgumentException("Arena units cannot occupy the same cell");
+        }
+        return applyDestinations(destinations, occupied);
+    }
+
+    private StepResult applyDestinations(Map<String, Cell> destinations, Map<Cell, String> occupied) {
         for (Map.Entry<String, Cell> entry : destinations.entrySet()) {
             UnitState unit = units.get(entry.getKey());
             unit.x = entry.getValue().x();
             unit.y = entry.getValue().y();
         }
         tick++;
-        Map<Cell, String> control = objectiveControl();
         Map<String, Integer> controlledCounts = new TreeMap<>();
-        control.values().forEach(team -> controlledCounts.merge(team, 1, Integer::sum));
+        for (Cell objective : objectives) {
+            String team = occupied.get(objective);
+            if (team != null) controlledCounts.merge(team, 1, Integer::sum);
+        }
         controlledCounts.forEach((team, count) -> teamPoints.merge(team, (long) count, Math::addExact));
         updateOutcome(controlledCounts);
 
-        Snapshot snapshot = snapshotInternal(controlledCounts, control);
+        Snapshot snapshot = snapshotInternal(controlledCounts, occupied);
         cachedSnapshot = snapshot;
         return new StepResult(tick, outcome, winners, snapshot.teams(), snapshot.objectives(), snapshot.units(), snapshot.stateHash());
     }
@@ -205,33 +246,49 @@ public final class ArenaMatchWorld {
     }
 
     private void updateOutcome(Map<String, Integer> controlledCounts) {
-        List<String> qualifying = new ArrayList<>();
+        int qualifyingCount = 0;
+        String qualifyingTeam = null;
         for (Map.Entry<String, Long> team : teamPoints.entrySet()) {
-            if (ruleset.victory().met(controlledCounts.getOrDefault(team.getKey(), 0), team.getValue()))
-                qualifying.add(team.getKey());
+            if (ruleset.victory().met(controlledCounts.getOrDefault(team.getKey(), 0), team.getValue())) {
+                qualifyingCount++;
+                qualifyingTeam = team.getKey();
+            }
         }
-        if (!qualifying.isEmpty()) {
-            outcome = qualifying.size() == 1 ? Outcome.TEAM_WON : Outcome.DRAW;
-            winners = qualifying.size() == 1 ? List.copyOf(qualifying) : List.of();
+        if (qualifyingCount > 0) {
+            outcome = qualifyingCount == 1 ? Outcome.TEAM_WON : Outcome.DRAW;
+            winners = qualifyingCount == 1 ? List.of(qualifyingTeam) : List.of();
             return;
         }
         if (tick < ruleset.durationSteps()) return;
 
-        long highestPoints = teamPoints.values().stream().mapToLong(Long::longValue).max().orElse(0);
-        int highestControlled = teamPoints.keySet().stream()
-                .filter(team -> teamPoints.get(team) == highestPoints)
-                .mapToInt(team -> controlledCounts.getOrDefault(team, 0)).max().orElse(0);
-        List<String> ranked = teamPoints.keySet().stream()
-                .filter(team -> teamPoints.get(team) == highestPoints
-                        && controlledCounts.getOrDefault(team, 0) == highestControlled)
-                .toList();
-        outcome = ranked.size() == 1 ? Outcome.TEAM_WON : Outcome.DRAW;
-        winners = ranked.size() == 1 ? ranked : List.of();
+        long highestPoints = 0;
+        int highestControlled = 0;
+        int rankedCount = 0;
+        String rankedTeam = null;
+        for (Map.Entry<String, Long> team : teamPoints.entrySet()) {
+            long points = team.getValue();
+            int controlled = controlledCounts.getOrDefault(team.getKey(), 0);
+            if (rankedCount == 0 || points > highestPoints
+                    || points == highestPoints && controlled > highestControlled) {
+                highestPoints = points;
+                highestControlled = controlled;
+                rankedCount = 1;
+                rankedTeam = team.getKey();
+            } else if (points == highestPoints && controlled == highestControlled) {
+                rankedCount++;
+            }
+        }
+        outcome = rankedCount == 1 ? Outcome.TEAM_WON : Outcome.DRAW;
+        winners = rankedCount == 1 ? List.of(rankedTeam) : List.of();
     }
 
     private Map<Cell, String> objectiveControl() {
         Map<Cell, String> occupancy = new HashMap<>();
         for (UnitState unit : units.values()) occupancy.put(new Cell(unit.x, unit.y), unit.teamId);
+        return objectiveControl(occupancy);
+    }
+
+    private Map<Cell, String> objectiveControl(Map<Cell, String> occupancy) {
         Map<Cell, String> controlled = new HashMap<>();
         for (Cell objective : objectives) {
             String team = occupancy.get(objective);
@@ -333,8 +390,6 @@ public final class ArenaMatchWorld {
     }
 
     private int index(Cell cell) { return cell.y() * ruleset.width() + cell.x(); }
-
-    private static long positionKey(Cell cell) { return ((long) cell.y() << 32) | Integer.toUnsignedLong(cell.x()); }
 
     private void requireOpen() {
         owner.check();

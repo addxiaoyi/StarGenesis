@@ -2,15 +2,22 @@ config-version: 1
 # Logical step duration. This is not a guarantee of server tick time.
 simulation:
   step-duration-millis: 100
+  # Instruction budget for programs run in the player's grid laboratory.
   nodes-per-agent-step: 128
+  # Grid agent-count limit; the built-in laboratory creates one agent.
   max-agents: 16
+  # Reserved simulation field, retained in grid world settings.
   path-requests-per-step: 8
+  # Grid step limit before the player resets the laboratory.
   max-steps: 3000
+  # Reserved simulation field; current program sensors read the current or adjacent cell.
   sensor-radius: 16
+  # Reserved simulation field; protocol mailboxes use a separate fixed budget of 64 per step.
   messages-per-step: 64
-# P0 never moves real items or money, even if third-party plugins are installed.
+# Real settlement requires an explicitly authorized execution extension and one fixed authority.
 integrations:
   allow-real-settlement: false
+  settlement-authority-server: ''
   extensions:
     enabled: false
     providers: []

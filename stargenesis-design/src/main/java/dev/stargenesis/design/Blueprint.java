@@ -13,20 +13,21 @@ public record Blueprint(DesignMetadata metadata, List<Component> components,
         Checks.range(connections.size(), 0, 256, "connections");
         Checks.unique(components, Component::id, "component ID");
         Map<String, Integer> ids = HashMap.newHashMap(components.size());
-        Set<String> positions = new HashSet<>();
+        Set<Integer> positions = new HashSet<>();
         int[] groups = new int[components.size()];
         Arrays.fill(groups, -1); // Roots hold negative group sizes; other entries hold parent indexes.
         int groupCount = components.size();
         for (int index = 0; index < components.size(); index++) {
             Component c = components.get(index);
             ids.put(c.id(), index);
-            if (!positions.add(c.x() + ":" + c.y() + ":" + c.z())) Checks.fail("Overlapping components");
+            int position = ((c.x() + 16) * 33 + c.y() + 16) * 33 + c.z() + 16;
+            if (!positions.add(position)) Checks.fail("Overlapping components");
         }
-        Set<String> pairs = new HashSet<>();
+        Set<Integer> pairs = new HashSet<>();
         for (Connection c : connections) {
             Integer from = ids.get(c.from()), to = ids.get(c.to());
             if (from == null || to == null) Checks.fail("Unknown connection endpoint");
-            String pair = c.from().compareTo(c.to()) < 0 ? c.from()+"/"+c.to() : c.to()+"/"+c.from();
+            int pair = Math.min(from, to) * components.size() + Math.max(from, to);
             if (!pairs.add(pair)) Checks.fail("Duplicate connection");
             int fromRoot = root(groups, from), toRoot = root(groups, to);
             if (fromRoot != toRoot) {

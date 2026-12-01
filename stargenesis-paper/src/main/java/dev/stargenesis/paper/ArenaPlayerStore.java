@@ -202,7 +202,7 @@ final class ArenaPlayerStore {
 
     void export(Player player, DesignExportService service, Export export, BiConsumer<DesignExportStore.Exported, RuntimeException> result) {
         submit(player, 3 * DesignCodec.MAX_DOCUMENT_BYTES, (snapshot, fields) ->
-                export.confirmation.apply(snapshot.owner(), service, fields.get(SAVED)), result);
+                export.confirmation.apply(snapshot.owner(), service, fields.get(SAVED), export.prepared), result);
     }
 
     private ArenaRulesetEditorSession editor(UUID owner, Map<String, byte[]> fields, boolean reset) throws IOException {
@@ -241,16 +241,19 @@ final class ArenaPlayerStore {
     }
 
     private static void adjustVictory(ArenaRulesetEditorSession session, ArenaRuleset.Metric metric, int delta) {
-        ArenaRuleset ruleset = session.draft();
+        session.setVictoryThreshold(metric, adjustedVictoryThreshold(session.draft(), metric, delta));
+    }
+
+    static int adjustedVictoryThreshold(ArenaRuleset ruleset, ArenaRuleset.Metric metric, int delta) {
         int current = ruleset.victory().conditions().stream().filter(condition -> condition.metric() == metric)
                 .mapToInt(condition -> condition.threshold()).findFirst().orElse(0);
         int maximum = metric == ArenaRuleset.Metric.CONTROLLED_OBJECTIVES ? ruleset.layout().objectives().size()
                 : (int) Math.min(Integer.MAX_VALUE, ruleset.durationSteps() * Math.max(1, ruleset.layout().objectives().size()));
-        session.setVictoryThreshold(metric, Math.max(0, Math.min(maximum, current + delta)));
+        return Math.max(0, Math.min(maximum, current + delta));
     }
 
     private State commit(PlayerStateStore.Snapshot snapshot, Map<String, byte[]> fields, ArenaRulesetEditorSession session, byte[] saved) {
-        byte[] encoded = session.encodeCheckpoint(codec);
+        byte[] encoded = session.encodeCheckpoint(codec, saved);
         Map<String, byte[]> updated = new HashMap<>(fields); updated.put(DRAFT, encoded);
         if (saved != null) updated.put(SAVED, saved);
         persist(snapshot, fields, updated);
@@ -273,7 +276,7 @@ final class ArenaPlayerStore {
             });
         }, (work, retired) -> callbacks.execute(player, work, retired),
                 value -> result.accept(value, null), failure -> result.accept(null, failure), () -> { }))
-            result.accept(null, new IllegalStateException(PlayerStorageWorker.busy("竞技规则")));
+            result.accept(null, new IllegalStateException(worker.rejectionMessage()));
     }
 
     PlayerMenuRequests.Request beginView(Player player) {

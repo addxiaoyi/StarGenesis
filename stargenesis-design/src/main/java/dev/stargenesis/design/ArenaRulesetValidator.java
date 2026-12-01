@@ -49,38 +49,44 @@ public final class ArenaRulesetValidator {
         boolean[] blocked = new boolean[width * height];
         for (Cell obstacle : layout.obstacles()) blocked[index(obstacle, width)] = true;
         Cell first = layout.teams().getFirst().spawns().getFirst();
-        int[] component = distances(width, blocked, List.of(first));
+        int[] distances = new int[blocked.length];
+        int[] queue = new int[blocked.length];
+        int reachableCells = fillDistances(width, blocked, List.of(first), distances, queue);
         for (Team team : layout.teams()) {
             for (Cell spawn : team.spawns()) {
-                if (component[index(spawn, width)] < 0)
+                if (distances[index(spawn, width)] < 0)
                     issues.add("Spawn for " + team.id() + " at " + coordinate(spawn) + " is disconnected");
             }
         }
         for (Cell objective : layout.objectives()) {
-            if (component[index(objective, width)] < 0)
+            if (distances[index(objective, width)] < 0)
                 issues.add("Objective at " + coordinate(objective) + " is unreachable from the starting area");
         }
         if (issues.isEmpty()) {
+            long[] possiblePointsByObjective = new long[layout.objectives().size()];
             for (Team team : layout.teams()) {
-                int[] fromTeam = team.spawns().size() == 1 && team.spawns().getFirst().equals(first)
-                        ? component : distances(width, blocked, team.spawns());
-                if (!couldMeetVictory(ruleset, team, fromTeam))
+                if (team.spawns().size() != 1 || !team.spawns().getFirst().equals(first))
+                    fillDistances(width, blocked, team.spawns(), distances, queue);
+                if (!couldMeetVictory(ruleset, team, distances, possiblePointsByObjective))
                     issues.add("Team " + team.id() + " cannot meet the victory conditions within the round");
             }
         }
-        return (int) Arrays.stream(component).filter(distance -> distance >= 0).count();
+        return reachableCells;
     }
 
-    private static boolean couldMeetVictory(ArenaRuleset ruleset, Team team, int[] distances) {
-        List<Long> possiblePointsByObjective = new ArrayList<>();
+    private static boolean couldMeetVictory(ArenaRuleset ruleset, Team team, int[] distances,
+                                           long[] possiblePointsByObjective) {
+        int possibleObjectives = 0;
         for (Cell objective : ruleset.layout().objectives()) {
             int distance = distances[index(objective, ruleset.width())];
             if (distance > ruleset.durationSteps()) continue;
-            possiblePointsByObjective.add(ruleset.durationSteps() - distance + 1);
+            possiblePointsByObjective[possibleObjectives++] = ruleset.durationSteps() - distance + 1;
         }
-        int maxControlled = Math.min(possiblePointsByObjective.size(), team.spawns().size());
-        long possiblePoints = possiblePointsByObjective.stream().sorted(java.util.Comparator.reverseOrder())
-                .limit(maxControlled).mapToLong(Long::longValue).sum();
+        int maxControlled = Math.min(possibleObjectives, team.spawns().size());
+        Arrays.sort(possiblePointsByObjective, 0, possibleObjectives);
+        long possiblePoints = 0;
+        for (int offset = 0; offset < maxControlled; offset++)
+            possiblePoints += possiblePointsByObjective[possibleObjectives - offset - 1];
         return ruleset.victory().met(maxControlled, possiblePoints);
     }
 
@@ -98,10 +104,8 @@ public final class ArenaRulesetValidator {
 
     private static int index(Cell cell, int width) { return cell.y() * width + cell.x(); }
 
-    private static int[] distances(int width, boolean[] blocked, List<Cell> starts) {
-        int[] distances = new int[blocked.length];
+    private static int fillDistances(int width, boolean[] blocked, List<Cell> starts, int[] distances, int[] queue) {
         Arrays.fill(distances, -1);
-        int[] queue = new int[blocked.length];
         int tail = 0;
         for (Cell start : starts) {
             int at = index(start, width);
@@ -116,7 +120,7 @@ public final class ArenaRulesetValidator {
             if (at >= width) tail = visit(at - width, nextDistance, tail, blocked, distances, queue);
             if (at < blocked.length - width) tail = visit(at + width, nextDistance, tail, blocked, distances, queue);
         }
-        return distances;
+        return tail;
     }
 
     private static int visit(int at, int distance, int tail, boolean[] blocked, int[] distances, int[] queue) {

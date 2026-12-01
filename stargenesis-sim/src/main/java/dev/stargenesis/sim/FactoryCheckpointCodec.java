@@ -34,6 +34,10 @@ public final class FactoryCheckpointCodec {
         try (FactoryWorld world = FactoryWorld.restore(checkpoint)) {
             checkpoint = world.checkpoint();
         }
+        return encodeValidated(checkpoint);
+    }
+
+    private static byte[] encodeValidated(FactoryCheckpoint checkpoint) {
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (DataOutputStream output = new DataOutputStream(bytes)) {
@@ -189,6 +193,27 @@ public final class FactoryCheckpointCodec {
             }
         } catch (IOException failure) {
             throw new IllegalArgumentException("Cannot decode factory checkpoint", failure);
+        }
+    }
+
+    /** Retains the decoded current-format state for subsequent encoding. */
+    public static DecodedCheckpoint decodeForEncoding(byte[] encoded) {
+        return new DecodedCheckpoint(decode(encoded));
+    }
+
+    public static final class DecodedCheckpoint {
+        private final FactoryCheckpoint checkpoint;
+
+        private DecodedCheckpoint(FactoryCheckpoint checkpoint) {
+            this.checkpoint = checkpoint;
+        }
+
+        public FactoryCheckpoint checkpoint() {
+            return checkpoint;
+        }
+
+        public byte[] encode() {
+            return encodeValidated(checkpoint);
         }
     }
 

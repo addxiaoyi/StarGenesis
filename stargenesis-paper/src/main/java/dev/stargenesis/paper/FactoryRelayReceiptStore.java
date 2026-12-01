@@ -63,6 +63,20 @@ final class FactoryRelayReceiptStore {
         return pending;
     }
 
+    synchronized Receipt completeNew(UUID requestId, String digest, String response) throws IOException {
+        storage.requireAvailable();
+        validateDigest(digest);
+        if (receipts.containsKey(requestId))
+            throw new IllegalArgumentException("Factory relay request ID already has a receipt");
+        if (receipts.size() >= MAX_RECEIPTS) throw new IllegalStateException("Factory relay receipt budget is full");
+        TreeMap<UUID, Receipt> updated = new TreeMap<>(receipts);
+        Receipt completed = new Receipt(requestId, digest, State.DONE, response);
+        updated.put(requestId, completed);
+        save(updated);
+        receipts = Map.copyOf(updated);
+        return completed;
+    }
+
     synchronized Receipt complete(UUID requestId, String digest, String response) throws IOException {
         storage.requireAvailable();
         validateDigest(digest);
@@ -104,7 +118,7 @@ final class FactoryRelayReceiptStore {
         }
     }
 
-    private void save(Map<UUID, Receipt> updated) throws IOException {
+    private void save(TreeMap<UUID, Receipt> updated) throws IOException {
         byte[] encoded;
         try {
             encoded = encode(updated);
@@ -114,7 +128,7 @@ final class FactoryRelayReceiptStore {
         storage.write(checkpointPath, encoded, true);
     }
 
-    private static byte[] encode(Map<UUID, Receipt> receipts) {
+    private static byte[] encode(TreeMap<UUID, Receipt> receipts) {
         if (receipts.size() > MAX_RECEIPTS) throw new IllegalArgumentException("Factory relay receipt count is too large");
         try {
             ByteArrayOutputStream payloadBytes = new ByteArrayOutputStream();
@@ -122,7 +136,7 @@ final class FactoryRelayReceiptStore {
                 output.writeInt(MAGIC);
                 output.writeInt(VERSION);
                 output.writeInt(receipts.size());
-                for (Receipt receipt : new TreeMap<>(receipts).values()) {
+                for (Receipt receipt : receipts.values()) {
                     output.writeLong(receipt.requestId().getMostSignificantBits());
                     output.writeLong(receipt.requestId().getLeastSignificantBits());
                     output.write(HexFormat.of().parseHex(receipt.digest()));

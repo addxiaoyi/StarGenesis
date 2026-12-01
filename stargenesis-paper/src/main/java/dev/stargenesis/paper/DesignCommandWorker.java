@@ -134,28 +134,45 @@ final class DesignCommandWorker implements Listener {
                 }), (work, retired) -> dispatcher.execute(sender, work, retired),
                 value -> complete(sender, permission, () -> completion.accept(value, null)),
                 failure -> complete(sender, permission, () -> completion.accept(null, failure)), () -> {}))
-            sender.sendMessage(Component.text(PlayerStorageWorker.busy(FEATURE)));
+            sender.sendMessage(Component.text(worker.rejectionMessage()));
+    }
+
+    /** Capture the original player connection for authorization on another service's worker. */
+    Runnable authorization(Player player, String permission) {
+        Objects.requireNonNull(player); Objects.requireNonNull(permission);
+        Connection connection = connections.get(player.getUniqueId());
+        long admitted = clock.getAsLong();
+        return () -> {
+            if (connection == null || connection.player != player)
+                throw new SecurityException("竞技请求的原玩家会话已结束。");
+            authorize(player, permission, connection, admitted, "竞技请求", "竞技请求");
+        };
     }
 
     private void authorize(CommandSender sender, String permission, Connection connection, long admitted) {
+        authorize(sender, permission, connection, admitted, FEATURE, "设计命令");
+    }
+
+    private void authorize(CommandSender sender, String permission, Connection connection, long admitted,
+                           String feature, String description) {
         Authorization request = new Authorization(connection);
         authorizations.add(request);
         try {
-            if (!live(connection)) throw new IllegalStateException("设计命令连接已结束。");
+            if (!live(connection)) throw new IllegalStateException(description + "连接已结束。");
             boolean scheduled = dispatcher.execute(sender, () -> checkPermission(request, sender, permission),
                     () -> request.result.complete(false));
             if (!scheduled) request.result.complete(false);
             if (!request.result.get(authorizationMillis, TimeUnit.MILLISECONDS))
                 throw new SecurityException("StarGenesis: permission denied (" + permission + ")");
-            if (!live(connection)) throw new IllegalStateException("设计命令连接已结束。");
+            if (!live(connection)) throw new IllegalStateException(description + "连接已结束。");
             if (clock.getAsLong() - admitted >= PlayerRequestGate.MAX_QUEUE_NANOS)
-                throw new IllegalStateException(PlayerStorageWorker.expired(FEATURE));
+                throw new IllegalStateException(PlayerStorageWorker.expired(feature));
         } catch (java.util.concurrent.RejectedExecutionException | org.bukkit.plugin.IllegalPluginAccessException failure) {
-            throw new IllegalStateException("设计命令权限检查未能调度，请重试。", failure);
+            throw new IllegalStateException(description + "权限检查未能调度，请重试。", failure);
         } catch (InterruptedException failure) {
-            Thread.currentThread().interrupt(); throw new IllegalStateException("设计命令权限检查已中断。", failure);
+            Thread.currentThread().interrupt(); throw new IllegalStateException(description + "权限检查已中断。", failure);
         } catch (ExecutionException | TimeoutException failure) {
-            throw new IllegalStateException("设计命令权限检查未完成，请重试。", failure);
+            throw new IllegalStateException(description + "权限检查未完成，请重试。", failure);
         } finally {
             request.result.cancel(false); authorizations.remove(request);
         }

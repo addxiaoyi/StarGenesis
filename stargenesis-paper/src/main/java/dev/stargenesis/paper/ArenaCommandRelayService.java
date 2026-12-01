@@ -56,12 +56,19 @@ final class ArenaCommandRelayService {
             @Override public void local(UUID actor, ArenaRelayCommand command, long expiresAt, Consumer<String> reply) {
                 matches.executeRelayed(actor, command, expiresAt, reply);
             }
+            @Override public void local(ArenaCommandActor actor, ArenaRelayCommand command, long expiresAt, Consumer<String> reply) {
+                matches.executeRelayed(actor, command, expiresAt, reply);
+            }
         };
         if (enabled) plugin.getServer().getGlobalRegionScheduler().runAtFixedRate(plugin,
                 task -> dispatchPending(), 20, 20);
     }
 
     void execute(UUID actor, String targetServer, String[] arguments, Consumer<String> reply) {
+        execute(ArenaCommandActor.trusted(actor), targetServer, arguments, reply);
+    }
+
+    void execute(ArenaCommandActor actor, String targetServer, String[] arguments, Consumer<String> reply) {
         if (closing || !enabled) { reply.accept("跨服竞技需要启用 arena-relay 和 protocol-relay。"); return; }
         if (!networkPolicy.clustered() && !settings.trustedServers().contains(targetServer)) {
             reply.accept("目标服务器不在受信 peer 列表中。"); return;
@@ -72,7 +79,7 @@ final class ArenaCommandRelayService {
             command = ArenaRelayCommand.parse(List.of(arguments));
         }
         catch (IllegalArgumentException failure) { reply.accept("远程竞技命令无效：" + failure.getMessage()); return; }
-        source.execute(actor, targetServer, command, transport.acquireRelaySubmission(actor), reply, outbound);
+        source.execute(actor, targetServer, command, transport.acquireRelaySubmission(actor.id()), reply, outbound);
     }
 
     boolean close() { closing = true; return source.close(); }
@@ -109,7 +116,8 @@ final class ArenaCommandRelayService {
         try {
             networkPolicy.requirePacket(request);
             ArenaRelayCommand command = ArenaRelayCommand.parse(request.arguments());
-            routes.entrySet().removeIf(entry -> entry.getValue().expiresAt() <= now);
+            if (!routes.containsKey(request.actorId()) && routes.size() >= 4096)
+                routes.entrySet().removeIf(entry -> entry.getValue().expiresAt() <= now);
             if (routes.size() < 4096 || routes.containsKey(request.actorId()))
                 routes.put(request.actorId(), new Route(request.sourceServer(), now + 300_000));
             matches.executeRelayed(request.actorId(), command, request.expiresAtMillis(),

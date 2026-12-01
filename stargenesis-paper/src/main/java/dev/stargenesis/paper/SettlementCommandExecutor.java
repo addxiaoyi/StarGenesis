@@ -1,5 +1,6 @@
 package dev.stargenesis.paper;
 
+import dev.stargenesis.integrations.SettlementExecutionGateway;
 import dev.stargenesis.integrations.SettlementGateway;
 import dev.stargenesis.integrations.SettlementObserver;
 import dev.stargenesis.integrations.SettlementTransfer;
@@ -8,6 +9,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -25,6 +27,9 @@ final class SettlementCommandExecutor implements AutoCloseable {
     static final String UNAVAILABLE = "Settlement request could not complete; inspect the journal before retrying.";
     private final Consumer<Runnable> global;
     private final Function<String, SettlementRecoveryCommands.Provider> providers;
+    private final Function<String, SettlementAdvanceCommands.Provider> executionProviders;
+    private final BooleanSupplier executionEnabled;
+    private final BooleanSupplier executionAuthority;
     private final ExecutorService worker;
     private final long timeoutMillis;
     private final Object lifecycle = new Object();
@@ -38,8 +43,23 @@ final class SettlementCommandExecutor implements AutoCloseable {
 
     SettlementCommandExecutor(Consumer<Runnable> global, Function<String, SettlementRecoveryCommands.Provider> providers,
                               Duration timeout) {
+        this(global, providers, id -> null, () -> false, () -> false, timeout);
+    }
+
+    SettlementCommandExecutor(Consumer<Runnable> global, Function<String, SettlementRecoveryCommands.Provider> providers,
+                              Function<String, SettlementAdvanceCommands.Provider> executionProviders,
+                              BooleanSupplier executionEnabled, BooleanSupplier executionAuthority) {
+        this(global, providers, executionProviders, executionEnabled, executionAuthority, Duration.ofSeconds(5));
+    }
+
+    SettlementCommandExecutor(Consumer<Runnable> global, Function<String, SettlementRecoveryCommands.Provider> providers,
+                              Function<String, SettlementAdvanceCommands.Provider> executionProviders,
+                              BooleanSupplier executionEnabled, BooleanSupplier executionAuthority, Duration timeout) {
         this.global = Objects.requireNonNull(global);
         this.providers = Objects.requireNonNull(providers);
+        this.executionProviders = Objects.requireNonNull(executionProviders);
+        this.executionEnabled = Objects.requireNonNull(executionEnabled);
+        this.executionAuthority = Objects.requireNonNull(executionAuthority);
         timeoutMillis = timeout.toMillis();
         if (timeoutMillis < 1 || timeoutMillis > 30_000) throw new IllegalArgumentException("Invalid settlement dispatch timeout");
         worker = Executors.newSingleThreadExecutor(task -> {
@@ -64,6 +84,7 @@ final class SettlementCommandExecutor implements AutoCloseable {
                     try {
                         request.onGlobal(() -> { request.authorize(); return true; });
                         List<String> result = List.copyOf(operation.apply(request));
+                        synchronized (lifecycle) { request.committing = false; }
                         request.onGlobal(() -> { request.authorize(); reply.accept(result); return true; });
                     } catch (RuntimeException | LinkageError failure) {
                         if (!closed && !Thread.currentThread().isInterrupted()) {
@@ -76,7 +97,11 @@ final class SettlementCommandExecutor implements AutoCloseable {
                             } catch (RuntimeException | LinkageError unavailable) { /* No late result on an unavailable scheduler. */ }
                         }
                     } finally {
-                        synchronized (lifecycle) { if (active == request) active = null; }
+                        synchronized (lifecycle) {
+                            request.committing = false;
+                            if (active == request) active = null;
+                        }
+                        if (request.interruptedAfterAdmission) Thread.currentThread().interrupt();
                     }
                 });
                 return true;
@@ -96,8 +121,116 @@ final class SettlementCommandExecutor implements AutoCloseable {
         // Provider selection is confined to the storage worker.
         private SettlementRecoveryCommands.Provider selected;
         private SettlementRecoveryCommands.Provider wrapped;
+        private SettlementAdvanceCommands.Provider selectedExecution;
+        private SettlementAdvanceCommands.Provider wrappedExecution;
+        private boolean executionAdmitted;
+        private boolean interruptedAfterAdmission;
 
         private Request(BooleanSupplier authorized) { this.authorized = authorized; }
+
+        boolean executionEnabled() {
+            return onGlobal(() -> { authorize(); return SettlementCommandExecutor.this.executionEnabled.getAsBoolean(); });
+        }
+
+        boolean executionAuthority() {
+            return onGlobal(() -> { authorize(); return SettlementCommandExecutor.this.executionAuthority.getAsBoolean(); });
+        }
+
+        SettlementAdvanceCommands.Provider executionProvider(String id) {
+            selectedExecution = onGlobal(() -> { authorizeExecution(); return executionProviders.apply(id); });
+            if (selectedExecution == null) return null;
+            SettlementExecutionGateway gateway = selectedExecution.gateway();
+            wrappedExecution = new SettlementAdvanceCommands.Provider(selectedExecution.grant(), new SettlementExecutionGateway() {
+                @Override public String providerId() {
+                    return onGlobal(() -> {
+                        authorizeExecution();
+                        String value = gateway.providerId();
+                        authorizeExecution();
+                        return value;
+                    });
+                }
+                @Override public void validatePlan(dev.stargenesis.integrations.SettlementPlan plan) {
+                    onGlobal(() -> {
+                        authorizeExecution();
+                        gateway.validatePlan(plan);
+                        authorizeExecution();
+                        return null;
+                    });
+                }
+                @Override public Observation observe(String key, SettlementTransfer transfer, Operation operation) {
+                    throw new IllegalStateException("Settlement execution requires the saved initiator");
+                }
+                @Override public Result transfer(String key, SettlementTransfer transfer) {
+                    throw new IllegalStateException("Settlement execution requires the saved initiator");
+                }
+                @Override public Result compensate(String key, SettlementTransfer transfer) {
+                    throw new IllegalStateException("Settlement execution requires the saved initiator");
+                }
+                @Override public Observation observe(UUID initiator, String key, SettlementTransfer transfer, Operation operation) {
+                    return onGlobal(() -> {
+                        authorizeExecution();
+                        Observation observation = gateway.observe(initiator, key, transfer, operation);
+                        authorizeExecution();
+                        return observation;
+                    });
+                }
+                @Override public Result transfer(UUID initiator, String key, SettlementTransfer transfer) {
+                    return execute(() -> gateway.transfer(initiator, key, transfer));
+                }
+                @Override public Result compensate(UUID initiator, String key, SettlementTransfer transfer) {
+                    return execute(() -> gateway.compensate(initiator, key, transfer));
+                }
+            });
+            return wrappedExecution;
+        }
+
+        private SettlementGateway.Result execute(Callable<SettlementGateway.Result> action) {
+            return dispatch(() -> {
+                authorizeExecution();
+                synchronized (lifecycle) {
+                    requireRunning(false);
+                    committing = true;
+                    executionAdmitted = true;
+                }
+                return action.call();
+            }, false, true);
+        }
+
+        void commitExecution(SettlementAdvanceCommands.Provider provider, String expectedProviderId,
+                             SettlementRecoveryCommands.CommitAction action) throws IOException {
+            if (provider != wrappedExecution || selectedExecution == null)
+                throw new IllegalStateException("Unselected settlement execution provider");
+            if (!executionAdmitted) {
+                dispatch(() -> {
+                    authorizeExecution();
+                    if (!expectedProviderId.equals(selectedExecution.gateway().providerId()))
+                        throw new IllegalStateException("Settlement execution provider identity changed");
+                    authorizeExecution();
+                    synchronized (lifecycle) {
+                        requireRunning(false);
+                        committing = true;
+                        executionAdmitted = true;
+                    }
+                    return true;
+                }, false, true);
+            }
+            action.run();
+        }
+
+        void commitCancellation(SettlementRecoveryCommands.CommitAction action) throws IOException {
+            dispatch(() -> {
+                authorize();
+                if (!SettlementCommandExecutor.this.executionAuthority.getAsBoolean())
+                    throw new IllegalStateException("Settlement cancellation authority changed");
+                synchronized (lifecycle) {
+                    requireRunning(false);
+                    committing = true;
+                    executionAdmitted = true;
+                }
+                return true;
+            }, false, true);
+            action.run();
+        }
 
         SettlementRecoveryCommands.Provider provider(String id) {
             selected = onGlobal(() -> { authorize(); return providers.apply(id); });
@@ -117,6 +250,15 @@ final class SettlementCommandExecutor implements AutoCloseable {
                     return onGlobal(() -> {
                         authorize();
                         var observation = observer.observe(key, transfer, operation);
+                        authorize();
+                        return observation;
+                    });
+                }
+                @Override public SettlementGateway.Observation observe(UUID initiator, String key,
+                        SettlementTransfer transfer, SettlementGateway.Operation operation) {
+                    return onGlobal(() -> {
+                        authorize();
+                        var observation = observer.observe(initiator, key, transfer, operation);
                         authorize();
                         return observation;
                     });
@@ -157,9 +299,21 @@ final class SettlementCommandExecutor implements AutoCloseable {
             if (!authorized.getAsBoolean()) throw new IllegalStateException("Settlement request authorization ended");
         }
 
+        private void authorizeExecution() {
+            authorize();
+            if (!SettlementCommandExecutor.this.executionEnabled.getAsBoolean())
+                throw new IllegalStateException("Real settlement execution is disabled");
+            if (!SettlementCommandExecutor.this.executionAuthority.getAsBoolean())
+                throw new IllegalStateException("Settlement execution authority changed");
+        }
+
         private <T> T onGlobal(Callable<T> action) { return dispatch(action, false); }
 
         private <T> T dispatch(Callable<T> action, boolean errorReply) {
+            return dispatch(action, errorReply, false);
+        }
+
+        private <T> T dispatch(Callable<T> action, boolean errorReply, boolean preserveAdmission) {
             FutureTask<T> task = new FutureTask<>(() -> {
                 synchronized (lifecycle) { requireRunning(errorReply); runningCallbacks++; }
                 try { return action.call(); }
@@ -169,22 +323,42 @@ final class SettlementCommandExecutor implements AutoCloseable {
             try {
                 try { global.accept(task); }
                 catch (RuntimeException | LinkageError failure) { abandoned = true; throw failure; }
-                return task.get(timeoutMillis, TimeUnit.MILLISECONDS);
-            } catch (InterruptedException failure) {
-                abandoned = true;
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Settlement dispatch interrupted", failure);
+                try {
+                    return task.get(timeoutMillis, TimeUnit.MILLISECONDS);
+                } catch (InterruptedException failure) {
+                    synchronized (lifecycle) {
+                        if (!preserveAdmission || !executionAdmitted) {
+                            abandoned = true;
+                            Thread.currentThread().interrupt();
+                            throw new IllegalStateException("Settlement dispatch interrupted", failure);
+                        }
+                    }
+                    interruptedAfterAdmission = true;
+                    return awaitAdmitted(task);
+                } catch (TimeoutException failure) {
+                    synchronized (lifecycle) {
+                        if (!preserveAdmission || !executionAdmitted) {
+                            abandoned = true;
+                            throw new IllegalStateException("Settlement global dispatch timed out", failure);
+                        }
+                    }
+                    return awaitAdmitted(task);
+                }
             } catch (ExecutionException failure) {
                 Throwable cause = failure.getCause();
                 if (cause instanceof RuntimeException runtime) throw runtime;
                 if (cause instanceof LinkageError linkage) throw linkage;
                 throw new IllegalStateException("Settlement provider query failed", cause);
-            } catch (TimeoutException failure) {
-                abandoned = true;
-                throw new IllegalStateException("Settlement global dispatch timed out", failure);
             } finally {
                 task.cancel(false);
                 synchronized (lifecycle) { if (pending == task) pending = null; }
+            }
+        }
+
+        private <T> T awaitAdmitted(FutureTask<T> task) throws ExecutionException {
+            for (;;) {
+                try { return task.get(); }
+                catch (InterruptedException failure) { interruptedAfterAdmission = true; }
             }
         }
     }

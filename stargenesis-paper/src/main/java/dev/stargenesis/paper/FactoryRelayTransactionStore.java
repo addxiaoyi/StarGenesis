@@ -35,12 +35,18 @@ final class FactoryRelayTransactionStore {
 
     void prepare(FactoryCheckpoint before, FactoryCheckpoint after,
                  UUID requestId, String requestDigest, String response) throws IOException {
+        prepare(before, after, requestId, requestDigest, response, null);
+    }
+
+    /** Uses the complete candidate encoding from the current serial command transaction when provided. */
+    void prepare(FactoryCheckpoint before, FactoryCheckpoint after,
+                 UUID requestId, String requestDigest, String response, byte[] encodedAfter) throws IOException {
         storage.checkDirectories(true, false);
         if (!BoundedFileReader.isAbsent(path))
             throw new IOException("A factory relay transaction still requires recovery");
         FactoryRelayReceiptStore.Receipt receipt = new FactoryRelayReceiptStore.Receipt(
                 requestId, requestDigest, FactoryRelayReceiptStore.State.DONE, response);
-        byte[] afterBytes = FactoryCheckpointCodec.encode(after);
+        byte[] afterBytes = encodedAfter == null ? FactoryCheckpointCodec.encode(after) : encodedAfter;
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(bytes)) {
             output.writeInt(MAGIC);
@@ -62,6 +68,11 @@ final class FactoryRelayTransactionStore {
 
     Optional<FactoryCheckpoint> recover(FactoryCheckpointStore factory,
                                         FactoryRelayReceiptStore receipts) throws IOException {
+        return recoverAndEncode(factory, receipts).map(RecoveryResult::checkpoint);
+    }
+
+    Optional<RecoveryResult> recoverAndEncode(FactoryCheckpointStore factory,
+                                             FactoryRelayReceiptStore receipts) throws IOException {
         if (!storage.checkDirectories(true, false)) return Optional.empty();
         Optional<byte[]> encoded = BoundedFileReader.readIfPresent(path, 64, MAX_BYTES,
                 "Factory relay transaction file");
@@ -79,10 +90,10 @@ final class FactoryRelayTransactionStore {
             FactoryRelayReceiptStore.Receipt existing = receipts.begin(receipt.requestId(), receipt.digest());
             if (existing.state() == FactoryRelayReceiptStore.State.DONE && !existing.equals(receipt))
                 throw new IOException("Factory relay transaction conflicts with its completed receipt");
-            if (!alreadyCommitted) factory.save(transaction.after());
+            if (!alreadyCommitted) factory.saveEncoded(afterBytes);
             receipts.complete(receipt.requestId(), receipt.digest(), receipt.response());
             storage.removeJournal(path);
-            return Optional.of(transaction.after());
+            return Optional.of(new RecoveryResult(transaction.after(), afterBytes));
         } catch (IllegalArgumentException | IllegalStateException failure) {
             throw new IOException("Cannot reconcile factory relay transaction", failure);
         }
@@ -119,6 +130,8 @@ final class FactoryRelayTransactionStore {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
     }
+
+    record RecoveryResult(FactoryCheckpoint checkpoint, byte[] encodedCheckpoint) { }
 
     private record Transaction(FactoryRelayReceiptStore.Receipt receipt, byte[] beforeDigest,
                                FactoryCheckpoint after) { }

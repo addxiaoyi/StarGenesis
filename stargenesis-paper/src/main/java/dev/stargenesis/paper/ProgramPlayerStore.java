@@ -131,7 +131,7 @@ final class ProgramPlayerStore {
 
     void export(Player player, DesignExportService service, Export export, BiConsumer<DesignExportStore.Exported, RuntimeException> result) {
         submit(player, 3 * DesignCodec.MAX_DOCUMENT_BYTES, (snapshot, fields) ->
-                export.confirmation.apply(snapshot.owner(), service, fields.get(SAVED)), result);
+                export.confirmation.apply(snapshot.owner(), service, fields.get(SAVED), export.prepared), result);
     }
 
     private ProgramEditorSession editor(UUID owner, Map<String, byte[]> fields, boolean reset) {
@@ -153,7 +153,7 @@ final class ProgramPlayerStore {
     }
 
     private State commit(PlayerStateStore.Snapshot snapshot, Map<String, byte[]> fields, ProgramEditorSession session, byte[] saved) {
-        byte[] encoded = session.encodeCheckpoint(codec);
+        byte[] encoded = session.encodeCheckpoint(codec, saved);
         Map<String, byte[]> updated = new HashMap<>(fields); updated.put(DRAFT, encoded);
         if (saved != null) updated.put(SAVED, saved);
         persist(snapshot, fields, updated);
@@ -180,7 +180,7 @@ final class ProgramPlayerStore {
             });
         }, (work, retired) -> callbacks.execute(player, work, retired),
                 value -> result.accept(value, null), failure -> result.accept(null, failure), () -> { }))
-            result.accept(null, new IllegalStateException(PlayerStorageWorker.busy("行为图")));
+            result.accept(null, new IllegalStateException(worker.rejectionMessage()));
     }
 
     PlayerMenuRequests.Request beginView(Player player) {

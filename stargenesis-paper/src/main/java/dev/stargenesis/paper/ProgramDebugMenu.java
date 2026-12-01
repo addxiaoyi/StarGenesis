@@ -17,10 +17,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /** An inventory-scoped, player-thread debugger; stepping only reads its captured snapshot. */
 final class ProgramDebugMenu implements Listener {
@@ -60,7 +57,12 @@ final class ProgramDebugMenu implements Listener {
         if (slot < 0 || slot >= 54) return;
         if (slot == 53) { player.closeInventory(); return; }
         if (holder.busy) return;
-        laboratory.store().cancelView(player);
+        if (slot == 51 || slot == 52 || (slot < NODES_PER_PAGE
+                && holder.page * NODES_PER_PAGE + slot >= holder.session.program().instructions().size())) return;
+        int targetPage = holder.page;
+        if (slot == 45) targetPage = Math.max(0, holder.page - 1);
+        else if (slot == 50) targetPage = Math.min(pages(holder.session) - 1, holder.page + 1);
+        if ((slot == 45 || slot == 50) && targetPage == holder.page) return;
         try {
             ProgramDebugSession debug = holder.session;
             if (slot < NODES_PER_PAGE) {
@@ -68,22 +70,25 @@ final class ProgramDebugMenu implements Listener {
                 if (index < debug.program().instructions().size())
                     debug.toggleBreakpoint(debug.program().instructions().get(index).id());
             } else switch (slot) {
-                case 45 -> holder.page = Math.max(0, holder.page - 1);
-                case 46 -> debug.step();
-                case 47 -> debug.continueExecution();
-                case 48 -> debug.clearBreakpoints();
-                case 49 -> apply(player, holder);
-                case 50 -> holder.page = Math.min(pages(debug) - 1, holder.page + 1);
+                case 45 -> holder.page = targetPage;
+                case 46 -> { if (!debug.step()) return; }
+                case 47 -> { if (!debug.continueExecution()) return; }
+                case 48 -> { if (!debug.clearBreakpoints()) return; }
+                case 49 -> { apply(player, holder); return; }
+                case 50 -> holder.page = targetPage;
                 default -> { }
             }
+            laboratory.store().cancelView(player);
         } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
             player.sendMessage(Component.text("调试操作未应用：" + failure.getMessage()));
+            return;
         }
         inventory.setContents(render(holder));
     }
 
     private void apply(Player player, DebugHolder holder) {
         var application = holder.session.prepareApplication(player.getUniqueId());
+        laboratory.store().cancelView(player);
         holder.busy = true;
         var request = laboratory.store().beginView(player);
         laboratory.store().apply(player, application, (result, failure) -> {
@@ -92,13 +97,14 @@ final class ProgramDebugMenu implements Listener {
             boolean current = laboratory.store().takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
             if (!player.hasPermission("stargenesis.program")) { if (current) player.closeInventory(); return; }
-            if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("调试操作未应用：", failure)));
-            else {
-                var run = result.run();
-                player.sendMessage(Component.text("调试动作已保存 | 实验步 " + run.step().tick()
-                        + " | 动作 " + run.execution().commands().size()));
-                LaboratoryMenu.sendOutcome(player, run.step());
+            if (failure != null) {
+                player.sendMessage(Component.text(PlayerStateStore.failureMessage("调试操作未应用：", failure)));
+                return;
             }
+            var run = result.run();
+            player.sendMessage(Component.text("调试动作已保存 | 实验步 " + run.step().tick()
+                    + " | 动作 " + run.execution().commands().size()));
+            LaboratoryMenu.sendOutcome(player, run.step());
             holder.inventory.setContents(render(holder));
         });
     }
@@ -115,16 +121,16 @@ final class ProgramDebugMenu implements Listener {
     private static ItemStack[] render(DebugHolder holder) {
         ProgramDebugSession debug = holder.session;
         var result = debug.result();
-        Map<String, ProgramDebugEvent> trace = result.trace().stream().filter(e -> !e.nodeId().isEmpty())
-                .collect(Collectors.toMap(ProgramDebugEvent::nodeId, Function.identity()));
+        var breakpoints = debug.breakpoints();
         ItemStack[] items = new ItemStack[54];
         List<TypedProgram.Instruction> nodes = debug.program().instructions();
         for (int slot = 0; slot < NODES_PER_PAGE; slot++) {
             int index = holder.page * NODES_PER_PAGE + slot;
             if (index >= nodes.size()) continue;
             var node = nodes.get(index);
-            ProgramDebugEvent executed = trace.get(node.id());
-            boolean breakpoint = debug.breakpoints().contains(node.id());
+            // Successful trace entries form the executed instruction prefix.
+            ProgramDebugEvent executed = index < result.instructionsExecuted() ? result.trace().get(index) : null;
+            boolean breakpoint = breakpoints.contains(node.id());
             boolean next = !result.complete() && index == result.instructionsExecuted();
             List<String> lore = new ArrayList<>(List.of("指令 " + (index + 1),
                     "输入 " + node.inputs().stream().map(i -> nodes.get(i).id()).toList(),
@@ -140,7 +146,7 @@ final class ProgramDebugMenu implements Listener {
         items[45] = item(Material.ARROW, "上一页", List.of("节点页 " + (holder.page + 1) + "/" + pages(debug)));
         items[46] = item(Material.REPEATER, "单步执行", List.of("执行下一条指令，越过当前断点", "实验室保持不变"));
         items[47] = item(Material.COMPARATOR, "继续运行", List.of("运行至下个断点或结束", "再次继续会越过当前断点"));
-        items[48] = item(Material.REDSTONE, "清除断点", List.of("当前断点 " + debug.breakpoints().size()));
+        items[48] = item(Material.REDSTONE, "清除断点", List.of("当前断点 " + breakpoints.size()));
         items[49] = item(debug.canApply() ? Material.EMERALD : Material.GRAY_DYE,
                 debug.applied() ? "动作已经应用" : "应用完整结果",
                 List.of("只在成功执行完整行为图后可用", "实验室须与开始调试时一致", "成功保存后推进一个实验步"));

@@ -81,6 +81,7 @@ final class ArenaReviewCommands {
                 + " | rows=" + details.totalRows() + " | page=" + details.page() + "/" + details.totalPages());
         message(output, "author=" + submission.author() + " | submitter=" + submission.submitter()
                 + " | submitted=" + Instant.ofEpochMilli(submission.submittedAtMillis()));
+        message(output, "新批准须由作者与本次提交者之外的其他受信审核者作出。");
         message(output, "author-key=" + (submission.keyFingerprint().isEmpty() ? "unsigned-submission" : submission.keyFingerprint())
                 + " | decision=" + inspection.decision().map(decision -> decision.approved() ? "APPROVE" : "REJECT").orElse("NONE"));
         details.rows().forEach(row -> message(output, row));

@@ -9,7 +9,11 @@ import java.io.IOException;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Advances one external effect at a time and persists each cursor change before returning. */
+/**
+ * Advances one external effect at a time and persists each cursor change before returning.
+ * The caller serializes execution across coordinator instances. Automatic distributed takeover
+ * requires provider-side enforcement of execution ownership as well as journal ownership.
+ */
 public final class SettlementSagaCoordinator {
     private final SettlementSagaStore store;
     private final SettlementGateway gateway;
@@ -28,6 +32,7 @@ public final class SettlementSagaCoordinator {
             if (!existing.get().plan().equals(plan)) throw new IllegalArgumentException("Saga ID was reused with another plan");
             return existing.get();
         }
+        gateway.validatePlan(plan);
         SettlementCheckpoint checkpoint = new SettlementCheckpoint(plan, State.PREPARED, 0, 0, "");
         store.save(checkpoint);
         return checkpoint;
@@ -35,8 +40,23 @@ public final class SettlementSagaCoordinator {
 
     public synchronized SettlementCheckpoint advance(UUID id) throws IOException {
         SettlementCheckpoint checkpoint = require(id);
+        return advance(checkpoint);
+    }
+
+    /** Advances exactly one step of the expected persisted revision under the caller's journal ownership. */
+    public synchronized SettlementCheckpoint advance(UUID id, long expectedRevision) throws IOException {
+        SettlementCheckpoint checkpoint = require(id);
+        if (checkpoint.revision() != expectedRevision)
+            throw new IllegalArgumentException("Settlement revision changed; inspect the saga again");
+        return advance(checkpoint);
+    }
+
+    private SettlementCheckpoint advance(SettlementCheckpoint checkpoint) throws IOException {
         if (terminal(checkpoint.state()) || review(checkpoint.state())) return checkpoint;
-        if (checkpoint.state() == State.PREPARED) return save(checkpoint, State.APPLYING, 0, "");
+        if (checkpoint.state() == State.PREPARED) {
+            gateway.validatePlan(checkpoint.plan());
+            return save(checkpoint, State.APPLYING, 0, "");
+        }
         if (checkpoint.state() == State.APPLYING) return applyNext(checkpoint);
         return compensateNext(checkpoint);
     }
@@ -53,14 +73,15 @@ public final class SettlementSagaCoordinator {
             return save(checkpoint, State.COMMITTED, index, "");
         SettlementTransfer transfer = checkpoint.plan().transfers().get(index);
         String key = checkpoint.plan().applyKey(index);
-        Observation observation = observe(key, transfer, Operation.APPLY);
+        UUID initiator = checkpoint.plan().initiator();
+        Observation observation = observe(initiator, key, transfer, Operation.APPLY);
         if (observation == Observation.APPLIED) return applied(checkpoint, index);
         if (observation == Observation.UNKNOWN)
             return save(checkpoint, State.APPLY_REVIEW, index, "Adapter cannot confirm " + key);
         Result result;
         try {
-            result = Objects.requireNonNullElse(gateway.transfer(key, transfer), Result.UNKNOWN);
-        } catch (Exception failure) {
+            result = Objects.requireNonNullElse(gateway.transfer(initiator, key, transfer), Result.UNKNOWN);
+        } catch (Exception | LinkageError failure) {
             return save(checkpoint, State.APPLY_REVIEW, index, adapterFailure("Transfer", failure));
         }
         return switch (result) {
@@ -75,15 +96,16 @@ public final class SettlementSagaCoordinator {
         int index = checkpoint.cursor() - 1;
         if (index < 0) return save(checkpoint, State.ABORTED, 0, "");
         SettlementTransfer transfer = checkpoint.plan().transfers().get(index);
-        String key = checkpoint.plan().compensationKey(index);
-        Observation observation = observe(key, transfer, Operation.COMPENSATE);
+        String key = checkpoint.plan().compensationKey(index, checkpoint.compensationAttempt());
+        UUID initiator = checkpoint.plan().initiator();
+        Observation observation = observe(initiator, key, transfer, Operation.COMPENSATE);
         if (observation == Observation.APPLIED) return compensated(checkpoint, index);
         if (observation == Observation.UNKNOWN)
             return save(checkpoint, State.COMPENSATION_REVIEW, checkpoint.cursor(), "Adapter cannot confirm " + key);
         Result result;
         try {
-            result = Objects.requireNonNullElse(gateway.compensate(key, transfer), Result.UNKNOWN);
-        } catch (Exception failure) {
+            result = Objects.requireNonNullElse(gateway.compensate(initiator, key, transfer), Result.UNKNOWN);
+        } catch (Exception | LinkageError failure) {
             return save(checkpoint, State.COMPENSATION_REVIEW, checkpoint.cursor(), adapterFailure("Compensation", failure));
         }
         return switch (result) {
@@ -96,10 +118,10 @@ public final class SettlementSagaCoordinator {
         };
     }
 
-    private Observation observe(String key, SettlementTransfer transfer, Operation operation) {
+    private Observation observe(UUID initiator, String key, SettlementTransfer transfer, Operation operation) {
         try {
-            return Objects.requireNonNullElse(gateway.observe(key, transfer, operation), Observation.UNKNOWN);
-        } catch (Exception failure) {
+            return Objects.requireNonNullElse(gateway.observe(initiator, key, transfer, operation), Observation.UNKNOWN);
+        } catch (Exception | LinkageError failure) {
             if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
             return Observation.UNKNOWN;
         }
@@ -122,8 +144,10 @@ public final class SettlementSagaCoordinator {
 
     private SettlementCheckpoint save(SettlementCheckpoint previous, State state, int cursor, String diagnostic)
             throws IOException {
+        int compensationAttempt = (state == State.COMPENSATING || state == State.COMPENSATION_REVIEW)
+                && cursor == previous.cursor() ? previous.compensationAttempt() : 0;
         SettlementCheckpoint next = new SettlementCheckpoint(previous.plan(), state, cursor,
-                Math.addExact(previous.revision(), 1), diagnostic);
+                Math.addExact(previous.revision(), 1), diagnostic, compensationAttempt);
         store.save(next);
         return next;
     }
@@ -148,7 +172,7 @@ public final class SettlementSagaCoordinator {
         return state == State.APPLY_REVIEW || state == State.COMPENSATION_REVIEW;
     }
 
-    private static String adapterFailure(String operation, Exception failure) {
+    private static String adapterFailure(String operation, Throwable failure) {
         if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
         return operation + " adapter did not confirm the result";
     }

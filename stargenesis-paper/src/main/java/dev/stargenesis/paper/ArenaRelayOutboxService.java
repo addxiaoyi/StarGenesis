@@ -73,9 +73,21 @@ final class ArenaRelayOutboxService {
 
     void execute(UUID actor, String target, ArenaRelayCommand command, PlayerRequestGate.Permit permit,
                  Consumer<String> reply, Transport transport) {
-        Objects.requireNonNull(actor); Objects.requireNonNull(command); Objects.requireNonNull(reply);
+        execute(ArenaCommandActor.trusted(actor), target, command, permit, reply, transport);
+    }
+
+    void execute(ArenaCommandActor requestActor, String target, ArenaRelayCommand command, PlayerRequestGate.Permit permit,
+                 Consumer<String> reply, Transport transport) {
+        Objects.requireNonNull(requestActor); Objects.requireNonNull(command); Objects.requireNonNull(reply);
+        UUID actor = requestActor.id();
         if (permit == null) { reply.accept(BUSY); return; }
         if (!submit(permit, job -> {
+            try { requestActor.authorize(); }
+            catch (SecurityException | IllegalStateException failure) {
+                return () -> reply.accept("跨服竞技请求授权已结束：" + failure.getMessage());
+            }
+            if (!permit.current()) return () -> reply.accept(EXPIRED);
+            if (closing) return () -> { };
             long now = millis.getAsLong();
             long nowNanos = nanos.getAsLong();
             if (!RelayRetryTiming.due(lastCommandAtNanos.get(actor), nowNanos, COMMAND_INTERVAL_NANOS))
@@ -90,7 +102,7 @@ final class ArenaRelayOutboxService {
                 if (millis.getAsLong() >= deadline) { reply.accept(EXPIRED); return; }
                 if (!retain(job)) return;
                 try {
-                    transport.local(actor, command, deadline, result -> deliver(job, () -> reply.accept(
+                    transport.local(requestActor, command, deadline, result -> deliver(job, () -> reply.accept(
                             result == null ? "竞技集群结果待复核，请稍后查询。" : result)));
                 } catch (RuntimeException failure) {
                     release(job); warning.accept("Could not submit local arena command", failure); reply.accept(FAILED);
@@ -130,15 +142,20 @@ final class ArenaRelayOutboxService {
             for (var record : stored) {
                 if (outbox.isPaused()) break;
                 present.add(record.requestId());
+                byte[] encoded;
                 ArenaRelayPacket request;
-                try { request = decodePending(record); }
-                catch (IllegalArgumentException invalid) {
+                ArenaRelayCommand command;
+                try {
+                    encoded = record.packet();
+                    request = decodePending(record, encoded);
+                    command = parsePending(request);
+                } catch (IllegalArgumentException invalid) {
                     warning.accept("Retained invalid arena relay request " + record.requestId(), invalid);
                     continue;
                 }
                 if (request.expired(millis.getAsLong())) {
                     try {
-                        if (removeUnchanged(record)) {
+                        if (removeUnchanged(record.requestId(), encoded)) {
                             present.remove(record.requestId()); feedback.add(new Feedback(request.actorId(), TIMEOUT));
                         }
                     } catch (IOException failure) {
@@ -146,10 +163,11 @@ final class ArenaRelayOutboxService {
                         if (failure instanceof RelayStoragePaths.CommitUncertainException)
                             feedback.add(new Feedback(request.actorId(), RelayStoragePaths.failureMessage("", failure)));
                     }
-                } else forwards.add(new Forward(request, record.packet()));
+                } else forwards.add(new Forward(request, command, encoded,
+                        RelayRetryTiming.age(previousAttempts.get(request.requestId()), orderingNanos)));
             }
-            forwards.sort(Comparator.comparingLong((Forward value) -> RelayRetryTiming.age(previousAttempts.get(value.request().requestId()), orderingNanos)).reversed()
-                    .thenComparing(value -> value.request().requestId().toString()));
+            forwards.sort(Comparator.comparingLong(Forward::retryAge).reversed()
+                    .thenComparing(value -> value.request().requestId(), RelayRetryTiming::compareIds));
             return () -> {
                 lastDispatchNanos.keySet().retainAll(present);
                 for (Feedback value : feedback) transport.feedback(value.actor(), value.message());
@@ -169,7 +187,7 @@ final class ArenaRelayOutboxService {
                         if (localDispatches.add(request.requestId())) {
                             lastDispatchNanos.put(request.requestId(), nowNanos); dispatchedInWindow++;
                             try {
-                                transport.local(request.actorId(), ArenaRelayCommand.parse(request.arguments()), request.expiresAtMillis(), result -> {
+                                transport.local(request.actorId(), record.command(), request.expiresAtMillis(), result -> {
                                     localDispatches.remove(request.requestId());
                                     if (result != null) receiveResult(request.requestId(), request.actorId(),
                                             request::equals, result, transport);
@@ -181,7 +199,7 @@ final class ArenaRelayOutboxService {
                         }
                         continue;
                     }
-                    byte[] routed = request.clustered()
+                    byte[] routed = request.clustered() && !destination.equals(request.targetServer())
                             ? ArenaRelayPacketCodec.encode(request.retarget(destination), settings.secretFor(destination)) : record.packet();
                     if (!transport.forward(destination, routed)) break;
                     lastDispatchNanos.put(request.requestId(), nowNanos); dispatchedInWindow++;
@@ -210,10 +228,14 @@ final class ArenaRelayOutboxService {
         AtomicInteger phases = new AtomicInteger(1);
         Runnable settled = () -> { if (phases.decrementAndGet() == 0) responding.remove(id); };
         if (!submit(null, job -> {
-            final PeerCommandOutboxStore.PendingRequest stored;
+            final byte[] encoded;
             try {
-                stored = outbox.load(id).orElse(null);
-                if (stored == null || !matches.test(decodePending(stored))) return () -> { };
+                var stored = outbox.load(id).orElse(null);
+                if (stored == null) return () -> { };
+                encoded = stored.packet();
+                ArenaRelayPacket request = decodePending(stored, encoded);
+                parsePending(request);
+                if (!matches.test(request)) return () -> { };
             } catch (IOException | IllegalArgumentException failure) {
                 warning.accept("Could not commit arena relay response: " + failure.getMessage(), failure);
                 return () -> { };
@@ -221,22 +243,22 @@ final class ArenaRelayOutboxService {
             return () -> {
                 if (!transport.online(actor)) return;
                 phases.incrementAndGet();
-                if (!submit(null, ignored -> removeAcknowledged(stored, actor, message, transport),
+                if (!submit(null, ignored -> removeAcknowledged(id, encoded, actor, message, transport),
                         () -> { }, () -> { }, settled)) settled.run();
             };
         }, () -> { }, () -> { }, settled)) settled.run();
     }
 
-    private Runnable removeAcknowledged(PeerCommandOutboxStore.PendingRequest expected, UUID actor,
+    private Runnable removeAcknowledged(UUID requestId, byte[] expected, UUID actor,
                                         String message, Transport transport) {
         try {
             if (!transport.stillConnected(actor)) return () -> { };
-            var current = outbox.load(expected.requestId()).orElse(null);
+            var current = outbox.load(requestId).orElse(null);
             if (current == null) return () -> { };
-            if (!Arrays.equals(current.packet(), expected.packet())) throw new IOException("Arena relay outbox changed before response deletion");
-            if (!transport.stillConnected(actor) || !outbox.remove(expected.requestId())) return () -> { };
+            if (!Arrays.equals(current.packet(), expected)) throw new IOException("Arena relay outbox changed before response deletion");
+            if (!transport.stillConnected(actor) || !outbox.remove(requestId)) return () -> { };
             return () -> {
-                lastDispatchNanos.remove(expected.requestId());
+                lastDispatchNanos.remove(requestId);
                 transport.feedback(actor, "远程竞技结果 | " + message);
             };
         } catch (IOException | IllegalArgumentException failure) {
@@ -246,24 +268,37 @@ final class ArenaRelayOutboxService {
         }
     }
 
-    private boolean removeUnchanged(PeerCommandOutboxStore.PendingRequest expected) throws IOException {
-        var current = outbox.load(expected.requestId()).orElse(null);
+    private boolean removeUnchanged(UUID requestId, byte[] expected) throws IOException {
+        var current = outbox.load(requestId).orElse(null);
         if (current == null) return false;
-        if (!Arrays.equals(current.packet(), expected.packet())) throw new IOException("Arena relay outbox changed before deletion");
-        return outbox.remove(expected.requestId());
+        if (!Arrays.equals(current.packet(), expected)) throw new IOException("Arena relay outbox changed before deletion");
+        return outbox.remove(requestId);
     }
 
     private ArenaRelayPacket decodePending(PeerCommandOutboxStore.PendingRequest stored) {
+        ArenaRelayPacket packet = decodePending(stored, stored.packet());
+        parsePending(packet);
+        return packet;
+    }
+
+    private ArenaRelayPacket decodePending(PeerCommandOutboxStore.PendingRequest stored, byte[] encoded) {
         try {
-            ArenaRelayPacket packet = RelayPacketAuthentication.arenaOutgoing(stored.packet(), settings);
+            ArenaRelayPacket packet = RelayPacketAuthentication.arenaOutgoing(encoded, settings);
             if (!packet.requestId().equals(stored.requestId()) || packet.kind() != ArenaRelayPacket.Kind.REQUEST
                     || packet.clustered() != policy.clustered() || !packet.authorityServer().equals(policy.authorityServer()))
                 throw new IllegalArgumentException("Arena relay outbox identity or authority mismatch");
             policy.requireTarget(packet.targetServer());
-            ArenaRelayCommand.parse(packet.arguments());
             return packet;
         } catch (IllegalArgumentException ignored) { /* Retain requests that current configuration cannot authenticate. */ }
         throw new IllegalArgumentException("No configured peer authenticates this arena request");
+    }
+
+    private ArenaRelayCommand parsePending(ArenaRelayPacket packet) {
+        try {
+            return ArenaRelayCommand.parse(packet.arguments());
+        } catch (IllegalArgumentException ignored) {
+            throw new IllegalArgumentException("No configured peer authenticates this arena request");
+        }
     }
 
     private boolean submit(PlayerRequestGate.Permit permit, java.util.function.Function<Job, Runnable> work,
@@ -375,9 +410,13 @@ final class ArenaRelayOutboxService {
         boolean stillConnected(UUID actor);
         void feedback(UUID actor, String message);
         void local(UUID actor, ArenaRelayCommand command, long expiresAt, Consumer<String> reply);
+        /** Production transports retain this session authorization through the room-worker queue. */
+        default void local(ArenaCommandActor actor, ArenaRelayCommand command, long expiresAt, Consumer<String> reply) {
+            local(actor.id(), command, expiresAt, reply);
+        }
     }
 
-    private record Forward(ArenaRelayPacket request, byte[] packet) { }
+    private record Forward(ArenaRelayPacket request, ArenaRelayCommand command, byte[] packet, long retryAge) { }
     private record Feedback(UUID actor, String message) { }
     private final class Job {
         final PlayerRequestGate.Permit permit;

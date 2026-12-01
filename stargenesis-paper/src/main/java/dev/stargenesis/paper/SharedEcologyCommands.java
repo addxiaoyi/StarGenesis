@@ -54,7 +54,7 @@ final class SharedEcologyCommands {
         Objects.requireNonNull(actorId, "actorId");
         return groups.values().stream()
                 .filter(group -> group.contains(actorId))
-                .sorted(Comparator.comparing(group -> group.id().toString()))
+                .sorted(Comparator.comparing(EcologyGroupRecord::id, RelayRetryTiming::compareIds))
                 .toList();
     }
 

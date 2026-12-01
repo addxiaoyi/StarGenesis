@@ -20,6 +20,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -141,25 +142,27 @@ final class ProgramEditorMenu implements Listener {
         if (slot < 0 || slot >= SIZE) return;
         if (slot == CLOSE) { player.closeInventory(); return; }
         if (holder.busy) return;
-        store.cancelView(player);
-        if (slot == PREVIOUS_PAGE || slot == NEXT_PAGE || slot == PAGE_INFO) {
-            int change = slot == PREVIOUS_PAGE ? -1 : slot == NEXT_PAGE ? 1 : 0;
-            holder.page = ProgramEditorPage.clamp(holder.page + change, holder.session.draft().nodes().size());
+        if (slot == PAGE_INFO) return;
+        if (slot == PREVIOUS_PAGE || slot == NEXT_PAGE) {
+            int change = slot == PREVIOUS_PAGE ? -1 : 1;
+            int page = ProgramEditorPage.clamp(holder.page + change, holder.session.draft().nodes().size());
+            if (page == holder.page) return;
+            store.cancelView(player);
+            holder.page = page;
             inventory.setContents(render(holder));
             return;
         }
         int nodeIndex = ProgramEditorPage.index(holder.page, slot, holder.session.draft().nodes().size());
         if (slot < NODE_SLOTS && nodeIndex < 0) return;
         if (slot < NODE_SLOTS && event.isRightClick()) {
+            store.cancelView(player);
             suggestNodeEdit(player, holder, nodeIndex);
             return;
         }
         try {
-            if (handleViewAction(player, holder, slot, nodeIndex)) {
-                inventory.setContents(render(holder));
-                return;
-            }
+            if (handleViewAction(player, holder, slot, nodeIndex)) return;
             ProgramPlayerStore.Edit edit = editFor(holder, slot, nodeIndex);
+            store.cancelView(player);
             holder.busy = true;
             var request = store.beginView(player);
             store.change(player, holder.session, edit, (change, failure) -> {
@@ -167,8 +170,10 @@ final class ProgramEditorMenu implements Listener {
                 boolean current = store.takeView(player, request);
                 if (player.getOpenInventory().getTopInventory() != inventory) return;
                 if (!player.hasPermission("stargenesis.program")) { if (current) player.closeInventory(); return; }
-                if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图操作未应用：", failure)));
-                else {
+                if (failure != null) {
+                    player.sendMessage(Component.text(PlayerStateStore.failureMessage("行为图操作未应用：", failure)));
+                    return;
+                } else {
                     int previousCount = holder.session.draft().nodes().size();
                     holder.session = change.state();
                     if (change.message() != null) {
@@ -251,6 +256,7 @@ final class ProgramEditorMenu implements Listener {
             }
             if (inputCount == 1) return false;
             String id = node.id();
+            store.cancelView(player);
             if (holder.firstInput == null) holder.firstInput = id;
             else if (holder.firstInput.equals(id)) holder.firstInput = null;
             else if (holder.secondInput == null) holder.secondInput = id;
@@ -259,9 +265,8 @@ final class ProgramEditorMenu implements Listener {
                 holder.firstInput = holder.secondInput;
                 holder.secondInput = id;
             }
-            return true;
-        }
-        if (slot == OPERATION) {
+        } else if (slot == OPERATION) {
+            store.cancelView(player);
             holder.operationIndex = (holder.operationIndex + 1) % holder.session.operations().size();
             holder.firstInput = null;
             holder.secondInput = null;
@@ -269,25 +274,32 @@ final class ProgramEditorMenu implements Listener {
             if (inputCount == 0) return false;
             if (holder.firstInput == null) player.sendMessage(Component.text("先点击一个匹配类型的节点。"));
             else player.sendMessage(Component.text("首输入：" + holder.firstInput));
+            return true;
         } else if (slot == SECOND_INPUT) {
-            if (holder.secondInput == null) player.sendMessage(Component.text("先点击第二个匹配类型的节点。"));
-            else {
-                if (inputCount != 2) player.sendMessage(Component.text("当前操作不需要第二个输入节点。"));
-                else if (holder.firstInput == null)
-                    player.sendMessage(Component.text("请先在图中选择两个输入节点。"));
-                else return false;
-                holder.firstInput = null;
-                holder.secondInput = null;
+            if (holder.secondInput == null) {
+                player.sendMessage(Component.text("先点击第二个匹配类型的节点。"));
+                return true;
             }
+            if (inputCount != 2) player.sendMessage(Component.text("当前操作不需要第二个输入节点。"));
+            else if (holder.firstInput == null)
+                player.sendMessage(Component.text("请先在图中选择两个输入节点。"));
+            else return false;
+            store.cancelView(player);
+            holder.firstInput = null;
+            holder.secondInput = null;
         } else if (slot == REMOVE) {
+            store.cancelView(player);
             holder.selectedForRemoval = !holder.selectedForRemoval;
             holder.firstInput = null;
             holder.secondInput = null;
         } else if (slot == UNDO && !holder.session.canUndo()) {
             player.sendMessage(Component.text("没有可撤销的编辑。"));
+            if (holder.firstInput == null && holder.secondInput == null) return true;
+            store.cancelView(player);
             holder.firstInput = null;
             holder.secondInput = null;
         } else return false;
+        holder.inventory.setContents(render(holder));
         return true;
     }
 
@@ -311,7 +323,11 @@ final class ProgramEditorMenu implements Listener {
 
     private ItemStack[] render(ProgramHolder holder) {
         ItemStack[] contents = new ItemStack[SIZE];
-        List<Program.Node> nodes = holder.session.draft().nodes();
+        Program draft = holder.session.draft();
+        List<Program.Node> nodes = draft.nodes();
+        Map<String, List<String>> incoming = new HashMap<>();
+        for (Program.Edge edge : draft.edges())
+            incoming.computeIfAbsent(edge.to(), ignored -> new ArrayList<>()).add(edge.from());
         holder.page = ProgramEditorPage.clamp(holder.page, nodes.size());
         for (int slot = 0; slot < NODE_SLOTS; slot++) {
             int index = ProgramEditorPage.index(holder.page, slot, nodes.size());
@@ -321,8 +337,7 @@ final class ProgramEditorMenu implements Listener {
             }
             Program.Node node = nodes.get(index);
             List<String> lore = new ArrayList<>(List.of("输入 " + node.inputType() + " | 输出 " + node.outputType(),
-                    "参数 " + node.parameters(), "连线来自 " + holder.session.draft().edges().stream()
-                            .filter(edge -> edge.to().equals(node.id())).map(Program.Edge::from).toList(),
+                    "参数 " + node.parameters(), "连线来自 " + incoming.getOrDefault(node.id(), List.of()),
                     "左键作为类型化输入；右键编辑此节点"));
             if (node.id().equals(holder.firstInput)) lore.add("已选为第一输入");
             if (node.id().equals(holder.secondInput)) lore.add("已选为第二输入");

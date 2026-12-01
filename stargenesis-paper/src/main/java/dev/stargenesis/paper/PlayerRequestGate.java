@@ -16,7 +16,7 @@ final class PlayerRequestGate {
     static final int MAX_PENDING_PER_ACTOR = 4;
     static final int MAX_ACTORS = 4096;
     static final int BURST = 8;
-    static final long TOKEN_NANOS = 250_000_000L;
+    static final long TOKEN_NANOS = java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(250);
     static final long IDLE_NANOS = 60_000_000_000L;
     static final long MAX_QUEUE_NANOS = 30_000_000_000L;
     private final LongSupplier clock;

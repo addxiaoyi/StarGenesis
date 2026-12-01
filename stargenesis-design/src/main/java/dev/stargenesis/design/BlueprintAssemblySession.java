@@ -92,7 +92,7 @@ public final class BlueprintAssemblySession {
 
     public List<Blueprint.Connection> completedConnections() {
         Set<String> placed = new HashSet<>();
-        placedComponents().forEach(component -> placed.add(component.id()));
+        for (int index = 0; index < placedCount; index++) placed.add(order.get(index).id());
         return blueprint.connections().stream()
                 .filter(connection -> placed.contains(connection.from()) && placed.contains(connection.to()))
                 .sorted(java.util.Comparator.comparing(BlueprintShapeDifference::connectionKey)).toList();
@@ -103,14 +103,6 @@ public final class BlueprintAssemblySession {
         Blueprint.Component target = order.get(placedCount);
         if (target.x() != x || target.y() != y || target.z() != z)
             throw new IllegalArgumentException("Place the next module at its blueprint coordinate");
-        if (placedCount > 0) {
-            Set<String> placed = new HashSet<>();
-            placedComponents().forEach(component -> placed.add(component.id()));
-            boolean connected = blueprint.connections().stream().anyMatch(connection ->
-                    connection.from().equals(target.id()) && placed.contains(connection.to())
-                            || connection.to().equals(target.id()) && placed.contains(connection.from()));
-            if (!connected) throw new IllegalStateException("The next module is not connected to the assembled structure");
-        }
         placedCount++;
     }
 
@@ -154,12 +146,14 @@ public final class BlueprintAssemblySession {
         List<Blueprint.Component> result = new ArrayList<>(components.size());
         Set<String> visited = new HashSet<>();
         ArrayDeque<String> frontier = new ArrayDeque<>();
+        visited.add(coreId);
         frontier.add(coreId);
         while (!frontier.isEmpty()) {
             String id = frontier.removeFirst();
-            if (!visited.add(id)) continue;
             result.add(components.get(id));
-            neighbors.get(id).forEach(frontier::addLast);
+            for (String neighbor : neighbors.get(id)) {
+                if (visited.add(neighbor)) frontier.addLast(neighbor);
+            }
         }
         if (result.size() != components.size()) throw new IllegalArgumentException("Blueprint assembly requires a connected structure");
         return List.copyOf(result);

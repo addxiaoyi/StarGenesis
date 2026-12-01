@@ -16,13 +16,16 @@ final class ProtocolRelayProxyFrame {
     static byte[] encodeBungeeForward(String targetServer, byte[] payload) {
         if (!ProtocolRelayPacket.validServerId(targetServer))
             throw new IllegalArgumentException("Invalid protocol relay target server");
-        byte[] proxyFrame = encode(payload);
+        if (payload == null || payload.length < 1 || payload.length > ProtocolRelayPacketCodec.MAX_PACKET_BYTES)
+            throw new IllegalArgumentException("Invalid protocol relay proxy payload size");
         try {
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream(proxyFrame.length + 64);
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream(payload.length + 64);
             try (DataOutputStream output = new DataOutputStream(bytes)) {
                 output.writeUTF("Forward");
                 output.writeUTF(targetServer);
-                output.write(proxyFrame);
+                output.writeUTF(CHANNEL);
+                output.writeShort(payload.length);
+                output.write(payload);
             }
             return bytes.toByteArray();
         } catch (IOException impossible) {

@@ -45,7 +45,7 @@ final class PublishedDesignStore {
     synchronized DesignDocument publish(DesignDocument candidate, UUID actor) throws IOException {
         Publication publication = preparePublication(candidate, actor);
         return publication.existing() ? publication.document()
-                : writeImmutable(publication.document(), publication.json());
+                : writeImmutable(publication.document(), publication.json(), true);
     }
 
     /** Performs the same identity, version, ACL and dependency checks without publishing. */
@@ -89,7 +89,7 @@ final class PublishedDesignStore {
             throw new IllegalArgumentException("Bundled arena seed cannot have dependencies");
         new ArenaRulesetValidator().requireValid(ruleset);
         String encoded = codec.write(ruleset);
-        writeImmutable(ruleset, encoded);
+        writeImmutable(ruleset, encoded, false);
     }
 
     synchronized Optional<DesignDocument> findExact(DesignDependency dependency) throws IOException {
@@ -205,20 +205,22 @@ final class PublishedDesignStore {
     }
 
     synchronized ArenaReleaseCatalog.Page arenaPage(UUID actor, int page) throws IOException {
-        return ArenaReleaseCatalog.page(list(DesignKind.ARENA_RULESET).stream()
-                .map(ArenaRuleset.class::cast).toList(), actor, page);
+        return ArenaReleaseCatalog.page(list(DesignKind.ARENA_RULESET), actor, page);
     }
 
-    private DesignDocument writeImmutable(DesignDocument document, String encoded) throws IOException {
+    private DesignDocument writeImmutable(DesignDocument document, String encoded, boolean validatedNewVersion)
+            throws IOException {
         catalogPresent();
         Path identityDirectory = identityDirectory(document.metadata().id().value());
         if (identityPresent(identityDirectory)) {
             List<Path> versions = versionPaths(identityDirectory);
-            for (Path versionPath : versions) {
-                DesignDocument existing = read(versionPath);
-                if (!existing.metadata().version().equals(document.metadata().version())) continue;
-                if (existing.metadata().hash().equals(document.metadata().hash())) return existing;
-                throw new IOException("Published versions are immutable; increment the patch version before publishing changes");
+            if (!validatedNewVersion) {
+                for (Path versionPath : versions) {
+                    DesignDocument existing = read(versionPath);
+                    if (!existing.metadata().version().equals(document.metadata().version())) continue;
+                    if (existing.metadata().hash().equals(document.metadata().hash())) return existing;
+                    throw new IOException("Published versions are immutable; increment the patch version before publishing changes");
+                }
             }
             if (versions.size() >= MAX_VERSIONS_PER_DESIGN)
                 throw new IOException("Published design has reached its version limit");
@@ -281,11 +283,16 @@ final class PublishedDesignStore {
     }
 
     static int compareVersions(String first, String second) {
-        String[] left = first.split("\\.");
-        String[] right = second.split("\\.");
+        int firstStart = 0;
+        int secondStart = 0;
         for (int index = 0; index < 3; index++) {
-            int comparison = Integer.compare(Integer.parseInt(left[index]), Integer.parseInt(right[index]));
+            int firstEnd = index == 2 ? first.length() : first.indexOf('.', firstStart);
+            int secondEnd = index == 2 ? second.length() : second.indexOf('.', secondStart);
+            int comparison = Integer.compare(Integer.parseInt(first, firstStart, firstEnd, 10),
+                    Integer.parseInt(second, secondStart, secondEnd, 10));
             if (comparison != 0) return comparison;
+            firstStart = firstEnd + 1;
+            secondStart = secondEnd + 1;
         }
         return 0;
     }

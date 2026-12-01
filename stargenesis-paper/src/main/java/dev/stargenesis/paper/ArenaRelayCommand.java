@@ -4,10 +4,14 @@ import dev.stargenesis.sim.ArenaMatchWorld.Action;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /** A finite command grammar. Delayed roster operations must name the observed room revision. */
 record ArenaRelayCommand(String verb, UUID roomId, long expected, String slot, UUID target,
                          Action action, int page, Viewport viewport, List<String> arguments) {
+    private static final Pattern SLOT = Pattern.compile("[a-z][a-z0-9_-]{0,31}:[1-9][0-9]?");
+    private static final Pattern NONNEGATIVE_INTEGER = Pattern.compile("0|[1-9][0-9]{0,18}");
+
     static ArenaRelayCommand parse(List<String> arguments) {
         List<String> args = List.copyOf(arguments);
         if (args.isEmpty()) throw new IllegalArgumentException(usage());
@@ -30,7 +34,7 @@ record ArenaRelayCommand(String verb, UUID roomId, long expected, String slot, U
                     ArenaMatchService.parseAction(args.get(3)), 0, null, args);
         if (args.size() >= 3) {
             long revision = number(args.get(2), 0, Long.MAX_VALUE - 1);
-            if (verb.equals("join") && args.size() == 4 && args.get(3).matches("[a-z][a-z0-9_-]{0,31}:[1-9][0-9]?"))
+            if (verb.equals("join") && args.size() == 4 && SLOT.matcher(args.get(3)).matches())
                 return new ArenaRelayCommand(verb, room, revision, args.get(3), null, null, 0, null, args);
             if (verb.equals("kick") && args.size() == 4)
                 return new ArenaRelayCommand(verb, room, revision, null, uuid(args.get(3)), null, 0, null, args);
@@ -57,7 +61,7 @@ record ArenaRelayCommand(String verb, UUID roomId, long expected, String slot, U
     }
 
     private static long number(String value, long min, long max) {
-        if (!value.matches("0|[1-9][0-9]{0,18}")) throw new IllegalArgumentException("Invalid nonnegative integer");
+        if (!NONNEGATIVE_INTEGER.matcher(value).matches()) throw new IllegalArgumentException("Invalid nonnegative integer");
         long parsed = Long.parseLong(value);
         if (parsed < min || parsed > max) throw new IllegalArgumentException("Number outside allowed range");
         return parsed;

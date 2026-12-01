@@ -30,18 +30,10 @@ final class ArenaEditService {
         String personalId = "genesis:arena/player/" + actor.toString().replace("-", "");
         if (stored != null && stored.metadata().author().equals(actor)
                 && stored.metadata().id().value().equals(personalId)
-                && (previous == null || compareVersions(stored.metadata().version(), previous.metadata().version()) > 0))
+                && (previous == null || PublishedDesignStore.compareVersions(
+                        stored.metadata().version(), previous.metadata().version()) > 0))
             previous = stored;
         return previous;
-    }
-
-    private static int compareVersions(String first, String second) {
-        String[] a = first.split("\\."), b = second.split("\\.");
-        for (int i = 0; i < 3; i++) {
-            int compared = Integer.compare(Integer.parseInt(a[i]), Integer.parseInt(b[i]));
-            if (compared != 0) return compared;
-        }
-        return 0;
     }
 
     record Prepared(ArenaRuleset source, String draftVersion, byte[] checkpoint) {

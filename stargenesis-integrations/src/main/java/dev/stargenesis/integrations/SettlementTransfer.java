@@ -14,9 +14,12 @@ public record SettlementTransfer(String sourceAccount, String targetAccount, Str
     }
 
     private static String requireIdentifier(String value, String label) {
-        if (value == null || value.isBlank() || value.length() > MAX_IDENTIFIER_LENGTH
-                || value.chars().anyMatch(Character::isISOControl))
+        if (value == null || value.isBlank() || value.length() > MAX_IDENTIFIER_LENGTH)
             throw new IllegalArgumentException("Invalid " + label);
+        for (int index = 0; index < value.length(); index++) {
+            if (Character.isISOControl(value.charAt(index)))
+                throw new IllegalArgumentException("Invalid " + label);
+        }
         return value;
     }
 }

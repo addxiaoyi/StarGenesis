@@ -83,16 +83,17 @@ final class LaboratoryPlayerStore {
         submit(player, expected.encoded.length, snapshot -> () -> {
             Map<String, byte[]> fields = stateStore.get(snapshot);
             LaboratorySession session = session(snapshot.owner(), fields, false);
-            if (!Arrays.equals(session.encodeCheckpoint(), expected.encoded))
-                return new Change(state(snapshot.owner(), session), null, "实验室状态已变化，界面已刷新，请重新选择。");
+            byte[] current = session.encodeCheckpoint();
+            if (!Arrays.equals(current, expected.encoded))
+                return new Change(state(snapshot.owner(), session, current), null, "实验室状态已变化，界面已刷新，请重新选择。");
             if (session.snapshot().tick() >= budget.maxSteps())
                 throw new IllegalStateException("实验步数预算已用完。使用 /genesis lab reset 开始新实验。");
             Map<String, Long> actual = action.equals("deposit")
                     ? Map.of("amount", Math.max(1, session.snapshot().agents().getFirst().inventory())) : captured;
-            StepResult step = session.act(action, actual);
-            State updated = state(snapshot.owner(), session);
+            LaboratorySession.ActionRun run = session.actAndEncode(action, actual);
+            State updated = state(snapshot.owner(), session, run.checkpoint());
             persist(snapshot, fields, updated.encoded);
-            return new Change(updated, step, null);
+            return new Change(updated, run.step(), null);
         }, result);
     }
 
@@ -101,7 +102,7 @@ final class LaboratoryPlayerStore {
             Map<String, byte[]> fields = stateStore.get(snapshot);
             LaboratorySession session = session(snapshot.owner(), fields, false);
             LaboratorySession.ProgramRun run = session.run(program);
-            State updated = state(snapshot.owner(), session);
+            State updated = state(snapshot.owner(), session, run.checkpoint());
             persist(snapshot, fields, updated.encoded);
             return new Run(updated, run);
         }, result);
@@ -112,9 +113,9 @@ final class LaboratoryPlayerStore {
         submit(player, DesignCodec.MAX_DOCUMENT_BYTES, snapshot -> () -> {
             Map<String, byte[]> fields = stateStore.get(snapshot);
             LaboratorySession session = session(snapshot.owner(), fields, false);
-            ProgramDebugSession debug = session.debug(program);
-            persist(snapshot, fields, session.encodeCheckpoint());
-            return debug;
+            LaboratorySession.DebugStart start = session.debugAndEncode(program);
+            persist(snapshot, fields, start.checkpoint());
+            return start.debug();
         }, result);
     }
 
@@ -123,7 +124,7 @@ final class LaboratoryPlayerStore {
             Map<String, byte[]> fields = stateStore.get(snapshot);
             LaboratorySession session = session(snapshot.owner(), fields, false);
             LaboratorySession.ProgramRun run = session.apply(application, bytes -> persist(snapshot, fields, bytes));
-            return new Run(state(snapshot.owner(), session), run);
+            return new Run(state(snapshot.owner(), session, run.checkpoint()), run);
         }, result);
     }
 
@@ -137,7 +138,11 @@ final class LaboratoryPlayerStore {
     }
 
     private static State state(UUID owner, LaboratorySession session) {
-        return new State(owner, session.encodeCheckpoint(), session.snapshot());
+        return state(owner, session, session.encodeCheckpoint());
+    }
+
+    private static State state(UUID owner, LaboratorySession session, byte[] encoded) {
+        return new State(owner, encoded, session.snapshot());
     }
 
     private void persist(PlayerStateStore.Snapshot snapshot, Map<String, byte[]> fields, byte[] encoded) {
@@ -153,7 +158,7 @@ final class LaboratoryPlayerStore {
             return new PlayerStorageWorker.Prepared<>(snapshot.bytes() + retainedBytes, operation.apply(snapshot));
         }, (work, retired) -> callbacks.execute(player, work, retired),
                 value -> result.accept(value, null), failure -> result.accept(null, failure), () -> { }))
-            result.accept(null, new IllegalStateException(PlayerStorageWorker.busy("实验室")));
+            result.accept(null, new IllegalStateException(worker.rejectionMessage()));
     }
 
     PlayerMenuRequests.Request beginView(Player player) {

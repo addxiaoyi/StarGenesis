@@ -11,6 +11,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -132,6 +134,10 @@ final class ArenaMatchService {
     private void workerFailed(Throwable failure) {
         restoreError = "Arena worker failed; restart and inspect the saved rooms";
         restored = true;
+        if (cluster != null) {
+            cluster.abandon();
+            networkPolicy.updateCluster("", false);
+        }
         environment.logger().log(java.util.logging.Level.SEVERE, restoreError, failure);
     }
 
@@ -140,7 +146,12 @@ final class ArenaMatchService {
     }
 
     void createRoom(UUID host, DesignDependency reference, Consumer<String> reply) {
-        execute(host, reply, () -> {
+        createRoom(ArenaCommandActor.trusted(host), reference, reply);
+    }
+
+    void createRoom(ArenaCommandActor actor, DesignDependency reference, Consumer<String> reply) {
+        UUID host = actor.id();
+        execute(actor, reply, () -> {
             requireNoActiveRoom(host);
             ArenaRuleset published = releases.findExact(reference)
                     .filter(ArenaRuleset.class::isInstance).map(ArenaRuleset.class::cast)
@@ -160,20 +171,28 @@ final class ArenaMatchService {
     }
 
     void join(UUID roomId, UUID player, String slot, Consumer<String> reply) {
-        execute(player, reply, () -> joinNow(roomId, player, slot));
+        join(roomId, ArenaCommandActor.trusted(player), slot, reply);
+    }
+
+    void join(UUID roomId, ArenaCommandActor actor, String slot, Consumer<String> reply) {
+        execute(actor, reply, () -> joinNow(roomId, actor.id(), slot));
     }
 
     private String joinNow(UUID roomId, UUID player, String slot) throws IOException {
         requireNoActiveRoom(player, roomId);
         ArenaRoom room = requireRoom(roomId);
-        ArenaRoom updated = room.copy();
+        ArenaRoom updated = player.equals(room.occupant(slot)) ? room : room.copy();
         updated.join(player, slot);
         if (updated.revision() != room.revision()) persist(updated);
         return "已加入竞技房间 " + roomId + " 的 " + slot + "。";
     }
 
     void leave(UUID roomId, UUID player, Consumer<String> reply) {
-        execute(player, reply, () -> leaveNow(roomId, player));
+        leave(roomId, ArenaCommandActor.trusted(player), reply);
+    }
+
+    void leave(UUID roomId, ArenaCommandActor actor, Consumer<String> reply) {
+        execute(actor, reply, () -> leaveNow(roomId, actor.id()));
     }
 
     private String leaveNow(UUID roomId, UUID player) throws IOException {
@@ -191,7 +210,11 @@ final class ArenaMatchService {
     }
 
     void kick(UUID roomId, UUID host, UUID target, Consumer<String> reply) {
-        execute(host, reply, () -> kickNow(roomId, host, target));
+        kick(roomId, ArenaCommandActor.trusted(host), target, reply);
+    }
+
+    void kick(UUID roomId, ArenaCommandActor actor, UUID target, Consumer<String> reply) {
+        execute(actor, reply, () -> kickNow(roomId, actor.id(), target));
     }
 
     private String kickNow(UUID roomId, UUID host, UUID target) throws IOException {
@@ -202,7 +225,11 @@ final class ArenaMatchService {
     }
 
     void startRoom(UUID roomId, UUID host, Consumer<String> reply) {
-        execute(host, reply, () -> startRoomNow(roomId, host));
+        startRoom(roomId, ArenaCommandActor.trusted(host), reply);
+    }
+
+    void startRoom(UUID roomId, ArenaCommandActor actor, Consumer<String> reply) {
+        execute(actor, reply, () -> startRoomNow(roomId, actor.id()));
     }
 
     private String startRoomNow(UUID roomId, UUID host) throws IOException {
@@ -216,46 +243,73 @@ final class ArenaMatchService {
     }
 
     void act(UUID roomId, UUID player, long expectedTick, Action action, Consumer<String> reply) {
-        execute(player, reply, () -> actNow(roomId, player, expectedTick, action));
+        act(roomId, ArenaCommandActor.trusted(player), expectedTick, action, reply);
+    }
+
+    void act(UUID roomId, ArenaCommandActor actor, long expectedTick, Action action, Consumer<String> reply) {
+        execute(actor, reply, () -> actNow(roomId, actor.id(), expectedTick, action));
     }
 
     private String actNow(UUID roomId, UUID player, long expectedTick, Action action) throws IOException {
-        ArenaRoom updated = requireRoom(roomId).copy();
+        ArenaRoom room = requireRoom(roomId);
+        Action previous = room.pendingFor(player);
+        ArenaRoom updated = previous != null && previous == action ? room : room.copy();
         if (updated.submit(player, expectedTick, action, environment.clock().getAsLong())) persist(updated);
         Snapshot snapshot = updated.snapshot();
-        if (snapshot.tick() != expectedTick) notifyParticipants(updated, player, format(updated));
+        String state = format(snapshot);
+        if (snapshot.tick() != expectedTick) notifyParticipants(updated, player, format(updated, state));
         return snapshot.outcome() == Outcome.ACTIVE
-                ? format(snapshot) + " | revision " + updated.revision() + " | 已提交本回合动作 " + updated.submittedCount() + "/" + updated.seats().size()
-                : format(snapshot);
+                ? state + " | revision " + updated.revision() + " | 已提交本回合动作 " + updated.submittedCount() + "/" + updated.seatCount()
+                : state;
     }
 
     void status(UUID roomId, UUID actor, Consumer<String> reply) {
-        execute(actor, reply, () -> formatFor(requireRoom(roomId), actor));
+        status(roomId, ArenaCommandActor.trusted(actor), reply);
+    }
+
+    void status(UUID roomId, ArenaCommandActor actor, Consumer<String> reply) {
+        execute(actor, reply, () -> formatFor(requireRoom(roomId), actor.id()));
     }
 
     void roster(UUID roomId, UUID actor, int page, Consumer<String> reply) {
+        roster(roomId, ArenaCommandActor.trusted(actor), page, reply);
+    }
+
+    void roster(UUID roomId, ArenaCommandActor actor, int page, Consumer<String> reply) {
         execute(actor, reply, () -> formatRoster(requireRoom(roomId), page));
     }
 
     void spectate(UUID roomId, UUID actor, Consumer<String> reply) {
+        spectate(roomId, ArenaCommandActor.trusted(actor), reply);
+    }
+
+    void spectate(UUID roomId, ArenaCommandActor actor, Consumer<String> reply) {
         execute(actor, reply, () -> formatSpectator(requireRoom(roomId)));
     }
 
     void spectate(UUID roomId, UUID actor, int x, int y, Consumer<String> reply) {
+        spectate(roomId, ArenaCommandActor.trusted(actor), x, y, reply);
+    }
+
+    void spectate(UUID roomId, ArenaCommandActor actor, int x, int y, Consumer<String> reply) {
         execute(actor, reply, () -> formatSpectator(requireRoom(roomId), x, y));
     }
 
     void listRooms(UUID actor, int page, Consumer<String> reply) {
+        listRooms(ArenaCommandActor.trusted(actor), page, reply);
+    }
+
+    void listRooms(ArenaCommandActor actor, int page, Consumer<String> reply) {
         execute(actor, reply, () -> listRoomsNow(page));
     }
 
     private String listRoomsNow(int page) throws IOException {
-        return formatRooms(new ArrayList<>(rooms.values()), page);
+        return formatRooms(rooms.values(), page);
     }
 
-    static String formatRooms(List<ArenaRoom> rooms, int page) {
-        List<ArenaRoom> ordered = rooms.stream()
-                .sorted((first, second) -> first.id().toString().compareTo(second.id().toString())).toList();
+    static String formatRooms(Collection<ArenaRoom> rooms, int page) {
+        List<ArenaRoom> ordered = new ArrayList<>(rooms);
+        ordered.sort((first, second) -> RelayRetryTiming.compareIds(first.id(), second.id()));
         int pages = Math.max(1, Math.ceilDiv(ordered.size(), ROOMS_PER_PAGE));
         if (page < 1 || page > pages) throw new IllegalArgumentException("房间页码须为 1.." + pages);
         // A fixed small page and summary rows keep all room IDs within the relay byte limit,
@@ -267,7 +321,11 @@ final class ArenaMatchService {
     }
 
     void stop(UUID roomId, UUID host, Consumer<String> reply) {
-        execute(host, reply, () -> stopNow(roomId, host));
+        stop(roomId, ArenaCommandActor.trusted(host), reply);
+    }
+
+    void stop(UUID roomId, ArenaCommandActor actor, Consumer<String> reply) {
+        execute(actor, reply, () -> stopNow(roomId, actor.id()));
     }
 
     private String stopNow(UUID roomId, UUID host) throws IOException {
@@ -309,7 +367,7 @@ final class ArenaMatchService {
     }
 
     private void refreshCluster() throws IOException {
-        List<PendingRoom> pending = cluster.poll();
+        Map<UUID, ArenaRoom> pending = cluster.poll();
         if (pending != null) {
             Map<UUID, ArenaRoom> recovered = restoreRooms(pending, environment.clock().getAsLong());
             rooms.clear(); rooms.putAll(recovered);
@@ -386,15 +444,21 @@ final class ArenaMatchService {
         return restoredRooms;
     }
 
+    /** Resume the already validated takeover rooms at the service's current time. */
+    static Map<UUID, ArenaRoom> restoreRooms(Map<UUID, ArenaRoom> recovered, long now) {
+        for (ArenaRoom room : recovered.values()) room.resetTurnDeadline(now);
+        return recovered;
+    }
+
     private void expireTurns() {
         if (closing || !restored || restoreError != null || !networkPolicy.hostsRooms()) return;
         if (cluster == null) {
             try { store.requireAvailable(); }
             catch (ArenaRoomStore.CommitUncertainException paused) { return; }
         }
-        long now = environment.clock().getAsLong();
-        for (ArenaRoom room : List.copyOf(rooms.values())) {
+        for (ArenaRoom room : rooms.values()) {
             if (closing) break;
+            long now = environment.clock().getAsLong();
             if (!room.due(now)) continue;
             try {
                 ArenaRoom updated = room.copy();
@@ -433,6 +497,10 @@ final class ArenaMatchService {
     }
 
     void executeRelayed(UUID actor, ArenaRelayCommand command, long expiresAtMillis, Consumer<String> reply) {
+        executeRelayed(ArenaCommandActor.trusted(actor), command, expiresAtMillis, reply);
+    }
+
+    void executeRelayed(ArenaCommandActor actor, ArenaRelayCommand command, long expiresAtMillis, Consumer<String> reply) {
         execute(actor, reply, () -> {
             if (System.currentTimeMillis() >= expiresAtMillis)
                 return "远程竞技请求已过期；请查询房间当前状态。";
@@ -440,27 +508,27 @@ final class ArenaMatchService {
             ArenaRoom room = requireRoom(command.roomId());
             if (!List.of("act", "match", "roster", "spectate").contains(command.verb())) room.requireRevision(command.expected());
             return switch (command.verb()) {
-                case "match" -> formatFor(room, actor);
+                case "match" -> formatFor(room, actor.id());
                 case "roster" -> formatRoster(room, command.page());
                 case "spectate" -> command.viewport() == null ? formatSpectator(room)
                         : formatSpectator(room, command.viewport().x(), command.viewport().y());
-                case "join" -> joinNow(room.id(), actor, command.slot());
-                case "leave" -> leaveNow(room.id(), actor);
-                case "kick" -> kickNow(room.id(), actor, command.target());
-                case "ready" -> startRoomNow(room.id(), actor);
-                case "act" -> actNow(room.id(), actor, command.expected(), command.action());
-                case "stop" -> stopNow(room.id(), actor);
+                case "join" -> joinNow(room.id(), actor.id(), command.slot());
+                case "leave" -> leaveNow(room.id(), actor.id());
+                case "kick" -> kickNow(room.id(), actor.id(), command.target());
+                case "ready" -> startRoomNow(room.id(), actor.id());
+                case "act" -> actNow(room.id(), actor.id(), command.expected(), command.action());
+                case "stop" -> stopNow(room.id(), actor.id());
                 default -> throw new IllegalArgumentException("Unsupported remote arena command");
             };
         }, true);
     }
 
-    private void execute(UUID actor, Consumer<String> reply, Operation operation) {
+    private void execute(ArenaCommandActor actor, Consumer<String> reply, Operation operation) {
         execute(actor, reply, operation, false);
     }
 
-    private void execute(UUID actor, Consumer<String> reply, Operation operation, boolean relayed) {
-        PlayerRequestGate.Permit permit = requests.tryAcquire(actor);
+    private void execute(ArenaCommandActor actor, Consumer<String> reply, Operation operation, boolean relayed) {
+        PlayerRequestGate.Permit permit = requests.tryAcquire(actor.id());
         if (permit == null) {
             reply.accept(relayed ? null : "竞技请求过于频繁或队列繁忙，请稍后重试。");
             return;
@@ -486,11 +554,15 @@ final class ArenaMatchService {
                 } else if (!restored) {
                     message = relayed ? null : "竞技房间仍在恢复，请稍后重试。";
                 } else if (restoreError != null) {
-                    message = "竞技房间未能恢复：" + restoreError;
+                    message = relayed && cluster != null ? null : "竞技房间未能恢复：" + restoreError;
                 } else if (relayed && cluster != null && !networkPolicy.hostsRooms()) {
                     message = null;
                 } else {
                     try {
+                        actor.authorize();
+                        if (closing) throw new IllegalStateException("竞技房间服务正在关闭。");
+                        if (environment.clock().getAsLong() - enqueued >= PlayerRequestGate.MAX_QUEUE_NANOS)
+                            throw new IllegalStateException("竞技请求在权限检查期间已过期，请查询房间状态后重试。");
                         networkPolicy.requireHosting();
                         if (cluster == null) store.requireAvailable();
                         message = operation.run();
@@ -590,15 +662,19 @@ final class ArenaMatchService {
     private static String formatLobby(ArenaRoom room) {
         Snapshot snapshot = room.snapshot();
         return room.id() + " | " + snapshot.rulesetId() + "@" + snapshot.rulesetVersion()
-                + " | " + room.occupied().size() + "/" + room.slots().size() + " 座位 | revision " + room.revision()
+                + " | " + room.seatCount() + "/" + room.slots().size() + " 座位 | revision " + room.revision()
                 + (room.finished() ? " | tick " + snapshot.tick() + " | " + snapshot.outcome() + " 已结束"
                 : room.started() ? " | tick " + snapshot.tick() + " 对局中" : " | 等待房主开始");
     }
 
     private static String format(ArenaRoom room) {
+        return format(room, format(room.snapshot()));
+    }
+
+    private static String format(ArenaRoom room, String state) {
         String turn = room.started() && !room.finished()
-                ? " | 动作 " + room.submittedCount() + "/" + room.seats().size() : "";
-        return room.id() + " | " + format(room.snapshot()) + " | revision " + room.revision() + turn;
+                ? " | 动作 " + room.submittedCount() + "/" + room.seatCount() : "";
+        return room.id() + " | " + state + " | revision " + room.revision() + turn;
     }
 
     private static String formatFor(ArenaRoom room, UUID actor) {
@@ -611,19 +687,23 @@ final class ArenaMatchService {
 
     /** Public seats only; never include another player's locked action or its submission status. */
     static String formatRoster(ArenaRoom room, int page) {
-        List<String> slots = room.slots().stream().sorted().toList();
+        var slots = room.slots();
         int pages = Math.ceilDiv(slots.size(), SEATS_PER_PAGE);
         if (page < 1 || page > pages) throw new IllegalArgumentException("席位页码须为 1.." + pages);
-        Map<String, UUID> seats = room.seats();
         String phase = room.finished() ? "已结束" : room.started() ? "对局中，席位已锁定" : "等待加入";
         StringBuilder output = new StringBuilder("竞技席位 ").append(page).append('/').append(pages)
                 .append(" | ").append(room.id()).append(" | revision ").append(room.revision())
-                .append(" | ").append(phase).append(" | 已入座 ").append(seats.size()).append('/').append(slots.size())
+                .append(" | ").append(phase).append(" | 已入座 ").append(room.seatCount()).append('/').append(slots.size())
                 .append(" | 房主 ").append(room.host());
-        for (String slot : slots.stream().skip((long) (page - 1) * SEATS_PER_PAGE).limit(SEATS_PER_PAGE).toList()) {
-            UUID occupant = seats.get(slot);
+        int firstSlot = (page - 1) * SEATS_PER_PAGE;
+        int lastSlot = Math.min(slots.size(), firstSlot + SEATS_PER_PAGE);
+        int index = 0;
+        for (String slot : slots) {
+            if (index++ < firstSlot) continue;
+            UUID occupant = room.occupant(slot);
             output.append('\n').append(slot).append(" | ").append(occupant == null ? "空闲" : occupant);
             if (room.host().equals(occupant)) output.append(" | 房主");
+            if (index == lastSlot) break;
         }
         return output.toString();
     }
@@ -654,27 +734,38 @@ final class ArenaMatchService {
             };
             symbols.put(team.id(), symbol);
         }
+        char[] viewport = new char[width * height];
+        Arrays.fill(viewport, '.');
+        for (ArenaMatchWorld.ObjectiveState objective : snapshot.objectives()) {
+            int x = objective.cell().x() - left;
+            int y = objective.cell().y() - top;
+            if (x >= 0 && x < width && y >= 0 && y < height) viewport[y * width + x] = 'o';
+        }
+        for (var obstacle : snapshot.obstacles()) {
+            int x = obstacle.x() - left;
+            int y = obstacle.y() - top;
+            if (x >= 0 && x < width && y >= 0 && y < height) viewport[y * width + x] = '#';
+        }
+        List<ArenaMatchWorld.Unit> units = snapshot.units();
+        for (int index = units.size() - 1; index >= 0; index--) {
+            ArenaMatchWorld.Unit unit = units.get(index);
+            int x = unit.x() - left;
+            int y = unit.y() - top;
+            if (x >= 0 && x < width && y >= 0 && y < height) viewport[y * width + x] = symbols.get(unit.teamId());
+        }
         StringBuilder output = new StringBuilder("观战 | ").append(snapshot.rulesetId()).append('@')
                 .append(snapshot.rulesetVersion()).append(" | ").append(formatSummary(snapshot))
                 .append(" | hash ").append(snapshot.stateHash(), 0, 12)
-                .append(" | revision ").append(room.revision()).append(" | 座位 ").append(room.occupied().size()).append('/').append(room.slots().size())
+                .append(" | revision ").append(room.revision()).append(" | 座位 ").append(room.seatCount()).append('/').append(room.slots().size())
                 .append(" | 视窗 x=").append(left).append("..").append(left + width - 1)
                 .append(" y=").append(top).append("..").append(top + height - 1);
-        for (int y = top; y < top + height; y++) {
+        for (int y = 0; y < height; y++) {
             output.append('\n');
-            for (int x = left; x < left + width; x++) output.append(cellGlyph(snapshot, symbols, x, y));
+            output.append(viewport, y * width, width);
         }
         output.append("\n图例 . 空格 # 障碍 o 目标 | ");
         output.append(symbols.entrySet().stream().map(entry -> entry.getValue() + "=" + entry.getKey()).toList());
         return output.toString();
-    }
-
-    private static char cellGlyph(Snapshot snapshot, Map<String, Character> symbols, int x, int y) {
-        for (ArenaMatchWorld.Unit unit : snapshot.units())
-            if (unit.x() == x && unit.y() == y) return symbols.get(unit.teamId());
-        if (snapshot.obstacles().stream().anyMatch(cell -> cell.x() == x && cell.y() == y)) return '#';
-        if (snapshot.objectives().stream().anyMatch(objective -> objective.cell().x() == x && objective.cell().y() == y)) return 'o';
-        return '.';
     }
 
     private static String format(Snapshot snapshot) {

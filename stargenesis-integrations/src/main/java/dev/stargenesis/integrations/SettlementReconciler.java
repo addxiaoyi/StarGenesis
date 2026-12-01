@@ -38,11 +38,13 @@ public final class SettlementReconciler {
 
         boolean applying = before.state() == State.APPLY_REVIEW;
         int index = applying ? before.cursor() : before.cursor() - 1;
-        String key = applying ? before.plan().applyKey(index) : before.plan().compensationKey(index);
+        String key = applying ? before.plan().applyKey(index)
+                : before.plan().compensationKey(index, before.compensationAttempt());
         Observation observation;
         try {
-            observation = Objects.requireNonNullElse(observer.observe(key, before.plan().transfers().get(index),
-                    applying ? Operation.APPLY : Operation.COMPENSATE), Observation.UNKNOWN);
+            observation = Objects.requireNonNullElse(observer.observe(before.plan().initiator(), key,
+                    before.plan().transfers().get(index), applying ? Operation.APPLY : Operation.COMPENSATE),
+                    Observation.UNKNOWN);
         } catch (Exception | LinkageError failure) {
             if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
             observation = Observation.UNKNOWN;
@@ -55,15 +57,17 @@ public final class SettlementReconciler {
 
         State state;
         int cursor;
+        int compensationAttempt = 0;
         if (observation == Observation.APPLIED) {
             cursor = applying ? before.cursor() + 1 : before.cursor() - 1;
             state = applying ? State.APPLYING : cursor == 0 ? State.ABORTED : State.COMPENSATING;
         } else {
             cursor = before.cursor();
             state = applying && cursor == 0 ? State.ABORTED : State.COMPENSATING;
+            if (!applying) compensationAttempt = Math.addExact(before.compensationAttempt(), 1);
         }
         SettlementCheckpoint after = new SettlementCheckpoint(before.plan(), state, cursor,
-                Math.addExact(before.revision(), 1), "");
+                Math.addExact(before.revision(), 1), "", compensationAttempt);
         store.save(after);
         return after;
     }

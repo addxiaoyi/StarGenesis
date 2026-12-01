@@ -67,10 +67,13 @@ final class DesignExportService {
             this.owner = owner; this.kind = kind; this.request = request; this.originalSaved = saved.clone();
         }
         DesignExportStore.Exported apply(UUID actor, DesignExportService service, byte[] currentSaved) throws IOException {
+            return apply(actor, service, currentSaved, null);
+        }
+        DesignExportStore.Exported apply(UUID actor, DesignExportService service, byte[] currentSaved, Prepared prepared) throws IOException {
             if (!owner.equals(actor)) throw new SecurityException("导出确认属于另一位玩家。");
             if (applied) throw new IllegalStateException("此导出已经完成。");
             if (!Arrays.equals(originalSaved, currentSaved)) throw new IllegalStateException("已保存设计发生变化，请重新发起导出。");
-            Prepared prepared = service.prepare(actor, currentSaved, kind, request);
+            if (prepared == null) prepared = service.prepare(actor, currentSaved, kind, request);
             var result = service.store.write(actor, prepared.canonical());
             applied = true;
             return result;

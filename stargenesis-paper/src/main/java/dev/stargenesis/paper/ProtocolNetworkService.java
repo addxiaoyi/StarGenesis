@@ -368,10 +368,10 @@ final class ProtocolNetworkService implements PluginMessageListener {
 
     boolean forwardTrustedServer(String targetServer, byte[] payload) {
         if (!relaySettings.enabled() || !relaySettings.trustedServers().contains(targetServer)) return false;
-        List<? extends Player> carriers = plugin.getServer().getOnlinePlayers().stream().filter(Player::isOnline)
-                .sorted(Comparator.comparing(player -> player.getUniqueId().toString())).toList();
-        if (carriers.isEmpty()) return false;
-        return sendForward(targetServer, payload, carriers.get(0));
+        Player carrier = plugin.getServer().getOnlinePlayers().stream().filter(Player::isOnline)
+                .min(Comparator.comparing(Player::getUniqueId, RelayRetryTiming::compareIds)).orElse(null);
+        if (carrier == null) return false;
+        return sendForward(targetServer, payload, carrier);
     }
 
     private void sendForward(String targetServer, byte[] payload) {
@@ -397,8 +397,10 @@ final class ProtocolNetworkService implements PluginMessageListener {
         if (player == null || flushing.contains(recipient)) return;
         List<ProtocolMessage> messages = hub.pendingMessages(recipient);
         if (messages.isEmpty()) return;
-        List<ProtocolInboxEntry> entries = messages.stream().map(message -> new ProtocolInboxEntry(message,
-                senderNames.getOrDefault(MessageIdentity.of(message), shortId(message.sender().value())), sessionId)).toList();
+        List<ProtocolInboxEntry> entries = messages.stream().map(message -> {
+            String senderName = senderNames.get(MessageIdentity.of(message));
+            return new ProtocolInboxEntry(message, senderName == null ? shortId(message.sender().value()) : senderName, sessionId);
+        }).toList();
         ProtocolDeliveryTracker.Batch batch = flushing.begin(recipient, entries, hub.tick());
         Runnable abandoned = () -> scheduleGlobal(() -> finishFlush(recipient, batch, false, null));
         try {

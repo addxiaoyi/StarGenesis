@@ -19,17 +19,19 @@ public record BlueprintShapeDifference(String beforeShapeHash, String afterShape
         Map<String, Blueprint.Component> newComponents = index(after);
         List<String> added = new ArrayList<>(), removed = new ArrayList<>();
         List<ComponentChange> changed = new ArrayList<>();
-        for (String id : new TreeSet<>(newComponents.keySet())) {
+        for (Map.Entry<String, Blueprint.Component> entry : newComponents.entrySet()) {
+            String id = entry.getKey();
             Blueprint.Component previous = oldComponents.get(id);
             if (previous == null) added.add(id);
-            else if (!previous.equals(newComponents.get(id))) changed.add(new ComponentChange(id, previous, newComponents.get(id)));
+            else if (!previous.equals(entry.getValue())) changed.add(new ComponentChange(id, previous, entry.getValue()));
         }
-        for (String id : new TreeSet<>(oldComponents.keySet())) if (!newComponents.containsKey(id)) removed.add(id);
+        for (String id : oldComponents.keySet()) if (!newComponents.containsKey(id)) removed.add(id);
         TreeSet<String> oldConnections = connectionKeys(before), newConnections = connectionKeys(after);
-        TreeSet<String> addedConnections = new TreeSet<>(newConnections); addedConnections.removeAll(oldConnections);
-        TreeSet<String> removedConnections = new TreeSet<>(oldConnections); removedConnections.removeAll(newConnections);
+        List<String> addedConnections = new ArrayList<>(), removedConnections = new ArrayList<>();
+        for (String connection : newConnections) if (!oldConnections.contains(connection)) addedConnections.add(connection);
+        for (String connection : oldConnections) if (!newConnections.contains(connection)) removedConnections.add(connection);
         return new BlueprintShapeDifference(beforeHash, afterHash, added, removed, changed,
-                List.copyOf(addedConnections), List.copyOf(removedConnections));
+                addedConnections, removedConnections);
     }
     private static Map<String, Blueprint.Component> index(Blueprint blueprint) {
         Map<String, Blueprint.Component> result = new TreeMap<>();

@@ -112,7 +112,9 @@ public final class ArenaRulesetEditorSession {
             List<ArenaRuleset> history = new ArrayList<>(undoCount);
             for (int index = 0; index < undoCount; index++) history.add(readRuleset(input, codec));
             if (input.available() != 0) throw new IllegalArgumentException("Trailing arena editor checkpoint data");
-            return new ArenaRulesetEditorSession(actor, saved, draft, history, preview);
+            ArenaRulesetEditorSession restored = new ArenaRulesetEditorSession(actor, saved, draft, history, preview);
+            if (saved.equals(draft)) restored.draft = saved;
+            return restored;
         } catch (IOException failure) {
             throw new IllegalArgumentException("Invalid arena editor checkpoint", failure);
         }
@@ -163,10 +165,12 @@ public final class ArenaRulesetEditorSession {
     public void putSpawn(String teamId, int slot, Cell cell) {
         Layout layout = requireLayout();
         requireInBounds(cell);
+        int index = teamIndex(layout.teams(), teamId);
+        List<Cell> currentSpawns = index < 0 ? List.of() : layout.teams().get(index).spawns();
+        Checks.range(slot, 1, currentSpawns.size() + 1, "spawn slot");
+        if (slot <= currentSpawns.size() && currentSpawns.get(slot - 1).equals(cell)) return;
         List<Team> teams = new ArrayList<>(layout.teams());
-        int index = teamIndex(teams, teamId);
-        List<Cell> spawns = index < 0 ? new ArrayList<>() : new ArrayList<>(teams.get(index).spawns());
-        Checks.range(slot, 1, spawns.size() + 1, "spawn slot");
+        List<Cell> spawns = new ArrayList<>(currentSpawns);
         if (slot == spawns.size() + 1) spawns.add(cell);
         else spawns.set(slot - 1, cell);
         Team updated = new Team(teamId, spawns);
@@ -266,6 +270,11 @@ public final class ArenaRulesetEditorSession {
     }
 
     public byte[] encodeCheckpoint(DesignCodec codec) {
+        return encodeCheckpoint(codec, null);
+    }
+
+    // savedDocument is this session's save result in UTF-8, used only within the current synchronous storage-worker transaction.
+    public byte[] encodeCheckpoint(DesignCodec codec, byte[] savedDocument) {
         requireEditPermission();
         Objects.requireNonNull(codec, "codec");
         try {
@@ -276,8 +285,16 @@ public final class ArenaRulesetEditorSession {
                 output.writeLong(actor.getMostSignificantBits());
                 output.writeLong(actor.getLeastSignificantBits());
                 output.writeInt(undo.size());
-                writeRuleset(output, saved, codec);
-                writeRuleset(output, draft, codec);
+                if (saved == draft) {
+                    byte[] document = savedDocument == null
+                            ? codec.writeEdited(saved, actor).getBytes(StandardCharsets.UTF_8)
+                            : savedDocument;
+                    writeRuleset(output, saved, document);
+                    writeRuleset(output, draft, document);
+                } else {
+                    writeRuleset(output, saved, codec);
+                    writeRuleset(output, draft, codec);
+                }
                 output.writeBoolean(previewedDocument != null);
                 if (previewedDocument != null) writeText(output, previewedDocument);
                 for (ArenaRuleset previous : undo) writeRuleset(output, previous, codec);
@@ -398,6 +415,10 @@ public final class ArenaRulesetEditorSession {
         checkpointBudget.recordSize(ruleset, writeText(output, codec.writeEdited(ruleset, actor)));
     }
 
+    private void writeRuleset(DataOutputStream output, ArenaRuleset ruleset, byte[] encoded) throws IOException {
+        checkpointBudget.recordSize(ruleset, writeText(output, encoded));
+    }
+
     private static String nextPatch(String version) {
         String[] parts = version.split("\\.");
         int patch = Integer.parseInt(parts[2]);
@@ -423,7 +444,10 @@ public final class ArenaRulesetEditorSession {
     }
 
     private static int writeText(DataOutputStream output, String text) throws IOException {
-        byte[] encoded = text.getBytes(StandardCharsets.UTF_8);
+        return writeText(output, text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static int writeText(DataOutputStream output, byte[] encoded) throws IOException {
         if (encoded.length < 1 || encoded.length > DesignCodec.MAX_DOCUMENT_BYTES)
             throw new IllegalArgumentException("Arena checkpoint document exceeds its byte budget");
         output.writeInt(encoded.length);

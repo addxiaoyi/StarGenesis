@@ -82,7 +82,7 @@ public final class BlueprintEditorSession {
             requireSameDocument(saved, draft);
             history.forEach(candidate -> requireSameDocument(saved, candidate));
             BlueprintEditorSession restored = new BlueprintEditorSession(actor, saved, catalog, budget);
-            restored.draft = draft;
+            restored.draft = saved.equals(draft) ? saved : draft;
             for (Blueprint previous : history) restored.undo.addLast(previous);
             if (previewHash != null && !restored.analyzer.analyze(draft).shapeHash().equals(previewHash))
                 throw new IllegalArgumentException("Preview does not match checkpoint draft");
@@ -133,6 +133,7 @@ public final class BlueprintEditorSession {
         if (draft.components().stream().anyMatch(c -> !c.id().equals(componentId) && c.x() == x && c.y() == y && c.z() == z))
             throw new IllegalArgumentException("A module already occupies that position");
         Blueprint.Component moved = new Blueprint.Component(component.id(), component.type(), x, y, z, component.rotation());
+        if (moved.equals(component)) return;
         accept(replace(draft, replaceComponent(componentId, moved), draft.connections()));
     }
     public void rotate(String componentId) {
@@ -150,6 +151,7 @@ public final class BlueprintEditorSession {
         List<Blueprint.Connection> connections = draft.connections().stream()
                 .filter(c -> !(c.from().equals(firstId) && c.to().equals(secondId))
                         && !(c.from().equals(secondId) && c.to().equals(firstId))).toList();
+        if (connections.size() == draft.connections().size()) return;
         accept(replace(draft, draft.components(), connections));
     }
     public boolean undo() {
@@ -161,8 +163,10 @@ public final class BlueprintEditorSession {
         return true;
     }
     public String save(DesignCodec codec) {
-        requireEditPermission(); analyzer.requireValid(draft);
-        if (!analyzer.analyze(draft).shapeHash().equals(previewedShapeHash))
+        requireEditPermission();
+        BlueprintAnalysis analysis = analyzer.analyze(draft);
+        if (!analysis.valid()) throw new IllegalArgumentException(String.join("; ", analysis.issues()));
+        if (!analysis.shapeHash().equals(previewedShapeHash))
             throw new IllegalStateException("Preview the current blueprint before saving");
         String json = java.util.Objects.requireNonNull(codec, "codec").writeEdited(draft, actor);
         saved = (Blueprint) codec.load(json); draft = saved; undo.clear(); previewedShapeHash = null;
@@ -170,6 +174,10 @@ public final class BlueprintEditorSession {
         return json;
     }
     public byte[] encodeCheckpoint(DesignCodec codec) {
+        return encodeCheckpoint(codec, null);
+    }
+    // savedDocument is this session's save result in UTF-8, used only within the current synchronous storage-worker transaction.
+    public byte[] encodeCheckpoint(DesignCodec codec, byte[] savedDocument) {
         requireEditPermission();
         java.util.Objects.requireNonNull(codec, "codec");
         try {
@@ -178,8 +186,16 @@ public final class BlueprintEditorSession {
                 output.writeInt(CHECKPOINT_MAGIC);
                 writeText(output, actor.toString());
                 output.writeInt(undo.size());
-                writeBlueprint(output, saved, codec);
-                writeBlueprint(output, draft, codec);
+                if (saved == draft) {
+                    byte[] document = savedDocument == null
+                            ? codec.writeEdited(saved, actor).getBytes(StandardCharsets.UTF_8)
+                            : savedDocument;
+                    writeBlueprint(output, saved, document);
+                    writeBlueprint(output, draft, document);
+                } else {
+                    writeBlueprint(output, saved, codec);
+                    writeBlueprint(output, draft, codec);
+                }
                 output.writeBoolean(previewedShapeHash != null);
                 if (previewedShapeHash != null) writeText(output, previewedShapeHash);
                 for (Blueprint previous : undo) writeBlueprint(output, previous, codec);
@@ -243,6 +259,11 @@ public final class BlueprintEditorSession {
     }
     private void writeBlueprint(DataOutputStream output, Blueprint blueprint, DesignCodec codec) throws IOException {
         checkpointBudget.recordSize(blueprint, writeText(output, codec.writeEdited(blueprint, actor)));
+    }
+    private void writeBlueprint(DataOutputStream output, Blueprint blueprint, byte[] encoded) throws IOException {
+        output.writeInt(encoded.length);
+        output.write(encoded);
+        checkpointBudget.recordSize(blueprint, encoded.length);
     }
     private static String readText(DataInputStream input, int maximumBytes) throws IOException {
         int length = input.readInt();

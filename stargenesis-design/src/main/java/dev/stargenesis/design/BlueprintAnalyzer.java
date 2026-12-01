@@ -61,7 +61,8 @@ public final class BlueprintAnalyzer {
                 durability, moduleCounts, capabilityCounts, shapeHash(blueprint), issues);
     }
     public BlueprintPreview preview(Blueprint before, Blueprint candidate) {
-        BlueprintAnalysis beforeAnalysis = analyze(before), afterAnalysis = analyze(candidate);
+        BlueprintAnalysis beforeAnalysis = analyze(before);
+        BlueprintAnalysis afterAnalysis = before == candidate ? beforeAnalysis : analyze(candidate);
         return new BlueprintPreview(candidate, beforeAnalysis, afterAnalysis,
                 BlueprintShapeDifference.between(before, candidate, beforeAnalysis.shapeHash(), afterAnalysis.shapeHash()),
                 afterAnalysis.issues());

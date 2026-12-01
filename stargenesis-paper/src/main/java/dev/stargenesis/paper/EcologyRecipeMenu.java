@@ -21,6 +21,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 final class EcologyRecipeMenu implements Listener {
@@ -84,19 +85,34 @@ final class EcologyRecipeMenu implements Listener {
             return;
         }
         if (holder.busy) return;
-        ecosystemMenu.store().cancelView(player);
-        if (slot >= INPUT_FIRST_SLOT && slot < INPUT_FIRST_SLOT + MAX_TERMS) {
-            editIngredient(holder, true, slot - INPUT_FIRST_SLOT, species, event.getClick());
-        } else if (slot >= OUTPUT_FIRST_SLOT && slot < OUTPUT_FIRST_SLOT + MAX_TERMS) {
-            editIngredient(holder, false, slot - OUTPUT_FIRST_SLOT, species, event.getClick());
+        boolean inputSlot = slot >= INPUT_FIRST_SLOT && slot < INPUT_FIRST_SLOT + MAX_TERMS;
+        boolean outputSlot = slot >= OUTPUT_FIRST_SLOT && slot < OUTPUT_FIRST_SLOT + MAX_TERMS;
+        if (!inputSlot && !outputSlot && slot != RATE_SLOT && slot != SELECT_RECIPE_SLOT
+                && slot != REMOVE_RECIPE_SLOT && slot != ADD_RECIPE_SLOT) return;
+        if (inputSlot || outputSlot) {
+            List<EcologyRecipeDraft.Ingredient> terms = inputSlot ? holder.inputTerms : holder.outputTerms;
+            int index = slot - (inputSlot ? INPUT_FIRST_SLOT : OUTPUT_FIRST_SLOT);
+            EcologyRecipeDraft.Ingredient current = terms.get(index);
+            EcologyRecipeDraft.Ingredient next = nextIngredient(current, species, event.getClick());
+            if (Objects.equals(current, next)) return;
+            ecosystemMenu.store().cancelView(player);
+            terms.set(index, next);
         } else if (slot == RATE_SLOT) {
-            holder.maxFirings = adjustRate(holder.maxFirings, event.getClick());
+            int maxFirings = adjustRate(holder.maxFirings, event.getClick());
+            if (maxFirings == holder.maxFirings) return;
+            ecosystemMenu.store().cancelView(player);
+            holder.maxFirings = maxFirings;
         } else if (slot == SELECT_RECIPE_SLOT) {
+            if (settings.matterReactions().size() <= 1) return;
+            ecosystemMenu.store().cancelView(player);
             cycleSelectedReaction(holder, settings.matterReactions(), event.getClick());
         } else if (slot == REMOVE_RECIPE_SLOT) {
             removeSelected(player, holder, settings.matterReactions());
+            return;
         } else if (slot == ADD_RECIPE_SLOT) {
+            ecosystemMenu.store().cancelView(player);
             addRecipe(player, holder);
+            return;
         }
         inventory.setContents(render(holder));
     }
@@ -106,24 +122,22 @@ final class EcologyRecipeMenu implements Listener {
         if (event.getView().getTopInventory().getHolder() instanceof RecipeHolder) event.setCancelled(true);
     }
 
-    private static void editIngredient(RecipeHolder holder, boolean inputSide, int index,
-                                       List<MatterSpecies> species, ClickType click) {
-        if (species.isEmpty()) return;
-        List<EcologyRecipeDraft.Ingredient> terms = inputSide ? holder.inputTerms : holder.outputTerms;
-        EcologyRecipeDraft.Ingredient current = terms.get(index);
+    private static EcologyRecipeDraft.Ingredient nextIngredient(EcologyRecipeDraft.Ingredient current,
+                                                               List<MatterSpecies> species, ClickType click) {
+        if (species.isEmpty()) return current;
         if (click.isShiftClick()) {
-            if (current == null) return;
+            if (current == null) return null;
             int direction = click.isRightClick() ? -1 : 1;
             int amount = Math.max(1, Math.min(MAX_PLAYER_COEFFICIENT, current.amount() + direction));
-            terms.set(index, new EcologyRecipeDraft.Ingredient(current.speciesId(), amount));
-            return;
+            if (amount == current.amount()) return current;
+            return new EcologyRecipeDraft.Ingredient(current.speciesId(), amount);
         }
         int currentIndex = current == null ? species.size() : indexOf(species, current.speciesId().value());
         if (currentIndex < 0) currentIndex = species.size();
         int direction = click.isRightClick() ? -1 : 1;
         int nextIndex = Math.floorMod(currentIndex + direction, species.size() + 1);
-        terms.set(index, nextIndex == species.size() ? null
-                : new EcologyRecipeDraft.Ingredient(species.get(nextIndex).id(), current == null ? 1 : current.amount()));
+        return nextIndex == species.size() ? null
+                : new EcologyRecipeDraft.Ingredient(species.get(nextIndex).id(), current == null ? 1 : current.amount());
     }
 
     private void addRecipe(Player player, RecipeHolder holder) {
@@ -138,6 +152,7 @@ final class EcologyRecipeMenu implements Listener {
             player.sendMessage(Component.text("没有可删除的配方。"));
             return;
         }
+        ecosystemMenu.store().cancelView(player);
         MatterReaction selected = reactions.get(Math.floorMod(holder.selectedReactionIndex, reactions.size()));
         holder.busy = true;
         var request = ecosystemMenu.store().beginView(player);
@@ -152,8 +167,10 @@ final class EcologyRecipeMenu implements Listener {
         boolean current = ecosystemMenu.store().takeView(player, request);
         if (player.getOpenInventory().getTopInventory() != holder.inventory) return;
         if (!player.hasPermission("stargenesis.ecosystem")) { if (current) player.closeInventory(); return; }
-        if (failure != null) player.sendMessage(Component.text(PlayerStateStore.failureMessage(prefix, failure)));
-        else {
+        if (failure != null) {
+            player.sendMessage(Component.text(PlayerStateStore.failureMessage(prefix, failure)));
+            return;
+        } else {
             holder.state = change.state();
             if (change.applied()) holder.selectedReactionIndex = added
                     ? holder.state.settings().matterReactions().size() - 1 : Math.max(0, holder.selectedReactionIndex - 1);
@@ -166,9 +183,6 @@ final class EcologyRecipeMenu implements Listener {
         EcologySettings settings = holder.state.settings();
         List<MatterSpecies> species = settings.reactionSpecies();
         ItemStack[] contents = new ItemStack[INVENTORY_SIZE];
-        for (int slot = 0; slot < contents.length; slot++) {
-            contents[slot] = item(Material.GRAY_STAINED_GLASS_PANE, "", List.of());
-        }
         for (int index = 0; index < MAX_TERMS; index++) {
             contents[INPUT_FIRST_SLOT + index] = renderIngredient(true, index, holder.inputTerms.get(index), species);
             contents[OUTPUT_FIRST_SLOT + index] = renderIngredient(false, index, holder.outputTerms.get(index), species);
@@ -198,6 +212,9 @@ final class EcologyRecipeMenu implements Listener {
                 ? item(Material.BARRIER, "没有可删除的配方", List.of())
                 : item(Material.RED_DYE, "删除所选配方", List.of("反应库存会保留", "后续生态步不再运行此反应"));
         contents[RETURN_SLOT] = item(Material.OAK_DOOR, "返回生态实验室", List.of());
+        for (int slot = 0; slot < contents.length; slot++) {
+            if (contents[slot] == null) contents[slot] = item(Material.GRAY_STAINED_GLASS_PANE, "", List.of());
+        }
         return contents;
     }
 

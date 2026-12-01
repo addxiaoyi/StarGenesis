@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 
 /** Serializes personal records; preparation and completion belong to the caller's player thread. */
 final class PlayerStorageWorker {
-    private final String name, expiredMessage, failedMessage;
+    private final String name, busyMessage, expiredMessage, failedMessage;
     static final int MAX_CAPTURE_BYTES = 32 * 1024 * 1024;
     private final ThreadPoolExecutor worker;
     private final PlayerRequestGate requests;
@@ -30,6 +30,7 @@ final class PlayerStorageWorker {
 
     PlayerStorageWorker(String name, String feature, BiConsumer<String, Throwable> warning, LongSupplier clock) {
         this.name = Objects.requireNonNull(name);
+        busyMessage = busy(feature);
         expiredMessage = expired(feature);
         failedMessage = feature + "存储服务已暂停，请检查存档并重启后重试。";
         this.warning = Objects.requireNonNull(warning);
@@ -42,6 +43,8 @@ final class PlayerStorageWorker {
 
     static String busy(String feature) { return feature + "存储请求过于频繁或队列繁忙，请稍后重试。"; }
     static String expired(String feature) { return feature + "存储请求排队已超过 30 秒，请查看最新状态后重试。"; }
+
+    String rejectionMessage() { return failed ? failedMessage : busyMessage; }
 
     /** Reserves capture space before touching PDC. A false return leaves reporting to the caller. */
     <T> boolean submit(UUID actor, BooleanSupplier connected, int maximumCaptureBytes, Supplier<Prepared<T>> prepare,

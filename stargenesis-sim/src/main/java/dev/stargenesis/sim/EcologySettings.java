@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 
 public record EcologySettings(String worldId, long seed, int maxPopulation, long maxSteps,
                               long initialNutrient, int decompositionPerStep, int reproductionEnergy,
                               int energyInputPerStep, int mutationPermille, List<EcologyFounder> founders,
                               List<MatterSpecies> reactionSpecies, List<MatterReaction> matterReactions,
                               Map<DesignId, Long> initialReactionInventory) {
+    private static final Pattern WORLD_ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,63}");
+
     public EcologySettings(String worldId, long seed, int maxPopulation, long maxSteps,
                            long initialNutrient, int decompositionPerStep, int reproductionEnergy,
                            int energyInputPerStep, int mutationPermille, List<EcologyFounder> founders) {
@@ -20,7 +23,7 @@ public record EcologySettings(String worldId, long seed, int maxPopulation, long
     }
 
     public EcologySettings {
-        if (worldId == null || !worldId.matches("[a-z0-9][a-z0-9_-]{0,63}")) {
+        if (worldId == null || !WORLD_ID.matcher(worldId).matches()) {
             throw new IllegalArgumentException("Invalid ecology world ID");
         }
         if (maxPopulation < 1 || maxPopulation > 256 || maxSteps < 1 || maxSteps > 100_000

@@ -3,12 +3,11 @@ package dev.stargenesis.sim;
 import dev.stargenesis.api.design.DesignId;
 
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 
 public record EcologySnapshot(String engineVersion, String worldId, long seed, long tick,
                               long nutrient, long waste, List<EcologyOrganism> organisms,
@@ -30,9 +29,11 @@ public record EcologySnapshot(String engineVersion, String worldId, long seed, l
                 defaultHabitat(nutrient, waste), statistics, stateHash);
     }
 
+    private static final Pattern WORLD_ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,63}");
+
     public EcologySnapshot {
         if (!EcologyWorld.ENGINE_VERSION.equals(engineVersion)
-                || worldId == null || !worldId.matches("[a-z0-9][a-z0-9_-]{0,63}")
+                || worldId == null || !WORLD_ID.matcher(worldId).matches()
                 || tick < 0 || nutrient < 0 || waste < 0
                 || stateHash == null || !stateHash.matches("[0-9a-f]{64}")) {
             throw new IllegalArgumentException("Invalid ecology snapshot metadata");
@@ -63,11 +64,10 @@ public record EcologySnapshot(String engineVersion, String worldId, long seed, l
             throw new IllegalArgumentException("Ecology habitat does not match its matter inventory");
         }
         Objects.requireNonNull(statistics, "statistics");
-        Set<Long> ids = new HashSet<>();
         long previousId = -1;
         for (EcologyOrganism organism : organisms) {
             Objects.requireNonNull(organism, "organism");
-            if (organism.id() <= previousId || !ids.add(organism.id())) {
+            if (organism.id() <= previousId) {
                 throw new IllegalArgumentException("Organisms must use strictly increasing IDs");
             }
             previousId = organism.id();

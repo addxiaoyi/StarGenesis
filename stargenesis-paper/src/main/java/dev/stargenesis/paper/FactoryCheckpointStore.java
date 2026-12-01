@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.function.Function;
 
 /** Bounded server checkpoint storage that only exposes complete atomic replacements. */
 final class FactoryCheckpointStore {
@@ -41,12 +42,20 @@ final class FactoryCheckpointStore {
     }
 
     Optional<FactoryCheckpoint> load() throws IOException {
+        return load(FactoryCheckpointCodec::decode);
+    }
+
+    Optional<FactoryCheckpointCodec.DecodedCheckpoint> loadForEncoding() throws IOException {
+        return load(FactoryCheckpointCodec::decodeForEncoding);
+    }
+
+    private <T> Optional<T> load(Function<byte[], T> decoder) throws IOException {
         if (!storage.checkDirectories(false, false)) return Optional.empty();
         Optional<byte[]> encoded = BoundedFileReader.readIfPresent(checkpointPath, 8,
                 FactoryCheckpointCodec.MAX_ENCODED_BYTES, "Factory checkpoint file", fileSizeReader::size);
         if (encoded.isEmpty()) return Optional.empty();
         try {
-            return Optional.of(FactoryCheckpointCodec.decode(encoded.orElseThrow()));
+            return Optional.of(decoder.apply(encoded.orElseThrow()));
         } catch (IllegalArgumentException failure) {
             throw new IOException("Factory checkpoint failed validation", failure);
         }
@@ -59,6 +68,11 @@ final class FactoryCheckpointStore {
         } catch (IllegalArgumentException failure) {
             throw new IOException("Factory checkpoint failed validation before save", failure);
         }
+        saveEncoded(encoded);
+    }
+
+    /** Saves the complete encoding produced by the current command transaction. */
+    void saveEncoded(byte[] encoded) throws IOException {
         storage.write(checkpointPath, encoded, true);
     }
 

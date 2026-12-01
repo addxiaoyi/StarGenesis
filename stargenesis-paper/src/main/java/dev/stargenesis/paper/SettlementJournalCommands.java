@@ -8,6 +8,7 @@ import org.bukkit.command.CommandSender;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -36,20 +37,30 @@ final class SettlementJournalCommands {
         this.store = Objects.requireNonNull(store, "settlement saga store");
         this.audit = audit;
         try {
-            List<SettlementCheckpoint> checkpoints = store.loadAll();
-            startupRecords = checkpoints.size();
-            startupUnresolved = checkpoints.stream().filter(checkpoint -> switch (checkpoint.state()) {
-                case COMMITTED, ABORTED -> false;
-                default -> true;
-            }).count();
+            int[] records = {0};
+            long[] unresolved = {0};
+            scan(checkpoint -> {
+                records[0]++;
+                if (switch (checkpoint.state()) {
+                    case COMMITTED, ABORTED -> false;
+                    default -> true;
+                }) unresolved[0]++;
+            });
+            startupRecords = records[0];
+            startupUnresolved = unresolved[0];
         } catch (IOException failure) {
             throw new IllegalStateException("Cannot load the settlement saga journal", failure);
         }
     }
 
     String startupReport() {
+        return startupReport(false);
+    }
+
+    String startupReport(boolean executionEnabled) {
         return "Settlement saga journal verified | records=" + startupRecords
-                + " | unresolved=" + startupUnresolved + " | real-settlement=disabled";
+                + " | unresolved=" + startupUnresolved + " | real-settlement="
+                + (executionEnabled ? "enabled" : "disabled");
     }
 
     void execute(CommandSender sender, String[] args) {
@@ -103,17 +114,21 @@ final class SettlementJournalCommands {
     }
 
     private void list(Consumer<String> reply, String requestedPage) throws IOException {
-        List<SettlementCheckpoint> checkpoints = store.loadAll();
-        int pages = Math.max(1, Math.ceilDiv(checkpoints.size(), PAGE_SIZE));
         int page = requestedPage.matches("[1-9][0-9]{0,2}") ? Integer.parseInt(requestedPage) : 0;
+        int first = (page - 1) * PAGE_SIZE;
+        int[] total = {0};
+        List<SettlementCheckpoint> checkpoints = new ArrayList<>(PAGE_SIZE);
+        scan(checkpoint -> {
+            int index = total[0]++;
+            if (index >= first && index < first + PAGE_SIZE) checkpoints.add(checkpoint);
+        });
+        int pages = Math.max(1, Math.ceilDiv(total[0], PAGE_SIZE));
         if (page < 1 || page > pages) {
             reply.accept("Settlement journal page must be within 1.." + pages);
             return;
         }
-        reply.accept("Settlement journal | records=" + checkpoints.size() + " | page=" + page + "/" + pages);
-        int first = (page - 1) * PAGE_SIZE;
-        for (SettlementCheckpoint checkpoint : checkpoints.subList(first, Math.min(first + PAGE_SIZE, checkpoints.size())))
-            reply.accept(summary(checkpoint));
+        reply.accept("Settlement journal | records=" + total[0] + " | page=" + page + "/" + pages);
+        for (SettlementCheckpoint checkpoint : checkpoints) reply.accept(summary(checkpoint));
     }
 
     private void inspect(Consumer<String> reply, String requestedId) throws IOException {
@@ -125,12 +140,15 @@ final class SettlementJournalCommands {
             reply.accept("Supply the complete settlement saga UUID.");
             return;
         }
-        var match = store.loadAll().stream().filter(checkpoint -> checkpoint.plan().id().equals(id)).findFirst();
-        if (match.isEmpty()) {
+        SettlementCheckpoint[] match = {null};
+        scan(checkpoint -> {
+            if (match[0] == null && checkpoint.plan().id().equals(id)) match[0] = checkpoint;
+        });
+        if (match[0] == null) {
             reply.accept("Unknown settlement saga.");
             return;
         }
-        SettlementCheckpoint checkpoint = match.get();
+        SettlementCheckpoint checkpoint = match[0];
         reply.accept(summary(checkpoint) + " | initiator=" + checkpoint.plan().initiator());
         if (!checkpoint.diagnostic().isEmpty()) reply.accept(checkpoint.diagnostic());
         int cursor = checkpoint.cursor();
@@ -154,10 +172,16 @@ final class SettlementJournalCommands {
                 + " | operation=" + (compensation ? "COMPENSATE" : "APPLY")
                 + " | source=" + source + " | target=" + target
                 + " | asset=" + transfer.assetId() + " | amount=" + transfer.amount());
-        String key = compensation ? checkpoint.plan().compensationKey(index) : checkpoint.plan().applyKey(index);
+        String key = compensation ? checkpoint.plan().compensationKey(index, checkpoint.compensationAttempt())
+                : checkpoint.plan().applyKey(index);
         boolean review = checkpoint.state() == SettlementCheckpoint.State.APPLY_REVIEW
                 || checkpoint.state() == SettlementCheckpoint.State.COMPENSATION_REVIEW;
         reply.accept((review ? "Provider review key=" : "Expected idempotency key=") + key);
+    }
+
+    private void scan(Consumer<SettlementCheckpoint> consumer) throws IOException {
+        if (store instanceof SettlementSagaFileStore files) files.scan(consumer);
+        else store.loadAll().forEach(consumer);
     }
 
     private static void message(CommandSender sender, String text) { sender.sendMessage(Component.text(text)); }
@@ -165,6 +189,7 @@ final class SettlementJournalCommands {
     private static String summary(SettlementCheckpoint checkpoint) {
         return checkpoint.plan().id() + " | " + checkpoint.state() + " | provider=" + checkpoint.plan().providerId()
                 + " | cursor=" + checkpoint.cursor() + "/" + checkpoint.plan().transfers().size()
-                + " | revision=" + checkpoint.revision();
+                + " | revision=" + checkpoint.revision()
+                + (checkpoint.compensationAttempt() == 0 ? "" : " | compensation-attempt=" + checkpoint.compensationAttempt());
     }
 }

@@ -17,35 +17,51 @@ final class ArenaCandidateDetails {
     static Page page(ArenaRuleset ruleset, int page) {
         if (page < 1 || page > MAX_PAGES) throw new IllegalArgumentException("Arena candidate page is outside the detail limit");
         var metadata = ruleset.metadata();
-        var rows = new ArrayList<String>();
-        rows.add("schema=" + metadata.schemaVersion() + " | width=" + ruleset.width() + " | height=" + ruleset.height()
+        int first = (page - 1) * PAGE_SIZE;
+        int totalRows = 0;
+        var rows = new ArrayList<String>(PAGE_SIZE);
+        if (onPage(totalRows++, first)) rows.add("schema=" + metadata.schemaVersion() + " | width=" + ruleset.width() + " | height=" + ruleset.height()
                 + " | durationSteps=" + ruleset.durationSteps() + " | unitBudget=" + ruleset.unitBudget());
-        rows.add("source=" + sourceText(metadata.source()));
-        rows.add("publicRead=" + metadata.permissions().publicRead() + " | allowClone=" + metadata.permissions().allowClone()
+        if (onPage(totalRows++, first)) rows.add("source=" + sourceText(metadata.source()));
+        if (onPage(totalRows++, first)) rows.add("publicRead=" + metadata.permissions().publicRead() + " | allowClone=" + metadata.permissions().allowClone()
                 + " | editors=" + metadata.permissions().editors().size() + " | dependencies=" + metadata.dependencies().size());
-        metadata.permissions().editors().stream().map(Object::toString).sorted().forEach(editor -> rows.add("editor=" + editor));
-        metadata.dependencies().forEach(dependency -> rows.add("dependency=" + dependency.id().value() + "@"
-                + dependency.version() + " #" + dependency.hash()));
-        if (ruleset.layout() == null) rows.add("layout=none | victory=none | schema-2 upgrade is explicit");
-        else {
+        for (var editor : metadata.permissions().editors().stream().sorted(RelayRetryTiming::compareIds).toList()) {
+            if (onPage(totalRows++, first)) rows.add("editor=" + editor);
+        }
+        for (var dependency : metadata.dependencies()) {
+            if (onPage(totalRows++, first)) rows.add("dependency=" + dependency.id().value() + "@"
+                    + dependency.version() + " #" + dependency.hash());
+        }
+        if (ruleset.layout() == null) {
+            if (onPage(totalRows++, first)) rows.add("layout=none | victory=none | schema-2 upgrade is explicit");
+        } else {
             var layout = ruleset.layout();
-            rows.add("layout | teams=" + layout.teams().size() + " | spawns="
+            if (onPage(totalRows++, first)) rows.add("layout | teams=" + layout.teams().size() + " | spawns="
                     + layout.teams().stream().mapToInt(team -> team.spawns().size()).sum()
                     + " | obstacles=" + layout.obstacles().size() + " | objectives=" + layout.objectives().size());
-            rows.add("victory=" + ruleset.victory().combination());
-            ruleset.victory().conditions().forEach(condition -> rows.add("condition=" + condition.metric() + " >= " + condition.threshold()));
-            for (ArenaRuleset.Team team : layout.teams()) {
-                rows.add("team=" + team.id() + " | spawns=" + team.spawns().size());
-                for (int i = 0; i < team.spawns().size(); i++) rows.add("spawn=" + team.id() + ":" + (i + 1) + " " + cell(team.spawns().get(i)));
+            if (onPage(totalRows++, first)) rows.add("victory=" + ruleset.victory().combination());
+            for (var condition : ruleset.victory().conditions()) {
+                if (onPage(totalRows++, first)) rows.add("condition=" + condition.metric() + " >= " + condition.threshold());
             }
-            for (int i = 0; i < layout.obstacles().size(); i++) rows.add("obstacle=" + (i + 1) + " " + cell(layout.obstacles().get(i)));
-            for (int i = 0; i < layout.objectives().size(); i++) rows.add("objective=" + (i + 1) + " " + cell(layout.objectives().get(i)));
+            for (ArenaRuleset.Team team : layout.teams()) {
+                if (onPage(totalRows++, first)) rows.add("team=" + team.id() + " | spawns=" + team.spawns().size());
+                for (int i = 0; i < team.spawns().size(); i++) {
+                    if (onPage(totalRows++, first)) rows.add("spawn=" + team.id() + ":" + (i + 1) + " " + cell(team.spawns().get(i)));
+                }
+            }
+            for (int i = 0; i < layout.obstacles().size(); i++) {
+                if (onPage(totalRows++, first)) rows.add("obstacle=" + (i + 1) + " " + cell(layout.obstacles().get(i)));
+            }
+            for (int i = 0; i < layout.objectives().size(); i++) {
+                if (onPage(totalRows++, first)) rows.add("objective=" + (i + 1) + " " + cell(layout.objectives().get(i)));
+            }
         }
-        int pages = Math.max(1, Math.ceilDiv(rows.size(), PAGE_SIZE));
+        int pages = Math.max(1, Math.ceilDiv(totalRows, PAGE_SIZE));
         if (page > pages) throw new IllegalArgumentException("Arena candidate page must be within 1.." + pages);
-        int first = (page - 1) * PAGE_SIZE;
-        return new Page(page, pages, rows.size(), rows.subList(first, Math.min(first + PAGE_SIZE, rows.size())));
+        return new Page(page, pages, totalRows, rows);
     }
+
+    private static boolean onPage(int row, int first) { return row >= first && row < first + PAGE_SIZE; }
 
     private static String cell(ArenaRuleset.Cell cell) { return "x=" + cell.x() + " y=" + cell.y(); }
 

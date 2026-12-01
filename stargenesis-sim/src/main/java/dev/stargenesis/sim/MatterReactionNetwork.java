@@ -19,6 +19,7 @@ public final class MatterReactionNetwork {
 
     private final Map<DesignId, MatterSpecies> species;
     private final List<MatterReaction> reactions;
+    private final List<ReactionPlan> reactionPlans;
 
     public MatterReactionNetwork(List<MatterSpecies> species, List<MatterReaction> reactions) {
         Objects.requireNonNull(species, "species");
@@ -48,22 +49,34 @@ public final class MatterReactionNetwork {
         }
         this.species = Collections.unmodifiableMap(speciesById);
         this.reactions = List.copyOf(reactionsById.values());
+        List<ReactionPlan> plans = new ArrayList<>(this.reactions.size());
+        for (MatterReaction reaction : this.reactions) {
+            Map<DesignId, Integer> coefficients = new TreeMap<>();
+            for (DesignId id : speciesById.keySet()) {
+                int coefficient = reaction.outputs().getOrDefault(id, 0)
+                        - reaction.inputs().getOrDefault(id, 0);
+                if (coefficient != 0) coefficients.put(id, coefficient);
+            }
+            plans.add(new ReactionPlan(reaction, Collections.unmodifiableMap(coefficients)));
+        }
+        reactionPlans = List.copyOf(plans);
     }
 
     public MatterReactionStep applyStep(Map<DesignId, Long> inventory) {
-        Map<DesignId, Long> amounts = canonicalInventory(inventory);
+        Map<DesignId, Long> amounts = copyInventory(inventory);
         long conservedMass = totalMass(amounts);
         List<MatterReactionEvent> events = new ArrayList<>();
         int remainingFirings = MAX_FIRINGS_PER_STEP;
-        for (MatterReaction reaction : reactions) {
-            int firings = maximumFirings(reaction, amounts, remainingFirings);
+        for (ReactionPlan plan : reactionPlans) {
+            int firings = maximumFirings(plan, amounts, remainingFirings);
             if (firings == 0) continue;
-            Map<DesignId, Long> next = applyReaction(reaction, amounts, firings);
-            if (totalMass(next) != conservedMass) {
-                throw new IllegalStateException("Reaction step violated matter conservation");
+            if (!plan.coefficients().isEmpty()) {
+                applyReaction(plan, amounts, firings);
+                if (totalMass(amounts) != conservedMass) {
+                    throw new IllegalStateException("Reaction step violated matter conservation");
+                }
             }
-            amounts = next;
-            events.add(new MatterReactionEvent(reaction.id(), firings));
+            events.add(new MatterReactionEvent(plan.reaction().id(), firings));
             remainingFirings -= firings;
             if (remainingFirings == 0) break;
         }
@@ -79,6 +92,12 @@ public final class MatterReactionNetwork {
     }
 
     public Map<DesignId, Long> canonicalInventory(Map<DesignId, Long> inventory) {
+        Map<DesignId, Long> amounts = copyInventory(inventory);
+        totalMass(amounts);
+        return Collections.unmodifiableMap(amounts);
+    }
+
+    private Map<DesignId, Long> copyInventory(Map<DesignId, Long> inventory) {
         Objects.requireNonNull(inventory, "inventory");
         if (inventory.size() > species.size()) throw new IllegalArgumentException("Unknown matter species in inventory");
         Map<DesignId, Long> amounts = new TreeMap<>();
@@ -91,49 +110,55 @@ public final class MatterReactionNetwork {
             }
             amounts.put(id, amount);
         }
-        totalMass(amounts);
-        return Collections.unmodifiableMap(amounts);
+        return amounts;
     }
 
     public long matterMass(Map<DesignId, Long> inventory) {
-        return totalMass(canonicalInventory(inventory));
+        Objects.requireNonNull(inventory, "inventory");
+        if (inventory.size() > species.size()) throw new IllegalArgumentException("Unknown matter species in inventory");
+        Map<DesignId, Long> amounts = new TreeMap<>();
+        for (Map.Entry<DesignId, Long> entry : inventory.entrySet()) {
+            DesignId id = Objects.requireNonNull(entry.getKey(), "matter species");
+            Long amount = Objects.requireNonNull(entry.getValue(), "matter amount");
+            if (!species.containsKey(id) || amount < 0 || amount > MAX_UNITS_PER_SPECIES) {
+                throw new IllegalArgumentException("Matter inventory is outside the network bounds");
+            }
+            amounts.put(id, amount);
+        }
+        return totalMass(amounts);
     }
 
-    private int maximumFirings(MatterReaction reaction, Map<DesignId, Long> amounts, int remaining) {
+    private int maximumFirings(ReactionPlan plan, Map<DesignId, Long> amounts, int remaining) {
+        MatterReaction reaction = plan.reaction();
         int firings = Math.min(reaction.maxFiringsPerStep(), remaining);
         for (Map.Entry<DesignId, Integer> input : reaction.inputs().entrySet()) {
             long possible = amounts.get(input.getKey()) / input.getValue();
             firings = (int) Math.min(firings, possible);
+            if (firings == 0) return 0;
         }
-        for (MatterSpecies matter : species.values()) {
-            long netPerFiring = reaction.outputs().getOrDefault(matter.id(), 0)
-                    - reaction.inputs().getOrDefault(matter.id(), 0);
+        for (Map.Entry<DesignId, Integer> entry : plan.coefficients().entrySet()) {
+            long netPerFiring = entry.getValue();
             if (netPerFiring > 0) {
-                long capacity = MAX_UNITS_PER_SPECIES - amounts.get(matter.id());
+                long capacity = MAX_UNITS_PER_SPECIES - amounts.get(entry.getKey());
                 firings = (int) Math.min(firings, capacity / netPerFiring);
-            } else if (netPerFiring < 0) {
-                firings = (int) Math.min(firings, amounts.get(matter.id()) / -netPerFiring);
+                if (firings == 0) return 0;
             }
         }
         return firings;
     }
 
-    private Map<DesignId, Long> applyReaction(MatterReaction reaction,
-                                              Map<DesignId, Long> amounts, int firings) {
-        Map<DesignId, Long> deltas = new TreeMap<>();
-        reaction.inputs().forEach((id, units) -> deltas.put(id, -Math.multiplyExact((long) units, firings)));
-        reaction.outputs().forEach((id, units) -> deltas.merge(id,
-                Math.multiplyExact((long) units, firings), Math::addExact));
-        Map<DesignId, Long> next = new TreeMap<>();
-        for (Map.Entry<DesignId, MatterSpecies> entry : species.entrySet()) {
-            long amount = Math.addExact(amounts.get(entry.getKey()), deltas.getOrDefault(entry.getKey(), 0L));
+    private void applyReaction(ReactionPlan plan, Map<DesignId, Long> amounts, int firings) {
+        for (Map.Entry<DesignId, Integer> entry : plan.coefficients().entrySet()) {
+            long netPerFiring = entry.getValue();
+            long amount = Math.addExact(amounts.get(entry.getKey()), Math.multiplyExact(netPerFiring, firings));
             if (amount < 0 || amount > MAX_UNITS_PER_SPECIES) {
                 throw new IllegalStateException("Reaction step exceeds a matter species bound");
             }
-            next.put(entry.getKey(), amount);
+            amounts.put(entry.getKey(), amount);
         }
-        return next;
     }
+
+    private record ReactionPlan(MatterReaction reaction, Map<DesignId, Integer> coefficients) { }
 
     private static void validateSide(Map<DesignId, Integer> side, Map<DesignId, MatterSpecies> species) {
         for (DesignId id : side.keySet()) {
@@ -154,7 +179,7 @@ public final class MatterReactionNetwork {
         long total = 0;
         for (Map.Entry<DesignId, MatterSpecies> entry : species.entrySet()) {
             total = Math.addExact(total,
-                    Math.multiplyExact(entry.getValue().massPerUnit(), amounts.get(entry.getKey())));
+                    Math.multiplyExact(entry.getValue().massPerUnit(), amounts.getOrDefault(entry.getKey(), 0L)));
         }
         if (total > MAX_TOTAL_MATTER_MASS) throw new IllegalArgumentException("Matter pool exceeds the finite bound");
         return total;

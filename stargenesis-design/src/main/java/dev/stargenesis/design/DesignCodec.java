@@ -61,7 +61,7 @@ public final class DesignCodec {
             throw new DesignValidationException("New document hash must be empty; existing documents must be verified");
         decode(root);
         metadata(root).put("hash", hash(root));
-        String encoded = canonicalJson(root, false);
+        String encoded = canonicalJson(root);
         requireDocumentBudget(encoded);
         return encoded;
     }
@@ -70,7 +70,7 @@ public final class DesignCodec {
         Objects.requireNonNull(document, "document");
         requireRegistered(document);
         ObjectNode root = encode(document);
-        String encoded = canonicalJson(root, false);
+        String encoded = canonicalJson(root);
         load(encoded); // Never silently re-sign an object with a stale hash.
         return encoded;
     }
@@ -272,18 +272,22 @@ public final class DesignCodec {
 
     private String hash(ObjectNode root) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(canonicalJson(root, true).getBytes(StandardCharsets.UTF_8)));
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            // Retain the character generator's escaping, but hash its UTF-8 output in bounded chunks.
+            try (Utf8DigestWriter output = new Utf8DigestWriter(digest);
+                 JsonGenerator generator = MAPPER.createGenerator(output)) {
+                writeCanonical(root, generator, MAPPER.getSerializerProviderInstance(), metadata(root));
+            }
+            return HexFormat.of().formatHex(digest.digest());
         } catch (NoSuchAlgorithmException ex) { throw new IllegalStateException("SHA-256 unavailable", ex); }
+        catch (IOException ex) { throw new DesignValidationException("Cannot encode document", ex); }
     }
 
-    private String canonicalJson(ObjectNode root, boolean omitHash) {
-        ObjectNode unsignedMetadata = omitHash ? metadata(root) : null;
-        // Keep the character generator used by writeValueAsString, including its escaping and
-        // subsequent UTF-8 replacement behavior. Only the root metadata hash is omitted.
+    private String canonicalJson(ObjectNode root) {
+        // Keep the character generator used by writeValueAsString, including its escaping.
         StringWriter output = new StringWriter();
         try (JsonGenerator generator = MAPPER.createGenerator(output)) {
-            writeCanonical(root, generator, MAPPER.getSerializerProviderInstance(), unsignedMetadata);
+            writeCanonical(root, generator, MAPPER.getSerializerProviderInstance(), null);
         } catch (IOException ex) { throw new DesignValidationException("Cannot encode document", ex); }
         return output.toString();
     }

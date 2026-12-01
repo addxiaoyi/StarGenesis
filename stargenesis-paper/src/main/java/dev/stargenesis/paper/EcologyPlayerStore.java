@@ -81,14 +81,17 @@ final class EcologyPlayerStore {
 
     void step(Player player, State expected, BiConsumer<Change, RuntimeException> result) {
         change(player, expected, session -> {
-            var step = session.step(expected.owner);
-            return step.terminal() ? "生态步 " + step.tick() + " 已结束：" + step.terminalReason() : null;
+            var run = session.stepAndEncode(expected.owner);
+            var step = run.step();
+            return new Mutation(run.checkpoint(),
+                    step.terminal() ? "生态步 " + step.tick() + " 已结束：" + step.terminalReason() : null);
         }, result);
     }
 
     void editGenome(Player player, State expected, long organism, int trait, int direction,
                     BiConsumer<Change, RuntimeException> result) {
-        change(player, expected, session -> { session.editGenome(expected.owner, organism, trait, direction); return null; }, result);
+        change(player, expected, session -> new Mutation(
+                session.editGenomeAndEncode(expected.owner, organism, trait, direction), null), result);
     }
 
     void addRecipe(Player player, State expected, List<EcologyRecipeDraft.Ingredient> input,
@@ -98,23 +101,34 @@ final class EcologyPlayerStore {
         List<EcologyRecipeDraft.Ingredient> outputs = Collections.unmodifiableList(new ArrayList<>(output));
         change(player, expected, session -> {
             var settings = session.settings(expected.owner);
-            DesignId id = java.util.stream.IntStream.rangeClosed(1, MatterReactionNetwork.MAX_REACTIONS)
-                    .mapToObj(index -> new DesignId("player:recipe-" + (index < 10 ? "0" : "") + index))
-                    .filter(candidate -> settings.matterReactions().stream().noneMatch(reaction -> reaction.id().equals(candidate)))
-                    .findFirst().orElseThrow(() -> new IllegalStateException("反应网络已达到上限。"));
-            session.addReaction(expected.owner, EcologyRecipeDraft.build(id, settings.reactionSpecies(), inputs, outputs, maxFirings));
-            return "已保存配方 " + id.value();
+            var reactions = settings.matterReactions();
+            int reactionIndex = 0;
+            DesignId id = null;
+            for (int index = 1; index <= MatterReactionNetwork.MAX_REACTIONS; index++) {
+                DesignId candidate = new DesignId("player:recipe-" + (index < 10 ? "0" : "") + index);
+                while (reactionIndex < reactions.size()
+                        && reactions.get(reactionIndex).id().compareTo(candidate) < 0) reactionIndex++;
+                if (reactionIndex == reactions.size() || !reactions.get(reactionIndex).id().equals(candidate)) {
+                    id = candidate;
+                    break;
+                }
+                reactionIndex++;
+            }
+            if (id == null) throw new IllegalStateException("反应网络已达到上限。");
+            byte[] encoded = session.addReactionAndEncode(expected.owner,
+                    EcologyRecipeDraft.build(id, settings.reactionSpecies(), inputs, outputs, maxFirings));
+            return new Mutation(encoded, "已保存配方 " + id.value());
         }, result);
     }
 
     void removeRecipe(Player player, State expected, DesignId selected, BiConsumer<Change, RuntimeException> result) {
         change(player, expected, session -> {
-            session.removeReaction(expected.owner, selected);
-            return "已删除配方 " + selected.value();
+            byte[] encoded = session.removeReactionAndEncode(expected.owner, selected);
+            return new Mutation(encoded, "已删除配方 " + selected.value());
         }, result);
     }
 
-    private void change(Player player, State expected, Function<EcologySession, String> operation,
+    private void change(Player player, State expected, Function<EcologySession, Mutation> operation,
                         BiConsumer<Change, RuntimeException> result) {
         if (!player.getUniqueId().equals(expected.owner)) throw new IllegalArgumentException("Ecology view belongs to another player");
         submit(player, expected.encoded.length, snapshot -> () -> {
@@ -122,10 +136,11 @@ final class EcologyPlayerStore {
             EcologySession session = session(snapshot.owner(), fields, false);
             byte[] current = session.encodeCheckpoint(snapshot.owner());
             boolean matched = Arrays.equals(current, expected.encoded);
-            String message = matched ? operation.apply(session) : "生态状态已变化，界面已刷新，请重新选择。";
-            State updated = state(snapshot.owner(), session);
+            Mutation mutation = matched ? operation.apply(session)
+                    : new Mutation(current, "生态状态已变化，界面已刷新，请重新选择。");
+            State updated = state(snapshot.owner(), session, mutation.encoded());
             persist(snapshot, fields, updated);
-            return new Change(updated, matched, message);
+            return new Change(updated, matched, mutation.message());
         }, result);
     }
 
@@ -141,7 +156,11 @@ final class EcologyPlayerStore {
     }
 
     private static State state(UUID owner, EcologySession session) {
-        return new State(owner, session.encodeCheckpoint(owner), session.snapshot(owner), session.settings(owner));
+        return state(owner, session, session.encodeCheckpoint(owner));
+    }
+
+    private static State state(UUID owner, EcologySession session, byte[] encoded) {
+        return new State(owner, encoded, session.snapshot(owner), session.settings(owner));
     }
 
     private void persist(PlayerStateStore.Snapshot snapshot, Map<String, byte[]> fields, State state) {
@@ -160,7 +179,7 @@ final class EcologyPlayerStore {
             return new PlayerStorageWorker.Prepared<>(snapshot.bytes() + retainedBytes, operation.apply(snapshot));
         }, (work, retired) -> callbacks.execute(player, work, retired),
                 value -> result.accept(value, null), failure -> result.accept(null, failure), () -> { }))
-            result.accept(null, new IllegalStateException(BUSY));
+            result.accept(null, new IllegalStateException(worker.rejectionMessage()));
     }
 
     PlayerMenuRequests.Request beginView(Player player) {
@@ -201,6 +220,7 @@ final class EcologyPlayerStore {
     }
 
     record Change(State state, boolean applied, String message) { }
+    private record Mutation(byte[] encoded, String message) { }
 
     private static final class Connection {
         final Player player;

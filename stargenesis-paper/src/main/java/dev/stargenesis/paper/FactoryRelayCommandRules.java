@@ -10,13 +10,16 @@ final class FactoryRelayCommandRules {
     static List<String> validate(String[] arguments) {
         if (arguments == null || arguments.length == 0 || arguments.length > FactoryRelayPacket.MAX_ARGUMENTS)
             throw new IllegalArgumentException("Remote factory command is outside the allowed bounds");
-        List<String> copied = List.of(arguments.clone());
+        List<String> copied = List.of(arguments);
         int totalBytes = 0;
         for (String argument : copied) {
-            if (argument == null || argument.isBlank() || argument.getBytes(StandardCharsets.UTF_8).length
-                    > FactoryRelayPacket.MAX_ARGUMENT_BYTES || argument.chars().anyMatch(Character::isISOControl))
+            if (argument == null || argument.isBlank())
                 throw new IllegalArgumentException("Remote factory argument is outside the allowed bounds");
-            totalBytes = Math.addExact(totalBytes, argument.getBytes(StandardCharsets.UTF_8).length);
+            int argumentBytes = argument.getBytes(StandardCharsets.UTF_8).length;
+            if (argumentBytes > FactoryRelayPacket.MAX_ARGUMENT_BYTES
+                    || argument.chars().anyMatch(Character::isISOControl))
+                throw new IllegalArgumentException("Remote factory argument is outside the allowed bounds");
+            totalBytes = Math.addExact(totalBytes, argumentBytes);
         }
         if (totalBytes > 2048) throw new IllegalArgumentException("Remote factory command exceeds its size limit");
 

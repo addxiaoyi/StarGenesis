@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 final class ProtocolMenu implements Listener {
     private static final int SIZE = 27;
@@ -36,6 +37,7 @@ final class ProtocolMenu implements Listener {
     private final JavaPlugin plugin;
     private final ProtocolPlayerStore store;
     private final Protocol starterProtocol;
+    private final List<String> starterProtocolLore;
     private final ProtocolPayloadCodec payloadCodec = new ProtocolPayloadCodec();
     private final ProtocolNetworkService network;
     private final ProtocolInboxMenu inboxMenu;
@@ -48,6 +50,11 @@ final class ProtocolMenu implements Listener {
         starterProtocol = loadStarterProtocol();
         if (!starterProtocol.metadata().id().value().equals(ProtocolChipState.STARTER_PROTOCOL_ID))
             throw new IllegalStateException("Bundled starter protocol identifier changed unexpectedly");
+        List<String> lore = new ArrayList<>();
+        lore.add("最大载荷 " + starterProtocol.maxPayloadBytes() + " 字节");
+        starterProtocol.fields().stream().map(field -> field.name() + " · " + field.type()
+                + (field.required() ? " · 必需" : " · 可选")).forEach(lore::add);
+        starterProtocolLore = List.copyOf(lore);
     }
 
     @EventHandler
@@ -112,10 +119,10 @@ final class ProtocolMenu implements Listener {
     }
 
     private void reset(Player player) {
-        store.cancelView(player);
         Inventory origin = player.getOpenInventory().getTopInventory();
         ProtocolHolder holder = origin.getHolder() instanceof ProtocolHolder value ? value : null;
         if (holder != null && holder.busy) { player.sendMessage(Component.text(ProtocolPlayerStore.BUSY)); return; }
+        store.cancelView(player);
         if (holder != null) holder.busy = true;
         store.resetChip(player, (state, failure) -> {
             if (holder != null) holder.busy = false;
@@ -148,19 +155,19 @@ final class ProtocolMenu implements Listener {
         holder.busy = true;
         ProtocolChipState expected = holder.state;
         String protocolId = starterProtocol.metadata().id().value();
-        ProtocolChipState staged;
+        UnaryOperator<ProtocolChipState> transition;
         String message;
         if (!expected.isUnlocked(protocolId)) {
-            staged = expected.unlock(protocolId);
+            transition = current -> current.unlock(protocolId);
             message = "已解锁公开入门协议芯片：" + protocolId;
         } else if (expected.equippedProtocolId().equals(protocolId)) {
-            staged = expected.unequip();
+            transition = ProtocolChipState::unequip;
             message = "已卸下协议芯片。";
         } else {
-            staged = expected.equip(protocolId);
+            transition = current -> current.equip(protocolId);
             message = "已装备协议芯片：" + protocolId;
         }
-        store.changeChip(player, expected, current -> staged, (change, failure) -> {
+        store.changeChip(player, expected, transition, (change, failure) -> {
             holder.busy = false;
             boolean current = store.takeView(player, request);
             if (player.getOpenInventory().getTopInventory() != inventory) return;
@@ -220,11 +227,7 @@ final class ProtocolMenu implements Listener {
         String protocolId = starterProtocol.metadata().id().value();
         boolean unlocked = state.isUnlocked(protocolId);
         boolean equipped = state.equippedProtocolId().equals(protocolId);
-        List<String> lore = new ArrayList<>();
-        lore.add("最大载荷 " + starterProtocol.maxPayloadBytes() + " 字节");
-        starterProtocol.fields().stream().map(field -> field.name() + " · " + field.type()
-                + (field.required() ? " · 必需" : " · 可选")).forEach(lore::add);
-        contents[CHIP_SLOT] = item(Material.ENCHANTED_BOOK, "入门协议芯片 · " + protocolId, lore);
+        contents[CHIP_SLOT] = item(Material.ENCHANTED_BOOK, "入门协议芯片 · " + protocolId, starterProtocolLore);
         contents[INBOX_SLOT] = item(Material.WRITABLE_BOOK, "打开协议收件箱", List.of("/genesis protocol inbox"));
         contents[ACTION_SLOT] = item(equipped ? Material.LIME_DYE : unlocked ? Material.WRITABLE_BOOK : Material.KNOWLEDGE_BOOK,
                 equipped ? "卸下芯片" : unlocked ? "装备芯片" : "解锁公开芯片",
