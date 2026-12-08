@@ -1,0 +1,16 @@
+{
+  "localDate": "2026-12-06",
+  "status": "failed-before-archive-creation",
+  "passed": false,
+  "exitCode": 1,
+  "destination": "docs/evidence/p11/upstream-cookery140-guard-20261206",
+  "destinationCreated": false,
+  "failedCommand": ["git", "diff", "--name-only", "-z"],
+  "commandExitCode": 128,
+  "diagnostic": "error: missing config value GIT_CONFIG_VALUE_0\nfatal: unable to parse command-line config",
+  "cause": "Environment-mapping mocks cleared and restored the real Windows process environment; restoring empty values through os.environ can remove them from native inheritance.",
+  "correction": "Replace the Python os.environ attribute with isolated dictionaries during the three environment mocks; do not call putenv/unsetenv against the real native environment.",
+  "javaOrMavenStarted": false,
+  "provesCurrentJavaPass": false,
+  "goalComplete": false
+}

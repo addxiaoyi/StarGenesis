@@ -2,12 +2,14 @@ package dev.stargenesis.paper;
 
 import dev.stargenesis.api.sim.SimulationBudget;
 import dev.stargenesis.integrations.IntegrationStatus;
+import dev.stargenesis.paper.textfx.TextEffectsController.NotificationResult;
 import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.Test;
+import dev.stargenesis.paper.runtime.CommandText;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -16,8 +18,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 
+import static dev.stargenesis.paper.textfx.TextEffectsController.NotificationResult.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GenesisCommandsTest {
@@ -75,6 +79,87 @@ class GenesisCommandsTest {
         assertTrue(f.complete("design", "").isEmpty());
     }
 
+    @Test void optionalUpstreamCommandsKeepTheirArgumentsAndIndependentPermissions() {
+        var f = new Fixture();
+        var permissions = java.util.Map.of("cookery", "stargenesis.cookery", "farmers", "stargenesis.farmersdelight", "culinary", "stargenesis.culinary",
+                "instrument", "stargenesis.instruments", "textfx", "stargenesis.textfx");
+        f.permissions.clear(); f.permissions.add("stargenesis.help");
+        for (var entry : permissions.entrySet()) {
+            f.run(entry.getKey(), "status"); assertTrue(f.routes.isEmpty());
+            assertFalse(f.complete(entry.getKey().substring(0, 3)).contains(entry.getKey()));
+        }
+        for (var entry : permissions.entrySet()) {
+            f.permissions.add(entry.getValue());
+            f.run(entry.getKey().toUpperCase(java.util.Locale.ROOT), "MiXeD", "42");
+            assertEquals(entry.getKey() + ":MiXeD,42", f.routes.getLast());
+            assertTrue(f.complete(entry.getKey().substring(0, 3)).contains(entry.getKey()));
+            assertEquals(List.of("result", "status"), f.complete(entry.getKey(), ""));
+            f.permissions.remove(entry.getValue());
+        }
+        assertEquals(permissions.size(), f.routes.size());
+    }
+    @Test void optionalUpstreamCompletionIsDiscardedOnRevocationOrClose() {
+        for (String route : List.of("cookery", "farmers", "culinary", "instrument", "textfx")) {
+            for (boolean close : List.of(false, true)) {
+                var f = new Fixture(); f.permissions.addAll(List.of("stargenesis.cookery", "stargenesis.farmersdelight", "stargenesis.culinary",
+                        "stargenesis.instruments", "stargenesis.textfx"));
+                f.completion = (name, args) -> {
+                    if (close) f.commands.close(); else f.permissions.clear();
+                    return List.of("status");
+                };
+                assertTrue(f.complete(route, "").isEmpty());
+            }
+        }
+    }
+
+    @Test void permissionCallbacksCannotChangeTheAuthorizedCommandRequest() {
+        for (String route : List.of("cookery", "farmers", "culinary", "instrument", "textfx")) {
+            var f = new Fixture();
+            f.permissions.clear();
+            f.permissions.add(switch (route) {
+                case "farmers" -> "stargenesis.farmersdelight";
+                case "instrument" -> "stargenesis.instruments";
+                default -> "stargenesis." + route;
+            });
+            String[] arguments = {route, "status"};
+            f.afterPermission = () -> { arguments[0] = "lab"; arguments[1] = "start"; };
+            f.run(arguments);
+            assertEquals(List.of(route + ":status"), f.routes, route);
+            assertEquals("lab", arguments[0]);
+            assertTrue(f.messages.isEmpty());
+        }
+    }
+
+    @Test void permissionCallbacksCannotChangeTheCompletionRouteOrPrefix() {
+        var f = new Fixture();
+        f.permissions.clear(); f.permissions.add("stargenesis.cookery");
+        String[] arguments = {"cookery", "sta"};
+        f.afterPermission = () -> { arguments[0] = "farmers"; arguments[1] = "res"; };
+        var calls = new ArrayList<String>();
+        f.completion = (route, request) -> {
+            calls.add(route + ":" + String.join(",", request));
+            return List.of("result", "status");
+        };
+        assertEquals(List.of("status"), f.complete(arguments));
+        assertEquals(List.of("cookery:sta"), calls);
+        assertEquals("farmers", arguments[0]);
+        assertTrue(f.messages.isEmpty());
+    }
+
+    @Test void delegatedCompletionCannotChangeTheCapturedCallerPrefix() {
+        var f = new Fixture();
+        f.permissions.add("stargenesis.cookery");
+        String[] arguments = {"cookery", "sta"};
+        f.completion = (route, request) -> {
+            arguments[1] = "res";
+            request[0] = "res";
+            return List.of("result", "status");
+        };
+        assertEquals(List.of("status"), f.complete(arguments));
+        assertEquals("res", arguments[1]);
+        assertTrue(f.messages.isEmpty());
+    }
+
     @Test void everyPlayerSubsystemReceivesItsOriginalArgumentsExactlyOnce() {
         var f = new Fixture();
         for (String route : List.of("model", "item", "recipe", "settlement", "lab", "blueprint", "program", "radio", "ecology", "factory", "arena", "design")) {
@@ -111,6 +196,150 @@ class GenesisCommandsTest {
         var f = new Fixture(); f.run("help"); assertTrue(f.messages.stream().anyMatch(s -> s.contains("/genesis recipe")));
         f.messages.clear(); f.run("status"); assertEquals(11, f.messages.size()); assertTrue(f.messages.get(1).contains("real-settlement=disabled"));
         f.messages.clear(); f.run("debug", "budgets"); assertEquals(1, f.messages.size()); assertTrue(f.messages.getFirst().contains("stepMillis=100"));
+    }
+    @Test void theDefaultBrandHookPreservesTheOriginalPlainOutput() {
+        var f = new Fixture();
+        f.run("status");
+        assertEquals(1, f.brandCalls);
+        assertEquals(11, f.messages.size());
+        assertTrue(f.messages.getFirst().startsWith("StarGenesis 4.0.0-test"));
+        f.messages.clear();
+        f.run("help");
+        assertEquals(2, f.brandCalls);
+        assertEquals("StarGenesis - 玩家发明规则，世界检验发明。", f.messages.getFirst());
+    }
+    @Test void onlyStatusAndHelpBrandLinesUseTheOptionalHostRenderer() {
+        var f = new Fixture();
+        var rendered = new ArrayList<String>();
+        f.brandSender = (recipient, text, authorized, active) -> {
+            assertSame(f.player, recipient);
+            assertTrue(authorized.getAsBoolean());
+            assertTrue(active.getAsBoolean());
+            rendered.add(text);
+            return SENT;
+        };
+        f.run("status");
+        assertEquals(1, rendered.size());
+        assertTrue(rendered.getFirst().startsWith("StarGenesis 4.0.0-test"));
+        assertEquals(10, f.messages.size());
+        assertFalse(f.permissions.contains("stargenesis.textfx"));
+        f.messages.clear();
+        f.run("help");
+        assertEquals(2, rendered.size());
+        assertEquals("StarGenesis - 玩家发明规则，世界检验发明。", rendered.getLast());
+        assertTrue(f.messages.getFirst().startsWith("/genesis status"));
+        f.run("debug", "capabilities");
+        f.run("lab", "start");
+        assertEquals(2, rendered.size());
+    }
+    @Test void brandingReceivesSanitizedTextBeforeAnyHostCallback() {
+        var f = new Fixture();
+        f.version = "v\n§a\u202e\ud800" + "🙂".repeat(520);
+        f.brandSender = (recipient, text, authorized, active) -> {
+            assertEquals(text, CommandText.plainLine(text));
+            assertEquals(512, text.codePointCount(0, text.length()));
+            assertTrue(text.contains("�"));
+            return FALLBACK;
+        };
+        f.run("status");
+        assertEquals(1, f.brandCalls);
+        assertEquals(11, f.messages.size());
+    }
+    @Test void brandFallbackRechecksOriginalPermissionsAndConnection() {
+        for (String change : List.of("permission", "offline", "region", "reconnect", "host", "close")) {
+            var f = new Fixture();
+            f.brandSender = (recipient, text, authorized, active) -> {
+                assertTrue(authorized.getAsBoolean());
+                assertTrue(active.getAsBoolean());
+                switch (change) {
+                    case "permission" -> f.permissions.remove("stargenesis.status");
+                    case "offline" -> f.online = false;
+                    case "region" -> f.region = false;
+                    case "reconnect" -> f.current = f.newPlayer();
+                    case "host" -> f.enabled = false;
+                    case "close" -> f.commands.close();
+                    default -> throw new AssertionError(change);
+                }
+                if (!change.equals("permission")) assertFalse(active.getAsBoolean(), change);
+                return FALLBACK;
+            };
+            f.run("status");
+            assertEquals(1, f.brandCalls, change);
+            assertEquals(0, f.statusReads, change);
+            assertTrue(f.messages.isEmpty(), change);
+        }
+    }
+    @Test void brandingContextChecksDoNotInvokePermissionCallbacks() {
+        var f = new Fixture();
+        f.brandSender = (recipient, text, authorized, active) -> {
+            int reads = f.permissionReads;
+            assertTrue(active.getAsBoolean());
+            assertTrue(active.getAsBoolean());
+            assertEquals(reads, f.permissionReads);
+            assertTrue(authorized.getAsBoolean());
+            assertTrue(f.permissionReads > reads);
+            return FALLBACK;
+        };
+        f.run("status");
+        assertEquals(11, f.messages.size());
+    }
+    @Test void aSentBrandLineContinuesWithoutAPlainTextRetry() {
+        var f = new Fixture();
+        f.brandSender = (recipient, text, authorized, active) -> SENT;
+        f.run("status");
+        assertEquals(1, f.brandCalls);
+        assertEquals(10, f.messages.size());
+        assertTrue(f.messages.getFirst().startsWith("Design schema=1"));
+    }
+    @Test void cancelledThrowingOrInvalidBrandHooksStopTheEntireResponse() {
+        for (String failure : List.of("cancelled", "runtime", "linkage", "null")) {
+            for (String command : List.of("status", "help")) {
+                var f = new Fixture();
+                f.brandSender = (recipient, text, authorized, active) -> switch (failure) {
+                    case "cancelled" -> CANCELLED;
+                    case "runtime" -> throw new IllegalStateException("connection closed after attempted delivery");
+                    case "linkage" -> throw new NoSuchMethodError("renderer replaced");
+                    case "null" -> null;
+                    default -> throw new AssertionError(failure);
+                };
+                f.run(command);
+                assertEquals(1, f.brandCalls, command + ":" + failure);
+                assertEquals(0, f.statusReads, command + ":" + failure);
+                assertEquals(0, f.sends, command + ":" + failure);
+                assertTrue(f.messages.isEmpty(), command + ":" + failure);
+            }
+        }
+    }
+    @Test void aFailedBrandDeliveryStopsBeforeReadingOrSendingTheStatusBody() {
+        var f = new Fixture();
+        f.sendFailure = true;
+        f.brandSender = (recipient, text, authorized, active) -> {
+            try { recipient.sendMessage(text); }
+            catch (IllegalStateException failure) { return CANCELLED; }
+            throw new AssertionError("Expected a failed brand delivery");
+        };
+        f.run("status");
+        assertEquals(1, f.brandCalls);
+        assertEquals(1, f.sends);
+        assertEquals(0, f.statusReads);
+        assertTrue(f.messages.isEmpty());
+    }
+    @Test void aFailedPlainBrandFallbackStopsBeforeReadingTheStatusBody() {
+        var f = new Fixture();
+        f.sendFailure = true;
+        f.run("status");
+        assertEquals(1, f.brandCalls);
+        assertEquals(1, f.sends);
+        assertEquals(0, f.statusReads);
+        assertTrue(f.messages.isEmpty());
+    }
+    @Test void deniedStatusDoesNotReachTheBrandHook() {
+        var f = new Fixture();
+        f.permissions.remove("stargenesis.status");
+        f.run("status");
+        assertEquals(0, f.brandCalls);
+        assertEquals(1, f.messages.size());
+        assertTrue(f.messages.getFirst().contains("permission denied"));
     }
     @Test void unknownCommandAndUnexpectedStatusArgumentsUseHelp() {
         var f = new Fixture(); f.run("unknown"); assertTrue(f.messages.getFirst().contains("玩家发明规则"));
@@ -241,11 +470,12 @@ class GenesisCommandsTest {
                 "stargenesis.recipes", "stargenesis.settlement.inspect", "stargenesis.settlement.review", "stargenesis.settlement.execute",
                 "stargenesis.settlement.migrate"));
         boolean enabled = true, online = true, region = true, sameServer = true, sendFailure, permissionFailure, inspectionFailure, delegateFailure;
-        int permissionReads, sends, inspections, protocolReads;
+        int permissionReads, sends, inspections, protocolReads, brandCalls, statusReads;
         String version = "4.0.0-test";
         Runnable afterSend = () -> { }, afterPermission = () -> { };
         final List<String> protocols = List.of("test:signal", "test:service");
         BiFunction<String, String[], List<String>> completion = (route, args) -> List.of("result", "status");
+        BrandSender brandSender;
         final Server server;
         final Plugin plugin;
         Player player, current;
@@ -294,14 +524,20 @@ class GenesisCommandsTest {
         public String version() { return version; }
         public SimulationBudget budget() { return new SimulationBudget(64, 4, 8, 20, 9, 16); }
         public long stepDuration() { return 100; }
-        public boolean labAvailable() { return true; }
-        public String labAvailabilityReason() { return "PAPER_VIRTUAL_INVENTORY_LAB"; }
-        public boolean settlementEnabled() { return false; }
-        public List<IntegrationStatus> statuses() { return List.of(); }
+        public boolean labAvailable() { statusReads++; return true; }
+        public String labAvailabilityReason() { statusReads++; return "PAPER_VIRTUAL_INVENTORY_LAB"; }
+        public boolean settlementEnabled() { statusReads++; return false; }
+        public List<IntegrationStatus> statuses() { statusReads++; return List.of(); }
         public List<IntegrationStatus> inspectCapabilities() { inspections++; if (inspectionFailure) throw new IllegalStateException("secret-provider-path"); return List.of(); }
         public List<String> radioProtocols() { protocolReads++; return protocols; }
         public List<String> playerNames(Player viewer) { return List.of("Alice", "Bob"); }
+        public NotificationResult sendBrandLine(CommandSender sender, String text, BooleanSupplier authorized, BooleanSupplier active) {
+            brandCalls++;
+            return brandSender == null ? GenesisCommands.Host.super.sendBrandLine(sender, text, authorized, active)
+                    : brandSender.send(sender, text, authorized, active);
+        }
     }
+    interface BrandSender { NotificationResult send(CommandSender sender, String text, BooleanSupplier authorized, BooleanSupplier active); }
     interface Call { Object invoke(String method, Object[] args) throws Throwable; }
     @SuppressWarnings("unchecked") static <T> T proxy(Class<T> type, Call call) {
         return (T) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {

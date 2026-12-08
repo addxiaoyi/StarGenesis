@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -24,6 +25,14 @@ def verify_blob(content, expected):
 
 def extract_locked(destination, lock, *, source_dir=None, archive_path=None):
     destination = destination.resolve()
+    archive_root = None
+    if not source_dir:
+        repository = lock.get('repository', '')
+        revision = lock.get('revision', '')
+        if (not isinstance(repository, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9_.-]*', repository)
+                or not isinstance(revision, str) or not re.fullmatch(r'[0-9a-f]{40}', revision)):
+            raise ValueError('Unsafe source repository or revision')
+        archive_root = f"{repository.split('/')[1]}-{revision}"
     archive = zipfile.ZipFile(archive_path) if archive_path else None
     try:
         for path, expected in lock['files'].items():
@@ -36,7 +45,7 @@ def extract_locked(destination, lock, *, source_dir=None, archive_path=None):
                     raise ValueError('Unsafe local source')
                 content = source.read_bytes()
             else:
-                info = archive.getinfo(f"SenLuo_Plugin-{lock['revision']}/{path}")
+                info = archive.getinfo(f"{archive_root}/{path}")
                 if info.file_size > 2 * 1024 * 1024 or (info.external_attr >> 16) & 0o170000 == 0o120000:
                     raise ValueError('Unsafe source member')
                 content = archive.read(info)

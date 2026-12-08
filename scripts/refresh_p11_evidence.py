@@ -9,12 +9,14 @@ import re
 import shutil
 import subprocess
 import sys
+import uuid
 import xml.etree.ElementTree as ET
 from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_release_candidate import MODULES, project_version, test_totals, validate_sbom
+from build_release_candidate import MODULES, guarded_command_evidence, java_environment, project_version, test_totals, validate_sbom
+from process_guard import run_checked
 
 SCALE_PATTERN = re.compile(
     r"P11_SCALE arena=(\d+x\d+) players=(\d+) rounds=(\d+) "
@@ -34,24 +36,9 @@ def sha256(path: Path) -> str:
 def run(command: list[str], root: Path, env: dict[str, str], log_path: Path | None = None) -> str:
     print("$ " + subprocess.list2cmdline(command), flush=True)
     if log_path is None:
-        result = subprocess.run(command, cwd=root, env=env, text=True, encoding="utf-8", errors="replace")
-        if result.returncode != 0:
-            raise RuntimeError(f"Command failed with exit code {result.returncode}")
-        return ""
-
-    with log_path.open("w", encoding="utf-8", newline="\n") as log:
-        result = subprocess.run(
-            command,
-            cwd=root,
-            env=env,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-    if result.returncode != 0:
-        raise RuntimeError(f"Command failed with exit code {result.returncode}. See {log_path}")
+        log_path = root / ".work" / ("p11-command-" + uuid.uuid4().hex + ".log")
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    run_checked(command, root, env, log_path, max_java_processes=2, timeout=3600)
     return ""
 
 
@@ -186,20 +173,17 @@ def smoke(
         command.extend(["--sustained-lab-minutes", str(sustained_lab_minutes)])
     if extra_plugin_jar is not None:
         command.extend(["--extra-plugin-jar", str(extra_plugin_jar)])
-    output = subprocess.run(
-        command,
-        cwd=root,
-        env=env,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        capture_output=True,
-    )
     print("$ " + subprocess.list2cmdline(command), flush=True)
-    if output.returncode != 0:
-        print(output.stdout, end="")
-        print(output.stderr, file=sys.stderr, end="")
-        raise RuntimeError(f"{kind} server smoke failed with exit code {output.returncode}")
+    launch_log = directory.parent / (directory.name + "-launch.log")
+    launch_log.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        run_checked(command, root, env, launch_log, max_java_processes=2, timeout=14400)
+    except RuntimeError as failure:
+        if launch_log.is_file():
+            with launch_log.open("rb") as log:
+                log.seek(max(0, launch_log.stat().st_size - 8192))
+                print(log.read(8192).decode("utf-8", errors="replace"), file=sys.stderr)
+        raise RuntimeError(f"{kind} server smoke failed; see {launch_log}") from failure
 
     result_path = directory / "smoke-result.json"
     console_path = directory / "smoke-console.log"
@@ -248,9 +232,7 @@ def main() -> None:
         parser.error(f"Java executable not found: {args.java}")
     java = Path(java_value)
     java_home = java.parent.parent
-    env = os.environ.copy()
-    env["JAVA_HOME"] = str(java_home)
-    env["PATH"] = str(java.parent) + os.pathsep + env.get("PATH", "")
+    env = java_environment(java)
 
     if not args.build_only and (args.paper_server_jar is None or args.folia_server_jar is None):
         parser.error("--paper-server-jar and --folia-server-jar are required unless --build-only is used")
@@ -300,11 +282,16 @@ def main() -> None:
 
     wrapper = root / ("mvnw.cmd" if os.name == "nt" else "mvnw")
     command = [str(wrapper)] if os.name == 'nt' else ['sh', str(wrapper)]
-    command += ['-B', '-ntp', f'-DforkCount={args.fork_count}', 'clean', 'verify']
+    command += ['-B', '-ntp', '-T1', f'-DforkCount={args.fork_count}',
+                '-DargLine=-Xms16m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC -XX:ActiveProcessorCount=2',
+                'clean', 'verify']
     evidence.mkdir(parents=True)
-    run(command, root, env, evidence / "maven-clean-verify.log")
+    command_logs = {"build": evidence / "maven-clean-verify.log", "boundary": evidence / "boundary-check.log",
+                    "releaseSigner": evidence / "release-signer-launch.log",
+                    "signedDesignSigner": evidence / "signed-design-signer-launch.log"}
+    run(command, root, env, command_logs["build"])
     build_tests = test_totals(root, MODULES)
-    run([sys.executable, "scripts/check_boundaries.py"], root, env, evidence / 'boundary-check.log')
+    run([sys.executable, "scripts/check_boundaries.py"], root, env, command_logs["boundary"])
 
     version = project_version(root / 'pom.xml')
     plugin_jar = root / "stargenesis-paper" / "target" / f"stargenesis-paper-{version}.jar"
@@ -327,7 +314,7 @@ def main() -> None:
         str(sbom_path),
         "--output",
         str(signer_test_path),
-    ], root, env)
+    ], root, env, command_logs["releaseSigner"])
     release_signer_test = json.loads(signer_test_path.read_text(encoding="utf-8"))
     if not release_signer_test.get("passed"):
         raise RuntimeError("Ed25519 release signer self-test failed")
@@ -346,10 +333,28 @@ def main() -> None:
         str(signed_design_example),
         "--output",
         str(signed_design_test_path),
-    ], root, env)
+    ], root, env, command_logs["signedDesignSigner"])
     signed_design_test = json.loads(signed_design_test_path.read_text(encoding="utf-8"))
     if not signed_design_test.get("passed"):
         raise RuntimeError("Signed design package signer self-test failed")
+
+    guarded_commands = {name: guarded_command_evidence(log, evidence) for name, log in command_logs.items()}
+    smoke_evidence = {}
+    def checked_smoke(name, launch_name, *arguments, **options):
+        directory = arguments[4]
+        launch = directory.parent / (directory.name + "-launch.log")
+        destination = evidence / launch_name
+        try:
+            result = smoke(*arguments, **options)
+        finally:
+            for source, target in ((launch, destination),
+                                   (Path(str(launch) + ".guard.json"), Path(str(destination) + ".guard.json"))):
+                if source.is_file():
+                    if source.is_symlink():
+                        raise RuntimeError(f"Smoke command evidence is linked: {source}")
+                    shutil.copy2(source, target)
+        smoke_evidence[name] = guarded_command_evidence(destination, evidence)
+        return result
 
     paper: dict[str, object] | None = None
     folia: dict[str, object] | None = None
@@ -358,11 +363,13 @@ def main() -> None:
     base_folia_result_path: Path | None = None
     base_folia_console_path: Path | None = None
     if not args.build_only:
-        paper, base_paper_result_path, base_paper_console_path = smoke(
-            "paper", java, paper_server, plugin_jar, paper_directory, root, env, args.accept_eula
+        paper, base_paper_result_path, base_paper_console_path = checked_smoke(
+            "paperSmoke", "paper-launch.log", "paper", java, paper_server, plugin_jar,
+            paper_directory, root, env, args.accept_eula
         )
-        folia, base_folia_result_path, base_folia_console_path = smoke(
-            "folia", java, folia_server, plugin_jar, folia_directory, root, env, args.accept_eula
+        folia, base_folia_result_path, base_folia_console_path = checked_smoke(
+            "foliaSmoke", "folia-launch.log", "folia", java, folia_server, plugin_jar,
+            folia_directory, root, env, args.accept_eula
         )
         if paper.get("plugin_sha256") != plugin_hash or folia.get("plugin_sha256") != plugin_hash:
             raise RuntimeError("Paper/Folia smoke did not use the artifact produced by this build")
@@ -370,8 +377,9 @@ def main() -> None:
     player_workflow: dict[str, object] | None = None
     player_smoke: dict[str, object] | None = None
     if player_directory is not None:
-        player_smoke, _, _ = smoke(
-            "paper", java, paper_server, plugin_jar, player_directory, root, env, args.accept_eula,
+        player_smoke, _, _ = checked_smoke(
+            "paperPlayerWorkflow", "player-paper-launch.log", "paper", java, paper_server,
+            plugin_jar, player_directory, root, env, args.accept_eula,
             libraries_from=paper_libraries, player_workflow=True, node=args.node,
             node_modules=args.node_modules.resolve(), port=args.player_port,
             player_client_timeout=args.player_client_timeout,
@@ -385,8 +393,9 @@ def main() -> None:
     folia_player_workflow: dict[str, object] | None = None
     folia_player_smoke: dict[str, object] | None = None
     if folia_player_directory is not None:
-        folia_player_smoke, _, _ = smoke(
-            "folia", java, folia_server, plugin_jar, folia_player_directory, root, env, args.accept_eula,
+        folia_player_smoke, _, _ = checked_smoke(
+            "foliaPlayerWorkflow", "folia-player-launch.log", "folia", java, folia_server,
+            plugin_jar, folia_player_directory, root, env, args.accept_eula,
             libraries_from=folia_libraries, player_workflow=True, node=args.node,
             node_modules=args.node_modules.resolve(), port=args.player_port + 1,
             player_client_timeout=max(args.player_client_timeout, args.folia_sustained_lab_minutes * 60 + 600),
@@ -399,6 +408,8 @@ def main() -> None:
             raise RuntimeError("Automated Folia player workflow failed")
         if folia_player_smoke.get("plugin_sha256") != plugin_hash:
             raise RuntimeError("Automated Folia workflow did not use the artifact produced by this build")
+
+    guarded_commands.update(smoke_evidence)
 
     copies = [(sbom_path, evidence / "sbom.json")]
     if not args.build_only:
@@ -527,6 +538,7 @@ def main() -> None:
             "scope": "Single-process pure simulation unit test, not server or network load",
         },
         "scope": summary_scope,
+        "guardedCommands": guarded_commands,
     }
     if args.build_only:
         summary["serverSmoke"] = {
@@ -542,6 +554,7 @@ def main() -> None:
             "pluginSha256": paper["plugin_sha256"],
             "result": "paper-result.json",
             "consoleLog": "paper-console.log",
+            "guardedCommand": guarded_commands["paperSmoke"],
         }
         summary["folia"] = {
             "version": server_version(evidence / "folia-console.log"),
@@ -550,6 +563,7 @@ def main() -> None:
             "pluginSha256": folia["plugin_sha256"],
             "result": "folia-result.json",
             "consoleLog": "folia-console.log",
+            "guardedCommand": guarded_commands["foliaSmoke"],
         }
     if player_workflow is not None:
         summary["automatedPlayerWorkflow"] = {
@@ -564,6 +578,7 @@ def main() -> None:
             "humanAcceptance": False,
             "result": "player-workflow-result.json",
             "consoleLog": "player-paper-console.log",
+            "guardedCommand": guarded_commands["paperPlayerWorkflow"],
             "scope": "Automated offline clients exercised Paper user workflows. This is not human acceptance.",
         }
     if folia_player_workflow is not None:
@@ -591,6 +606,7 @@ def main() -> None:
             "humanAcceptance": False,
             "result": "folia-player-workflow-result.json",
             "consoleLog": "folia-player-console.log",
+            "guardedCommand": guarded_commands["foliaPlayerWorkflow"],
             "scope": "Automated offline clients exercised command-driven P1 and P2-P10 across Folia regions, followed by a live plugin-disable checkpoint/replay check. This is not human acceptance.",
         }
         summary["foliaRuntimeSample"] = {

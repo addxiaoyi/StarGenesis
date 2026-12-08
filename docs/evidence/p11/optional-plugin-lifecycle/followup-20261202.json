@@ -1,0 +1,56 @@
+{
+  "recordedAt": "2026-12-02T05:25:10.176320+00:00",
+  "status": "implemented; isolated runner corrected; new regression remains unexecuted due resource admission",
+  "scope": "When optional projection startup rollback has incomplete cleanup, disable the optional Helstera bridge instead of leaving the model catalog active; retain controller ownership for shutdown retry.",
+  "baselineEvidence": "docs/evidence/p11/optional-plugin-lifecycle/summary.json",
+  "baselineJdk21": {
+    "passedTests": 37,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "testSourcesMatchBaseline": true
+  },
+  "currentLifecycleTestCounts": {
+    "Cookery": 10,
+    "CraftEngine": 11,
+    "Helstera": 17,
+    "total": 38
+  },
+  "newTest": "projectionStartupCleanupFailureDisablesPluginAndRetriesOnShutdown",
+  "testExecuted": false,
+  "staticVerification": {
+    "runnerSyntax": "passed",
+    "inputInventory": 433,
+    "explicitAllowlistedAdditions": 6,
+    "allowlistedProductionChanges": 4,
+    "selectedUniqueTests": 38,
+    "newRegressionIncludedExactlyOnce": true,
+    "gitDiffCheck": "passed",
+    "mavenOrJavaProcessesStarted": false,
+    "runnerSha256": "c6c640445822ebcafc893bdff238f1b8896062065a881f2d7c1bfc7ded23d6bc"
+  },
+  "resourceAdmission": {
+    "currentFreePhysicalMemoryMiB": 417,
+    "requiredPhysicalMemoryMiB": 1000,
+    "stableSamplesRequired": 3,
+    "newJvmsStarted": 0
+  },
+  "workingInputInventory": {
+    "previousBaselineFiles": 427,
+    "currentFiles": 433,
+    "added": [
+      "stargenesis-cookery/src/test/java/dev/stargenesis/cookery/CookeryBridgePluginLifecycleTest.java",
+      "stargenesis-cookery/src/test/resources/META-INF/services/org.bukkit.plugin.PluginLoader",
+      "stargenesis-craftengine/src/test/java/dev/stargenesis/craftengine/CraftEngineBridgePluginLifecycleTest.java",
+      "stargenesis-craftengine/src/test/resources/META-INF/services/org.bukkit.plugin.PluginLoader",
+      "stargenesis-helstera/src/test/java/dev/stargenesis/helstera/HelsteraCatalogPluginLifecycleTest.java",
+      "stargenesis-helstera/src/test/resources/META-INF/services/org.bukkit.plugin.PluginLoader"
+    ],
+    "removed": []
+  },
+  "sha256": {
+    "production": "c2af9772f578da8a695d8d960e80afcf5033a4c31ac73ad780824761245fe29d",
+    "test": "508f4a0d2a1b3ea2cb638e425342e0d2bddeda7bc752c92222a6fc4a558992cc",
+    "runner": "bc727c82f3c19903a666344b6fe6bca7f47015e763b7862263f1fb4fbafe917b"
+  }
+}

@@ -18,6 +18,9 @@ final class GenesisShutdown {
     }
     static boolean close(Logger logger, Host host) {
         boolean clean = attempt(logger, "Root commands", () -> host.closeOwned("Root commands"));
+        for (String name : java.util.List.of("Text effect commands", "Instrument commands", "FarmersDelight commands", "Official Cookery commands", "Culinary commands",
+                "Culinary catalog", "FarmersDelight culinary source", "Official Cookery culinary source"))
+            clean &= attempt(logger, name, () -> host.closeOwned(name));
         clean &= attempt(logger, "Player names", () -> host.closeOwned("Player names"));
         clean &= attempt(logger, "Settlement commands", () -> host.closeOwned("Settlement commands"));
         clean &= attempt(logger, "Recipe bridge", () -> { RecipeCatalog recipes = host.recipes(); if (recipes != null) recipes.close(); return true; });

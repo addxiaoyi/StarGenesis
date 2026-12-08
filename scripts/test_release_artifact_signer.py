@@ -14,6 +14,10 @@ from probe_results import require_result
 
 
 SIGNER = Path(__file__).with_name("ReleaseArtifactSigner.java")
+JAVA_OPTIONS = (
+    "-Xms8m", "-Xmx128m", "-XX:MaxMetaspaceSize=96m", "-XX:ReservedCodeCacheSize=32m",
+    "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=2",
+)
 
 
 def run(java: Path, root: Path, arguments: list[str], expect_success: bool,
@@ -22,7 +26,7 @@ def run(java: Path, root: Path, arguments: list[str], expect_success: bool,
         raise ValueError("A negative probe requires its exact expected rejection diagnostic")
     try:
         result = subprocess.run(
-            [str(java), str(SIGNER), *arguments],
+            [str(java), *JAVA_OPTIONS, str(SIGNER), *arguments],
             cwd=root,
             text=True,
             encoding="utf-8",

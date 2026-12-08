@@ -25,6 +25,7 @@ class GenesisConfigurationTest {
         var value = GenesisConfiguration.from(defaults()); assertEquals(SimulationBudget.defaults(), value.budget());
         assertEquals(100, value.stepDuration()); assertFalse(value.execution().enabled()); assertFalse(value.review().enabled());
         assertFalse(value.migration().enabled()); assertFalse(value.radio().enabled());
+        assertNull(value.notificationEffectId());
     }
     @Test void everyNumericFieldRejectsFractionalValues() throws Exception {
         for (String key : NUMERIC) { var config = defaults(); config.set("simulation." + key, 1.5); assertThrows(IllegalArgumentException.class, () -> GenesisConfiguration.from(config), key); }
@@ -66,7 +67,7 @@ class GenesisConfigurationTest {
         for (int value : new int[]{49, 1001}) { var config = defaults(); config.set("simulation.step-duration-millis", value); assertThrows(IllegalArgumentException.class, () -> GenesisConfiguration.from(config)); }
     }
     @Test void scalarSectionsCannotHideBehindDefaults() throws Exception {
-        for (String key : List.of("simulation", "integrations", "radio", "radio.signed-profile")) {
+        for (String key : List.of("simulation", "integrations", "radio", "radio.signed-profile", "text-effects")) {
             var config = defaults(); config.set(key, "wrong-section");
             assertThrows(IllegalArgumentException.class, () -> GenesisConfiguration.from(config), key);
         }
@@ -105,6 +106,31 @@ class GenesisConfigurationTest {
         var config = defaults(); var snapshot = GenesisConfiguration.from(config);
         config.set("simulation.max-agents", 1); config.set("integrations.allow-real-settlement", true);
         assertEquals(16, snapshot.budget().maxAgents()); assertFalse(snapshot.execution().enabled());
+    }
+    @Test void enabledTextEffectsRequireAnExplicitValidEffectId() throws Exception {
+        var config = defaults(); config.set("text-effects.enabled", true);
+        assertThrows(IllegalArgumentException.class, () -> GenesisConfiguration.from(config));
+        config.set("text-effects.notification-effect", "wave_1");
+        assertEquals("wave_1", GenesisConfiguration.from(config).notificationEffectId());
+    }
+    @Test void textEffectFlagsAreExactBooleans() throws Exception {
+        for (Object value : List.of("true", 1, 1.0, List.of(true))) {
+            var config = defaults(); config.set("text-effects.enabled", value);
+            assertThrows(IllegalArgumentException.class, () -> GenesisConfiguration.from(config));
+        }
+    }
+    @Test void textEffectIdsRejectTemplatesWhitespaceAndOversizedValuesEvenWhenDisabled() throws Exception {
+        for (Object value : List.of("<fx:wave>", "Wave", "two words", "a".repeat(33), "wave\n", 1, false)) {
+            var config = defaults(); config.set("text-effects.notification-effect", value);
+            assertThrows(IllegalArgumentException.class, () -> GenesisConfiguration.from(config));
+        }
+    }
+    @Test void disabledTextEffectSelectionDoesNotEnableMessagesOrChangeExistingSnapshot() throws Exception {
+        var config = defaults(); config.set("text-effects.notification-effect", "wave");
+        var snapshot = GenesisConfiguration.from(config); assertNull(snapshot.notificationEffectId());
+        config.set("text-effects.enabled", true);
+        assertEquals("wave", GenesisConfiguration.from(config).notificationEffectId());
+        assertNull(snapshot.notificationEffectId());
     }
     private static InputStream resource() { return GenesisConfigurationTest.class.getResourceAsStream("/config.yml"); }
     private static YamlConfiguration defaults() throws Exception {

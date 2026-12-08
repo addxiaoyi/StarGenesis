@@ -4,13 +4,28 @@ main: dev.stargenesis.paper.StarGenesisPlugin
 api-version: '1.21.11'
 description: Players invent rules; the world tests inventions. Deterministic resource laboratory.
 folia-supported: true
-softdepend: [StarCore, helsteraMobs, CraftEngine, KaleidoscopeCookeryPlugin, KaleidoscopeDollPlugin, KaleidoscopeTavernPlugin, KaleidoscopeDecoPlugin, KaleidoscopeMusicPlugin]
+softdepend: [StarCore, helsteraMobs, CraftEngine, KaleidoscopeCookeryPlugin, KaleidoscopeDollPlugin, KaleidoscopeTavernPlugin, KaleidoscopeDecoPlugin, KaleidoscopeMusicPlugin, Farmersdelight-Plugin-Pro, QLInstruments, NodeMCTextEffects]
 commands:
   genesis:
     description: StarGenesis status, help and operator diagnostics
     usage: /genesis help
     aliases: [sg]
 permissions:
+  stargenesis.culinary:
+    description: Browse detached provider-qualified culinary metadata through the shared catalog
+    default: op
+  stargenesis.cookery:
+    description: Inspect the official Cookery recipe and ingredient extension API
+    default: op
+  stargenesis.farmersdelight:
+    description: Inspect optional FarmersDelight recipe metadata
+    default: op
+  stargenesis.instruments:
+    description: Open and control the player's own held QLInstruments score
+    default: false
+  stargenesis.textfx:
+    description: Inspect and preview optional NodeMC text effects
+    default: op
   stargenesis.settlement.migrate:
     description: Submit independently authorized legacy authority binding migrations
     default: false

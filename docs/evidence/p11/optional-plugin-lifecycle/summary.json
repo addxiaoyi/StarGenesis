@@ -1,0 +1,266 @@
+{
+  "recordedAt": "2026-12-01T22:36:08.691221+08:00",
+  "scope": "Optional Paper plugin startup rollback, shutdown cleanup and lifecycle regression",
+  "baseCommit": "126ee83",
+  "jdk21": {
+    "runtimeMetadata": ".work/unit-bootstrap-closure-20261129/runtime-21.json",
+    "runtimeSha256": "0358a19e1dbe79499a153ff82f471b6bbfd1f438c5dec678bfdc976c4cc22c92",
+    "admission": {
+      "at": "2026-12-01T22:35:47.297305+08:00",
+      "label": "proposed-expanded-21",
+      "minimumMiB": 1000,
+      "minimumDiskMiB": 1024,
+      "requiredStableSamples": 3,
+      "physicalMiB": 1533,
+      "commitMiB": 1290,
+      "diskMiB": 53817,
+      "otherJavaProcesses": 0,
+      "stableSamples": 3,
+      "ready": true
+    },
+    "passed": true,
+    "testCounts": {
+      "tests": 37,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "exactCaseInventory": true,
+    "testCases": [
+      [
+        "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest",
+        "failedCloseRemainsAvailableForCleanupRetry"
+      ],
+      [
+        "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest",
+        "failedPlatformDisableStillClearsTheEnabledState"
+      ],
+      [
+        "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest",
+        "linkageFailureDuringListenerRegistrationAlsoRollsBack"
+      ],
+      [
+        "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest",
+        "listenerRegistrationFailureClosesTheConstructedBridge"
+      ],
+      [
+        "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest",
+        "providerDisableClosesBridgeAndUnregistersServices"
+      ],
+      [
+        "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest",
+        "registrationFailureAfterPublicationRollsBackAndDisables"
+      ],
+      [
+        "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest",
+        "repeatedDisableIsHarmlessAfterSuccessfulCleanup"
+      ],
+      [
+        "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest",
+        "serviceUnregistrationFailureDoesNotBypassOwnedCleanup"
+      ],
+      [
+        "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest",
+        "startsRegistersAndClosesActualOwnedBridge"
+      ],
+      [
+        "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest",
+        "unsupportedPlatformIsDisabledBeforeRegistration"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "failedCloseRemainsAvailableForCleanupRetry"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "failedPlatformDisableStillClearsTheEnabledState"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "linkageFailureDuringListenerRegistrationAlsoRollsBack"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "listenerRegistrationFailureClosesTheConstructedBridge"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "providerDisableClosesBridgeAndUnregistersServices"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "registrationFailureAfterPublicationRollsBackAndDisables"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "repeatedDisableIsHarmlessAfterSuccessfulCleanup"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "secondServiceFailureUnregistersBothPublishedInterfaces"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "serviceUnregistrationFailureDoesNotBypassOwnedCleanup"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "startsRegistersAndClosesActualOwnedBridge"
+      ],
+      [
+        "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest",
+        "unsupportedPlatformIsDisabledBeforeRegistration"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "failedPlatformDisableStillClearsTheEnabledState"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "failedProjectionListenerRegistrationInvalidatesCapturedCommand"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "failedProjectionPublicationClosesTimerAndUnregistersOnlyProjection"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "failedProjectionScheduleInvalidatesInstalledCommandCallbacks"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "linkageFailureDuringListenerRegistrationAlsoRollsBack"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "listenerRegistrationFailureClosesTheConstructedBridge"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "missingProjectionCommandRejectsStartupAndClosesCatalog"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "projectionCancelFailureStillClosesCatalogAndCanRetry"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "projectionStartsSchedulesAndStops"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "projectionWithoutCleanupCapabilityKeepsOnlyCatalog"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "providerDisableClosesBridgeAndUnregistersServices"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "registrationFailureAfterPublicationRollsBackAndDisables"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "repeatedDisableIsHarmlessAfterSuccessfulCleanup"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "serviceUnregistrationFailureDoesNotBypassOwnedCleanup"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "startsRegistersAndClosesActualOwnedBridge"
+      ],
+      [
+        "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest",
+        "unsupportedPlatformIsDisabledBeforeRegistration"
+      ]
+    ],
+    "productionSourceHashes": {
+      "stargenesis-cookery/src/main/java/dev/stargenesis/cookery/CookeryBridgePlugin.java": "44082a53ad6ebd120f8fb1bbf44625d533379440846f77438db30fb36c49f135",
+      "stargenesis-craftengine/src/main/java/dev/stargenesis/craftengine/CraftEngineBridgePlugin.java": "3b10b81af2c33b0ba807507a6f091605bee77125f084c975a8a44e3ef670052e",
+      "stargenesis-helstera/src/main/java/dev/stargenesis/helstera/HelsteraCatalogPlugin.java": "3fc4f602f8799672bd82b7e3a301bdd47920995f6851bd3fa180e3311072fba8",
+      "stargenesis-helstera/src/main/java/dev/stargenesis/helstera/HelsteraProjectionController.java": "d8b9226fbed58f462ab28d5fcf4a8c7c4b185090f7be284f4afea0fa8b0a18b8"
+    },
+    "testSourceHashes": {
+      "stargenesis-cookery/src/test/java/dev/stargenesis/cookery/CookeryBridgePluginLifecycleTest.java": "b9af7789659bff463a45d9e362d087dea75f1fd87e9f3edd6507dddb25cb8d2f",
+      "stargenesis-craftengine/src/test/java/dev/stargenesis/craftengine/CraftEngineBridgePluginLifecycleTest.java": "584366cacd9df03f7badb4bcb4703f178206722fa76c2edf71f8e9437dd06c7f",
+      "stargenesis-helstera/src/test/java/dev/stargenesis/helstera/HelsteraCatalogPluginLifecycleTest.java": "7c41657fd2a121391dd6efed31de40de1e4c618af24721db13105fbd85b0bd40"
+    },
+    "proposedCompilation": [
+      {
+        "exitCode": 0,
+        "sourceHashes": {
+          "stargenesis-cookery/src/main/java/dev/stargenesis/cookery/CookeryBridgePlugin.java": "44082a53ad6ebd120f8fb1bbf44625d533379440846f77438db30fb36c49f135"
+        },
+        "minimumPhysicalMiB": 384,
+        "minimumCommitMiB": null,
+        "aborted": false
+      },
+      {
+        "exitCode": 0,
+        "sourceHashes": {
+          "stargenesis-craftengine/src/main/java/dev/stargenesis/craftengine/CraftEngineBridgePlugin.java": "3b10b81af2c33b0ba807507a6f091605bee77125f084c975a8a44e3ef670052e"
+        },
+        "minimumPhysicalMiB": 384,
+        "minimumCommitMiB": null,
+        "aborted": false
+      },
+      {
+        "exitCode": 0,
+        "sourceHashes": {
+          "stargenesis-helstera/src/main/java/dev/stargenesis/helstera/HelsteraCatalogPlugin.java": "3fc4f602f8799672bd82b7e3a301bdd47920995f6851bd3fa180e3311072fba8",
+          "stargenesis-helstera/src/main/java/dev/stargenesis/helstera/HelsteraProjectionController.java": "d8b9226fbed58f462ab28d5fcf4a8c7c4b185090f7be284f4afea0fa8b0a18b8"
+        },
+        "minimumPhysicalMiB": 384,
+        "minimumCommitMiB": null,
+        "aborted": false
+      }
+    ],
+    "proposedOutputHashes": {
+      "stargenesis-cookery/plugin.yml": "cefd936dda441e2f4479d8ac07a1bac28565ab8a0bec88499f4b09ccb14e1f95",
+      "stargenesis-craftengine/plugin.yml": "9ea80626f1f0cb4991b1eb3d1e19c309b888ebdf0e2961a978c643bb2206b17e",
+      "stargenesis-helstera/plugin.yml": "c43a3e86d73e53655a23c5e7c016e56b5e0648f676578bb334395f35df0c15b2",
+      "stargenesis-cookery/dev/stargenesis/cookery/CookeryAccess$1.class": "1ef06aa3f3935f905dfbfb32d1c95d1ff484aed368becc27adcc8cb8cfbdbc01",
+      "stargenesis-cookery/dev/stargenesis/cookery/CookeryAccess.class": "f1bd60fc879e425abcb3396cb28109abebc1e6bcfd77ac91dd8277476b590d60",
+      "stargenesis-cookery/dev/stargenesis/cookery/CookeryBridge$Snapshot.class": "2ae0aa7b28bfec00d65a6a5f5e8ba8bf534791b1c94ccb58fe031b94190d90a5",
+      "stargenesis-cookery/dev/stargenesis/cookery/CookeryBridge.class": "2f040c6e00d806aa721a31af9106c660ac9cb7cf41447ca5f7c6161fca72901b",
+      "stargenesis-cookery/dev/stargenesis/cookery/CookeryBridgePlugin.class": "8d7637080ef97143c4d7fd83a1df9f15bd08048c91018ba266456d8555a793cd",
+      "stargenesis-cookery/dev/stargenesis/cookery/RecipeCopies$1.class": "161cfde285ff4b6d4300a29d1abcf094041827850ca82ade3b60903b6fc7f0f8",
+      "stargenesis-cookery/dev/stargenesis/cookery/RecipeCopies.class": "4cc3e5f982a8a8c31dfda49e9499ffff6327f3f6e57d97860872dce50c6a1de0",
+      "stargenesis-craftengine/dev/stargenesis/craftengine/CraftEngineAccess$1.class": "e8ae772be60db2d16fb344dcbd1064f3ed2ef21e60730105277bbea8cfb839e1",
+      "stargenesis-craftengine/dev/stargenesis/craftengine/CraftEngineAccess.class": "c37a4883d745e76e205b257b7e869bbcd2005e758fe9b863a55d42de5a23de54",
+      "stargenesis-craftengine/dev/stargenesis/craftengine/CraftEngineBridge$Snapshot.class": "07724015ee7d994dc5cc45e083c1ba536fff6e136b25497521e7d1239fc81113",
+      "stargenesis-craftengine/dev/stargenesis/craftengine/CraftEngineBridge.class": "a1a8f38217872fabf9b8707b41110e20c361ae5a9b21c32e0c77cd5ca0a644f9",
+      "stargenesis-craftengine/dev/stargenesis/craftengine/CraftEngineBridgePlugin.class": "8332ba1c7a03b358f4a23d0b17e37ddf510ccd49736b8092f7af7aed34f61c28",
+      "stargenesis-helstera/dev/stargenesis/helstera/HelsteraCatalogPlugin.class": "ee30222b5c8d760cfc22c74796fba39561ce7facfc687622dbf1f6043de5506d",
+      "stargenesis-helstera/dev/stargenesis/helstera/HelsteraModelCatalog$Snapshot.class": "80760cb6027e72afdd8c1f2ff7df06bcd4f4b042d2f9c2bb9c5e630f2f1fe6b2",
+      "stargenesis-helstera/dev/stargenesis/helstera/HelsteraModelCatalog.class": "e33dbae5d1f78bcf70ef9d99787f1513002a8a150f767bbe2c44fa9090e43621",
+      "stargenesis-helstera/dev/stargenesis/helstera/HelsteraProjection$ProviderSnapshot.class": "c537862c5a69eb479765c2da2c9fde128832474d3a40ab3bb5adadabf476fcb0",
+      "stargenesis-helstera/dev/stargenesis/helstera/HelsteraProjection$Session.class": "fe2b1ec931544c618640313d958c9209d08827ee5c80e69d7698a5bcbaf4bd44",
+      "stargenesis-helstera/dev/stargenesis/helstera/HelsteraProjection.class": "999aea2b22017d04f536f908cd9a1d51d32c008bae6f3104e75da00012791977",
+      "stargenesis-helstera/dev/stargenesis/helstera/HelsteraProjectionController$Session.class": "0403733f914c79e6095a64cd0d06e019fe380548d41300b46314730f0de44a21",
+      "stargenesis-helstera/dev/stargenesis/helstera/HelsteraProjectionController.class": "31098ae627f5edc9404bbb328adff2981ec19d3cb3f60abd4fb48c9192da2906"
+    },
+    "junitReports": {
+      "TEST-junit-jupiter.xml": "acce3edf7aa067865f45ae93935d5fec939ff3f82304f58fb1c8b774e881890f"
+    }
+  },
+  "jdk25": {
+    "started": false,
+    "admission": {
+      "at": "2026-12-02T12:59:55.080045+08:00",
+      "label": "proposed-expanded-25",
+      "minimumMiB": 1000,
+      "minimumDiskMiB": 1024,
+      "requiredStableSamples": 3,
+      "physicalMiB": 902,
+      "commitMiB": 722,
+      "diskMiB": 54251,
+      "otherJavaProcesses": 0,
+      "stableSamples": 0,
+      "ready": false
+    },
+    "reason": "Resource admission did not meet minimum headroom; test JVM was not started."
+  }
+}

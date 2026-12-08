@@ -3,7 +3,6 @@ import json
 import contextlib
 import io
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,17 +10,42 @@ import zipfile
 from unittest.mock import patch
 
 import build_release_candidate as builder
+from process_guard import GuardError
 
 
 class ReleaseCandidateBuilderTest(unittest.TestCase):
     DIAGNOSTIC_NAMES = ('hs_err_pid24680.log', 'hs_err_pid24680.mdmp', 'replay_pid24680.log', 'java_pid24680.hprof')
+
+    def write_guard(self, log):
+        Path(str(log) + '.guard.json').write_text(json.dumps({
+            'passed': True, 'status': 'passed', 'exitCode': 0,
+            'cleanup': {'emptyVerified': True, 'activeProcessesBeforeCleanup': 0}}))
+
+    def successful_fixture_java_version(self, java, root):
+        log = root / 'java-version.log'
+        log.write_text('fixture Java')
+        self.write_guard(log)
+        return 'fixture Java'
+
+    def successful_fixture_preparation(self, root, *arguments):
+        directory = root.parent / 'fixture-dependency'
+        directory.mkdir()
+        lock = directory / 'fixture-lock.json'
+        lock.write_text('{}')
+        preparation = {'sourceLockSha256': builder.sha256(lock)}
+        (directory / 'preparation.json').write_text(json.dumps(preparation))
+        log = directory / 'preparation-launch.log'
+        log.write_text('fixture dependency preparation')
+        self.write_guard(log)
+        return {'fixture': {'directory': directory, 'lock': lock, 'preparation': preparation}}
 
     def candidate_fixture(self, directory):
         root = directory / 'source'
         root.mkdir()
         (root / '.mvn').mkdir()
         (root / 'scripts').mkdir()
-        (root / 'scripts/build_release_candidate.py').write_text('# isolated driver fixture')
+        for name in ('build_release_candidate.py', 'process_guard.py'):
+            (root / 'scripts' / name).write_text('# isolated tool fixture ' + name)
         (root / 'pom.xml').write_text('<project><version>4.0.0-SNAPSHOT</version></project>')
         for module in builder.MODULES:
             target = root / module
@@ -51,14 +75,15 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
             jar.writestr('plugin.yml', "name: StarGenesis\nversion: '4.0.0-rc.6'\n")
             jar.writestr('dev/stargenesis/paper/Fixture.class', b'class-byte-fixture')
         log.write_text('fixture build completed')
+        self.write_guard(log)
         # Normal build outputs must not be mistaken for source additions.
         (root / 'scripts/__pycache__').mkdir()
         (root / 'scripts/__pycache__/driver.pyc').write_bytes(b'generated')
         return ['mvnw', 'clean', 'verify']
 
-    def test_candidate_refuses_added_deleted_or_changed_inputs_after_preparation_or_build(self):
-        for stage in ('preparation', 'build'):
-            for mutation in ('modified', 'added', 'deleted', 'driver'):
+    def test_candidate_refuses_added_deleted_or_changed_inputs_at_every_process_boundary(self):
+        for stage in ('preparation', 'build', 'java-version'):
+            for mutation in ('modified', 'added', 'deleted', 'driver', 'guard', 'guard-deleted'):
                 with self.subTest(stage=stage, mutation=mutation), tempfile.TemporaryDirectory() as temporary:
                     root, output, evidence, arguments = self.candidate_fixture(Path(temporary))
                     def mutate(build):
@@ -66,7 +91,9 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
                         if mutation == 'modified': source.write_text('class Fixture { int changed; }')
                         elif mutation == 'added': source.with_name('Extra.java').write_text('class Extra {}')
                         elif mutation == 'deleted': source.unlink()
-                        else: (build / 'scripts/build_release_candidate.py').write_text('# changed driver')
+                        elif mutation == 'driver': (build / 'scripts/build_release_candidate.py').write_text('# changed driver')
+                        elif mutation == 'guard-deleted': (build / 'scripts/process_guard.py').unlink()
+                        else: (build / 'scripts/process_guard.py').write_text('# changed process guard')
                     def prepare(build, *args):
                         if stage == 'preparation': mutate(build)
                         return {}
@@ -74,12 +101,15 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
                         self.successful_fixture_build(build, *args)
                         if stage == 'build': mutate(build)
                         return ['mvnw', 'clean', 'verify']
+                    def java_version(java, build):
+                        if stage == 'java-version': mutate(build)
+                        return self.successful_fixture_java_version(java, build)
                     with patch.object(builder, '__file__', str(root / 'scripts/build_release_candidate.py')), \
                          patch.object(builder.sys, 'argv', arguments), \
                          patch.object(builder, 'git_provenance', return_value={'available': False}), \
                          patch.object(builder, 'prepare_dependencies', side_effect=prepare), \
                          patch.object(builder, 'run_build', side_effect=run) as building, \
-                         patch.object(builder.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '', 'fixture Java')), \
+                         patch.object(builder, 'guard_java_version', side_effect=java_version), \
                          contextlib.redirect_stdout(io.StringIO()):
                         with self.assertRaisesRegex(RuntimeError, 'Build inputs changed'):
                             builder.main()
@@ -95,18 +125,179 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
                  patch.object(builder, 'git_provenance', return_value={'available': False}), \
                  patch.object(builder, 'prepare_dependencies', return_value={}), \
                  patch.object(builder, 'run_build', side_effect=self.successful_fixture_build), \
-                 patch.object(builder.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '', 'fixture Java')), \
+                 patch.object(builder, 'guard_java_version', side_effect=self.successful_fixture_java_version), \
                  contextlib.redirect_stdout(io.StringIO()):
                 builder.main()
             result = json.loads(evidence.read_text())
             self.assertEqual(5, result['tests']['tests'])
             self.assertFalse(result['signed'])
-            self.assertEqual(['dependencyPreparation', 'build'], result['inputVerification']['checkedAfter'])
+            self.assertEqual(['dependencyPreparation', 'build', 'javaVersion'], result['inputVerification']['checkedAfter'])
             self.assertTrue(result['inputVerification']['passed'])
             self.assertIn('pom.xml', result['inputVerification']['versionedInputHashes'])
             self.assertIn('stargenesis-paper/src/main/java/Fixture.java', result['inputVerification']['versionedInputHashes'])
+            self.assertIn('scripts/process_guard.py', result['inputVerification']['versionedInputHashes'])
             self.assertTrue((output / 'StarGenesis-4.0.0-rc.6.jar').exists())
+            self.assertEqual(builder.java_environment(Path(arguments[arguments.index('--java') + 1]))['MAVEN_OPTS'],
+                             result['mavenOpts'])
+            self.assertEqual({'build', 'javaVersion'}, set(result['guardedCommands']))
+            for name, receipt in result['guardedCommands'].items():
+                self.assertEqual(builder.sha256(root / receipt['log']), receipt['logSha256'])
+                self.assertEqual(builder.sha256(root / receipt['guard']), receipt['guardSha256'])
+                self.assertEqual(output.resolve(), (root / receipt['log']).parent.resolve())
+                self.assertEqual(output.resolve(), (root / receipt['guard']).parent.resolve())
+            self.assertNotIn('both boundaries', result['inputVerification']['scope'])
             self.assertEqual('4.0.0-SNAPSHOT', builder.project_version(root / 'pom.xml'))
+
+    def test_missing_or_failed_guard_receipts_cannot_publish_a_candidate(self):
+        for missing in ('build-guard', 'version-log', 'version-guard', 'failed-build-guard', 'unclean-version-guard'):
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as temporary:
+                root, output, evidence, arguments = self.candidate_fixture(Path(temporary))
+                def java_version(java, build):
+                    result = self.successful_fixture_java_version(java, build)
+                    build_guard = build / 'release-verify.log.guard.json'
+                    version_guard = build / 'java-version.log.guard.json'
+                    if missing == 'build-guard': build_guard.unlink()
+                    elif missing == 'version-log': (build / 'java-version.log').unlink()
+                    elif missing == 'version-guard': version_guard.unlink()
+                    elif missing == 'failed-build-guard':
+                        report = json.loads(build_guard.read_text())
+                        report['passed'] = False
+                        build_guard.write_text(json.dumps(report))
+                    else:
+                        report = json.loads(version_guard.read_text())
+                        report['cleanup']['emptyVerified'] = False
+                        version_guard.write_text(json.dumps(report))
+                    return result
+                with patch.object(builder, '__file__', str(root / 'scripts/build_release_candidate.py')), \
+                        patch.object(builder.sys, 'argv', arguments), \
+                        patch.object(builder, 'git_provenance', return_value={'available': False}), \
+                        patch.object(builder, 'prepare_dependencies', return_value={}), \
+                        patch.object(builder, 'run_build', side_effect=self.successful_fixture_build), \
+                        patch.object(builder, 'guard_java_version', side_effect=java_version), \
+                        contextlib.redirect_stdout(io.StringIO()), \
+                        self.assertRaisesRegex(RuntimeError, 'Guarded command evidence'):
+                    builder.main()
+                self.assertFalse(output.exists())
+                self.assertFalse(evidence.exists())
+
+    def test_dependency_preparation_guard_is_copied_and_hash_bound_to_the_candidate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, output, evidence, arguments = self.candidate_fixture(Path(temporary))
+            with patch.object(builder, '__file__', str(root / 'scripts/build_release_candidate.py')), \
+                    patch.object(builder.sys, 'argv', arguments), \
+                    patch.object(builder, 'git_provenance', return_value={'available': False}), \
+                    patch.object(builder, 'prepare_dependencies', side_effect=self.successful_fixture_preparation), \
+                    patch.object(builder, 'run_build', side_effect=self.successful_fixture_build), \
+                    patch.object(builder, 'guard_java_version', side_effect=self.successful_fixture_java_version), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                builder.main()
+            preparation = json.loads(evidence.read_text())['dependencyPreparation']['fixture']
+            receipt = preparation['guardedCommand']
+            for path_key, hash_key in (('log', 'logSha256'), ('guard', 'guardSha256')):
+                path = root / receipt[path_key]
+                self.assertEqual((output / 'dependency-evidence/fixture').resolve(), path.parent.resolve())
+                self.assertEqual(builder.sha256(path), receipt[hash_key])
+                self.assertEqual(receipt[hash_key], preparation['files'][path.name])
+
+    def test_missing_dependency_preparation_guard_cannot_publish_a_candidate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, output, evidence, arguments = self.candidate_fixture(Path(temporary))
+            def prepare(build, *options):
+                dependencies = self.successful_fixture_preparation(build, *options)
+                (dependencies['fixture']['directory'] / 'preparation-launch.log.guard.json').unlink()
+                return dependencies
+            with patch.object(builder, '__file__', str(root / 'scripts/build_release_candidate.py')), \
+                    patch.object(builder.sys, 'argv', arguments), \
+                    patch.object(builder, 'git_provenance', return_value={'available': False}), \
+                    patch.object(builder, 'prepare_dependencies', side_effect=prepare), \
+                    patch.object(builder, 'run_build', side_effect=self.successful_fixture_build), \
+                    patch.object(builder, 'guard_java_version', side_effect=self.successful_fixture_java_version), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    self.assertRaisesRegex(RuntimeError, 'Guarded command evidence'):
+                builder.main()
+            self.assertFalse(output.exists())
+            self.assertFalse(evidence.exists())
+
+    def test_build_driver_and_process_guard_are_both_required_isolated_inputs(self):
+        self.assertEqual(('build_release_candidate.py', 'process_guard.py'), builder.BUILD_TOOL_INPUTS)
+        for missing in builder.BUILD_TOOL_INPUTS:
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as temporary:
+                directory = Path(temporary)
+                root, _, _, _ = self.candidate_fixture(directory)
+                (root / 'scripts' / missing).unlink()
+                with self.assertRaisesRegex(RuntimeError, 'missing'):
+                    builder.copy_build_inputs(root, directory / 'isolated')
+                with self.assertRaisesRegex(RuntimeError, 'missing'):
+                    builder.build_input_hashes(root)
+
+    def test_linked_process_guard_is_not_accepted_as_an_isolated_tool_input(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            root, _, _, _ = self.candidate_fixture(directory)
+            helper = root / 'scripts/process_guard.py'
+            external = directory / 'external-guard.py'
+            helper.replace(external)
+            try:
+                helper.symlink_to(external)
+            except (OSError, NotImplementedError) as failure:
+                self.skipTest('File symlinks unavailable: ' + str(failure))
+            with self.assertRaisesRegex(RuntimeError, 'linked'):
+                builder.copy_build_inputs(root, directory / 'isolated')
+
+    def test_guard_failure_never_publishes_candidate_artifacts_or_evidence(self):
+        for stage in ('preparation', 'build', 'java-version'):
+            with self.subTest(stage=stage), tempfile.TemporaryDirectory() as temporary:
+                root, output, evidence, arguments = self.candidate_fixture(Path(temporary))
+                def prepare(*args):
+                    if stage == 'preparation': raise GuardError('fixture guard refused preparation')
+                    return {}
+                def build(*args):
+                    if stage == 'build': raise GuardError('fixture guard refused build')
+                    return self.successful_fixture_build(*args)
+                def java_version(*args):
+                    if stage == 'java-version': raise GuardError('fixture guard refused java-version')
+                    return self.successful_fixture_java_version(*args)
+                with patch.object(builder, '__file__', str(root / 'scripts/build_release_candidate.py')), \
+                     patch.object(builder.sys, 'argv', arguments), \
+                     patch.object(builder, 'git_provenance', return_value={'available': False}), \
+                     patch.object(builder, 'prepare_dependencies', side_effect=prepare) as preparing, \
+                     patch.object(builder, 'run_build', side_effect=build) as building, \
+                     patch.object(builder, 'guard_java_version', side_effect=java_version) as versioning, \
+                     contextlib.redirect_stdout(io.StringIO()):
+                    with self.assertRaisesRegex(GuardError, 'fixture guard refused'):
+                        builder.main()
+                    preparing.assert_called_once()
+                    if stage == 'preparation': building.assert_not_called()
+                    if stage != 'java-version': versioning.assert_not_called()
+                self.assertFalse(output.exists())
+                self.assertFalse(evidence.exists())
+
+    def test_java_version_is_guarded_and_reads_the_retained_log(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            java = root / 'jdk/bin/java'
+            log = root / 'java-version.log'
+            environment = builder.java_environment(java)
+            def guarded(command, cwd, env, log_path, **kwargs):
+                log_path.write_text('  fixture Java 21\n  ')
+                return {'returncode': 0}
+            with patch.object(builder, 'run_checked', side_effect=guarded) as checked:
+                self.assertEqual('fixture Java 21', builder.guard_java_version(java, root))
+            checked.assert_called_once_with([str(java), '-Xmx32m', '-XX:+UseSerialGC', '-version'],
+                                            root, environment, log, max_java_processes=1, timeout=30)
+            self.assertTrue(log.is_file())
+
+    def test_java_environment_defaults_to_a_bounded_heap_without_overwriting_user_options(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            java = Path(temporary) / 'jdk/bin/java'
+            with patch.object(builder.os, 'environ', {}):
+                environment = builder.java_environment(java)
+            self.assertIn('-Xmx', environment['MAVEN_OPTS'])
+            self.assertIn('-XX:MaxMetaspaceSize=', environment['MAVEN_OPTS'])
+            self.assertEqual(str(java.parent.parent), environment['JAVA_HOME'])
+            with patch.object(builder.os, 'environ', {'MAVEN_OPTS': '-Xmx512m -Dfixture=user'}):
+                environment = builder.java_environment(java)
+            self.assertEqual('-Xmx512m -Dfixture=user', environment['MAVEN_OPTS'])
 
     def test_plugin_descriptor_accepts_each_scalar_style_and_line_ending(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -182,12 +373,39 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary)/'build';(root/'scripts').mkdir(parents=True)
             (root/'scripts/craftengine-api-lock.json').write_text('{}')
-            def run(command,**kwargs):
+            def run(command, cwd, env, log_path, **kwargs):
                 folder=Path(command[command.index('--work-dir')+1])
                 (folder/'preparation.json').write_text(json.dumps({'sourceLockSha256':'0'*64}))
-            with patch.object(builder.subprocess,'run',side_effect=run):
+            with patch.object(builder,'run_checked',side_effect=run):
                 with self.assertRaisesRegex(RuntimeError,'does not match source lock'):
                     builder.prepare_dependencies(root,root/'jdk/bin/java',('craftengine-bridge',))
+
+    def test_dependency_preparation_uses_each_audited_java_process_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / 'build'
+            (root / 'scripts').mkdir(parents=True)
+            for dependency, names in builder.DEPENDENCY_INPUTS.items():
+                (root / 'scripts' / names[1]).write_text('fixture lock ' + dependency)
+            java = root / 'jdk/bin/java'
+            def guarded(command, cwd, env, log_path, **kwargs):
+                folder = Path(command[command.index('--work-dir') + 1])
+                lock = root / 'scripts' / builder.DEPENDENCY_INPUTS[folder.name][1]
+                (folder / 'preparation.json').write_text(json.dumps({'sourceLockSha256': builder.sha256(lock)}))
+                return {'returncode': 0}
+            with patch.object(builder, 'run_checked', side_effect=guarded) as checked, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                preparations = builder.prepare_dependencies(root, java, tuple(builder.PROFILES))
+            self.assertEqual({'helstera', 'craftengine', 'cookery'}, set(preparations))
+            self.assertEqual(3, checked.call_count)
+            budgets = {'helstera': 2, 'craftengine': 1, 'cookery': 4}
+            for call in checked.call_args_list:
+                command, cwd, environment, log = call.args
+                dependency = log.parent.name
+                self.assertEqual(root, cwd)
+                self.assertEqual(builder.java_environment(java), environment)
+                self.assertEqual('preparation-launch.log', log.name)
+                self.assertEqual({'max_java_processes': budgets[dependency], 'timeout': 3600}, call.kwargs)
+                self.assertIn('--work-dir', command)
 
     def test_selected_optional_modules_and_their_locked_build_inputs_are_isolated(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -197,7 +415,7 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
                 folder=root/module;folder.mkdir();(folder/'pom.xml').write_text('<project/>')
                 (folder/'target').mkdir();(folder/'target/prior.jar').write_bytes(b'old')
             scripts=root/'scripts';scripts.mkdir()
-            for name in ('build_release_candidate.py','prepare_craftengine_api.py','craftengine-api-lock.json',
+            for name in ('build_release_candidate.py','process_guard.py','prepare_craftengine_api.py','craftengine-api-lock.json',
                          'prepare_cookery_api.py','cookery-api-lock.json','cookery-api.init.gradle'):
                 (scripts/name).write_text('locked fixture '+name)
             destination=Path(temporary)/'copy'
@@ -224,12 +442,30 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
     def test_posix_build_uses_shell_for_nonexecutable_wrapper_and_records_profile(self):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary);java=root/'jdk/bin/java';java.parent.mkdir(parents=True)
-            with patch.object(builder.os,'name','posix'),patch.object(builder.subprocess,'run') as run:
-                run.return_value.returncode=0
-                command=builder.run_build(root,java,root/'build.log',0,('cookery-bridge',))
-                self.assertEqual(['sh',str(root/'mvnw')],command[:2])
-                self.assertIn('-Pcookery-bridge',command)
-                self.assertEqual(str(java.parent.parent),run.call_args.kwargs['env']['JAVA_HOME'])
+            log = root / 'build.log'
+            for fork_count in (0, 1):
+                with self.subTest(fork_count=fork_count), patch.object(builder.os,'name','posix'), \
+                        patch.object(builder,'run_checked',return_value={'returncode': 0}) as checked:
+                    command=builder.run_build(root,java,log,fork_count,('cookery-bridge',))
+                    self.assertEqual(['sh',str(root/'mvnw')],command[:2])
+                    self.assertIn('-Pcookery-bridge',command)
+                    self.assertIn(f'-DforkCount={fork_count}',command)
+                    self.assertIn('-T1',command)
+                    self.assertEqual(1, len([argument for argument in command if argument.startswith('-DargLine=')]))
+                    checked.assert_called_once_with(command, root, builder.java_environment(java), log,
+                                                    max_java_processes=1 + fork_count, timeout=3600)
+
+    def test_build_and_dependency_guard_failures_propagate_without_a_success_result(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / 'build'
+            root.mkdir()
+            java = root / 'jdk/bin/java'
+            with patch.object(builder, 'run_checked', side_effect=GuardError('fixture admission refused')), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(GuardError, 'fixture admission refused'):
+                    builder.run_build(root, java, root / 'build.log', 0)
+                with self.assertRaisesRegex(GuardError, 'fixture admission refused'):
+                    builder.prepare_dependencies(root, java, ('craftengine-bridge',))
 
     def test_failed_empty_or_skipped_reports_cannot_be_packaged(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -260,6 +496,9 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
             pom = '<project><version>4.0.0-SNAPSHOT</version></project>'
             (root / 'pom.xml').write_text(pom)
             (root / '.mvn').mkdir()
+            (root / 'scripts').mkdir()
+            for name in builder.BUILD_TOOL_INPUTS:
+                (root / 'scripts' / name).write_text('fixture tool ' + name)
             for module in builder.MODULES:
                 directory = root / module
                 directory.mkdir()
@@ -284,11 +523,19 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
             before = json.dumps({'fixture': 'original accepted evidence'}).encode()
             evidence.write_bytes(before)
             output = root / 'release'
-            result = subprocess.run([sys.executable, str(Path(builder.__file__).resolve()), '--version', '4.0.0-rc.3',
-                                     '--java', str(Path(sys.executable).resolve()), '--output-directory', str(output),
-                                     '--evidence-file', str(evidence)], capture_output=True, text=True, timeout=15)
-            self.assertNotEqual(0, result.returncode)
-            self.assertIn('Release evidence already exists', result.stderr)
+            arguments = ['builder', '--version', '4.0.0-rc.3', '--java', str(Path(sys.executable).resolve()),
+                         '--output-directory', str(output), '--evidence-file', str(evidence)]
+            errors = io.StringIO()
+            with patch.object(builder, '__file__', str(root / 'scripts/build_release_candidate.py')), \
+                    patch.object(builder.sys, 'argv', arguments), \
+                    patch.object(builder, 'run_checked') as checked, \
+                    patch.object(builder, 'git_provenance') as provenance, \
+                    contextlib.redirect_stderr(errors), self.assertRaises(SystemExit) as failure:
+                builder.main()
+            self.assertEqual(2, failure.exception.code)
+            self.assertIn('Release evidence already exists', errors.getvalue())
+            checked.assert_not_called()
+            provenance.assert_not_called()
             self.assertEqual(before, evidence.read_bytes())
             self.assertFalse(output.exists())
 
@@ -426,7 +673,7 @@ class ReleaseCandidateBuilderTest(unittest.TestCase):
                              patch.object(builder, 'git_provenance', return_value={'available': False}), \
                              patch.object(builder, 'prepare_dependencies', side_effect=prepare), \
                              patch.object(builder, 'run_build', side_effect=run) as building, \
-                             patch.object(builder.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '', 'fixture Java')), \
+                             patch.object(builder, 'guard_java_version', side_effect=self.successful_fixture_java_version), \
                              contextlib.redirect_stdout(io.StringIO()):
                             with self.assertRaisesRegex(RuntimeError, 'JVM diagnostic artifacts appeared'):
                                 builder.main()

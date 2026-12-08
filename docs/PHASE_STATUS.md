@@ -1,5 +1,37 @@
 # 阶段状态
 
+2026-12-07 当前472项/18类/484份输入的 Java21 续跑在北京时间18:55:46–18:56:01被固定准入拒绝：四样本物理余量904–927 MiB、可用提交余量856–891 MiB，均低于1,000 MiB连续三样本要求。`resource-blocked` 收据和当前输入绑定已归档；未启动 JVM/Maven、未创建编译快照或执行当前 Java 编译/测试。没有降低门槛、终止其他任务进程或改变阶段门，详见[当前准入收据](evidence/p11/upstream-current-admission-20261207/summary.json)。以下旧采样与通过记录不覆盖本批输入。
+
+2026-12-06 公开入口参数快照增量：五个控制器的命令与补全均先捕获有界副本，再调用宿主/权限/provider；直接调用也保留原请求、页码和补全前缀。新增10项待执行回归，当前metadata-only清单 **472项/18类/484份输入**，旧462项全部保留；静态复核与输入核验不认证Java执行。仍未编译或运行当前Java，未启动JVM/Maven或重试原生准入；[入口快照审查](audits/PUBLIC_REQUEST_SNAPSHOTS_20261206.md)记录具体身份及限制。以下462项及更早证据保留其历史含义，不提升任何阶段门。
+
+2026-12-06 后续增量：官方Cookery当前main `648f690`恢复1.3.0，源码分别校验1.3/已审1.4的12/13字段FLEX形状，拒绝版本错配与fork器具；共享source区分两版审查revision。乐器全部入口和补全要求本地及 `qlinstruments.use` 双权限。新增9项回归源码，最新metadata-only清单 **462项/18类/484份输入**，原453项身份全部保留。双版本及权限计数已独立只读复核；**仍未编译或执行当前Java**，没有启动JVM/Maven或重复原生准入。详见[本批审查](audits/COOKERY_RESTORE_130_20261206.md)。以下453/439项及通过/资源记录均为各自历史批次；当前源码、完整矩阵和所有阶段门未因此通过。
+
+2026-12-06 四上游按“先代码级别完成”收拢：独立命令、共享料理API/消费者、文字特效首行及权限/配置/关闭接线已复核；六处确定代码缺陷已修，新增14项待执行回归。当前准备清单为 **453项简单@Test / 18类 / 483份构建输入**，保留旧439项且无重复，13份输入改变。模块边界与静态文本/精确清单检查通过；本批未编译、未执行Java，未创建编译快照或启动JVM/Maven。详见[代码级闭环复核](audits/UPSTREAM_CODE_CLOSURE_20261206.md)。代码实现状态不提升阶段门，以下旧批次的439项及通过/资源记录不覆盖本批输入。
+
+2026-12-06 当前8模块组合轻量回归已在单一Python进程串行通过178项唯一mock/临时文件测试，失败、错误、跳过均0。旧139项与50项共享11项，去重为178项；539份测试时输入、483份Java构建输入及三批旧归档复核一致，见[独立组合证据](evidence/p11/combined-mocks-178-20261206/summary.json)。这不是原生平台、Java/Maven或真实CI验证，439项Java与全部阶段门仍待验证；收尾只读物理/提交余量约1,146/464 MiB，未满足既定准入，没有重复原生准入、降门槛或启动JVM。
+
+2026-12-06 北京时间05:04:00–05:04:15，public共享守卫验证在首场景即被固定准入拒绝，物理余量1,097–1,142 MiB、可用提交余量390–444 MiB，其他Java均0。受测子进程0，未执行后续非零/超时场景或Java，没有重试降门槛；[独立准入证据](evidence/p11/public-guard-admission-20261206/summary.json)不提升原生认证、439项Java、双JDK矩阵或任何阶段门。此后文中的旧“最新”采样仍仅指各自历史批次。
+
+2026-12-06 后续工程已将 CI 的三项依赖准备、主 verify、三项进程锁与两项签名探针接到固定九阶段守卫；候选构建器继续使用内部守卫，不重复嵌套。25项 wrapper、14项结算锁清理和11项签名纯 mock回归通过，Windows TEMP 别名首轮失败独立保留。当前439项Java尚未编译执行，新守卫原生与真实CI尚未验证，全部阶段门状态不因此改变，见[独立证据](evidence/p11/ci-process-guard-20261206/summary.json)。
+
+2026-12-06 继续开发新增共享 `CulinaryCatalog` 四方法 API 与 Bukkit 服务，显式区分 `cookery.official` 的 `LEASED_GENERATION` 和 `farmersdelight` 的 `OBSERVED_READ`；原生组/字段、nullable 值与有界脱离 DTO 保留，可信消费者自行检查权限和文档授权，不交付租约或新鲜度 token。TextFX 已实际接入 `/genesis help` 品牌行和 `/genesis status` 首行，配置默认停用，沿用原根权限；`FALLBACK`/`SENT`/`CANCELLED` 区分授权普通回退、已发送和整次取消，关闭/重入/发送失败等取消后不再读取或发送正文。合同见[共享料理](CULINARY_CATALOG.md)和[文字特效](NODEMC_TEXT_EFFECTS.md)。
+
+真实共享服务消费者 `/genesis culinary sources|groups|list|inspect` 已在源码接线，注入共享 service，独立权限 `stargenesis.culinary` 默认 OP；16 条分页与 512 码点纯文本输出、固定 action/source 补全不调 catalog，关闭先撤销 consumer 再关闭 router/source。新增消费者 32 项、Cookery 最终 provider 闸门补强 4 项和生命周期 1 项测试；Cookery 最终检查为 provider→context→final provider→local，末 plugin 后再检查资源 identity/readiness/generation，仍是有界非原子检查。真实消费者源码已有，但未证明真实 provider/consumer 已执行或验收。
+
+乐器 `InstrumentAccess` 已增加永久 `invalid` 闩锁，执行/回复路径遇到短暂失权、检查异常或原连接变化后，权限/连接恢复不能复活同次调用；send/denied 投递失败同样永久取消，不补发或重试效果。`InstrumentControllerTest` 现有 31 项，相对前批新增 5 项，新增 Java 尚未编译或执行。
+
+官方料理现跟进 `a93297f` / `1.4.0`，命令及共享 DTO 复制实际 `allowExtraIngredients`，保留 nullable carrier 与原始 result；糖浆仍为 `STOCKPOT/FLEX`，实际注册决定可见内容。当前 `cookery140-guard-frozen-21/prepared.json` 为 **439项简单 `@Test` / 18类 / 483份输入**，`passed=false`、`jvmStarted=false`、`sourceSnapshotCreated=false`，尚未编译或运行 Java。driver SHA-256 为 `e425cdc99be4a50cea18229bfa5bd470e3cf8692f8d4a5667a970cbec92785c4`，准入 manifest 为 `dce36a5d29bfda35f005754fecb8efd5a99bbe2af5b7170d845a4baf1eeaebf7`。当前独立 driver 的11/11回归通过（5逻辑、6 Windows原生小进程，peak Python=3、console=2），仅认证该 driver；新版共享 `process_guard.py` 的66项、候选构建器28项、证据刷新16项仅为纯 mock/临时文件回归，新模块原生平台和真实CI尚未验证。最新 `cookery140-guard-admission-21-admission.json` 为 `resource-blocked`：15秒四样本物理1,267、1,249、1,271、1,272 MiB，commit 393、368、387、390 MiB，其他Java均0，未满足两者各1,000 MiB、连续三次稳定门槛，未启动JVM或创建编译快照。详见[本轮证据](evidence/p11/upstream-cookery140-guard-20261206/summary.json)及[四上游集成](UPSTREAM_INTEGRATIONS_20261206.md)。不降低门槛或终止其他任务进程；所有功能与验收仍未完成，新描述符保持 `ADAPTER_NOT_VERIFIED`，当前双JDK/完整矩阵、实服provider/consumer、客户端、候选和阶段门仍待验证。
+
+此前乐器安全批次 **435/18/482** 和旧 driver `336804c8…` 的11项通过、15秒准入物理809–831 MiB/commit256–287 MiB仍保留为[历史证据](evidence/p11/upstream-instrument-safety-20261206/summary.json)。新版定向 driver 首轮原生回归失败及修复前脚本/结果另行保留，不以最终11项通过覆盖失败，也不把共享守卫纯mock结果等同原生验证。
+
+前一共享消费者批次为 **430 项 / 18 类 / 482 份输入**，未编译、未运行 Java、无编译快照；当时 guard 为 5 项逻辑通过、6 项 native `not-run-resource-guard`、整体 false，原报告另存 `culinary430-test_run-resource-blocked.json`。该批 15 秒四样本物理 764、779、778、801 MiB、commit 132、150、157、185 MiB，其他 Java 均 0，仍被门槛拒绝；[430 批归档](evidence/p11/upstream-culinary-20261206/summary.json)不以本轮当前驱动通过改写。
+
+以下 393/291 两段保留当时原记述；“当前”等相对措辞指当时批次。
+
+前一共享料理/TextFX 批次为 **393 项 / 17 类 / 480 份输入**，其未编译、未执行 Java、无编译快照状态保留；该批准入物理 879–900 MiB、commit 266–299 MiB，仍为资源拒绝。旧 driver 的 11/11 实际进程回归通过仅保存在 `culinary393-test_run-result.json` 与 `culinary393-run.py`，不能代替当前脚本的完整回归。
+
+同日较早四上游批次的独立命令、权限、发现和关闭增量继续保留：原七类料理 fork 不替换，官方四类 API 单独适配；FD 只读目录，乐器控制本人，TextFX 当时为固定预览。该历史清单为 **291 项 / 14 类 / 473 份输入**，含既有生命周期 46 项；料理准备脚本 6 项 Python、模块边界与静态检查通过。该批 15 秒四次准入物理 1,008–1,058 MiB、commit 330–394 MiB，未启动 JVM 或创建编译快照。最初仅 5 项逻辑驱动通过、6 项原生因资源保护未执行是当时状态，与随后旧 driver 的 11/11 和当前 driver 的资源拒绝分开保留。旧输入和收据仍见[较早四上游证据](evidence/p11/upstream-integration-20261206/summary.json)，不改写为后续 393 项或当前 430 项，也不能用旧通过记录覆盖新输入。
+
 更新时间：2026-11-29。状态以当前代码和可复现证据为准。未执行或证据不足的阶段门保持未通过。按本轮要求，真人、真实provider、运营公钥和正式发行验收暂缓，继续工程开发与自动化回归。
 
 2026-11-29 插件真实初始化与配置修复：通过受控Paper类加载接口实例化生产StarGenesisPlugin，实际调用JavaPlugin构造/init/setEnabled、命令解析和所有控制器/worker。旧源码复现五项失败：小数版本/步长、溢出预算被接受，损坏YAML重载未报错，以及平台禁用异常后仍保持启用。现在完整配置候选先校验精确整数、section和可选设置，再发布配置对象；重载失败保留原对象，启用前重新读取磁盘；禁用异常仍清除内部启用状态。新增40项回归，覆盖八个监听器注册失败点、服务发布/定时器/关闭重试和真实目录锁重开。JDK21/25从同一427份输入各独立编译八模块，通过741项相关测试/37类，保留原701项，失败/错误/跳过均0。80份原始XML、初始夹具错误与五项负例见[启动证据](evidence/p11/plugin-bootstrap/summary.json)，配置兼容及平台替身边界见[启动合同](PLUGIN_BOOTSTRAP_CONFIGURATION.md)。当前预计1934项/146类尚未全量重跑；实际验收继续暂缓。
@@ -410,3 +442,7 @@ P9旧档迁移命令已接入：默认关闭，独立migrate权限默认false，
 新增34项回归，Windows Java21/25各独立编译五默认模块并通过243项相关测试/28类，原209项具体用例保留，失败/错误/跳过均0。365份一致输入、84份原始XML、每次68份依赖JAR哈希及源码见 `evidence/p10/signed-radio-profile/summary.json`。首轮238项中1项既有ack断言失败，生产错误提示现列出实际协议ID，原断言保留；另增5项回归和存档runtime身份检查，一项新测试按实际断言更名。模块边界通过。定向磁盘准入192 MiB未再降低，最终两次最低可用177/174 MiB；4个本任务已结束目录压缩/复核累计13872次文件大小/hash一致（含重复访问），无删除。默认1272项/124类、全profile1330项/128类仅为清单预期，未运行当前完整套件、可选扩展、服务器或候选，实际验收继续暂缓。
 
 2026-11-28 本次完整默认单元验证仅修改 ack 错误参数提示，按选定无线定义显示协议 ID 和 `contract` 别名，没有新增或修改测试。两个 JDK 各保留独立源码编译、编译输出及依赖字节核对；原始 Surefire/Jupiter XML 和按类报告同时归档，Jupiter 的无参方法名仅去除末尾括号以匹配 Surefire。Maven 使用 192 MiB 堆/128 MiB 元空间、1,000 MiB 内存准入；直接 JUnit 使用 160 MiB 堆/96 MiB 元空间、900 MiB 准入，两者磁盘门槛均为 256 MiB，串行执行且启动时没有其他 JVM。补测曾因磁盘不足超时而未启动对应 Java 批次；续跑保留已通过批次。仅对已提交证据和本任务已结束验证目录压缩，73393 份文件前后哈希/大小一致，无删除；日志保留可用空间波动，不将全部变化归因于压缩。首轮 JDK 25 运营组在 256 KiB 栈下出现 StackOverflowError，两次子进程另发生原生内存不足；没有完整终态或 XML，不计通过，日志及诊断原样保留。第一次重试因原目录诊断文件被输入检查拒绝，未启动 Java；随后从相同源码及已编译字节建立新目录，以 512 KiB 栈重跑该组并增加运行中内存/时间保护。原测试选择、堆/元空间和准入门槛不变。Python/Node 生产脚本未变，本批没有重跑其测试；服务器、provider、真人及正式发行验收继续暂缓。
+
+2026-12-02 可选插件生命周期后续收紧 Helstera 投影启动回滚：若服务发布失败且计时任务取消仍失败，整体禁用桥接插件并保留控制器供关闭时重试，避免只剩模型目录服务。组合故障回归已加入；当前工作区为Cookery 11、CraftEngine 12、Helstera 18项，共41项生命周期用例。隔离运行器改用冻结快照的显式相对路径，规避工作区文件相对快照目录映射失败；10个生产/测试/测试服务描述符输入均生成哈希清单。JDK21/25的只读输入核验、脚本语法和 `git diff --check` 通过；当前约370 MiB可用内存，低于既定1,000 MiB三次稳定样本准入门槛，本轮没有启动Maven或JVM。此前37项通过记录绑定旧快照，不覆盖本次41项输入；本次运行、双JDK复验、整仓验证与正式验收仍待续。记录见 `evidence/p11/optional-plugin-lifecycle/continuation-20261202.json`。
+
+2026-12-04 可选插件生命周期继续修复 Helstera 回退命令和投影回调的身份化清理：仅解绑插件仍拥有的 executor/completer，保留外部替换回调；清理失败保留引用以供重试，并在重新启用前先清理旧回调。新增4项 Helstera 替换回调、调度失败与重新启用回归，当前工作区共46项生命周期用例。隔离 runner 已改为在资源准入/输出目录创建前核验冻结快照及完整46项身份，仅从快照复制测试和读取服务描述符，并拒绝重复/意外/缺失用例及XML计数与结果标签不一致。快照刷新未执行；JDK21/25测试、脚本执行和完整矩阵均未运行，低于既定资源门槛，不据此宣称验证通过。静态审查未发现明显生命周期问题，但其不替代编译/测试。当前进展与续跑条件见 `evidence/p11/optional-plugin-lifecycle/continuation-20261204.json`。

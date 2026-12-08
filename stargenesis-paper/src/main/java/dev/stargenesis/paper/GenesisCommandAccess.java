@@ -68,6 +68,16 @@ final class GenesisCommandAccess {
         catch (RuntimeException | LinkageError unavailable) { invalid = true; return false; }
     }
 
+    boolean current() {
+        if (invalid) return false;
+        try { if (context()) return true; }
+        catch (RuntimeException | LinkageError unavailable) { }
+        invalid = true;
+        return false;
+    }
+
+    void cancel() { invalid = true; }
+
     <T> T read(Supplier<T> operation) {
         if (!allowed()) throw new IllegalStateException("Command context changed");
         T value = operation.get();

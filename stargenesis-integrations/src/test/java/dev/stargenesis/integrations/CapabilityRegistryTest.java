@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -181,11 +182,53 @@ class CapabilityRegistryTest {
     void auditedDefaultsHaveSourceRevisionsAndAllRemainInactive() {
         try (CapabilityRegistry registry = CapabilityRegistry.auditedDefaults()) {
             List<IntegrationStatus> statuses = registry.inspect(name -> Optional.empty());
-            assertEquals(8, statuses.size());
+            assertEquals(12, statuses.size());
             assertTrue(statuses.stream().noneMatch(IntegrationStatus::active));
             assertTrue(statuses.stream().allMatch(status -> status.sourceRevision().matches(
                     status.id().equals("craftengine") ? "sha256:[0-9a-f]{64}" : "[0-9a-f]{40}")));
             assertTrue(statuses.stream().anyMatch(status -> status.pluginName().equals("helsteraMobs")));
+            assertTrue(statuses.stream().map(IntegrationStatus::id).toList().containsAll(List.of(
+                    "senluo.cookery", "cookery.official", "farmersdelight", "senluo.music", "qlinstruments", "nodemc.textfx")));
+            assertEquals(Map.of("textfx.preview", false, "textfx.notification", false), statuses.stream()
+                    .filter(status -> status.id().equals("nodemc.textfx")).findFirst().orElseThrow().capabilities());
+        }
+    }
+
+    @Test void newlyAuditedProvidersRemainInactiveWithoutRuntimeEvidence() {
+        var versions = Map.of("KaleidoscopeCookeryPlugin", "1.4.0", "Farmersdelight-Plugin-Pro", "1.2.11",
+                "QLInstruments", "0.2.0-rc.3", "NodeMCTextEffects", "1.0.0");
+        try (var registry = CapabilityRegistry.auditedDefaults()) {
+            var statuses = registry.inspect(name -> Optional.ofNullable(versions.get(name))
+                    .map(version -> new InstalledPlugin(name, version, true)));
+            for (var status : statuses) {
+                assertFalse(status.active());
+                if (status.id().equals("senluo.cookery")) {
+                    assertFalse(status.versionCompatible());
+                    assertEquals("VERSION_NOT_AUDITED", status.reason());
+                } else if (versions.containsKey(status.pluginName())) {
+                    assertTrue(status.versionCompatible());
+                    assertFalse(status.apiVerified());
+                    assertFalse(status.paperVerified());
+                    assertEquals("ADAPTER_NOT_VERIFIED", status.reason());
+                }
+            }
+        }
+    }
+
+    @Test void officialCookeryUpgradeDoesNotReplaceTheForkContract() {
+        try (var registry = CapabilityRegistry.auditedDefaults()) {
+            for (String version : List.of("1.3.0", "1.4.0")) {
+                var statuses = registry.inspect(name -> name.equals("KaleidoscopeCookeryPlugin")
+                        ? Optional.of(new InstalledPlugin(name, version, true)) : Optional.empty());
+                var official = statuses.stream().filter(status -> status.id().equals("cookery.official")).findFirst().orElseThrow();
+                var fork = statuses.stream().filter(status -> status.id().equals("senluo.cookery")).findFirst().orElseThrow();
+                assertTrue(official.versionCompatible());
+                assertEquals(version.equals("1.3.0"), fork.versionCompatible());
+                assertEquals("648f69025a1defce3d4754917691a565af6c1a67", official.sourceRevision());
+                assertEquals("7aca215fca067314d1593dd287621f96fb8913e4", fork.sourceRevision());
+                assertFalse(official.active());
+                assertFalse(fork.active());
+            }
         }
     }
 

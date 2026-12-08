@@ -27,8 +27,26 @@ class SignerProbeResultTest(unittest.TestCase):
         for module in (release, design):
             with self.subTest(module=module.__name__), patch.object(module.subprocess, 'run', return_value=result) as run:
                 value = self.invoke(module, True)
-                self.assertEqual(120, run.call_args.kwargs['timeout'])
+                options = ['-Xms8m', '-Xmx128m' if module is release else '-Xmx64m',
+                           '-XX:MaxMetaspaceSize=96m' if module is release else '-XX:MaxMetaspaceSize=64m',
+                           '-XX:ReservedCodeCacheSize=32m', '-XX:+UseSerialGC', '-XX:ActiveProcessorCount=2']
+                target = [str(release.SIGNER)] if module is release else ['-cp', 'classpath', 'SignedDesignPackageSigner']
+                keywords = dict(text=True, encoding='utf-8', errors='replace', capture_output=True, timeout=120)
+                if module is release:
+                    keywords['cwd'] = Path('.')
+                run.assert_called_once_with([str(Path('java')), *options, *target, 'verify'], **keywords)
                 self.assertIs(False if module is release else result, value)
+
+    def assert_design_compiler_launch(self, compile_run, compiler, jar):
+        command = compile_run.call_args.args[0]
+        classes = Path(command[command.index('-d') + 1])
+        compile_run.assert_called_once_with([
+            str(compiler.resolve()), '-J-Xms8m', '-J-Xmx128m', '-J-XX:MaxMetaspaceSize=96m',
+            '-J-XX:ReservedCodeCacheSize=32m', '-J-XX:+UseSerialGC', '-J-XX:ActiveProcessorCount=2',
+            '-encoding', 'UTF-8', '--release', '21', '-classpath', str(jar.resolve()),
+            '-d', str(classes), str(design.SIGNER),
+        ], check=True, timeout=120)
+        return classes
 
     def test_positive_probe_never_accepts_nonzero_exit(self):
         for module in (release, design):
@@ -88,7 +106,8 @@ class SignerProbeResultTest(unittest.TestCase):
 
     def design_main(self, folder, same_signature=False, fail_verify=False):
         jdk = folder / 'jdk'; (jdk / 'bin').mkdir(parents=True)
-        (jdk / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')).write_bytes(b'fixture')
+        compiler = jdk / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')
+        compiler.write_bytes(b'fixture')
         jar = folder / 'input.jar'; document = folder / 'design.json'; output = folder / 'result.json'
         jar.write_bytes(b'jar fixture'); document.write_bytes(b'{}')
         calls, generated = [], []
@@ -105,12 +124,14 @@ class SignerProbeResultTest(unittest.TestCase):
             return subprocess.CompletedProcess([], 0 if positive else 1, '', expected_failure or '')
         arguments = ['signer', '--java-home', str(jdk), '--java', str(jdk / 'bin/java'), '--plugin-jar', str(jar), '--design', str(document), '--output', str(output)]
         with patch.object(sys, 'argv', arguments), patch.object(design, 'run', side_effect=run), \
-                patch.object(design.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0)), contextlib.redirect_stdout(io.StringIO()):
+                patch.object(design.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0)) as compile_run, contextlib.redirect_stdout(io.StringIO()):
             if same_signature or fail_verify:
                 with self.assertRaises(RuntimeError): design.main()
                 self.assertFalse(output.exists())
             else:
                 design.main(); self.assertTrue(json.loads(output.read_text())['signatureTamperRejected'])
+        classes = self.assert_design_compiler_launch(compile_run, compiler, jar)
+        self.assertFalse(classes.parent.exists())
         self.assertEqual(b'jar fixture', jar.read_bytes()); self.assertEqual(b'{}', document.read_bytes())
         self.assertTrue(generated); self.assertTrue(all(not path.exists() for path in generated))
         return calls
@@ -125,6 +146,26 @@ class SignerProbeResultTest(unittest.TestCase):
         for same_signature, fail_verify in ((True, False), (False, True)):
             with self.subTest(same_signature=same_signature), tempfile.TemporaryDirectory() as temporary:
                 self.design_main(Path(temporary), same_signature, fail_verify)
+
+    def test_design_compiler_timeout_cannot_launch_probes_or_publish_success(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            jdk = folder / 'jdk'; (jdk / 'bin').mkdir(parents=True)
+            compiler = jdk / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')
+            compiler.write_bytes(b'fixture')
+            jar = folder / 'input.jar'; document = folder / 'design.json'; output = folder / 'result.json'
+            jar.write_bytes(b'jar fixture'); document.write_bytes(b'{}')
+            arguments = ['signer', '--java-home', str(jdk), '--java', str(jdk / 'bin/java'), '--plugin-jar', str(jar), '--design', str(document), '--output', str(output)]
+            failure = subprocess.TimeoutExpired(['javac'], 120)
+            with patch.object(sys, 'argv', arguments), patch.object(design, 'run') as probes, \
+                    patch.object(design.subprocess, 'run', side_effect=failure) as compile_run:
+                with self.assertRaisesRegex(RuntimeError, 'Signed design compiler timed out after 120 seconds') as raised:
+                    design.main()
+            self.assertIs(failure, raised.exception.__cause__)
+            classes = self.assert_design_compiler_launch(compile_run, compiler, jar)
+            probes.assert_not_called()
+            self.assertFalse(output.exists()); self.assertFalse(classes.parent.exists())
+            self.assertEqual(b'jar fixture', jar.read_bytes()); self.assertEqual(b'{}', document.read_bytes())
 
 
 if __name__ == '__main__': unittest.main()

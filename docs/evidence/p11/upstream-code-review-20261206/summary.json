@@ -1,0 +1,164 @@
+{
+  "localDate": "2026-12-06",
+  "timezone": "Asia/Shanghai",
+  "baseCommit": "126ee83c6dcd41b8185c2db6a8f9d9bde263f739",
+  "status": "source-implemented-java-unverified",
+  "scope": "Four pinned upstream integrations, the shared culinary consumer, and root command wiring; not all P0-P11 requirements or acceptance gates.",
+  "passed": false,
+  "javaCompilationExecuted": false,
+  "javaTestsExecuted": false,
+  "jvmStarted": false,
+  "mavenStarted": false,
+  "sourceSnapshotCreatedForExecution": false,
+  "nativeAdmissionRetried": false,
+  "phaseGatesChanged": false,
+  "historicalTestResultsAuthenticateCurrentInputs": false,
+  "preparedAt": "2026-12-06T10:56:26.789180+00:00",
+  "preparedJdkTarget": "21",
+  "selectedTests": 453,
+  "selectedClasses": 18,
+  "sourceInputs": 483,
+  "testIdentityComparison": {
+    "baseline": "cookery140-guard-frozen-21",
+    "current": "code-closure-review-21-20261206a",
+    "baselineTests": 439,
+    "retainedTests": 439,
+    "addedTests": 14,
+    "removedTests": 0,
+    "duplicateTests": 0,
+    "changedSourceInputs": 13,
+    "addedSourcePaths": 0,
+    "removedSourcePaths": 0
+  },
+  "localMetadata": {
+    "directory": ".work/upstream-integration-20261206/code-closure-review-21-20261206a",
+    "preparedSha256": "a945b92ed1503948db142fab2c55c84e2ce21117f23d458a737e6255feca8c4a",
+    "selectionSha256": "31d2f4ee92be9ad468ba68c9273cbed0a329fee5d009b80a68f159065b3f3d6e",
+    "baselineSelectionSha256": "937beb5708ebb848e75a4dd3c3f443159401dc0606b387b4ed5c000cfb7f28fd",
+    "driverSha256": "e425cdc99be4a50cea18229bfa5bd470e3cf8692f8d4a5667a970cbec92785c4",
+    "scope": "Metadata-only preparation and comparison. The local selection is not a compiled source snapshot or an execution receipt."
+  },
+  "staticChecks": {
+    "metadataOnlyPrepare": true,
+    "moduleBoundaries": true,
+    "gitDiffCheck": true,
+    "changedInputWhitespaceAndConflictMarkers": true,
+    "sourceHashesMatched": 483,
+    "sourceHashMismatches": 0,
+    "exactTestIdentityComparison": true,
+    "scope": "Static checks do not establish Java compilation, executed tests, real provider behavior, or acceptance."
+  },
+  "fixes": [
+    "Cookery permanently invalidates a snapshot after a repeated or late reader callback, even if the provider catches the exception.",
+    "FarmersDelight rechecks the captured provider and local invocation after the final context callback before delivery.",
+    "Instrument calls recheck connection context after the final raw plugin or service lookup without an additional permission callback.",
+    "TextFX disabled and console notification fallbacks enter invocation protection before returning.",
+    "TextFX captures preview selection and completion prefix before provider callbacks.",
+    "Root commands capture request arguments before host or permission callbacks and preserve the snapshot through dispatch and completion."
+  ],
+  "addedTestMethods": {
+    "dev.stargenesis.paper.GenesisCommandsTest": [
+      "delegatedCompletionCannotChangeTheCapturedCallerPrefix",
+      "permissionCallbacksCannotChangeTheAuthorizedCommandRequest",
+      "permissionCallbacksCannotChangeTheCompletionRouteOrPrefix"
+    ],
+    "dev.stargenesis.paper.cookery.CookeryUpstreamControllerTest": [
+      "caughtRepeatedSnapshotCallbackCannotPublishCommandMetadata",
+      "caughtRepeatedSnapshotCallbackRejectsEverySharedReadAndAllowsLaterRecovery"
+    ],
+    "dev.stargenesis.paper.farmersdelight.FarmersDelightControllerTest": [
+      "finalContextCallbackCannotRevokeTheProviderBeforeDelivery",
+      "finalContextClosureCannotPublishThePriorRead",
+      "finalContextReentryCannotPublishAnInvalidatedInvocation"
+    ],
+    "dev.stargenesis.paper.instrument.InstrumentControllerTest": [
+      "contextChangesDuringTheFinalProviderLookupPreventTheApiAndReplyWithoutAnotherPermissionCallback",
+      "contextChangesDuringTheFinalServiceLookupPreventTheApiAndReplyWithoutAnotherPermissionCallback"
+    ],
+    "dev.stargenesis.paper.textfx.TextEffectsControllerTest": [
+      "consoleNotificationReentryCancelsTheOuterNotificationBeforeFallback",
+      "disabledNotificationReentryCancelsTheOuterPreviewBeforeFallback",
+      "providerCallbacksCannotChangeTheCapturedCompletionPrefix",
+      "providerCallbacksCannotChangeTheValidatedPreviewSelection"
+    ]
+  },
+  "testsByClass": {
+    "dev.stargenesis.cookery.CookeryBridgePluginLifecycleTest": 11,
+    "dev.stargenesis.craftengine.CraftEngineBridgePluginLifecycleTest": 12,
+    "dev.stargenesis.helstera.HelsteraCatalogPluginLifecycleTest": 23,
+    "dev.stargenesis.integrations.CapabilityRegistryTest": 17,
+    "dev.stargenesis.integrations.CulinaryCatalogTest": 18,
+    "dev.stargenesis.paper.GenesisCommandsTest": 57,
+    "dev.stargenesis.paper.GenesisConfigurationTest": 21,
+    "dev.stargenesis.paper.GenesisShutdownTest": 18,
+    "dev.stargenesis.paper.PluginDescriptorTest": 3,
+    "dev.stargenesis.paper.StarGenesisPluginLifecycleTest": 26,
+    "dev.stargenesis.paper.cookery.CookeryUpstreamControllerTest": 69,
+    "dev.stargenesis.paper.farmersdelight.FarmersDelightCulinaryCatalogTest": 16,
+    "dev.stargenesis.paper.farmersdelight.FarmersDelightControllerTest": 25,
+    "dev.stargenesis.paper.farmersdelight.ReflectiveFarmersDelightCatalogTest": 20,
+    "dev.stargenesis.paper.instrument.InstrumentControllerTest": 33,
+    "dev.stargenesis.paper.integration.CulinaryCatalogControllerTest": 32,
+    "dev.stargenesis.paper.integration.CulinaryCatalogServiceTest": 11,
+    "dev.stargenesis.paper.textfx.TextEffectsControllerTest": 41
+  },
+  "changedInputs": [
+    {
+      "path": "stargenesis-paper/src/main/java/dev/stargenesis/paper/cookery/ReflectiveCookeryUpstream.java",
+      "sha256": "a9d7fea301b935430a60188aaf4cb5181dfd75c67e41c6f65ab125ffcfff5f79"
+    },
+    {
+      "path": "stargenesis-paper/src/main/java/dev/stargenesis/paper/farmersdelight/FarmersDelightController.java",
+      "sha256": "f31c54c9b0d5768977e4ae772cc37c478e1e4f9c8dc6c7b3c8eab88b7739bd0b"
+    },
+    {
+      "path": "stargenesis-paper/src/main/java/dev/stargenesis/paper/GenesisCommands.java",
+      "sha256": "976ee081b3ad888455801ba0c6cb348be4ead0e5d7e3bf1cf18f155ee5322cfe"
+    },
+    {
+      "path": "stargenesis-paper/src/main/java/dev/stargenesis/paper/instrument/InstrumentAccess.java",
+      "sha256": "c4d257a9c76bf35a8492740ef13d5e7ead89cbfde3971eeb548f23cd28ae9655"
+    },
+    {
+      "path": "stargenesis-paper/src/main/java/dev/stargenesis/paper/instrument/InstrumentController.java",
+      "sha256": "a84d4947372e33751b26b43a544b2ed57a4eb38134970b6cd62332b4ecee6e40"
+    },
+    {
+      "path": "stargenesis-paper/src/main/java/dev/stargenesis/paper/instrument/QlInstrumentsBridge.java",
+      "sha256": "623355818d2a35d656815b4e5cd45d09881ef7fa1bd76ce4c4e020a2a46fb197"
+    },
+    {
+      "path": "stargenesis-paper/src/main/java/dev/stargenesis/paper/textfx/TextEffectsController.java",
+      "sha256": "1babc7903615dd2fbbd2cc57192b396929c54207255d19ccdbf5c2fc5dc4efae"
+    },
+    {
+      "path": "stargenesis-paper/src/test/java/dev/stargenesis/paper/cookery/CookeryUpstreamControllerTest.java",
+      "sha256": "d9ed5f4a2519e54eea87bbd88c5ea8524ccbd6537b74552bc61351bc06e76252"
+    },
+    {
+      "path": "stargenesis-paper/src/test/java/dev/stargenesis/paper/cookery/fixture/FoodRecipeRegistry.java",
+      "sha256": "89e9f92b08614aa578ff66830efd2d90bf95fb47250279235a565bb25e565552"
+    },
+    {
+      "path": "stargenesis-paper/src/test/java/dev/stargenesis/paper/farmersdelight/FarmersDelightControllerTest.java",
+      "sha256": "11556b579462a97990b7f2f67c7a6b88eee58b86cc9fc4a42b8bd81b73761d23"
+    },
+    {
+      "path": "stargenesis-paper/src/test/java/dev/stargenesis/paper/GenesisCommandsTest.java",
+      "sha256": "7c28ccf699a5a51898499daefe81832f77cd37a73195f19f6f392752daecbc94"
+    },
+    {
+      "path": "stargenesis-paper/src/test/java/dev/stargenesis/paper/instrument/InstrumentControllerTest.java",
+      "sha256": "f0f4e8b84b50e4d82bc6b5de1701e0cdf851c9beee785d55a8d30ead71529991"
+    },
+    {
+      "path": "stargenesis-paper/src/test/java/dev/stargenesis/paper/textfx/TextEffectsControllerTest.java",
+      "sha256": "b9f91ab57d8d665aefa0f34c20dde1448bbb9be208ba7c4e1f7f55b4cb22329f"
+    }
+  ],
+  "remainingValidation": [
+    "Controlled compilation and focused tests for the current inputs under the existing resource gates.",
+    "The complete current dual-JDK test matrix.",
+    "Separately authorized real provider, player, client-resource, operational trust-root, and release acceptance."
+  ]
+}

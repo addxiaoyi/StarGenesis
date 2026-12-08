@@ -23,12 +23,18 @@ class GenesisShutdownTest {
     @Test void itemCloseLinkageFailureStillReleasesOwnedWorker() throws Exception { verifyLookupFailure("item-close"); }
     @Test void projectionCloseFailureStillReleasesOwnedWorker() throws Exception { verifyLookupFailure("projection-close"); }
     @Test void projectionAccountingFailureStillReleasesOwnedWorker() throws Exception { verifyLookupFailure("projection-count"); }
+    @Test void optionalUpstreamCloseFailuresStillReleaseOwnedWorkers() throws Exception {
+        for (String name : List.of("Text effect commands", "Instrument commands", "FarmersDelight commands", "Official Cookery commands", "Culinary commands",
+                "Culinary catalog", "FarmersDelight culinary source", "Official Cookery culinary source"))
+            verifyLookupFailure(name);
+    }
 
     @Test void successfulShutdownPreservesDependencyOrderAndCanBeRepeated() throws Exception {
         var f = new Fixture(directory);
         try {
             assertTrue(GenesisShutdown.close(f.logger, f));
-            assertEquals(List.of("Root commands", "Player names", "Settlement commands", "recipes", "items", "projection", "unregister",
+            assertEquals(List.of("Root commands", "Text effect commands", "Instrument commands", "FarmersDelight commands", "Official Cookery commands", "Culinary commands",
+                    "Culinary catalog", "FarmersDelight culinary source", "Official Cookery culinary source", "Player names", "Settlement commands", "recipes", "items", "projection", "unregister",
                     "Publisher commands", "Import commands", "Arena", "Factory", "Ecology", "Radio", "Program", "Blueprint", "Lab"), f.closed);
             assertTrue(GenesisShutdown.close(f.logger, f)); assertTrue(f.worker.isStopped());
         } finally { f.worker.close(); }

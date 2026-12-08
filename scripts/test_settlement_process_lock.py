@@ -22,12 +22,37 @@ def wait_for(path: Path, process: subprocess.Popen) -> None:
         time.sleep(0.02)
 
 
+def cleanup_processes(processes: list[subprocess.Popen]) -> None:
+    failures = []
+    for index, process in enumerate(processes, 1):
+        running = True
+        try:
+            running = process.poll() is None
+        except BaseException as failure:
+            failures.append((index, 'poll', failure))
+        if running:
+            try:
+                process.kill()
+            except BaseException as failure:
+                failures.append((index, 'stop', failure))
+    for index, process in enumerate(processes, 1):
+        try:
+            process.communicate(timeout=10)
+        except BaseException as failure:
+            failures.append((index, 'drain', failure))
+    if failures:
+        details = '; '.join(f'process {index} {operation}: {type(failure).__name__}: {failure}'
+                            for index, operation, failure in failures)
+        raise RuntimeError(f'Probe process cleanup failed: {details}') from failures[0][2]
+
+
 def scenario(java: Path, classpath: str, root: Path, terminate_holder: bool) -> dict:
     root.mkdir()
     command = [str(java), '-Xms8m', '-Xmx32m', '-Xss256k', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1',
                '-XX:ReservedCodeCacheSize=8m', '-XX:MaxMetaspaceSize=32m', '-XX:ActiveProcessorCount=2',
                '-cp', classpath, 'SettlementLockProbe']
     processes = []
+    primary_failure = None
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
     try:
         holder = subprocess.Popen(command + ['hold', str(root)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -53,11 +78,16 @@ def scenario(java: Path, classpath: str, root: Path, terminate_holder: bool) -> 
             raise AssertionError('Contender did not acquire after the holder released or terminated')
         return {'holderTerminated': terminate_holder, 'blockedWhileHeld': True, 'acquiredAfterRelease': True,
                 'holderExitCode': holder.returncode, 'contenderExitCode': contender.returncode}
+    except BaseException as failure:
+        primary_failure = failure
+        raise
     finally:
-        for process in processes:
-            if process.poll() is None:
-                process.kill()
-            process.communicate(timeout=10)
+        try:
+            cleanup_processes(processes)
+        except BaseException as cleanup_failure:
+            if primary_failure is None:
+                raise
+            primary_failure.add_note(f'Additional cleanup failure: {cleanup_failure}')
 
 
 def main() -> None:

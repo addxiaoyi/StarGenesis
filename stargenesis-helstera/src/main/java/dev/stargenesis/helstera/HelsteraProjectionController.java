@@ -4,6 +4,9 @@ import dev.stargenesis.integrations.EntityProjection;
 import dev.stargenesis.integrations.LabProjectionSource;
 import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -31,8 +34,11 @@ final class HelsteraProjectionController implements Listener, AutoCloseable {
     private record Session(Player player, UUID world, RegisteredServiceProvider<LabProjectionSource> source) { }
     private final Map<UUID, Session> tracked = new HashMap<>();
     private final Set<UUID> reported = new HashSet<>();
-    private final BukkitTask task;
-    private boolean closed, busy;
+    private BukkitTask task;
+    private PluginCommand command;
+    private CommandExecutor installedExecutor;
+    private TabCompleter installedTabCompleter;
+    private boolean closed, busy, started, listenersPending;
 
     HelsteraProjectionController(Plugin plugin, EntityProjection projection, BukkitTask task) {
         this.plugin = Objects.requireNonNull(plugin);
@@ -42,14 +48,24 @@ final class HelsteraProjectionController implements Listener, AutoCloseable {
     }
 
     HelsteraProjectionController(JavaPlugin plugin, HelsteraProjection projection) {
-        this.plugin = plugin; this.server = plugin.getServer(); this.projection = projection;
-        var command = Objects.requireNonNull(plugin.getCommand("genesisprojection"));
-        command.setExecutor((sender, ignored, label, args) -> handle(sender, args));
-        command.setTabCompleter((sender, ignored, label, args) -> hostAvailable() && args.length == 1
+        this.plugin = Objects.requireNonNull(plugin); this.server = plugin.getServer();
+        this.projection = Objects.requireNonNull(projection);
+    }
+
+    /** The owning plugin retains this instance before installing any callbacks. */
+    void start() {
+        if (started || closed) throw new IllegalStateException("Projection controller already started or closed");
+        started = true;
+        command = Objects.requireNonNull(((JavaPlugin) plugin).getCommand("genesisprojection"));
+        installedExecutor = (sender, ignored, label, args) -> handle(sender, args);
+        installedTabCompleter = (sender, ignored, label, args) -> hostAvailable() && args.length == 1
                 && sender.hasPermission("stargenesis.projection")
-                ? List.of("start", "stop", "status").stream().filter(s -> s.startsWith(args[0])).toList() : List.of());
+                ? List.of("start", "stop", "status").stream().filter(s -> s.startsWith(args[0])).toList() : List.of();
+        command.setExecutor(installedExecutor);
+        command.setTabCompleter(installedTabCompleter);
+        listenersPending = true;
         server.getPluginManager().registerEvents(this, plugin);
-        task = server.getScheduler().runTaskTimer(plugin, this::tick, 1, 2);
+        task = Objects.requireNonNull(server.getScheduler().runTaskTimer(plugin, this::tick, 1, 2));
     }
 
     private boolean hostAvailable() {
@@ -204,13 +220,36 @@ final class HelsteraProjectionController implements Listener, AutoCloseable {
     @Override public void close() {
         closed = true;
         Throwable failure = null;
-        try { task.cancel(); }
+        try { if (task != null) { task.cancel(); task = null; } }
         catch (RuntimeException | LinkageError next) { failure = next; }
         try { projection.close(); tracked.clear(); reported.clear(); }
         catch (RuntimeException | LinkageError next) {
             if (failure == null) failure = next;
             else if (failure != next) failure.addSuppressed(next);
         }
+        try {
+            if (listenersPending) { org.bukkit.event.HandlerList.unregisterAll(this); listenersPending = false; }
+        } catch (RuntimeException | LinkageError next) {
+            if (failure == null) failure = next;
+            else if (failure != next) failure.addSuppressed(next);
+        }
+        try {
+            if (command != null && installedExecutor != null && command.getExecutor() == installedExecutor)
+                command.setExecutor(null);
+            installedExecutor = null;
+        } catch (RuntimeException | LinkageError next) {
+            if (failure == null) failure = next;
+            else if (failure != next) failure.addSuppressed(next);
+        }
+        try {
+            if (command != null && installedTabCompleter != null && command.getTabCompleter() == installedTabCompleter)
+                command.setTabCompleter(null);
+            installedTabCompleter = null;
+        } catch (RuntimeException | LinkageError next) {
+            if (failure == null) failure = next;
+            else if (failure != next) failure.addSuppressed(next);
+        }
+        if (installedExecutor == null && installedTabCompleter == null) command = null;
         if (failure instanceof RuntimeException runtime) throw runtime;
         if (failure instanceof LinkageError linkage) throw linkage;
     }

@@ -1,0 +1,276 @@
+{
+  "startedAt": "2026-12-05T16:55:33.547563+00:00",
+  "passed": false,
+  "javaOrMavenStarted": false,
+  "minimumLaunchPhysicalMiB": 768,
+  "minimumLaunchCommitMiB": 256,
+  "minimumRunningPhysicalMiB": 384,
+  "minimumRunningCommitMiB": 192,
+  "maximumOwnedPythonProcessesIncludingTestDriver": 3,
+  "peakObservedOwnedProcessesIncludingTestDriver": 1,
+  "minimumObservedPhysicalMiB": null,
+  "minimumObservedCommitMiB": null,
+  "driverSha256": "8db3d2f02e65f7a21f8cbbcc88e97dfae0020c6a269174eae73b86e8669584d4",
+  "testDriverSha256": "b42b221ac3d354f147c0a5c18749bcde5dbdd6cdc463ebdb09afb93d51ce8e3c",
+  "cases": [
+    {
+      "name": "prelaunch_denial_never_creates_process",
+      "startedAt": "2026-12-05T16:55:33.553143+00:00",
+      "nativeChildProcesses": false,
+      "status": "passed",
+      "detail": {
+        "noProcessCreatedInAllDenials": true,
+        "denials": [
+          {
+            "aborted": true,
+            "minimumAvailableMiB": 384,
+            "minimumDiskMiB": 256,
+            "maximumSeconds": 1200,
+            "sampleIntervalSeconds": 0.5,
+            "maximumOwnedJavaProcesses": 1,
+            "minimumPhysicalMiB": null,
+            "minimumCommitMiB": null,
+            "minimumFreeDiskMiB": null,
+            "reason": "prelaunch-admission-changed",
+            "prelaunch": {
+              "physicalMiB": 999,
+              "commitMiB": 1000,
+              "diskMiB": 1024
+            },
+            "otherJavaProcesses": []
+          },
+          {
+            "aborted": true,
+            "minimumAvailableMiB": 384,
+            "minimumDiskMiB": 256,
+            "maximumSeconds": 1200,
+            "sampleIntervalSeconds": 0.5,
+            "maximumOwnedJavaProcesses": 1,
+            "minimumPhysicalMiB": null,
+            "minimumCommitMiB": null,
+            "minimumFreeDiskMiB": null,
+            "reason": "prelaunch-admission-changed",
+            "prelaunch": {
+              "physicalMiB": 1000,
+              "commitMiB": 999,
+              "diskMiB": 1024
+            },
+            "otherJavaProcesses": []
+          },
+          {
+            "aborted": true,
+            "minimumAvailableMiB": 384,
+            "minimumDiskMiB": 256,
+            "maximumSeconds": 1200,
+            "sampleIntervalSeconds": 0.5,
+            "maximumOwnedJavaProcesses": 1,
+            "minimumPhysicalMiB": null,
+            "minimumCommitMiB": null,
+            "minimumFreeDiskMiB": null,
+            "reason": "prelaunch-admission-changed",
+            "prelaunch": {
+              "physicalMiB": 1000,
+              "commitMiB": 1000,
+              "diskMiB": 1023
+            },
+            "otherJavaProcesses": []
+          },
+          {
+            "aborted": true,
+            "minimumAvailableMiB": 384,
+            "minimumDiskMiB": 256,
+            "maximumSeconds": 1200,
+            "sampleIntervalSeconds": 0.5,
+            "maximumOwnedJavaProcesses": 1,
+            "minimumPhysicalMiB": null,
+            "minimumCommitMiB": null,
+            "minimumFreeDiskMiB": null,
+            "reason": "prelaunch-admission-changed",
+            "prelaunch": {
+              "physicalMiB": 1000,
+              "commitMiB": 1000,
+              "diskMiB": 1024
+            },
+            "otherJavaProcesses": [
+              99
+            ]
+          }
+        ]
+      },
+      "endedAt": "2026-12-05T16:55:33.553143+00:00"
+    },
+    {
+      "name": "accounting_probe_failure_never_verifies_cleanup",
+      "startedAt": "2026-12-05T16:55:33.554207+00:00",
+      "nativeChildProcesses": false,
+      "status": "passed",
+      "detail": {
+        "jobActiveProcessesBeforeCleanup": null,
+        "jobActiveProcesses": null,
+        "jobEmptyVerified": false,
+        "jobTerminationRequested": true,
+        "jobClosed": true,
+        "jobCleanupErrors": [
+          "initial-accounting: injected job accounting failure",
+          "final-accounting: injected job accounting failure"
+        ],
+        "exitCode": 0
+      },
+      "endedAt": "2026-12-05T16:55:33.554207+00:00"
+    },
+    {
+      "name": "running_384_mib_line_stops_owned_job",
+      "startedAt": "2026-12-05T16:55:33.554207+00:00",
+      "nativeChildProcesses": false,
+      "status": "passed",
+      "detail": {
+        "exitCode": 0,
+        "resourceGuard": {
+          "aborted": true,
+          "minimumAvailableMiB": 384,
+          "minimumDiskMiB": 256,
+          "maximumSeconds": 1200,
+          "sampleIntervalSeconds": 0.5,
+          "maximumOwnedJavaProcesses": 1,
+          "minimumPhysicalMiB": 383,
+          "minimumCommitMiB": 1000,
+          "minimumFreeDiskMiB": 1024,
+          "pid": 100,
+          "processOwnership": "Windows Job Object",
+          "killOnJobClose": true,
+          "assignedBeforeResume": true,
+          "breakawayAllowed": false,
+          "reason": "memory",
+          "jobActiveProcessesBeforeCleanup": 1,
+          "jobActiveProcesses": 0,
+          "jobEmptyVerified": true,
+          "jobTerminationRequested": true,
+          "jobClosed": true,
+          "jobCleanupErrors": []
+        }
+      },
+      "endedAt": "2026-12-05T16:55:33.554207+00:00"
+    },
+    {
+      "name": "remaining_descendant_aborts_batch",
+      "startedAt": "2026-12-05T16:55:33.554207+00:00",
+      "nativeChildProcesses": false,
+      "status": "passed",
+      "detail": {
+        "exitCode": 0,
+        "resourceGuard": {
+          "aborted": true,
+          "minimumAvailableMiB": 384,
+          "minimumDiskMiB": 256,
+          "maximumSeconds": 1200,
+          "sampleIntervalSeconds": 0.5,
+          "maximumOwnedJavaProcesses": 1,
+          "minimumPhysicalMiB": null,
+          "minimumCommitMiB": null,
+          "minimumFreeDiskMiB": null,
+          "pid": 100,
+          "processOwnership": "Windows Job Object",
+          "killOnJobClose": true,
+          "assignedBeforeResume": true,
+          "breakawayAllowed": false,
+          "jobActiveProcessesBeforeCleanup": 1,
+          "jobActiveProcesses": 0,
+          "jobEmptyVerified": true,
+          "jobTerminationRequested": true,
+          "jobClosed": true,
+          "jobCleanupErrors": [],
+          "reason": "owned-descendants-remained"
+        }
+      },
+      "endedAt": "2026-12-05T16:55:33.554207+00:00"
+    },
+    {
+      "name": "job_probe_failure_aborts_batch",
+      "startedAt": "2026-12-05T16:55:33.554207+00:00",
+      "nativeChildProcesses": false,
+      "status": "passed",
+      "detail": {
+        "exitCode": 0,
+        "resourceGuard": {
+          "aborted": true,
+          "minimumAvailableMiB": 384,
+          "minimumDiskMiB": 256,
+          "maximumSeconds": 1200,
+          "sampleIntervalSeconds": 0.5,
+          "maximumOwnedJavaProcesses": 1,
+          "minimumPhysicalMiB": null,
+          "minimumCommitMiB": null,
+          "minimumFreeDiskMiB": null,
+          "pid": 100,
+          "processOwnership": "Windows Job Object",
+          "killOnJobClose": true,
+          "assignedBeforeResume": true,
+          "breakawayAllowed": false,
+          "jobActiveProcessesBeforeCleanup": null,
+          "jobActiveProcesses": null,
+          "jobEmptyVerified": false,
+          "jobTerminationRequested": true,
+          "jobClosed": true,
+          "jobCleanupErrors": [
+            "initial-accounting: injected job accounting failure",
+            "final-accounting: injected job accounting failure"
+          ],
+          "reason": "owned-process-cleanup-unverified"
+        }
+      },
+      "endedAt": "2026-12-05T16:55:33.554207+00:00"
+    },
+    {
+      "name": "native_normal_exit_and_zero_active_processes",
+      "startedAt": "2026-12-05T16:55:33.554207+00:00",
+      "nativeChildProcesses": true,
+      "status": "not-run-logic-only",
+      "error": "Explicit logic-only run after real resource admission was denied; native cases were not attempted",
+      "endedAt": "2026-12-05T16:55:33.554207+00:00"
+    },
+    {
+      "name": "native_cmd_wrapper_quotes_space_paths",
+      "startedAt": "2026-12-05T16:55:33.554207+00:00",
+      "nativeChildProcesses": true,
+      "status": "not-run-logic-only",
+      "error": "Explicit logic-only run after real resource admission was denied; native cases were not attempted",
+      "endedAt": "2026-12-05T16:55:33.554207+00:00"
+    },
+    {
+      "name": "native_orphaned_grandchild_is_owned_and_removed",
+      "startedAt": "2026-12-05T16:55:33.554207+00:00",
+      "nativeChildProcesses": true,
+      "status": "not-run-logic-only",
+      "error": "Explicit logic-only run after real resource admission was denied; native cases were not attempted",
+      "endedAt": "2026-12-05T16:55:33.554207+00:00"
+    },
+    {
+      "name": "native_kill_on_last_job_handle_close",
+      "startedAt": "2026-12-05T16:55:33.554207+00:00",
+      "nativeChildProcesses": true,
+      "status": "not-run-logic-only",
+      "error": "Explicit logic-only run after real resource admission was denied; native cases were not attempted",
+      "endedAt": "2026-12-05T16:55:33.554207+00:00"
+    },
+    {
+      "name": "native_assignment_failure_never_runs_suspended_child",
+      "startedAt": "2026-12-05T16:55:33.554207+00:00",
+      "nativeChildProcesses": true,
+      "status": "not-run-logic-only",
+      "error": "Explicit logic-only run after real resource admission was denied; native cases were not attempted",
+      "endedAt": "2026-12-05T16:55:33.554207+00:00"
+    },
+    {
+      "name": "native_resume_failure_removes_assigned_child",
+      "startedAt": "2026-12-05T16:55:33.554207+00:00",
+      "nativeChildProcesses": true,
+      "status": "not-run-logic-only",
+      "error": "Explicit logic-only run after real resource admission was denied; native cases were not attempted",
+      "endedAt": "2026-12-05T16:55:33.554207+00:00"
+    }
+  ],
+  "logicOnly": true,
+  "runnerUnchanged": true,
+  "testDriverUnchanged": true,
+  "endedAt": "2026-12-05T16:55:33.557319+00:00"
+}

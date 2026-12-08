@@ -15,6 +15,8 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from process_guard import run_checked
+
 
 MODULES = (
     "stargenesis-api",
@@ -35,6 +37,7 @@ DEPENDENCY_INPUTS = {
     "cookery": ("prepare_cookery_api.py", "cookery-api-lock.json", "cookery-api.init.gradle"),
 }
 JVM_DIAGNOSTIC_NAME = re.compile(r"(?:hs_err_pid[0-9]+\.(?:log|mdmp)|replay_pid[0-9]+\.log|java_pid[0-9]+\.hprof)")
+BUILD_TOOL_INPUTS = ("build_release_candidate.py", "process_guard.py")
 
 
 def normalized_profiles(profiles: tuple[str, ...] | list[str]) -> tuple[str, ...]:
@@ -57,6 +60,7 @@ def java_environment(java: Path) -> dict[str, str]:
     environment = os.environ.copy()
     environment["JAVA_HOME"] = str(java.parent.parent)
     environment["PATH"] = str(java.parent) + os.pathsep + environment.get("PATH", "")
+    environment.setdefault("MAVEN_OPTS", "-Xms16m -Xmx384m -XX:MaxMetaspaceSize=192m -XX:+UseSerialGC -XX:ActiveProcessorCount=2")
     return environment
 VERSION_PATTERN = re.compile(
     r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
@@ -147,6 +151,23 @@ def path_label(path: Path, root: Path) -> str:
         return str(path)
 
 
+def guarded_command_evidence(log: Path, root: Path) -> dict[str, str]:
+    guard = Path(str(log) + ".guard.json")
+    if any(not path.is_file() or path.is_symlink() for path in (log, guard)):
+        raise RuntimeError(f"Guarded command evidence is missing or linked: {log}")
+    report = json.loads(guard.read_text(encoding="utf-8"))
+    cleanup = report.get("cleanup") if isinstance(report, dict) else None
+    if (not isinstance(report, dict) or report.get("passed") is not True
+            or report.get("status") != "passed" or type(report.get("exitCode")) is not int
+            or report["exitCode"] != 0 or not isinstance(cleanup, dict)
+            or cleanup.get("emptyVerified") is not True
+            or type(cleanup.get("activeProcessesBeforeCleanup")) is not int
+            or cleanup["activeProcessesBeforeCleanup"] != 0):
+        raise RuntimeError(f"Guarded command evidence does not prove clean completion: {guard}")
+    return {"log": path_label(log, root), "logSha256": sha256(log),
+            "guard": path_label(guard, root), "guardSha256": sha256(guard)}
+
+
 def project_version(pom: Path) -> str:
     project = ET.parse(pom).getroot()
     version_element = project.find("{*}version")
@@ -188,10 +209,12 @@ def copy_build_inputs(root: Path, destination: Path, profiles=()) -> None:
             return excluded
         shutil.copytree(source, destination / name, ignore=ignored)
     # Include the build driver and exact preparation inputs in the source tree commitment.
-    driver = root / "scripts/build_release_candidate.py"
-    if driver.is_file():
+    for name in BUILD_TOOL_INPUTS:
+        driver = root / "scripts" / name
+        if not driver.is_file() or driver.is_symlink():
+            raise RuntimeError(f"Required build tool input is missing or linked: {driver}")
         (destination / "scripts").mkdir(exist_ok=True)
-        shutil.copy2(driver, destination / "scripts/build_release_candidate.py")
+        shutil.copy2(driver, destination / "scripts" / name)
     for dependency in dependencies_for(profiles):
         for name in DEPENDENCY_INPUTS[dependency]:
             source = root / "scripts" / name
@@ -316,18 +339,23 @@ def verify_build_inputs(root: Path, profiles, expected: dict[str, str]) -> None:
 def run_build(build_root: Path, java: Path, log: Path, fork_count: int, profiles=()) -> list[str]:
     wrapper = build_root / ("mvnw.cmd" if os.name == "nt" else "mvnw")
     command = [str(wrapper)] if os.name == "nt" else ["sh", str(wrapper)]
-    command += ["-B", "-ntp", f"-DforkCount={fork_count}"]
+    command += ["-B", "-ntp", "-T1", f"-DforkCount={fork_count}",
+                "-DargLine=-Xms16m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC -XX:ActiveProcessorCount=2"]
     profiles = normalized_profiles(profiles)
     if profiles:
         command += ["-P" + ",".join(profiles)]
     command += ["clean", "verify"]
     environment = java_environment(java)
     print("$ " + subprocess.list2cmdline(command), flush=True)
-    with log.open("w", encoding="utf-8", newline="\n") as stream:
-        output = subprocess.run(command, cwd=build_root, env=environment, stdout=stream, stderr=subprocess.STDOUT)
-    if output.returncode != 0:
-        raise RuntimeError(f"Release candidate clean verify failed with exit code {output.returncode}; see {log}")
+    run_checked(command, build_root, environment, log, max_java_processes=1 + fork_count, timeout=3600)
     return command
+
+
+def guard_java_version(java: Path, build_root: Path) -> str:
+    log = build_root / "java-version.log"
+    run_checked([str(java), "-Xmx32m", "-XX:+UseSerialGC", "-version"], build_root,
+                java_environment(java), log, max_java_processes=1, timeout=30)
+    return log.read_text(encoding="utf-8", errors="replace").strip()
 
 
 def prepare_dependencies(build_root: Path, java: Path, profiles, inputs: Path | None = None) -> dict:
@@ -353,9 +381,8 @@ def prepare_dependencies(build_root: Path, java: Path, profiles, inputs: Path | 
                 raise RuntimeError(f"Locked dependency input is missing: {cached}")
             command += ["--source-dir" if name == "craftengine" else "--archive", str(cached)]
         print("Preparing actual " + name + " API from locked inputs", flush=True)
-        with (work / "preparation-launch.log").open("w", encoding="utf-8") as log:
-            subprocess.run(command, cwd=build_root, env=java_environment(java), stdout=log,
-                           stderr=subprocess.STDOUT, check=True)
+        run_checked(command, build_root, java_environment(java), work / "preparation-launch.log",
+                    max_java_processes={"helstera": 2, "craftengine": 1, "cookery": 4}[name], timeout=3600)
         preparation = json.loads((work / "preparation.json").read_text(encoding="utf-8"))
         if preparation.get("sourceLockSha256") != sha256(lock):
             raise RuntimeError(f"Dependency preparation does not match source lock: {name}")
@@ -456,6 +483,14 @@ def main() -> None:
     for module, (path, _) in plugins.items():
         verified_plugin(path, args.version, module)
 
+    java_version = guard_java_version(java, build_root)
+    verify_build_inputs(build_root, profiles, expected_inputs)
+    guarded_logs = {"build": build_log, "javaVersion": build_root / "java-version.log"}
+    for log in guarded_logs.values():
+        guarded_command_evidence(log, build_root)
+    for preparation in dependencies.values():
+        guarded_command_evidence(preparation["directory"] / "preparation-launch.log", build_root)
+
     output.mkdir(parents=True)
     jar_output = output / f"StarGenesis-{args.version}.jar"
     sbom_output = output / "sbom.json"
@@ -466,7 +501,12 @@ def main() -> None:
         shutil.copy2(path, copied)
         artifacts[module] = {"file": path_label(copied, root), "sizeBytes": copied.stat().st_size, "sha256": sha256(copied)}
     shutil.copy2(sbom_source, sbom_output)
-    shutil.copy2(build_log, log_output)
+    guarded_commands = {}
+    for name, source in guarded_logs.items():
+        copied = output / source.name
+        shutil.copy2(source, copied)
+        shutil.copy2(Path(str(source) + ".guard.json"), Path(str(copied) + ".guard.json"))
+        guarded_commands[name] = guarded_command_evidence(copied, root)
     dependency_evidence = {}
     for name, preparation in dependencies.items():
         folder = output / "dependency-evidence" / name
@@ -480,7 +520,8 @@ def main() -> None:
         shutil.copy2(preparation["lock"], folder / "source-lock.json")
         files["source-lock.json"] = sha256(folder / "source-lock.json")
         dependency_evidence[name] = {"preparation": preparation["preparation"],
-                                     "directory": path_label(folder, root), "files": files}
+                                     "directory": path_label(folder, root), "files": files,
+                                     "guardedCommand": guarded_command_evidence(folder / "preparation-launch.log", root)}
     arguments = [Path(value).name if index == 0 or (index == 1 and build_command[0] == "sh") else value
                  for index, value in enumerate(build_command)]
     evidence_document = {
@@ -492,18 +533,17 @@ def main() -> None:
         "modules": list(modules),
         "dependencyPreparation": dependency_evidence,
         "forkCount": args.fork_count,
-        "javaVersion": subprocess.run([str(java), "-Xmx32m", "-XX:+UseSerialGC", "-version"],
-                                      check=True, capture_output=True, text=True, timeout=30).stderr.strip(),
-        "mavenOpts": os.environ.get("MAVEN_OPTS", ""),
+        "javaVersion": java_version,
+        "mavenOpts": java_environment(java)["MAVEN_OPTS"],
         "isolatedSourceCopy": True,
         "vcs": vcs,
         "sourceVersion": source_version,
         "sourceTreeSha256": source_tree_hash,
         "inputVerification": {
             "passed": True,
-            "checkedAfter": ["dependencyPreparation", "build"],
+            "checkedAfter": ["dependencyPreparation", "build", "javaVersion"],
             "versionedInputHashes": expected_inputs,
-            "scope": "Source bytes observed unchanged at both boundaries; not an OS write lock or a proof against changes reverted between checks.",
+            "scope": "Source bytes observed unchanged after dependency preparation, build, and Java-version checks; not an OS write lock or a proof against changes reverted between checks.",
         },
         "tests": tests,
         "artifact": {
@@ -521,6 +561,7 @@ def main() -> None:
         "scope": "Unsigned release-candidate build from an isolated source copy. This is not a signed or production release.",
         "buildLog": path_label(log_output, root),
         "buildLogSha256": sha256(log_output),
+        "guardedCommands": guarded_commands,
     }
     evidence.parent.mkdir(parents=True, exist_ok=True)
     with evidence.open("x", encoding="utf-8", newline="\n") as stream:

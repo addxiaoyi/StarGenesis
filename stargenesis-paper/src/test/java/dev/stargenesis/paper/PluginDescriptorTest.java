@@ -29,4 +29,18 @@ class PluginDescriptorTest {
             assertTrue(new String(input.readAllBytes(), StandardCharsets.UTF_8).contains("allow-real-settlement: false"));
         }
     }
+    @Test void optionalUpstreamsHaveIndependentPermissionsAndNoRequiredDependency() throws IOException {
+        try (var input = getClass().getResourceAsStream("/plugin.yml")) {
+            assertNotNull(input);
+            var yaml = new org.bukkit.configuration.file.YamlConfiguration();
+            try { yaml.loadFromString(new String(input.readAllBytes(), StandardCharsets.UTF_8)); }
+            catch (org.bukkit.configuration.InvalidConfigurationException invalid) { throw new AssertionError(invalid); }
+            assertTrue(yaml.getStringList("softdepend").containsAll(java.util.List.of(
+                    "KaleidoscopeCookeryPlugin", "Farmersdelight-Plugin-Pro", "QLInstruments", "NodeMCTextEffects")));
+            assertFalse(yaml.getStringList("depend").contains("QLInstruments"));
+            assertEquals("false", yaml.getString("permissions.stargenesis.instruments.default"));
+            for (String permission : java.util.List.of("cookery", "farmersdelight", "culinary", "textfx"))
+                assertEquals("op", yaml.getString("permissions.stargenesis." + permission + ".default"));
+        }
+    }
 }

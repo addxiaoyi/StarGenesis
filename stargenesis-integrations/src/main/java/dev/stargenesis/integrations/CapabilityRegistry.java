@@ -52,6 +52,14 @@ public final class CapabilityRegistry implements AutoCloseable {
                 Set.of("0.1.0-dev"), senluo, Set.of("items.resolve")));
         descriptors.add(new IntegrationDescriptor("senluo.music", "KaleidoscopeMusicPlugin",
                 Set.of("0.1.0-dev"), senluo, Set.of("items.resolve")));
+        descriptors.add(new IntegrationDescriptor("cookery.official", "KaleidoscopeCookeryPlugin",
+                Set.of("1.3.0", "1.4.0"), "648f69025a1defce3d4754917691a565af6c1a67", Set.of("cookery.metadata", "cookery.extensions.read")));
+        descriptors.add(new IntegrationDescriptor("farmersdelight", "Farmersdelight-Plugin-Pro",
+                Set.of("1.2.11"), "624f5f239fdd9a0d9d5a21d5ec6fc9a7af00c492", Set.of("farmersdelight.recipes.read")));
+        descriptors.add(new IntegrationDescriptor("qlinstruments", "QLInstruments",
+                Set.of("0.2.0-rc.3"), "15c2ec6b528528e6bf0e12d58f65dd2e01d57b4b", Set.of("instruments.held.control")));
+        descriptors.add(new IntegrationDescriptor("nodemc.textfx", "NodeMCTextEffects",
+                Set.of("1.0.0"), "f42096f363963ad0429a442438404fe60b7b33b6", Set.of("textfx.preview", "textfx.notification")));
         return new CapabilityRegistry(descriptors);
     }
 

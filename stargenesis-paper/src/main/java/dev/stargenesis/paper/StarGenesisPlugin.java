@@ -25,7 +25,16 @@ import dev.stargenesis.paper.integration.ModelCatalogController;
 import dev.stargenesis.paper.integration.ItemCatalogController;
 import dev.stargenesis.integrations.ItemCatalog;
 import dev.stargenesis.integrations.RecipeCatalog;
+import dev.stargenesis.integrations.CulinaryCatalog;
 import dev.stargenesis.paper.integration.RecipeCatalogController;
+import dev.stargenesis.paper.integration.CulinaryCatalogService;
+import dev.stargenesis.paper.integration.CulinaryCatalogController;
+import dev.stargenesis.paper.cookery.CookeryUpstreamController;
+import dev.stargenesis.paper.cookery.CookeryCulinaryCatalog;
+import dev.stargenesis.paper.farmersdelight.FarmersDelightController;
+import dev.stargenesis.paper.farmersdelight.FarmersDelightCulinaryCatalog;
+import dev.stargenesis.paper.instrument.InstrumentController;
+import dev.stargenesis.paper.textfx.TextEffectsController;
 import dev.stargenesis.integrations.InstalledPlugin;
 import dev.stargenesis.integrations.IntegrationStatus;
 import org.bukkit.command.CommandSender;
@@ -63,6 +72,14 @@ public final class StarGenesisPlugin extends JavaPlugin {
     private ModelCatalogController modelCatalog;
     private ItemCatalogController itemCatalog;
     private RecipeCatalogController recipeCatalog;
+    private CookeryUpstreamController cookeryUpstream;
+    private FarmersDelightController farmersDelight;
+    private InstrumentController instruments;
+    private TextEffectsController textEffects;
+    private CulinaryCatalogService culinaryCatalog;
+    private CulinaryCatalogController culinaryCommands;
+    private CookeryCulinaryCatalog cookeryCulinary;
+    private FarmersDelightCulinaryCatalog farmersCulinary;
     private SettlementController settlements;
     private GenesisPlayerNames playerNames;
     private GenesisCommands commands;
@@ -91,8 +108,19 @@ public final class StarGenesisPlugin extends JavaPlugin {
             modelCatalog = new ModelCatalogController(this, this::currentModelCatalog);
             recipeCatalog = new RecipeCatalogController(this, this::currentRecipeCatalog);
             itemCatalog = new ItemCatalogController(this, this::currentItemCatalog);
+            cookeryUpstream = new CookeryUpstreamController(this);
+            farmersDelight = new FarmersDelightController(this);
+            instruments = new InstrumentController(this);
+            textEffects = new TextEffectsController(this, settings.notificationEffectId());
+            cookeryCulinary = new CookeryCulinaryCatalog(this);
+            farmersCulinary = new FarmersDelightCulinaryCatalog(this);
+            culinaryCatalog = new CulinaryCatalogService(Map.of("cookery.official", cookeryCulinary,
+                    "farmersdelight", farmersCulinary));
+            culinaryCommands = new CulinaryCatalogController(this, culinaryCatalog);
             labs = new LabController(this, budget, stepDuration, getDataFolder().toPath().resolve("labs"));
             getServer().getServicesManager().register(LabProjectionSource.class, labs::projectionSnapshot,
+                    this, org.bukkit.plugin.ServicePriority.Normal);
+            getServer().getServicesManager().register(CulinaryCatalog.class, culinaryCatalog,
                     this, org.bukkit.plugin.ServicePriority.Normal);
             blueprints = new BlueprintController(this,
                     new BlueprintStore(getDataFolder().toPath().resolve("blueprints"), new DesignCodec()));
@@ -112,11 +140,21 @@ public final class StarGenesisPlugin extends JavaPlugin {
             PluginCommand command = Objects.requireNonNull(getCommand("genesis"), "Missing genesis command");
             commands = new GenesisCommands(new GenesisCommands.Host() {
                 public org.bukkit.plugin.Plugin plugin() { return StarGenesisPlugin.this; }
+                public TextEffectsController.NotificationResult sendBrandLine(CommandSender sender, String text,
+                                             java.util.function.BooleanSupplier authorized,
+                                             java.util.function.BooleanSupplier active) {
+                    return textEffects.sendNotification(sender, text, authorized, active);
+                }
                 public boolean handle(String route, CommandSender sender, String[] args) {
                     return switch (route) {
                         case "model" -> modelCatalog.handle(sender, args);
                         case "item" -> itemCatalog.handle(sender, args);
                         case "recipe" -> recipeCatalog.handle(sender, args);
+                        case "cookery" -> cookeryUpstream.handle(sender, args);
+                        case "farmers" -> farmersDelight.handle(sender, args);
+                        case "culinary" -> culinaryCommands.handle(sender, args);
+                        case "instrument" -> instruments.handle(sender, args);
+                        case "textfx" -> textEffects.handle(sender, args);
                         case "settlement" -> settlements.handle(sender, args);
                         case "publishers" -> publisherTrust.handle(sender, args);
                         case "design" -> designImports.handle((Player) sender, args);
@@ -132,6 +170,11 @@ public final class StarGenesisPlugin extends JavaPlugin {
                 }
                 public List<String> complete(String route, CommandSender sender, String[] args) {
                     return switch (route) {
+                        case "cookery" -> cookeryUpstream.complete(sender, args);
+                        case "farmers" -> farmersDelight.complete(sender, args);
+                        case "culinary" -> culinaryCommands.complete(sender, args);
+                        case "instrument" -> instruments.complete(sender, args);
+                        case "textfx" -> textEffects.complete(sender, args);
                         case "settlement" -> settlements.complete(sender, args);
                         case "publishers" -> publisherTrust.complete(sender, args);
                         case "design" -> designImports.complete(sender, args);
@@ -230,6 +273,14 @@ public final class StarGenesisPlugin extends JavaPlugin {
                 boolean done = true;
                 switch (name) {
                     case "Root commands" -> { if (commands != null) { commands.close(); commands = null; } }
+                    case "Official Cookery commands" -> { if (cookeryUpstream != null) { cookeryUpstream.close(); cookeryUpstream = null; } }
+                    case "FarmersDelight commands" -> { if (farmersDelight != null) { farmersDelight.close(); farmersDelight = null; } }
+                    case "Instrument commands" -> { if (instruments != null) { instruments.close(); instruments = null; } }
+                    case "Text effect commands" -> { if (textEffects != null) { textEffects.close(); textEffects = null; } }
+                    case "Culinary commands" -> { if (culinaryCommands != null) { culinaryCommands.close(); culinaryCommands = null; } }
+                    case "Culinary catalog" -> { if (culinaryCatalog != null) { culinaryCatalog.close(); culinaryCatalog = null; } }
+                    case "FarmersDelight culinary source" -> { if (farmersCulinary != null) { farmersCulinary.close(); farmersCulinary = null; } }
+                    case "Official Cookery culinary source" -> { if (cookeryCulinary != null) { cookeryCulinary.close(); cookeryCulinary = null; } }
                     case "Player names" -> { if (playerNames != null) { playerNames.close(); playerNames = null; } }
                     case "Settlement commands" -> { if (settlements != null) { done = stop(name, settlements::close, settlements::isStopped); if (done) settlements = null; } }
                     case "Publisher commands" -> { if (publisherTrust != null) { done = stop(name, publisherTrust::close, publisherTrust::isStopped); if (done) publisherTrust = null; } }

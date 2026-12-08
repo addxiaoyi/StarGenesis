@@ -15,6 +15,14 @@ from probe_results import require_result
 
 
 SIGNER = Path(__file__).with_name("SignedDesignPackageSigner.java")
+JAVA_OPTIONS = (
+    "-Xms8m", "-Xmx64m", "-XX:MaxMetaspaceSize=64m", "-XX:ReservedCodeCacheSize=32m",
+    "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=2",
+)
+JAVAC_OPTIONS = (
+    "-J-Xms8m", "-J-Xmx128m", "-J-XX:MaxMetaspaceSize=96m", "-J-XX:ReservedCodeCacheSize=32m",
+    "-J-XX:+UseSerialGC", "-J-XX:ActiveProcessorCount=2",
+)
 
 
 def run(java: Path, classpath: str, arguments: list[str], expect_success: bool,
@@ -23,7 +31,7 @@ def run(java: Path, classpath: str, arguments: list[str], expect_success: bool,
         raise ValueError("A negative probe requires its exact expected rejection diagnostic")
     try:
         result = subprocess.run(
-            [str(java), "-cp", classpath, "SignedDesignPackageSigner", *arguments],
+            [str(java), *JAVA_OPTIONS, "-cp", classpath, "SignedDesignPackageSigner", *arguments],
             text=True,
             encoding="utf-8",
             errors="replace",
@@ -59,10 +67,13 @@ def main() -> None:
         directory = Path(temporary)
         classes = directory / "classes"
         classes.mkdir()
-        subprocess.run([
-            str(compiler), "-encoding", "UTF-8", "--release", "21", "-classpath", str(plugin_jar),
-            "-d", str(classes), str(SIGNER),
-        ], check=True)
+        try:
+            subprocess.run([
+                str(compiler), *JAVAC_OPTIONS, "-encoding", "UTF-8", "--release", "21", "-classpath", str(plugin_jar),
+                "-d", str(classes), str(SIGNER),
+            ], check=True, timeout=120)
+        except subprocess.TimeoutExpired as failure:
+            raise RuntimeError("Signed design compiler timed out after 120 seconds") from failure
         classpath = str(plugin_jar) + os.pathsep + str(classes)
         private_key = directory / "publisher-private.pem"
         public_key = directory / "publisher-public.pem"

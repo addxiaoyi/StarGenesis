@@ -6,6 +6,10 @@
 
 实际阶段状态见 [docs/PHASE_STATUS.md](docs/PHASE_STATUS.md)，产品/线程/资源契约见 [docs/PRODUCT_CONTRACT.md](docs/PRODUCT_CONTRACT.md)。
 
+2026-12-06 四个上游集成的命令、独立权限和生命周期已有源码接线：官方森罗料理、农夫乐事、QLInstruments、NodeMCTextEffects，以及前两者的共享料理目录消费者。官方料理分别适配当前main恢复的 `1.3.0` 与已审 `1.4.0` 精确形状，后者保留实际 `allowExtraIngredients`；乐器同时检查本地与 `qlinstruments.use` 权限。五个公开控制器的命令与补全现均在外部回调前捕获有界参数快照，避免权限、宿主或provider回调改写本次请求。最新定向清单为472项/18类/484份输入，尚未编译或运行Java，见[入口快照审查](docs/audits/PUBLIC_REQUEST_SNAPSHOTS_20261206.md)。候选构建与证据刷新已接入[共享进程守卫](docs/PROCESS_GUARD.md)，当前仅有纯mock回归，新守卫尚未完成原生平台验证。资源准入不足时停止启动JVM，不把历史测试当作本轮通过证据；固定版本、合同和受控续跑见[四上游集成总览](docs/UPSTREAM_INTEGRATIONS_20261206.md)。
+
+后续 CI 的九个 Java/Maven 阶段已接入固定进程守卫，结算锁清理与签名 JVM 限额也已补齐；25项 wrapper、14项清理、11项签名纯 mock 回归通过。当前仍未执行真实 CI、新守卫原生验证或439项 Java；独立输入、日志与首轮夹具失败见[CI 保护证据](docs/evidence/p11/ci-process-guard-20261206/summary.json)。
+
 ## 构建
 
 需要 Java 21+ 和网络；Maven Wrapper 固定 Maven 3.9.11 并校验分发包 SHA-256。
@@ -17,7 +21,7 @@ python scripts/check_boundaries.py
 
 Windows 使用 `mvnw.cmd -B verify`。产物：`stargenesis-paper/target/stargenesis-paper-4.0.0-SNAPSHOT.jar` 与 reactor aggregate CycloneDX 1.6 SBOM `target/sbom.json`；安装此 shaded JAR，不要安装 `original-*` 或 api/sim 等独立库 JAR。Paper API 固定 `1.21.11-R0.1-20260511.115010-91`；未把 Bukkit/Paper 或第三方插件打入发布物。
 
-2026-11-29 最新工程验证：插件真实初始化与配置校验新增40项，修复小数/溢出配置接受、损坏YAML重载和禁用异常后的启用状态；JDK21/25从相同427份输入各独立编译并通过741项相关测试/37类，失败、错误、跳过均0。见[启动合同](docs/PLUGIN_BOOTSTRAP_CONFIGURATION.md)及[验证证据](docs/evidence/p11/plugin-bootstrap/summary.json)。实际验收继续暂缓。
+2026-11-29 插件启动批次工程验证：插件真实初始化与配置校验新增40项，修复小数/溢出配置接受、损坏YAML重载和禁用异常后的启用状态；JDK21/25从相同427份输入各独立编译并通过741项相关测试/37类，失败、错误、跳过均0。见[启动合同](docs/PLUGIN_BOOTSTRAP_CONFIGURATION.md)及[验证证据](docs/evidence/p11/plugin-bootstrap/summary.json)。实际验收继续暂缓。
 
 2026-11-29 前一批入口验证：插件根命令、补全、玩家名称缓存及关闭/启动回滚新增85项回归；JDK21/25从相同423份输入各独立编译并通过701项相关测试/35类，失败、错误、跳过均0。旧逻辑17项失败已复现，见[入口合同](docs/PLUGIN_ENTRYPOINT_LIFECYCLE.md)和[验证证据](docs/evidence/p11/plugin-entrypoint/summary.json)。实际验收继续暂缓。
 
@@ -85,10 +89,17 @@ Java 21/25 CI同时运行模块边界、Java完整测试、候选构建脚本的
 | `/genesisprojection start <model> \| stop \| status`（可选Paper扩展） | stargenesis.projection | OP |
 | `/genesis blueprint` | stargenesis.blueprint | 所有人 |
 | `/genesis program` | stargenesis.program | 所有人 |
+| `/genesis cookery`（[官方森罗料理](docs/COOKERY_UPSTREAM.md)） | stargenesis.cookery | OP |
+| `/genesis farmers`（[农夫乐事](docs/FARMERSDELIGHT_CATALOG.md)） | stargenesis.farmersdelight | OP |
+| `/genesis culinary`（[共享料理目录](docs/CULINARY_CATALOG.md)） | stargenesis.culinary | OP |
+| `/genesis instrument`（[本人手持曲谱与演奏](docs/QLINSTRUMENTS.md)） | stargenesis.instruments | 不授予，须显式授权 |
+| `/genesis textfx`（[文字特效查询与预览](docs/NODEMC_TEXT_EFFECTS.md)） | stargenesis.textfx | OP |
+
+四上游入口仍需独立安装对应提供方；`/genesis cookery` 面向官方四类配方 API，与原 `/genesis recipe` 的七类配方 fork 合同分开。料理查询只返回元数据，乐器异步调用的 `REQUESTED` 不表示已开始或完成；`stop` 不能取消尚在加载的演奏。帮助品牌行和状态首行可选文字特效默认关闭，启用方式见[文字特效合同](docs/NODEMC_TEXT_EFFECTS.md)。
 
 能力报告分别显示插件安装/启用、审计版本、API验证、Paper证据及逐项能力。安装插件不会自动激活未验证桥接；debug每次检查当前服务，失败清理未完成时不报告投影可用。StarCore、helsteraMobs 与 SenLuo/CraftEngine 的具体限制见 [docs/INTEGRATION_AUDIT.md](docs/INTEGRATION_AUDIT.md)。
 
-2026-11-29 上一版完整单元验证对应提交1ff1f3f的416份输入：JDK 21、25 各通过1,809项/141类，另有112项Python、10项Node与模块边界检查通过。当前427份输入已通过上述定向回归，预计1,934项/146类尚未全量重跑。源码、用例与阶段映射见[工程覆盖](docs/ENGINEERING_COVERAGE.md)；这些结果不代替实际验收或当前候选构建。
+2026-11-29 上一版完整单元验证对应提交1ff1f3f的416份输入：JDK 21、25 各通过1,809项/141类，另有112项Python、10项Node与模块边界检查通过。当时427份输入已通过上述定向回归，预计1,934项/146类尚未全量重跑；这些历史数字不包含12月6日尚未编译的四上游增量。源码、用例与阶段映射见[工程覆盖](docs/ENGINEERING_COVERAGE.md)；这些结果不代替实际验收或当前候选构建。
 
 P1 实验室还提供 `/genesis lab stop`、`replay`、`resume` 和 `status`。Paper 菜单只显示虚拟模拟状态，不会更改真实世界或发放物品；关闭菜单会停止本局。Folia 使用相同的模拟、检查点和回放，通过命令查看状态并控制实验，不打开玩家背包。P1 尚未通过真人客户端验收。命令执行前授权、菜单清理失败重试与关闭边界见[实验室生命周期](docs/LAB_COMMAND_LIFECYCLE.md)。
 

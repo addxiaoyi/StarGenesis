@@ -1,6 +1,8 @@
 package dev.stargenesis.paper;
 
+import dev.stargenesis.integrations.CulinaryCatalog;
 import dev.stargenesis.integrations.LabProjectionSource;
+import dev.stargenesis.paper.integration.CulinaryCatalogController;
 import dev.stargenesis.paper.runtime.PersistentWorker;
 import io.papermc.paper.plugin.configuration.PluginMeta;
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
@@ -52,13 +54,28 @@ public class StarGenesisPluginLifecycleTest {
         try (var f = new Fixture(directory)) {
             f.enable(); assertTrue(f.plugin.isEnabled(), f.logs());
             assertNotNull(f.services.load(LabProjectionSource.class)); assertEquals(8, f.listeners.size());
+            var culinary = f.services.load(CulinaryCatalog.class);
+            assertNotNull(culinary); assertTrue(culinary.sources().isEmpty());
             assertNotSame(f.plugin, f.command.getExecutor()); assertSame(f.command.getExecutor(), f.command.getTabCompleter());
             assertTrue(f.command.execute(f.console, "genesis", new String[]{"status"}));
             assertTrue(f.messages.stream().anyMatch(s -> s.contains("real-settlement=disabled")));
             assertTrue(f.services.load(LabProjectionSource.class).snapshot(new UUID(0, 1)).isEmpty());
             assertThrows(IOException.class, () -> PersistentWorker.commands("contender", directory.resolve("labs/lab"), 1));
             f.plugin.setEnabled(false); assertNull(f.services.load(LabProjectionSource.class)); f.assertLocksReleased();
+            assertNull(f.services.load(CulinaryCatalog.class)); assertThrows(IllegalStateException.class, culinary::sources);
             assertTrue(f.logs().contains("stopped cleanly")); assertEquals(1, f.cancelledTicks);
+        }
+    }
+    @Test void culinaryRootCommandUsesThePublishedSharedCatalogWithoutOptionalProviders() throws Exception {
+        try (var f = new Fixture(directory)) {
+            f.enable(); assertTrue(f.plugin.isEnabled(), f.logs());
+            var culinary = f.services.load(CulinaryCatalog.class); assertNotNull(culinary);
+            f.culinaryCommands(culinary);
+            f.messages.clear();
+            assertTrue(f.command.execute(f.console, "genesis", new String[]{"culinary", "sources"}));
+            assertEquals(List.of("共享料理目录 · sources=0 · detached metadata"), f.messages);
+            assertEquals(List.of("sources", "groups", "list", "inspect"),
+                    f.command.getTabCompleter().onTabComplete(f.console, f.command, "genesis", new String[]{"culinary", ""}));
         }
     }
     @Test void fractionalConfigurationVersionCannotSilentlySelectVersionOne() throws Exception {
@@ -118,6 +135,14 @@ public class StarGenesisPluginLifecycleTest {
             assertNull(f.services.load(LabProjectionSource.class)); assertEquals(1, f.listeners.size()); f.assertLocksReleased();
         }
     }
+    @Test void culinaryRegistrationFailureRollsBackBothPublishedServicesAndInvalidatesBorrowedCatalog() throws Exception {
+        try (var f = new Fixture(directory)) {
+            f.failRegisterType = CulinaryCatalog.class; f.enable(); assertFalse(f.plugin.isEnabled());
+            assertNull(f.services.load(LabProjectionSource.class)); assertNull(f.services.load(CulinaryCatalog.class));
+            assertNotNull(f.publishedCulinary); assertThrows(IllegalStateException.class, f.publishedCulinary::sources);
+            assertEquals(1, f.listeners.size()); f.assertLocksReleased();
+        }
+    }
     @Test void missingRootCommandClosesEveryAlreadyConstructedController() throws Exception {
         try (var f = new Fixture(directory)) {
             f.missingCommand = true; f.enable(); assertFalse(f.plugin.isEnabled());
@@ -149,10 +174,34 @@ public class StarGenesisPluginLifecycleTest {
     }
     @Test void failedServiceUnregisterIsRetriedAfterAllWorkersHaveStopped() throws Exception {
         try (var f = new Fixture(directory)) {
-            f.enable(); f.failUnregister = true; assertDoesNotThrow(() -> f.plugin.setEnabled(false));
+            f.enable(); var culinary = f.services.load(CulinaryCatalog.class);
+            f.failUnregister = true; assertDoesNotThrow(() -> f.plugin.setEnabled(false));
             assertNotNull(f.services.load(LabProjectionSource.class));
+            assertSame(culinary, f.services.load(CulinaryCatalog.class)); assertThrows(IllegalStateException.class, culinary::sources);
             assertTrue(f.services.load(LabProjectionSource.class).snapshot(new UUID(0, 1)).isEmpty()); f.assertLocksReleased();
             f.failUnregister = false; f.plugin.onDisable(); assertNull(f.services.load(LabProjectionSource.class));
+            assertNull(f.services.load(CulinaryCatalog.class));
+        }
+    }
+    @Test void reenablePublishesANewCulinaryCatalogWithoutRevivingTheOldReference() throws Exception {
+        try (var f = new Fixture(directory)) {
+            f.enable(); var original = f.services.load(CulinaryCatalog.class); assertNotNull(original);
+            var originalCommands = f.culinaryCommands(original);
+            f.plugin.setEnabled(false); f.messages.clear();
+            assertTrue(originalCommands.handle(f.console, new String[]{"sources"}));
+            assertTrue(originalCommands.complete(f.console, new String[]{""}).isEmpty());
+            assertTrue(f.messages.isEmpty());
+            f.enable(); assertTrue(f.plugin.isEnabled(), f.logs());
+            var replacement = f.services.load(CulinaryCatalog.class);
+            assertNotNull(replacement); assertNotSame(original, replacement); assertTrue(replacement.sources().isEmpty());
+            assertNotSame(originalCommands, f.culinaryCommands(replacement));
+            assertThrows(IllegalStateException.class, original::sources);
+            f.messages.clear();
+            assertTrue(originalCommands.handle(f.console, new String[]{"sources"}));
+            assertTrue(originalCommands.complete(f.console, new String[]{""}).isEmpty());
+            assertTrue(f.messages.isEmpty());
+            assertTrue(f.command.execute(f.console, "genesis", new String[]{"culinary", "sources"}));
+            assertEquals(List.of("共享料理目录 · sources=0 · detached metadata"), f.messages);
         }
     }
     @Test void failedTickerCancellationRetainsControllerForRepeatedDisable() throws Exception {
@@ -237,6 +286,8 @@ public class StarGenesisPluginLifecycleTest {
         PluginCommand command;
         int cancelledTicks, disables;
         String failListener;
+        Class<?> failRegisterType;
+        CulinaryCatalog publishedCulinary;
         String platformName = "Paper";
         boolean failRegister, failUnregister, failDisable, missingCommand, failSchedule, failCancel, listenerLinkage, failRecipeLookup;
 
@@ -250,6 +301,7 @@ public class StarGenesisPluginLifecycleTest {
             });
             manager = proxy(PluginManager.class, (m, a) -> switch (m) {
                 case "getPlugins" -> plugin == null ? new Plugin[0] : new Plugin[]{plugin};
+                case "getPlugin" -> null;
                 case "registerEvents" -> {
                     Listener listener = (Listener) a[0]; listeners.add(listener);
                     if (listener.getClass().getSimpleName().equals(failListener)) {
@@ -268,7 +320,8 @@ public class StarGenesisPluginLifecycleTest {
             services = new SimpleServicesManager() {
                 @Override public <T> void register(Class<T> type, T provider, Plugin owner, ServicePriority priority) {
                     super.register(type, provider, owner, priority);
-                    if (failRegister) throw new IllegalStateException("service registration after publication");
+                    if (type == CulinaryCatalog.class) publishedCulinary = (CulinaryCatalog) provider;
+                    if (failRegister || type == failRegisterType) throw new IllegalStateException("service registration after publication");
                 }
                 @Override public void unregisterAll(Plugin owner) {
                     if (failUnregister) throw new IllegalStateException("service unregistration");
@@ -299,6 +352,7 @@ public class StarGenesisPluginLifecycleTest {
                 case "getServicesManager" -> services;
                 case "getName" -> platformName;
                 case "getVersion" -> "1.21.11-test";
+                case "getMinecraftVersion" -> "1.21.11";
                 case "getLogger" -> logger;
                 case "getOnlinePlayers" -> List.of();
                 case "getGlobalRegionScheduler" -> scheduler;
@@ -331,6 +385,13 @@ public class StarGenesisPluginLifecycleTest {
             }
         }
         void enable() { plugin.setEnabled(true); }
+        CulinaryCatalogController culinaryCommands(CulinaryCatalog expected) throws ReflectiveOperationException {
+            Field controllerField = plugin.getClass().getDeclaredField("culinaryCommands"); controllerField.setAccessible(true);
+            var controller = (CulinaryCatalogController) controllerField.get(plugin); assertNotNull(controller);
+            Field catalogField = controller.getClass().getDeclaredField("catalog"); catalogField.setAccessible(true);
+            assertSame(expected, catalogField.get(controller));
+            return controller;
+        }
         String logs() { return records.stream().map(LogRecord::getMessage).collect(java.util.stream.Collectors.joining("\n")); }
         void assertLocksReleased() throws IOException {
             if (!Files.exists(directory)) return;

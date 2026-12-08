@@ -7,6 +7,8 @@ import dev.stargenesis.paper.settlement.SettlementDiagnosticsController;
 import dev.stargenesis.paper.settlement.SettlementExecutionController;
 import dev.stargenesis.paper.settlement.SettlementMigrationController;
 import dev.stargenesis.paper.settlement.SettlementReviewController;
+import dev.stargenesis.paper.runtime.CommandText;
+import dev.stargenesis.paper.textfx.TextEffectsController.NotificationResult;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.CommandExecutor;
@@ -16,6 +18,7 @@ import org.bukkit.plugin.Plugin;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 
 /** Root command routes shared by the plugin and direct host tests. */
 final class GenesisCommands implements CommandExecutor, TabCompleter, AutoCloseable {
@@ -33,6 +36,9 @@ final class GenesisCommands implements CommandExecutor, TabCompleter, AutoClosea
         List<IntegrationStatus> inspectCapabilities();
         List<String> radioProtocols();
         List<String> playerNames(Player viewer);
+        default NotificationResult sendBrandLine(CommandSender sender, String text, BooleanSupplier authorized, BooleanSupplier active) {
+            return NotificationResult.FALLBACK;
+        }
     }
     private final Host host;
     private volatile boolean closed;
@@ -41,10 +47,11 @@ final class GenesisCommands implements CommandExecutor, TabCompleter, AutoClosea
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (closed || !valid(args)) return true;
-        String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
-        var access = GenesisCommandAccess.begin(host.plugin(), () -> !closed, sender, true, permissions(sender, sub, args));
+        String[] request = args.clone();
+        String sub = request.length == 0 ? "help" : request[0].toLowerCase(Locale.ROOT);
+        var access = GenesisCommandAccess.begin(host.plugin(), () -> !closed, sender, true, permissions(sender, sub, request));
         if (access == null) return true;
-        try { return execute(sender, args, access); }
+        try { return execute(sender, request, access); }
         catch (RuntimeException | LinkageError failure) {
             log(java.util.logging.Level.WARNING, "Root command failed", failure);
             access.send("命令未能完成；请稍后重试或联系管理员检查日志。");
@@ -57,6 +64,8 @@ final class GenesisCommands implements CommandExecutor, TabCompleter, AutoClosea
         if (sub.equals("model")) return host.handle("model", sender, Arrays.copyOfRange(args, 1, args.length));
         if (sub.equals("item")) return host.handle("item", sender, Arrays.copyOfRange(args, 1, args.length));
         if (sub.equals("recipe")) return host.handle("recipe", sender, Arrays.copyOfRange(args, 1, args.length));
+        if (sub.equals("cookery") || sub.equals("farmers") || sub.equals("culinary") || sub.equals("instrument") || sub.equals("textfx"))
+            return host.handle(sub, sender, Arrays.copyOfRange(args, 1, args.length));
         if (sub.equals("settlement")) return host.handle("settlement", sender, Arrays.copyOfRange(args, 1, args.length));
         if (sub.equals("lab")) {
             if (!(sender instanceof Player player)) { access.send("StarGenesis lab requires a player; use /genesis status for server diagnostics."); return true; }
@@ -93,8 +102,8 @@ final class GenesisCommands implements CommandExecutor, TabCompleter, AutoClosea
             return host.handle("design", player, Arrays.copyOfRange(args, 1, args.length));
         }
         if (sub.equals("status") && args.length == 1) {
-            access.send("StarGenesis " + access.read(host::version)
-                    + " | foundation accepted; automated workflows available, human acceptance pending | engine=" + SimulationWorld.ENGINE_VERSION);
+            if (!sendBrandLine(sender, access, "StarGenesis " + access.read(host::version)
+                    + " | foundation accepted; automated workflows available, human acceptance pending | engine=" + SimulationWorld.ENGINE_VERSION)) return true;
             access.send("Design schema=1 | simulation-worker=" + (access.read(host::labAvailable) ? "scheduled" : "inactive")
                     + " | real-settlement=" + (access.read(host::settlementEnabled) ? "configured" : "disabled") + " | integrations=" + access.read(host::statuses).size());
             access.send("P1 resource lab=" + access.read(host::labAvailabilityReason) + " | P2 blueprint editor=available | P3 typed program editor=available");
@@ -112,7 +121,7 @@ final class GenesisCommands implements CommandExecutor, TabCompleter, AutoClosea
         } else if (sub.equals("debug") && args.length == 2 && args[1].equalsIgnoreCase("budgets")) {
             access.send("StarGenesis budgets: stepMillis=" + access.read(host::stepDuration) + " " + access.read(host::budget));
         } else {
-            access.send("StarGenesis - 玩家发明规则，世界检验发明。");
+            if (!sendBrandLine(sender, access, "StarGenesis - 玩家发明规则，世界检验发明。")) return true;
             access.send("/genesis status - current foundation and capability state");
             access.send("/genesis lab start [seed] [agents] | stop | replay | resume | status - virtual resource experiment");
             access.send("/genesis blueprint - create, edit, preview, undo, and save private virtual structures");
@@ -126,6 +135,16 @@ final class GenesisCommands implements CommandExecutor, TabCompleter, AutoClosea
             access.send("/genesis model status | inspect <id> - optional read-only model catalog");
             access.send("/genesis item status | inspect <namespace:item> | held - optional item metadata and own held-state inspection");
             access.send("/genesis recipe status | list <appliance> <family> [page] | inspect <appliance> <family> <namespace:id> - recipe metadata");
+            if (access.permits("stargenesis.cookery"))
+                access.send("/genesis cookery - official Cookery recipe and ingredient extension metadata");
+            if (access.permits("stargenesis.farmersdelight"))
+                access.send("/genesis farmers - optional FarmersDelight recipe metadata");
+            if (access.permits("stargenesis.culinary"))
+                access.send("/genesis culinary - browse detached culinary metadata by provider and native group");
+            if (access.permits("stargenesis.instruments"))
+                access.send("/genesis instrument - control your own held QLInstruments score");
+            if (access.permits("stargenesis.textfx"))
+                access.send("/genesis textfx - inspect and preview optional text effects");
             if (access.permits(SettlementDiagnosticsController.PERMISSION))
                 access.send("/genesis settlement status | inspect <saga-uuid> | reviews <saga-uuid> [page] | review <saga-uuid> <review-uuid> | migration <saga-uuid> - saved evidence");
             if (sender instanceof Player && access.permits(SettlementMigrationController.PERMISSION))
@@ -140,22 +159,35 @@ final class GenesisCommands implements CommandExecutor, TabCompleter, AutoClosea
         return true;
     }
 
+    private boolean sendBrandLine(CommandSender sender, GenesisCommandAccess access, String line) {
+        if (!access.allowed()) return false;
+        String text = CommandText.plainLine(line);
+        NotificationResult result;
+        try {
+            result = host.sendBrandLine(sender, text, access::allowed, access::current);
+        } catch (RuntimeException | LinkageError unavailable) { access.cancel(); return false; }
+        if (result == null || result == NotificationResult.CANCELLED) { access.cancel(); return false; }
+        if (result == NotificationResult.FALLBACK) access.send(text);
+        return access.current();
+    }
+
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (closed || !valid(args) || args.length == 0) return List.of();
-        String[] permissionArgs = args.length == 2 && args[0].equalsIgnoreCase("design") ? new String[]{"design"} : args;
+        String[] request = args.clone();
+        String[] permissionArgs = request.length == 2 && request[0].equalsIgnoreCase("design") ? new String[]{"design"} : request;
         var access = GenesisCommandAccess.begin(host.plugin(), () -> !closed, sender, false,
-                args.length == 1 ? new String[0] : permissions(sender, args[0].toLowerCase(Locale.ROOT), permissionArgs));
+                request.length == 1 ? new String[0] : permissions(sender, request[0].toLowerCase(Locale.ROOT), permissionArgs));
         if (access == null) return List.of();
-        if (args.length > 1 && !canUse(sender, access, args[0].toLowerCase(Locale.ROOT))) return List.of();
+        if (request.length > 1 && !canUse(sender, access, request[0].toLowerCase(Locale.ROOT))) return List.of();
         try {
-            List<String> options = access.read(() -> suggestions(sender, args, access));
-            String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);
+            List<String> options = access.read(() -> suggestions(sender, request, access));
+            String prefix = request[request.length - 1].toLowerCase(Locale.ROOT);
             var filtered = options.stream().filter(java.util.Objects::nonNull)
                     .filter(value -> value.length() <= 256 && value.matches("[A-Za-z0-9_:./-]+"))
                     .filter(value -> value.toLowerCase(Locale.ROOT).startsWith(prefix))
-                    .filter(value -> args.length != 1 || canUse(sender, access, value))
-                    .filter(value -> !managedSuggestion(args, value) || access.permits(management(args)))
-                    .filter(value -> args.length != 3 || !args[0].equalsIgnoreCase("arena") || !args[1].equalsIgnoreCase("review")
+                    .filter(value -> request.length != 1 || canUse(sender, access, value))
+                    .filter(value -> !managedSuggestion(request, value) || access.permits(management(request)))
+                    .filter(value -> request.length != 3 || !request[0].equalsIgnoreCase("arena") || !request[1].equalsIgnoreCase("review")
                             || value.equals("status") || access.permits("stargenesis.arena.review"))
                     .distinct().limit(128).toList();
             return access.allowed() ? filtered : List.of();
@@ -171,6 +203,8 @@ final class GenesisCommands implements CommandExecutor, TabCompleter, AutoClosea
     }
 
     private List<String> suggestions(CommandSender sender, String[] args, GenesisCommandAccess access) {
+        if (args.length > 1 && List.of("cookery", "farmers", "culinary", "instrument", "textfx").contains(args[0].toLowerCase(Locale.ROOT)))
+            return host.complete(args[0].toLowerCase(Locale.ROOT), sender, Arrays.copyOfRange(args, 1, args.length));
         if (args.length > 1 && args[0].equalsIgnoreCase("settlement"))
             return host.complete("settlement", sender, Arrays.copyOfRange(args, 1, args.length));
         if (args.length > 2 && args[0].equalsIgnoreCase("design") && args[1].equalsIgnoreCase("publishers"))
@@ -204,7 +238,7 @@ final class GenesisCommands implements CommandExecutor, TabCompleter, AutoClosea
             return java.util.stream.Stream.concat(access.read(host::radioProtocols).stream(), java.util.stream.Stream.of("contract")).toList();
         if (args.length == 6 && args[0].equalsIgnoreCase("radio") && args[1].equalsIgnoreCase("ack"))
             return java.util.stream.Stream.concat(access.read(host::radioProtocols).stream(), java.util.stream.Stream.of("contract")).toList();
-        List<String> options = args.length == 1 ? List.of("help", "status", "debug", "lab", "blueprint", "program", "radio", "ecology", "factory", "arena", "design", "model", "item", "recipe", "settlement")
+        List<String> options = args.length == 1 ? List.of("help", "status", "debug", "lab", "blueprint", "program", "radio", "ecology", "factory", "arena", "design", "model", "item", "recipe", "cookery", "farmers", "culinary", "instrument", "textfx", "settlement")
                 : args.length == 2 && args[0].equalsIgnoreCase("item") && access.permits("stargenesis.items") ? List.of("status", "inspect", "held")
                 : args.length == 2 && args[0].equalsIgnoreCase("model") ? List.of("status", "inspect")
                 : args.length == 2 && args[0].equalsIgnoreCase("lab") ? List.of("start", "stop", "replay", "resume", "status")
@@ -291,6 +325,11 @@ final class GenesisCommands implements CommandExecutor, TabCompleter, AutoClosea
             case "model" -> "stargenesis.models";
             case "item" -> "stargenesis.items";
             case "recipe" -> "stargenesis.recipes";
+            case "cookery" -> "stargenesis.cookery";
+            case "farmers" -> "stargenesis.farmersdelight";
+            case "culinary" -> "stargenesis.culinary";
+            case "instrument" -> "stargenesis.instruments";
+            case "textfx" -> "stargenesis.textfx";
             case "design" -> args.length > 1 && args[1].equalsIgnoreCase("publishers") ? "stargenesis.publishers" : "stargenesis.import";
             case "settlement" -> SettlementDiagnosticsController.PERMISSION;
             default -> "stargenesis.help";
